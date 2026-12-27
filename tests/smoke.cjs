@@ -108,7 +108,20 @@ async function testStandby() {
     );
     check("standby shows no power and no end time", /Standby$/.test(sum), sum);
     const inv = await part(page, "inverter_power");
-    check("an efficiency of zero is shown as no value", inv.includes("System efficiency –"), inv);
+    check("standby has no efficiency", inv.includes("System efficiency –"), inv);
+    await setStates(page, { battery_power: -26, pv_output: 59, ac_input: 0, ac_output: 0 });
+    const low = await text(page, "#sum");
+    check("a battery that charges a little is not on standby", /Charging 26 W Full in more than 24 h$/.test(low), low);
+    check("the arrow agrees with the state", (await links(page)).includes("r To the battery 26 W"));
+    await setStates(page, { battery_operating_state: "Charging", battery_power: -3 });
+    check("no power is standby, whatever the battery reports", /Standby$/.test(await text(page, "#sum")));
+    await setStates(page, { battery_power: 30, ac_output: 20 });
+    const out = await text(page, "#sum");
+    check(
+      "a long time until the reserve has no end time",
+      /Discharging 30 W At the reserve in more than 24 h$/.test(out),
+      out,
+    );
   });
 }
 

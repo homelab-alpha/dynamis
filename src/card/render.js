@@ -73,7 +73,9 @@ class DynamisCardRender {
     const icon = { charging: "arrowUp", discharging: "arrowDown", standby: "flat" }[m.state];
     const watt = m.state === "standby" || m.power === null ? "" : ` ${this._num(m.power)} W`;
     let left = "";
-    if (m.minutes) {
+    if (m.minutes > DYNAMIS_LONG_MIN) {
+      left = `<span class="unit">${this._th(m.state === "charging" ? "full_later" : "reserve_later")}</span>`;
+    } else if (m.minutes) {
       const t = this._moment(new Date(Date.now() + m.minutes * 60000));
       left = `<span class="unit">${this._th(m.state === "charging" ? "full_at" : "reserve_at", {
         t,

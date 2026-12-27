@@ -35,7 +35,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.3.0.4";
+const DYNAMIS_VERSION = "0.3.0.5";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
@@ -53,6 +53,8 @@ const DYNAMIS_NO_TIME = 9999;
 const DYNAMIS_IDLE_W = 5;
 /** Below this many watts the time that remains has no meaning. */
 const DYNAMIS_MIN_W = 10;
+/** After this many minutes the end time changes too much with the sun and the use of power to show it. */
+const DYNAMIS_LONG_MIN = 1440;
 /** Options with a number: lowest and highest value, and whether it must be a whole number. */
 const DYNAMIS_NUMBERS = {
   battery_cycles: { min: 1, max: 100000, int: true },

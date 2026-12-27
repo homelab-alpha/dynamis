@@ -10,7 +10,6 @@ class DynamisCardModel {
   _model() {
     const v = (n) => this._val(n);
     const m = {};
-    m.state = { Charging: "charging", Discharging: "discharging" }[this._txt("battery_operating_state")] || "standby";
     m.soc = v("battery_soc_high_precision");
     m.socDec = 1;
     if (m.soc === null) {
@@ -27,6 +26,10 @@ class DynamisCardModel {
     m.power = raw === null ? null : Math.abs(raw);
     m.charge = raw === null ? null : Math.max(0, -raw);
     m.discharge = raw === null ? null : Math.max(0, raw);
+    // The power decides the state, as it does for the arrows: with little sun the battery reports "Standby" while it
+    // charges. Without the power, the state that the battery reports.
+    const said = { Charging: "charging", Discharging: "discharging" }[this._txt("battery_operating_state")];
+    m.state = raw === null ? said || "standby" : !this._flows(raw) ? "standby" : raw < 0 ? "charging" : "discharging";
     m.pv = v("pv_output");
     m.acIn = v("ac_input");
     m.acOut = v("ac_output");

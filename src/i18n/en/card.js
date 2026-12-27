@@ -7,6 +7,8 @@ const DYNAMIS_I18N_EN = {
   stored: "{a} of {b} kWh",
   full_at: "Full at {t}, in {d}",
   reserve_at: "At the reserve at {t}, in {d}",
+  full_later: "Full in more than 24 h",
+  reserve_later: "At the reserve in more than 24 h",
   dur_hm: "{h} h {m} min",
   dur_m: "{m} min",
   charging: "Charging",

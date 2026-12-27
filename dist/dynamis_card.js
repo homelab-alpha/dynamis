@@ -40,7 +40,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.3.0.4";
+const DYNAMIS_VERSION = "0.3.0.5";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
@@ -58,6 +58,8 @@ const DYNAMIS_NO_TIME = 9999;
 const DYNAMIS_IDLE_W = 5;
 /** Below this many watts the time that remains has no meaning. */
 const DYNAMIS_MIN_W = 10;
+/** After this many minutes the end time changes too much with the sun and the use of power to show it. */
+const DYNAMIS_LONG_MIN = 1440;
 /** Options with a number: lowest and highest value, and whether it must be a whole number. */
 const DYNAMIS_NUMBERS = {
   battery_cycles: { min: 1, max: 100000, int: true },
@@ -387,6 +389,8 @@ const DYNAMIS_I18N_EN = {
   stored: "{a} of {b} kWh",
   full_at: "Full at {t}, in {d}",
   reserve_at: "At the reserve at {t}, in {d}",
+  full_later: "Full in more than 24 h",
+  reserve_later: "At the reserve in more than 24 h",
   dur_hm: "{h} h {m} min",
   dur_m: "{m} min",
   charging: "Charging",
@@ -604,6 +608,8 @@ const DYNAMIS_I18N_NL = {
   stored: "{a} van {b} kWh",
   full_at: "Vol om {t}, over {d}",
   reserve_at: "Op de reserve om {t}, over {d}",
+  full_later: "Vol over meer dan 24 uur",
+  reserve_later: "Op de reserve over meer dan 24 uur",
   dur_hm: "{h} u {m} min",
   dur_m: "{m} min",
   charging: "Laadt",
@@ -1562,7 +1568,6 @@ class DynamisCardModel {
   _model() {
     const v = (n) => this._val(n);
     const m = {};
-    m.state = { Charging: "charging", Discharging: "discharging" }[this._txt("battery_operating_state")] || "standby";
     m.soc = v("battery_soc_high_precision");
     m.socDec = 1;
     if (m.soc === null) {
@@ -1579,6 +1584,10 @@ class DynamisCardModel {
     m.power = raw === null ? null : Math.abs(raw);
     m.charge = raw === null ? null : Math.max(0, -raw);
     m.discharge = raw === null ? null : Math.max(0, raw);
+    // The power decides the state, as it does for the arrows: with little sun the battery reports "Standby" while it
+    // charges. Without the power, the state that the battery reports.
+    const said = { Charging: "charging", Discharging: "discharging" }[this._txt("battery_operating_state")];
+    m.state = raw === null ? said || "standby" : !this._flows(raw) ? "standby" : raw < 0 ? "charging" : "discharging";
     m.pv = v("pv_output");
     m.acIn = v("ac_input");
     m.acOut = v("ac_output");
@@ -1850,7 +1859,9 @@ class DynamisCardRender {
     const icon = { charging: "arrowUp", discharging: "arrowDown", standby: "flat" }[m.state];
     const watt = m.state === "standby" || m.power === null ? "" : ` ${this._num(m.power)} W`;
     let left = "";
-    if (m.minutes) {
+    if (m.minutes > DYNAMIS_LONG_MIN) {
+      left = `<span class="unit">${this._th(m.state === "charging" ? "full_later" : "reserve_later")}</span>`;
+    } else if (m.minutes) {
       const t = this._moment(new Date(Date.now() + m.minutes * 60000));
       left = `<span class="unit">${this._th(m.state === "charging" ? "full_at" : "reserve_at", {
         t,

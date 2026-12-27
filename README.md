@@ -329,7 +329,12 @@ RESTful sensors, with the packs that are installed:
 
 The power for the time that remains is measured at the battery, so the loss of
 the inverter at that moment is already in it. When a value is missing, the card
-shows the time that the battery reports.
+shows the time that the battery reports. Above 24 hours the summary shows no end
+time, because the sun and the use of power change too much.
+
+The power of the battery also decides whether the card shows charging,
+discharging, or standby. With little sun the battery itself reports standby
+while it charges; the data view shows that state too.
 
 ### Values That Stand Out
 

@@ -21,9 +21,10 @@ shift or new milestones are defined.
    3. [Milestones](#milestones)
       1. [v0.1.0 — Sensors](#v010--sensors)
       2. [v0.2.0 — Card: Standard and Advanced](#v020--card-standard-and-advanced)
-      3. [v0.3.0 — Card: Limits and Wall Displays](#v030--card-limits-and-wall-displays)
-      4. [v0.4.0 — Card: Traces](#v040--card-traces)
-      5. [v1.0.0 — First Stable Release](#v100--first-stable-release)
+      3. [v0.3.0 — Card: Calculations](#v030--card-calculations)
+      4. [v0.4.0 — Card: Limits and Wall Displays](#v040--card-limits-and-wall-displays)
+      5. [v0.5.0 — Card: Traces](#v050--card-traces)
+      6. [v1.0.0 — First Stable Release](#v100--first-stable-release)
    4. [Backlog](#backlog)
    5. [Out of Scope](#out-of-scope)
    6. [Contributing to the Roadmap](#contributing-to-the-roadmap)
@@ -83,9 +84,9 @@ the card are ready and tested with a real battery.
 - [x] Tested while a real battery charges.
 - [x] Installation through the Home Assistant Marketplace.
 
-### v0.3.0 — Card: Calculations, Limits, and Wall Displays
+### v0.3.0 — Card: Calculations
 
-**Goal:** Install less, and adjust the card to your own battery and screen.
+**Goal:** Install less: the card needs only the RESTful sensors.
 
 - [x] The card calculates every value of the template sensors itself, so those
       28 files are gone.
@@ -93,10 +94,16 @@ the card are ready and tested with a real battery.
 - [x] Options for the installed solar power and the life of the battery.
 - [x] The time that remains uses the real power at the battery, without a fixed
       efficiency.
+- [x] Charging, discharging, or standby follows the real power at the battery.
+
+### v0.4.0 — Card: Limits and Wall Displays
+
+**Goal:** Adjust the card to your own battery and screen.
+
 - [ ] Own limits for the values that stand out in the data view.
 - [ ] Larger display modes for a wall display.
 
-### v0.4.0 — Card: Traces
+### v0.5.0 — Card: Traces
 
 **Goal:** Look back in time.
 

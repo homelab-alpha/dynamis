@@ -22,6 +22,13 @@ const DYNAMIS_DEFAULTS = {
   show_summary: true,
   show_stats: true,
   show_serials: false,
+  // Traces
+  period: "day",
+  show_period_button: true,
+  zoom_desktop: false,
+  zoom_touch: false,
+  zoom_buttons_desktop: true,
+  zoom_buttons_touch: true,
   // Values that stand out: orange in the data view. They are a hint, not limits of the manufacturer.
   limit_cell_spread: 0.03,
   limit_charge_spread: 5,
@@ -48,6 +55,9 @@ const DYNAMIS_CHARGE_STATUS = [
   [10, "e_critical"],
   [15, "e_low"],
 ];
+
+/** Dashes of the lines of the packs in the traces, next to the colors `p0` to `p5`; index 0 is the main unit. */
+const DYNAMIS_DASH = ["", "7 3", "2 3", "10 3 2 3", "4 4", "1 4"];
 
 /** API keys per battery pack; index 0 is the main unit. The order of a list is the order of the packs. */
 const DYNAMIS_PACK_KEYS = {
@@ -197,6 +207,12 @@ const DYNAMIS_TOK = {
     solar: "#946200",
     grid: "#7a4fd0",
     home: "#0077a8",
+    p0: "#257de0",
+    p1: "#c93c7c",
+    p2: "#a87000",
+    p3: "#009077",
+    p4: "#6a4ce2",
+    p5: "#008a17",
   },
   dark: {
     label: "#ffffff",
@@ -216,6 +232,12 @@ const DYNAMIS_TOK = {
     solar: "#ffd60a",
     grid: "#b79cff",
     home: "#64d2ff",
+    p0: "#338ced",
+    p1: "#e24d8b",
+    p2: "#d28e05",
+    p3: "#00a888",
+    p4: "#9887ef",
+    p5: "#0aac23",
   },
 };
 const DYNAMIS_HA_VARS = {

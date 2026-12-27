@@ -3,6 +3,7 @@
 dynamisMix(
   DynamisCard,
   DynamisCardFormat,
+  DynamisCardDates,
   DynamisCardValues,
   DynamisCardModel,
   DynamisCardAverage,
@@ -11,5 +12,11 @@ dynamisMix(
   DynamisCardRender,
   DynamisCardFlow,
   DynamisCardTables,
+  DynamisCardPeriod,
+  DynamisCardCalendar,
+  DynamisCardHistory,
+  DynamisCardTraces,
+  DynamisCardZoom,
+  DynamisCardGestures,
   DynamisCardInput,
 );

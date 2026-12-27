@@ -79,6 +79,8 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
 - The battery does not report averages, efficiencies, and the time that remains.
   The card calculates them itself (`src/card/calculate.js`). Do not add template
   sensors for them.
+- The traces read `recorder/statistics_during_period` (`src/card/history.js`),
+  not the states. A sensor in the traces needs a `state_class`.
 - In the card, hide what an installation does not have, such as battery packs
   that are not installed. Serial numbers show only with `show_serials`.
 - The battery reports charging as a negative power.

@@ -108,10 +108,10 @@ the card are ready and tested with a real battery.
 
 **Goal:** Look back in time.
 
-- [ ] Advanced mode, traces: power, charge, cell voltages, and temperatures
+- [x] Advanced mode, traces: power, charge, cell voltages, and temperatures
       below each other, with one cursor.
-- [ ] Periods from hours to a month.
-- [ ] Calendar and zoom.
+- [x] Periods from hours to a month.
+- [x] Calendar and zoom.
 
 ### v1.0.0 — First Stable Release
 

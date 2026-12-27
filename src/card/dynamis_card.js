@@ -12,6 +12,23 @@ class DynamisCard extends HTMLElement {
     this._html = {};
     this._used = new Set();
     this._power = this._newPower();
+    // The traces: the periods that were read, the one that shows, and the days with data.
+    this._past = new Map();
+    this._trace = this._drawn = this._geo = this._series = null;
+    this._asked = "";
+    this._failed = false;
+    this._days = {};
+    this._cal = null;
+    this._zoom = null;
+    this._zoomRaf = 0;
+    // The chosen step of the traces, and whether it stays; the fingers on the charts.
+    this._at = this._pin = null;
+    this._touch = new Map();
+    this._drag = this._tap = this._lastTap = null;
+    this._onOutside = (e) => {
+      const w = this._el.ctl.querySelector(".dwrap");
+      if (!w || !e.composedPath().includes(w)) this._closeCalendar();
+    };
     this._ro = null;
     this._raf = 0;
     this._hold = null;
@@ -52,6 +69,7 @@ class DynamisCard extends HTMLElement {
     };
     oneOf("mode", DYNAMIS_MODES);
     oneOf("view", DYNAMIS_VIEWS);
+    oneOf("period", DYNAMIS_PERIODS);
     oneOf("packs", DYNAMIS_PACKS);
     oneOf("time_format", ["auto", "12", "24"]);
     oneOf("color_scheme", ["auto", "light", "dark"]);
@@ -71,10 +89,12 @@ class DynamisCard extends HTMLElement {
     }
     if (config.title !== undefined && typeof config.title !== "string") throw new Error("title must be text");
 
-    const same = this._config && this._config.mode === config.mode && this._config.view === config.view;
+    const old = this._config;
     this._config = { ...DYNAMIS_DEFAULTS, ...config };
     if (!this._config.entity_prefix) this._config.entity_prefix = DYNAMIS_DEFAULTS.entity_prefix;
-    if (!same) this._ui = {};
+    if (!old || ["mode", "view", "period"].some((k) => old[k] !== this._config[k])) this._ui = {};
+    this._trace = null;
+    this._asked = "";
     this._good = {};
     this._html = {};
     this._used = new Set();
@@ -137,7 +157,9 @@ class DynamisCard extends HTMLElement {
     clearTimeout(this._shift);
     this._hold = this._clock = this._shift = null;
     if (this._raf) cancelAnimationFrame(this._raf);
-    this._raf = 0;
+    if (this._zoomRaf) cancelAnimationFrame(this._zoomRaf);
+    this._raf = this._zoomRaf = 0;
+    this._closeCalendar();
   }
 
   getCardSize() {
@@ -196,7 +218,13 @@ class DynamisCard extends HTMLElement {
     parts.forEach((p) => (this._el[p] = this.shadowRoot.getElementById(p)));
     const root = this._el.root;
     root.addEventListener("click", (e) => this._onClick(e));
-    root.addEventListener("keydown", (e) => dynamisRadioKey(e));
+    root.addEventListener("keydown", (e) => this._onKey(e));
+    root.addEventListener("pointerdown", (e) => this._onDown(e));
+    root.addEventListener("pointermove", (e) => this._onMove(e));
+    root.addEventListener("pointerup", (e) => this._onUp(e, false));
+    root.addEventListener("pointercancel", (e) => this._onUp(e, true));
+    this._el.main.addEventListener("pointerleave", (e) => this._onLeave(e));
+    root.addEventListener("wheel", (e) => this._onWheel(e), { passive: false });
     root.addEventListener("input", (e) => this._onInput(e));
   }
 
@@ -230,12 +258,20 @@ class DynamisCard extends HTMLElement {
     const advanced = this._mode() === "advanced";
     const inner = w - 2 * pad;
     // The schematic has five columns and needs more room than the three columns of the standard mode.
+    const traces = advanced && this._view() === "traces";
     const need = (advanced ? (this._big ? 780 : 860) : this._big ? 620 : 680) * rem * scale;
     const data = advanced && this._view() === "data";
-    const side = this._big && !data && (cfg.show_summary || cfg.show_stats) && ((inner - 32) * 13) / 18 >= need;
+    const side =
+      this._big &&
+      !data &&
+      (cfg.show_summary || cfg.show_stats) &&
+      ((inner - 32) * 13) / 18 >= (traces ? 620 * rem * scale : need);
     this._wide = mode !== "compact" && (!w || side || inner >= need);
     root.dataset.flow = this._wide ? "wide" : "tall";
     root.dataset.side = String(side);
+    // The room for the charts, and the scale of their text.
+    this._room = (side ? ((inner - 32) * 13) / 18 : inner) || 600;
+    this._k = rem * scale;
 
     let scheme = cfg.color_scheme;
     if (scheme !== "light" && scheme !== "dark") {

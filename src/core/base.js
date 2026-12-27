@@ -2,7 +2,7 @@
  * Dynamis
  *
  * Home Assistant custom card (Lovelace) for an Indevolt home battery. It reads the sensors of this repository
- * (`config/`) and shows them in two modes: Standard for daily use and Advanced with a schematic and tables.
+ * (`config/`) and shows them in two modes: Standard for daily use and Advanced with a schematic, tables, and traces.
  *
  * Rendering: HTML and hand-written SVG inside a Shadow DOM. No runtime dependencies, no web fonts.
  * `.github/scripts/build.py` joins the files of `src/` into `dist/dynamis_card.js`.
@@ -20,13 +20,20 @@
  *     show_header, title       The logo, the title (default `Dynamis`), and the date.
  *   View
  *     mode                     standard (default) | advanced: the mode in which the card starts.
- *     view                     schematic (default) | data: the view of the advanced mode in which the card starts.
+ *     view                     schematic (default) | data | traces: the view of the advanced mode in which the card starts.
  *     show_mode_button         The Standard and Advanced buttons (true by default).
- *     show_view_button         The Schematic and Data buttons (true by default).
+ *     show_view_button         The Schematic, Data, and Traces buttons (true by default).
  *   Elements
  *     show_summary             Charge, state, and the time that remains.
  *     show_stats               The tiles with the totals of today and the efficiency.
  *     show_serials             Serial numbers in the data view (false by default).
+ *   Traces (four charts with the past, from the statistics of Home Assistant)
+ *     period                   day (default) | week | month: the period in which the traces start.
+ *     show_period_button       The Day, Week, and Month buttons, the arrows, and the calendar (true by default).
+ *     zoom_desktop             Zoom with a mouse: wheel, drag, and the + - 0 keys (false by default).
+ *     zoom_touch               Zoom on a touchscreen: double tap, and two fingers to move (false by default).
+ *     zoom_buttons_desktop     The buttons reset, - and + in the charts, with zoom_desktop (true by default).
+ *     zoom_buttons_touch       The reset button in the charts while zoomed, with zoom_touch (true by default).
  *   Values that stand out (orange in the data view)
  *     limit_cell_spread        V: a cell this far or more from the median of all cells (default 0.03).
  *     limit_charge_spread      %: a pack this far or more from the median charge of all packs (default 5).
@@ -49,9 +56,10 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.4.0";
+const DYNAMIS_VERSION = "0.5.0.1";
 const DYNAMIS_MODES = ["standard", "advanced"];
-const DYNAMIS_VIEWS = ["schematic", "data"];
+const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
+const DYNAMIS_PERIODS = ["day", "week", "month"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular", "large", "kiosk"];
 /** Modes for desktop, laptop, tablet, and smartphone; large and kiosk are only for a kiosk. */
 const DYNAMIS_DISPLAY_SMALL = ["auto", "compact", "regular"];
@@ -77,6 +85,9 @@ const DYNAMIS_AVERAGE_MS = 300000;
 const DYNAMIS_GAP_MS = 120000;
 /** After this many minutes the end time changes too much with the sun and the use of power to show it. */
 const DYNAMIS_LONG_MIN = 1440;
+/** The two kinds of statistics that the traces use: a value for every five minutes and for every hour. */
+const DYNAMIS_STEP_MS = 300000;
+const DYNAMIS_HOUR_MS = 3600000;
 /** Options with a number: lowest and highest value, and whether it must be a whole number. */
 const DYNAMIS_NUMBERS = {
   battery_cycles: { min: 1, max: 100000, int: true },

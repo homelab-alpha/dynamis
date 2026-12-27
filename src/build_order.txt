@@ -14,6 +14,7 @@ styles/control_css.js
 styles/card_css.js
 card/dynamis_card.js
 card/format.js
+card/dates.js
 card/values.js
 card/model.js
 card/average.js
@@ -22,6 +23,12 @@ card/controls.js
 card/render.js
 card/flow.js
 card/tables.js
+card/period.js
+card/calendar.js
+card/history.js
+card/traces.js
+card/zoom.js
+card/gestures.js
 card/input.js
 card/assemble.js
 i18n/en/editor.js

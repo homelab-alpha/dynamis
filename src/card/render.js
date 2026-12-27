@@ -35,8 +35,22 @@ class DynamisCardRender {
     const m = this._model();
     const advanced = this._mode() === "advanced";
     const data = advanced && this._view() === "data";
+    const traces = advanced && this._view() === "traces";
     this._put("sum", c.show_summary ? this._summaryHtml(m) : "");
-    this._put("main", data ? this._tablesHtml(m) : advanced ? this._schematicHtml(m) : this._standardHtml(m));
+    if (traces) {
+      this._loadDays();
+      this._loadTraces();
+    }
+    const main = traces
+      ? this._tracesHtml()
+      : data
+        ? this._tablesHtml(m)
+        : advanced
+          ? this._schematicHtml(m)
+          : this._standardHtml(m);
+    // New charts have to be drawn again, also when they are the same as before.
+    if (this._put("main", main)) [0, 1, 2, 3].forEach((n) => delete this._html[`c_${n}`]);
+    if (traces) this._drawTraces();
     this._put("stats", c.show_stats && !data ? this._statsHtml(m, advanced) : "");
     const at = this._updated();
     this._put("foot", at ? `<span>${this._th("updated", { t: this._time(at) })}</span>` : "");

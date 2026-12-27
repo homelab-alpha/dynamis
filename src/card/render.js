@@ -2,15 +2,16 @@
 // card/assemble.js).
 
 class DynamisCardRender {
-  /** Replaces the HTML of a part only when it changed, and keeps the keyboard focus. True when it was replaced. */
+  /** Changes the HTML of a part only when it is different, and keeps the keyboard focus. True when it changed. */
   _put(part, html) {
     if (this._html[part] === html) return false;
     this._html[part] = html;
     const el = this._el[part];
     const active = this.shadowRoot.activeElement;
     const key = active && el.contains(active) ? active.dataset.f : null;
-    el.innerHTML = html;
-    if (key) {
+    dynamisPatch(el, html);
+    // The parts can move, for example when a pack appears. The focus then goes along with its part.
+    if (key && (!active.isConnected || active.dataset.f !== key)) {
       const again = el.querySelector(`[data-f="${CSS.escape(key)}"]`);
       if (again) again.focus({ preventScroll: true });
     }

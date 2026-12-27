@@ -61,7 +61,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.0.1";
+const DYNAMIS_VERSION = "0.5.0.2";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month"];
@@ -449,6 +449,36 @@ function dynamisClamp(v, lo, hi) {
 /** A time of the statistics of Home Assistant in milliseconds; older versions send text. */
 function dynamisMs(t) {
   return typeof t === "number" ? t : Date.parse(t);
+}
+
+/**
+ * Changes the content of an element to `html`, and touches only what differs. Replacing everything with `innerHTML`
+ * makes the page jump to the top in WebKit (Safari and the app on iPhone, iPad, and Mac), and it loses the focus and
+ * the sideways scroll of a table.
+ */
+function dynamisPatch(el, html) {
+  const next = document.createElement("template");
+  next.innerHTML = html;
+  const sync = (now, want) => {
+    const a = [...now.childNodes];
+    const b = [...want.childNodes];
+    b.forEach((node, i) => {
+      const old = a[i];
+      if (!old) now.appendChild(node);
+      else if (old.nodeName !== node.nodeName) now.replaceChild(node, old);
+      else if (node.nodeType !== 1) {
+        if (old.nodeValue !== node.nodeValue) old.nodeValue = node.nodeValue;
+      } else {
+        for (const { name } of [...old.attributes]) if (!node.hasAttribute(name)) old.removeAttribute(name);
+        for (const { name, value } of [...node.attributes]) {
+          if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+        }
+        sync(old, node);
+      }
+    });
+    a.slice(b.length).forEach((node) => node.remove());
+  };
+  sync(el, next.content);
 }
 
 // --- src/i18n/en/card.js ---
@@ -2300,15 +2330,16 @@ class DynamisCardControls {
 // card/assemble.js).
 
 class DynamisCardRender {
-  /** Replaces the HTML of a part only when it changed, and keeps the keyboard focus. True when it was replaced. */
+  /** Changes the HTML of a part only when it is different, and keeps the keyboard focus. True when it changed. */
   _put(part, html) {
     if (this._html[part] === html) return false;
     this._html[part] = html;
     const el = this._el[part];
     const active = this.shadowRoot.activeElement;
     const key = active && el.contains(active) ? active.dataset.f : null;
-    el.innerHTML = html;
-    if (key) {
+    dynamisPatch(el, html);
+    // The parts can move, for example when a pack appears. The focus then goes along with its part.
+    if (key && (!active.isConnected || active.dataset.f !== key)) {
       const again = el.querySelector(`[data-f="${CSS.escape(key)}"]`);
       if (again) again.focus({ preventScroll: true });
     }
@@ -3629,7 +3660,7 @@ class DynamisCardTraces {
         `<g class="ds">${dots.join("")}</g></svg>`;
       if (this._html[`c_${n}`] === svg) return;
       this._html[`c_${n}`] = svg;
-      plot.querySelector(`[data-c="${c.id}"]`).innerHTML = svg;
+      dynamisPatch(plot.querySelector(`[data-c="${c.id}"]`), svg);
     });
     this._series = charts;
     const other = !!this._trace && d.span.t0 !== this._span().t0;

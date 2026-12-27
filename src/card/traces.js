@@ -317,7 +317,7 @@ class DynamisCardTraces {
         `<g class="ds">${dots.join("")}</g></svg>`;
       if (this._html[`c_${n}`] === svg) return;
       this._html[`c_${n}`] = svg;
-      plot.querySelector(`[data-c="${c.id}"]`).innerHTML = svg;
+      dynamisPatch(plot.querySelector(`[data-c="${c.id}"]`), svg);
     });
     this._series = charts;
     const other = !!this._trace && d.span.t0 !== this._span().t0;

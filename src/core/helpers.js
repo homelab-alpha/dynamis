@@ -79,3 +79,33 @@ function dynamisClamp(v, lo, hi) {
 function dynamisMs(t) {
   return typeof t === "number" ? t : Date.parse(t);
 }
+
+/**
+ * Changes the content of an element to `html`, and touches only what differs. Replacing everything with `innerHTML`
+ * makes the page jump to the top in WebKit (Safari and the app on iPhone, iPad, and Mac), and it loses the focus and
+ * the sideways scroll of a table.
+ */
+function dynamisPatch(el, html) {
+  const next = document.createElement("template");
+  next.innerHTML = html;
+  const sync = (now, want) => {
+    const a = [...now.childNodes];
+    const b = [...want.childNodes];
+    b.forEach((node, i) => {
+      const old = a[i];
+      if (!old) now.appendChild(node);
+      else if (old.nodeName !== node.nodeName) now.replaceChild(node, old);
+      else if (node.nodeType !== 1) {
+        if (old.nodeValue !== node.nodeValue) old.nodeValue = node.nodeValue;
+      } else {
+        for (const { name } of [...old.attributes]) if (!node.hasAttribute(name)) old.removeAttribute(name);
+        for (const { name, value } of [...node.attributes]) {
+          if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+        }
+        sync(old, node);
+      }
+    });
+    a.slice(b.length).forEach((node) => node.remove());
+  };
+  sync(el, next.content);
+}

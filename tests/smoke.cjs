@@ -648,6 +648,58 @@ async function testTouch() {
   await browser.close();
 }
 
+/**
+ * WebKit (Safari, iPhone, iPad) jumps to the top when a whole part is replaced. Chromium does not, so this test checks
+ * the cause: a new value may only change the texts and attributes that differ.
+ */
+async function testPatch() {
+  for (const [name, config] of [
+    ["standard", {}],
+    ["schematic", ADVANCED],
+    ["data", DATA],
+  ]) {
+    await withCard(`patch ${name}`, config, {}, 402, async (page) => {
+      const got = await page.evaluate(async () => {
+        const main = window.card.shadowRoot.getElementById("main");
+        const before = [...main.querySelectorAll("*")];
+        let removed = 0;
+        new MutationObserver((list) => list.forEach((m) => (removed += m.removedNodes.length))).observe(
+          window.card.shadowRoot.getElementById("root"),
+          { childList: true, subtree: true },
+        );
+        const text = main.innerText;
+        window.setStates({ battery_power: -640, pv_output: 410, battery_pack_1_temperature: 23, grid_voltage: 233.3 });
+        await new Promise((r) => setTimeout(r, 20));
+        const same = [...main.querySelectorAll("*")].every((e, i) => e === before[i]);
+        return { same, removed, changed: main.innerText !== text };
+      });
+      check(
+        `${name}: a new value keeps every element`,
+        got.same && got.removed === 0 && got.changed,
+        JSON.stringify(got),
+      );
+    });
+  }
+  // At 320 px the table of the packs is wider than the card.
+  await withCard("patch packs", DATA, {}, 320, async (page) => {
+    const got = await page.evaluate(async () => {
+      const root = window.card.shadowRoot;
+      const box = root.querySelector(".tbl.packs .tw") || root.querySelector(".tw");
+      box.scrollLeft = 30;
+      const left = box.scrollLeft;
+      root.querySelector('[data-f="d:battery_pack_2_soc"]').focus();
+      window.setStates({ battery_pack_3_soc: 50, battery_pack_3_voltage: 6.7, battery_pack_1_voltage: 0 });
+      await new Promise((r) => setTimeout(r, 20));
+      return {
+        focus: root.activeElement && root.activeElement.dataset.f,
+        kept: left === 30 && box.scrollLeft === left,
+      };
+    });
+    check("the focus goes along when the packs change", got.focus === "d:battery_pack_2_soc", String(got.focus));
+    check("a table keeps its sideways scroll", got.kept);
+  });
+}
+
 async function testControls() {
   await withCard("controls", {}, {}, 1100, async (page) => {
     const click = (v) => page.evaluate((x) => window.card.shadowRoot.querySelector(`[data-v="${x}"]`).click(), v);
@@ -943,6 +995,7 @@ async function testEditor() {
     testAverage,
     testTraces,
     testTouch,
+    testPatch,
     testControls,
     testRenders,
     testDisplayMode,

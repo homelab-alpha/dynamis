@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
 ### Added
 
 - feat(card): calm the time that remains [18153dd](https://github.com/homelab-alpha/dynamis/commit/18153ddda2533fa6721939a784be729d138ac278) by [@homelab-alpha](https://github.com/homelab-alpha)

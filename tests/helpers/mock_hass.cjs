@@ -87,7 +87,7 @@ function battery(over = {}) {
     battery_charging_total_kwh: 900,
     battery_discharging_total_kwh: 810,
     pv_generation_daily_kwh: 0.55,
-    pv_generation_total_kwh: 120,
+    pv_generation_total_kwh: 171851, // Wh, as the battery reports it
     ac_input_total_kwh: 1000.5,
     ac_output_total_kwh: 800.2,
     device_serial_number: "TEST-DEVICE",

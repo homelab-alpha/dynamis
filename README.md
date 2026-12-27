@@ -319,7 +319,7 @@ RESTful sensors, with the packs that are installed:
 | Value                             | Calculation                                                                   |
 | :-------------------------------- | :---------------------------------------------------------------------------- |
 | Usable energy                     | Capacity × (charge − reserve), or the state when the charge is low            |
-| Time remaining, end time          | Energy until full or until the reserve ÷ the power at the battery now         |
+| Time remaining, end time          | Energy until full or until the reserve ÷ the average power at the battery     |
 | System efficiency                 | Charging: battery ÷ (solar + AC input); discharging: AC output ÷ what goes in |
 | Conversion loss                   | Solar + AC input + battery − AC output                                        |
 | Round trip DC, round trip AC      | Total discharged ÷ total charged; total AC output ÷ total AC input            |
@@ -328,11 +328,16 @@ RESTful sensors, with the packs that are installed:
 | Battery life left, end of life    | `battery_cycles` − charge cycles of the main unit, with one cycle a day       |
 
 The power for the time that remains is measured at the battery, so the loss of
-the inverter at that moment is already in it. When a value is missing while the
-battery charges, the card shows the time that the battery reports. The
-discharging time that the battery reports runs until 0%; the time on the card
-stops at the reserve. Above 24 hours the summary shows no end time, because the
-sun and the use of power change too much.
+the inverter is already in it. The card uses the average power of the last five
+minutes, and calculates the end time again every five minutes, so a cloud does
+not make it jump. In the first minutes this can be every minute. A change
+between charging and discharging, or a new reserve, counts at once. The card
+reads the power of the last minutes from the history of Home Assistant.
+
+When a value is missing while the battery charges, the card shows the time that
+the battery reports. The discharging time that the battery reports runs until
+0%; the time on the card stops at the reserve. Above 24 hours the summary shows
+no end time, because the sun and the use of power change too much.
 
 The power of the battery also decides whether the card shows charging,
 discharging, or standby. With little sun the battery itself reports standby

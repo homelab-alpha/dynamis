@@ -22,20 +22,20 @@ class DynamisCardCalculate {
   }
 
   /**
-   * Minutes until the battery is full or at the reserve, with the power of this moment. The power is measured at the
-   * battery, after the loss of the inverter, so that loss must not count again. Without the values for that, the
-   * charging time that the battery reports. Its discharging time runs until 0 %, not until the reserve, so it is no
-   * replacement.
+   * The moment at which the battery is full or at the reserve, or null. The power is measured at the battery, after the
+   * loss of the inverter, so that loss must not count again. Without the values for that, the charging time that the
+   * battery reports. Its discharging time runs until 0 %, not until the reserve, so it is no replacement.
    */
-  _minutes(m) {
+  _end(m) {
     if (m.state === "standby") return null;
     const charging = m.state === "charging";
-    const watt = charging ? m.charge : m.discharge;
-    if (m.stored !== null && watt >= DYNAMIS_MIN_W && (charging || m.usable !== null)) {
+    if (m.stored !== null && (charging || m.usable !== null)) {
       const kwh = charging ? Math.max(0, m.capacity - m.stored) : m.usable;
-      return Math.round((kwh / watt) * 60000) || null;
+      const end = kwh > 0 ? this._endAt(kwh, [m.state, m.capacity, m.reserve].join()) : null;
+      if (end !== null || !charging) return end;
     }
-    return (charging && this._val("battery_remaining_charging_time")) || null;
+    const own = charging ? this._val("battery_remaining_charging_time") : null;
+    return own ? Date.now() + own * 60000 : null;
   }
 
   /** The usable energy, or what is wrong when the charge is low. */
@@ -62,11 +62,10 @@ class DynamisCardCalculate {
     const power = this._sum(...m.mppt.map((x) => x.power));
     const cycles = m.packs[0].cycles;
     const days = cycles === null ? null : Math.max(0, Math.trunc(this._config.battery_cycles - cycles));
-    const later = (minutes) => new Date(Date.now() + minutes * 60000);
     return {
       battery_usable_energy_status: this._energyStatus(m),
       battery_time_remaining_historical_data: m.minutes,
-      battery_completion_time: m.minutes === null ? "–" : this._moment(later(m.minutes)),
+      battery_completion_time: m.end === null ? "–" : this._moment(new Date(m.end)),
       battery_power_average: cell === null || current === null ? null : cell * current,
       battery_packs_voltage: this._sum(...cells),
       battery_packs_voltage_average: this._average(m.packs.map((p) => p.voltage)),
@@ -85,7 +84,7 @@ class DynamisCardCalculate {
       ac_round_trip_efficiency: m.roundAc,
       conversion_loss: m.loss,
       battery_lifespan_remaining_days: days,
-      battery_estimated_end_date: days === null ? "–" : this._day(later(days * 1440)),
+      battery_estimated_end_date: days === null ? "–" : this._day(new Date(Date.now() + days * 86400000)),
     };
   }
 }

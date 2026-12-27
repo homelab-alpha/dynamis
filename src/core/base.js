@@ -35,7 +35,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.4.0.1";
+const DYNAMIS_VERSION = "0.4.0.2";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
@@ -53,6 +53,10 @@ const DYNAMIS_NO_TIME = 9999;
 const DYNAMIS_IDLE_W = 5;
 /** Below this many watts the time that remains has no meaning. */
 const DYNAMIS_MIN_W = 10;
+/** The time that remains uses the average power of this period, and changes once in this period. */
+const DYNAMIS_AVERAGE_MS = 300000;
+/** Without a render for this long, the page was asleep and the card reads the power from the history again. */
+const DYNAMIS_GAP_MS = 120000;
 /** After this many minutes the end time changes too much with the sun and the use of power to show it. */
 const DYNAMIS_LONG_MIN = 1440;
 /** Options with a number: lowest and highest value, and whether it must be a whole number. */

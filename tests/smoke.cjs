@@ -379,6 +379,52 @@ async function testCalculated() {
   });
 }
 
+async function testAverage() {
+  const at = async (page, time, changes = {}) => {
+    await page.clock.setFixedTime(new Date(`2026-12-27T${time}+01:00`));
+    await setStates(page, { transformer_temperature: Math.random(), ...changes });
+    return text(page, "#sum");
+  };
+  await withCard("average", ADVANCED, {}, 1100, async (page) => {
+    const first = await at(page, "10:45:30", { battery_power: -200 });
+    check(
+      "the end time stays when the power changes",
+      first.endsWith("Charging 200 W Full at 13:45, in 2 h 59 min"),
+      first,
+    );
+    const minute = await at(page, "10:46:00");
+    check("the first minutes use the average until then", minute.endsWith("Full at 15:34, in 4 h 48 min"), minute);
+    for (const t of ["10:47:00", "10:48:00", "10:49:00"]) await at(page, t);
+    const five = await at(page, "10:50:00");
+    check("after five minutes the average is complete", five.endsWith("Full at 20:04, in 9 h 14 min"), five);
+    for (const t of ["10:51:00", "10:52:00"]) await at(page, t);
+    await at(page, "10:52:00", { battery_power: -800 });
+    for (const t of ["10:53:00", "10:54:00"]) await at(page, t);
+    const same = await at(page, "10:54:30");
+    check("the end time stays for five minutes", same.endsWith("Charging 800 W Full at 20:04, in 9 h 9 min"), same);
+    const next = await at(page, "10:55:00");
+    check("then it follows the average of five minutes", next.endsWith("Full at 15:12, in 4 h 17 min"), next);
+    const turn = await at(page, "10:55:10", { battery_power: 700 });
+    check("a change to discharging counts at once", turn.endsWith("At the reserve at 14:25, in 3 h 29 min"), turn);
+    const reserve = await at(page, "10:55:20", { backup_reserve_soc: 50 });
+    check("a new reserve counts at once", reserve.endsWith("At the reserve at 11:20, in 25 min"), reserve);
+  });
+  const history = [
+    [400, -100],
+    [200, -700],
+  ];
+  await withCard("average from the history", ADVANCED, { history }, 1100, async (page) => {
+    const sum = await text(page, "#sum");
+    check("the history gives the average at once", sum.endsWith("Full at 15:33, in 4 h 48 min"), sum);
+    const asked = await page.evaluate(() => `${window.asked.type} ${window.asked.entity_ids}`);
+    check(
+      "the card only asks for the power of the battery",
+      asked === "history/history_during_period sensor.indevolt_api_battery_power",
+      asked,
+    );
+  });
+}
+
 async function testControls() {
   await withCard("controls", {}, {}, 1100, async (page) => {
     const click = (v) => page.evaluate((x) => window.card.shadowRoot.querySelector(`[data-v="${x}"]`).click(), v);
@@ -600,6 +646,7 @@ async function testEditor() {
     testLimits,
     testUnavailable,
     testCalculated,
+    testAverage,
     testControls,
     testRenders,
     testLayout,

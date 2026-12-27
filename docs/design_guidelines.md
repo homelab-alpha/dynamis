@@ -98,8 +98,10 @@ next to it, and in the data view, everything stands below each other.
   the history of the sensor in Home Assistant.
 - The mode and the view are segmented controls. Each is one tab stop; the arrow
   keys, Home, and End choose an option.
-- The card changes only the parts whose content changed, so the focus and the
-  text of the filter stay when a value changes.
+- A new value changes only the texts and attributes that differ
+  (`dynamisPatch`). The scroll position of the page, the focus, and the text of
+  the filter stay. Replacing a part with `innerHTML` makes the page jump to the
+  top in Safari and in the app on iPhone, iPad, and Mac.
 
 ## Checklist for a Change
 

@@ -81,6 +81,9 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   sensors for them.
 - The traces read `recorder/statistics_during_period` (`src/card/history.js`),
   not the states. A sensor in the traces needs a `state_class`.
+- Update a part of the card with `dynamisPatch`, not with `innerHTML`: that
+  makes the page jump to the top in WebKit (Safari and the app on iPhone and
+  iPad).
 - In the card, hide what an installation does not have, such as battery packs
   that are not installed. Serial numbers show only with `show_serials`.
 - The battery reports charging as a negative power.

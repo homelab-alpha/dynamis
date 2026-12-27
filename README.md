@@ -335,7 +335,7 @@ The traces show the past in charts below each other:
 | Chart        | Shows                                                                               |
 | :----------- | :---------------------------------------------------------------------------------- |
 | Power        | The battery: charging above zero, discharging below zero. The solar power as a line |
-| Solar        | The solar power, with every input when more than one gives power                    |
+| Solar        | The total solar power. With `show_mppt` also every input (MPPT) that gave power     |
 | Charge       | The charge of the battery, with the reserve as a dashed line                        |
 | Cell voltage | The highest and the lowest cell of all packs. The area between them is the spread   |
 | Temperature  | The main unit and every pack                                                        |
@@ -369,6 +369,9 @@ no other sensors and no other settings. The length of the period sets the step:
 | Up to 62 days             | An hour. The present hour shows when it is over           | Average power in W     |
 | Up to 184 days, a quarter | A day                                                     | Energy in kWh, as bars |
 | Longer, a year            | A week                                                    | Energy in kWh, as bars |
+
+The battery reports no energy per solar input. In a long period the card divides
+the energy of the sun over the inputs by their average power.
 
 ### Wall Display
 
@@ -408,6 +411,7 @@ type: custom:dynamis-card
 | `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                |
 | `show_period_button`     | `true`                 | The arrows and the calendar of the traces                                              |
 | `calendar_value`         | `discharged`           | The energy of each day in the calendar: `discharged`, `charged`, or `solar`            |
+| `show_mppt`              | `false`                | Every solar input (MPPT) that gave power, next to the total                            |
 | `limit_cell_spread`      | `0.03`                 | Orange: a cell this many volts or more from the median of all cells                    |
 | `limit_charge_spread`    | `5`                    | Orange: a pack this many % or more from the median charge of all packs                 |
 | `limit_health_low`       | `80`                   | Orange: a pack with a health below this %                                              |

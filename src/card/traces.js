@@ -9,11 +9,11 @@ class DynamisCardTraces {
   _charts(d) {
     const s = d.s;
     const get = (name) => (i) => s[name][i];
-    // Without `p2`: it is too close to the color of the sun.
-    const tones = ["p0", "p1", "p3", "p4"];
-    const solar = d.inputs.map((n) => ({
+    // The solar inputs next to the total, with the option `show_mppt`.
+    const solar = (this._config.show_mppt ? d.inputs : []).map((n) => ({
+      n,
       t: `MPPT ${n}`,
-      c: tones[n - 1],
+      c: `m${n}`,
       dash: DYNAMIS_DASH[n - 1],
       v: s[`mppt_${n}`],
     }));
@@ -42,9 +42,16 @@ class DynamisCardTraces {
             dec: 0,
             show: 2,
             min: [0, 1],
-            bars: [{ v: s.solar_kwh, c: "solar" }],
+            bars: solar.length
+              ? solar.map(({ n, c }) => ({ v: s[`mppt_top_${n}`], base: s[`mppt_base_${n}`], c }))
+              : [{ v: s.solar_kwh, c: "solar" }],
             lines: [],
-            legend: [{ t: this._t("solar"), c: "solar", box: true, get: get("solar_kwh") }],
+            legend: solar.length
+              ? [
+                  { t: this._t("total"), get: get("solar_kwh") },
+                  ...solar.map(({ n, t, c }) => ({ t, c, box: true, get: get(`mppt_kwh_${n}`) })),
+                ]
+              : [{ t: this._t("solar"), c: "solar", box: true, get: get("solar_kwh") }],
             dots: [],
           },
         ]
@@ -71,7 +78,7 @@ class DynamisCardTraces {
             area: { v: s.solar, up: "solar", down: "solar" },
             lines: solar,
             legend: [
-              { t: this._t("solar"), c: "solar", box: true, get: get("solar") },
+              { t: this._t(solar.length ? "total" : "solar"), c: "solar", box: true, get: get("solar") },
               ...solar.map((x) => ({ ...x, get: (i) => x.v[i] })),
             ],
             dots: [s.solar, ...solar.map((x) => x.v)],
@@ -375,12 +382,13 @@ class DynamisCardTraces {
       }
       if (c.bars) {
         const w = Math.max(1, (x(1) - x(0)) * 0.76);
-        const zero = y(0);
-        const bar = (v, i) => {
+        const bar = (v, i, base) => {
           if (v === null || !v || i < i0 || i > i1) return "";
-          return `M${(x(i) - w / 2).toFixed(1)} ${zero.toFixed(1)}h${w.toFixed(1)}V${y(v).toFixed(1)}h${(-w).toFixed(1)}Z`;
+          return `M${(x(i) - w / 2).toFixed(1)} ${y(base ? base[i] : 0).toFixed(1)}h${w.toFixed(1)}V${y(v).toFixed(1)}h${(-w).toFixed(1)}Z`;
         };
-        const paths = c.bars.map((b) => `<path d="${b.v.map(bar).join("")}" ${color(b.c, "fill")}/>`);
+        const paths = c.bars.map(
+          (b) => `<path d="${b.v.map((v, i) => bar(v, i, b.base)).join("")}" ${color(b.c, "fill")}/>`,
+        );
         marksHtml += `<g clip-path="url(#k${n})">${paths.join("")}</g>`;
       }
       if (c.band) {

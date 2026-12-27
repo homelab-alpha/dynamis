@@ -120,8 +120,9 @@ class DynamisCardHistory {
     };
     s.cell_low = each(edge(Math.min));
     s.cell_high = each(edge(Math.max));
-    // The solar inputs that gave power in this period. One input is the same as the total.
-    const inputs = [1, 2, 3, 4].filter((n) => s[`mppt_${n}`].some((v) => v > 1));
+    // The solar inputs that gave power in this period. The average of a whole day is low, also with some sun.
+    const inputs = [1, 2, 3, 4].filter((n) => s[`mppt_${n}`].some((v) => v > (energy ? 0.05 : 1)));
+    if (energy) this._splitSolar(s, inputs, count);
     const shown = [s.power, s.solar, s.soc, s.cell_low, ...packs.map((i) => s[`temp_${i}`])];
     let last = -1;
     for (let i = count - 1; i >= 0 && last < 0; i -= 1) if (shown.some((v) => v[i] !== null)) last = i;
@@ -134,9 +135,27 @@ class DynamisCardHistory {
       energy,
       count,
       packs,
-      inputs: inputs.length > 1 ? inputs : [],
+      inputs,
       s,
       last,
     };
+  }
+
+  /**
+   * Divides the energy of the sun over the inputs. The battery has no energy per input, so the average power of an
+   * input decides its part. `mppt_top_<n>` and `mppt_base_<n>` are the ends of its part of the bar.
+   */
+  _splitSolar(s, inputs, count) {
+    const below = new Array(count).fill(0);
+    const sum = below.map((_, i) => inputs.reduce((a, n) => a + (s[`mppt_${n}`][i] || 0), 0));
+    for (const n of inputs) {
+      const part = s[`mppt_${n}`].map((v, i) =>
+        sum[i] > 0 && s.solar_kwh[i] !== null ? (s.solar_kwh[i] * (v || 0)) / sum[i] : null,
+      );
+      s[`mppt_kwh_${n}`] = part;
+      s[`mppt_base_${n}`] = [...below];
+      part.forEach((v, i) => (below[i] += v || 0));
+      s[`mppt_top_${n}`] = part.map((v, i) => (v === null ? null : below[i]));
+    }
   }
 }

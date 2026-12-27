@@ -1,0 +1,7 @@
+{
+  "name": "Dynamis",
+  "filename": "dynamis_card.js",
+  "render_readme": true,
+  "hide_default_branch": true,
+  "homeassistant": "2026.12.3"
+}

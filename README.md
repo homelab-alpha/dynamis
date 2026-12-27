@@ -39,26 +39,34 @@ A Home Assistant dashboard card and sensors for Indevolt home batteries.
       1. [Requirements](#requirements)
       2. [Install the Sensors](#install-the-sensors)
       3. [Adjust the Sensors to Your System](#adjust-the-sensors-to-your-system)
-   4. [Sensors](#sensors)
+      4. [Install the Card](#install-the-card)
+   4. [Card](#card)
+      1. [Standard](#standard)
+      2. [Advanced](#advanced)
+      3. [Smartphone](#smartphone)
+      4. [Options](#options)
+      5. [Values That Stand Out](#values-that-stand-out)
+   5. [Sensors](#sensors)
       1. [RESTful Sensors](#restful-sensors)
       2. [Template Sensors](#template-sensors)
       3. [Find a Missing Sensor](#find-a-missing-sensor)
-   5. [Register Scanner](#register-scanner)
-   6. [Project Structure](#project-structure)
-   7. [CI/CD and Automation](#cicd-and-automation)
+   6. [Register Scanner](#register-scanner)
+   7. [Development](#development)
+   8. [Project Structure](#project-structure)
+   9. [CI/CD and Automation](#cicd-and-automation)
       1. [Workflows](#workflows)
       2. [Linting](#linting)
       3. [Dependency Management](#dependency-management)
-   8. [Policies and Standards](#policies-and-standards)
-   9. [Working with Claude](#working-with-claude)
-   10. [Known Issues](#known-issues)
+   10. [Policies and Standards](#policies-and-standards)
+   11. [Working with Claude](#working-with-claude)
+   12. [Known Issues](#known-issues)
        1. [Currently Being Addressed](#currently-being-addressed)
-   11. [Contributing](#contributing)
-   12. [Support](#support)
-   13. [Accessibility](#accessibility)
-   14. [Security](#security)
-   15. [Roadmap](#roadmap)
-   16. [License](#license)
+   13. [Contributing](#contributing)
+   14. [Support](#support)
+   15. [Accessibility](#accessibility)
+   16. [Security](#security)
+   17. [Roadmap](#roadmap)
+   18. [License](#license)
 
   </p>
 </details>
@@ -69,7 +77,8 @@ A Home Assistant dashboard card and sensors for Indevolt home batteries.
 parts:
 
 - **Card** — one clear card on the dashboard with the charge, the power, the
-  time that remains, and the battery packs. The card is in development.
+  time that remains, the battery packs, and the solar inputs. It has a standard
+  mode for daily use and an advanced mode with a schematic and every value.
 - **Sensors** — RESTful sensors that read the local API of the battery, and
   template sensors that calculate with those values. The card reads these
   sensors, and you can also use them without the card.
@@ -97,8 +106,7 @@ Dynamis is made for the Indevolt SolidFlex 2000.
 
 ## Getting Started
 
-The sensors are ready to install. The card follows in `v0.2.0` (see
-[ROADMAP.md](./ROADMAP.md)).
+Install the sensors first. The card reads them.
 
 ### Requirements
 
@@ -154,6 +162,112 @@ The sensors with `battery_packs_` and `battery_cells_` in the name calculate
 with the main unit and packs 1 and 2. With fewer packs they are unavailable: a
 sensor needs all its sources. Remove the packs that you do not have, or add
 packs 3, 4, and 5, in both lists of the file.
+
+### Install the Card
+
+The card is one file without dependencies: `dist/dynamis_card.js`.
+
+1. Copy [`dist/dynamis_card.js`](./dist/dynamis_card.js) to the folder `www` in
+   the configuration folder of Home Assistant. Restart Home Assistant when you
+   made that folder just now.
+2. Open **Settings**, **Dashboards**, the menu with three dots, **Resources**,
+   and add `/local/dynamis_card.js` with the type **JavaScript module**.
+3. Reload the browser, and add the card **Dynamis** to a dashboard.
+
+After an update of the file, add or change a version at the end of the address
+of the resource, for example `/local/dynamis_card.js?v=0.2.0`, so the browser
+loads the new file.
+
+## Card
+
+The pictures show a simulated battery with two packs.
+
+### Standard
+
+One screen for daily use: the charge, what goes in and out, and the totals of
+today.
+
+![Standard mode with the charge of 55.4%, 400 W from solar, 500 W from the grid, 800 W to the battery, and tiles with the totals of today](docs/images/screenshot_desktop_standard.png)
+
+### Advanced
+
+**Schematic** shows the way of the power: the solar inputs, the inverter, the
+battery with each pack, the grid, the AC output, and the bypass socket. A dashed
+line means that there is no power.
+
+![Schematic with four solar inputs on the DC bus, the inverter and the battery in the middle, and the grid, the AC output, and the bypass on the AC bus](docs/images/screenshot_desktop_schematic.png)
+
+**Data** shows every sensor in tables, with its API key. The filter finds a row
+by its name or its key.
+
+![Data view with tables for the battery packs, the solar inputs, the energy, the grid, and the settings](docs/images/screenshot_desktop_data.png)
+
+Select a tile, a part of the schematic, or a value to open the history of its
+sensor in Home Assistant.
+
+### Smartphone
+
+<p>
+  <img
+    src="docs/images/screenshot_smartphone_standard.png"
+    alt="Standard mode on a smartphone, with the parts below each other"
+    width="300"
+  />
+  <img
+    src="docs/images/screenshot_smartphone_schematic.png"
+    alt="Schematic on a smartphone, with the parts below each other"
+    width="300"
+  />
+</p>
+
+### Options
+
+Every option is in the visual editor, in English and Dutch. The card works
+without any option:
+
+```yaml
+type: custom:dynamis-card
+```
+
+| Option                   | Default                | What it does                                                          |
+| :----------------------- | :--------------------- | :-------------------------------------------------------------------- |
+| `entity_prefix`          | `sensor.indevolt_api_` | The first part of the entity IDs of the sensors                       |
+| `packs`                  | `auto`                 | `auto` shows the packs that report values; `0` to `5` sets the number |
+| `show_header`            | `true`                 | The logo, the title, and the date                                     |
+| `title`                  | `Dynamis`              | The title of the card                                                 |
+| `mode`                   | `standard`             | The mode in which the card starts: `standard` or `advanced`           |
+| `view`                   | `schematic`            | The view in which the advanced mode starts: `schematic` or `data`     |
+| `show_mode_button`       | `true`                 | The buttons Standard and Advanced                                     |
+| `show_view_button`       | `true`                 | The buttons Schematic and Data                                        |
+| `show_summary`           | `true`                 | The charge, the state, and the time that remains                      |
+| `show_stats`             | `true`                 | The tiles below the diagram                                           |
+| `show_serials`           | `false`                | The serial numbers in the data view                                   |
+| `time_format`            | `auto`                 | `auto` follows your Home Assistant profile; or `12` or `24`           |
+| `color_scheme`           | `auto`                 | `auto` follows the Home Assistant theme; or `light` or `dark`         |
+| `display_mode`           | `auto`                 | `auto` follows the width of the card; or `compact` or `regular`       |
+| `editor_expand_sections` | `true`                 | Every section of the visual editor starts open                        |
+
+The template sensors are optional for the card. Without them, the end time comes
+from the battery itself, and the system efficiency and the table with calculated
+values are empty.
+
+When a sensor misses one request, the card keeps its last value for one minute.
+
+### Values That Stand Out
+
+The data view shows a value in orange when it is outside the limits below. They
+are a hint to look closer, not limits of the manufacturer.
+
+| Value                                  | Stands out                                        |
+| :------------------------------------- | :------------------------------------------------ |
+| Voltage of a cell                      | 0.03 V or more from the median of all cells       |
+| State of charge of a pack              | 5% or more from the median of all packs           |
+| Health of a pack                       | Below 80%                                         |
+| Temperature of a pack                  | 5 °C and lower, or 45 °C and higher               |
+| Temperature of the electronics         | 60 °C and higher                                  |
+| State of a pack                        | Protection                                        |
+| Firmware of a pack                     | Differs between the main unit and the packs       |
+| Event of a solar input or the inverter | Every event, except a solar input without a panel |
 
 ## Sensors
 
@@ -233,6 +347,24 @@ is a commented example of a RESTful sensor.
 > The results of the scanner and of cURL can hold the serial numbers of your
 > battery. Remove them before you share the results.
 
+## Development
+
+The source of the card is in `src/`: plain scripts that share one scope, in the
+order of `src/build_order.txt`. The build joins them into
+`dist/dynamis_card.js`, which is committed.
+
+```bash
+npm ci                          # install the dev tooling
+npm run build                   # build dist/dynamis_card.js from src/
+npm run build:check             # fail when dist/ does not match src/
+npm run test:smoke              # test dist/ in a browser; needs Chromium
+npm run lint                    # Prettier, textlint, conflict markers
+```
+
+Install Chromium for the test with `npx playwright-core install chromium`, or
+set `CHROMIUM_PATH` to an installed one. The rules for the design are in
+[`docs/design_guidelines.md`](./docs/design_guidelines.md).
+
 ## Project Structure
 
 ```treeview
@@ -288,6 +420,7 @@ dynamis/
 │   │   └── tests.md                             # Testing policy
 │   ├── scripts/                                 # Repository tooling (not project code)
 │   │   ├── announcement_body.py                 # Builds a release announcement from the form
+│   │   ├── build.py                             # Builds the card from src/ into dist/
 │   │   ├── copyright_year.py                    # Sets the copyright year of the holder to this year
 │   │   ├── generate_badges.py                   # Renders the README badges as SVG files
 │   │   ├── lint.sh                              # Local lint (Prettier, textlint, conflict markers)
@@ -310,6 +443,7 @@ dynamis/
 │   │   ├── pull_request.yml                     # Pull request automation
 │   │   ├── release_manager.yml                  # Release automation
 │   │   ├── signing_test.yml                     # Test API-based commit and tag signing
+│   │   ├── smoke_test.yml                       # Browser test of the card
 │   │   ├── stale_issues_and_pull_requests.yml   # Stale issue management
 │   │   ├── sync_labels.yml                      # Label synchronization
 │   │   ├── unreproducible_issues.yml            # Unreproducible issue management
@@ -323,8 +457,19 @@ dynamis/
 │   ├── rest/indevolt-api/                       # RESTful sensors, one file per request
 │   ├── templates/indevolt-api/                  # Template sensors, one per file
 │   └── secrets_example.yaml                     # Example of the address in secrets.yaml
-├── docs/                                        # Examples for the API and the RESTful integration
+├── dist/                                        # The built card, the file for Home Assistant
+├── docs/                                        # Design guidelines, API examples, and pictures
 ├── scripts/                                     # Register scanner
+├── src/                                         # Source of the card
+│   ├── assets/                                  # Icons and the brand mark
+│   ├── card/                                    # The card, one topic per file
+│   ├── core/                                    # Version, defaults, sensors, limits, and colors
+│   ├── editor/                                  # The visual editor
+│   ├── i18n/                                    # English and Dutch texts
+│   ├── styles/                                  # Styles of the card and the editor
+│   ├── build_order.txt                          # The order in which the build joins the files
+│   └── register.js                              # Registers the card in Home Assistant
+├── tests/                                       # Browser test with a simulated battery
 │
 ├── .editorconfig                                # Editor settings (indent, line endings)
 ├── .gitignore                                   # Git ignore rules
@@ -340,11 +485,12 @@ dynamis/
 ├── CONTRIBUTING.md                              # Contribution guidelines
 ├── CONTRIBUTORS.md                              # Auto-generated contributors list
 ├── GOVERNANCE.md                                # Project governance model
+├── hacs.json                                    # Settings for the Home Assistant Marketplace
 ├── LICENSE                                      # Apache License 2.0
 ├── MAINTAINERS.md                               # Project maintainer list and process
 ├── NOTICE                                       # Attribution and license notice
 ├── package-lock.json                            # Locked versions of the dev tooling
-├── package.json                                 # Dev tooling (Prettier, textlint) and lint scripts
+├── package.json                                 # Dev tooling and scripts (build, lint, test)
 ├── README.md                                    # Primary repository documentation
 ├── ROADMAP.md                                   # Planned features and milestones
 ├── SECURITY.md                                  # Security policy and reporting guidelines
@@ -376,6 +522,7 @@ automatically on push, pull request, and scheduled triggers.
 | `pull_request.yml`                   | PR events, reviews, manual             | Pull request automation and validation                                   |
 | `release_manager.yml`                | Manual                                 | Automates GitHub Releases                                                |
 | `signing_test.yml`                   | Manual                                 | Tests API-based commit and tag signing                                   |
+| `smoke_test.yml`                     | Push to `main`, PR, manual             | Tests the card in a browser with a simulated battery                     |
 | `stale_issues_and_pull_requests.yml` | Daily schedule, manual                 | Marks and closes stale issues and pull requests                          |
 | `sync_labels.yml`                    | Push to `main`, manual                 | Synchronizes repository labels from `.github/labels.yml`                 |
 | `unreproducible_issues.yml`          | Issue events, comments, weekly, manual | Manages issues that cannot be reproduced                                 |
@@ -414,16 +561,15 @@ and once a day. It creates the branch on its first run. The badges follow the
 colors in [`.github/branding/brand_guide.md`](./.github/branding/brand_guide.md)
 and switch to a dark variant with the system theme.
 
-CodeQL analyzes the GitHub Actions workflows by default. Add a language to the
-matrix in `codeql.yml` when the repository has source code for it, because
-CodeQL fails when it finds no code to analyze.
+CodeQL analyzes the GitHub Actions workflows and the JavaScript of the card.
 
 ### Linting
 
 Linting has two parts. Pull requests run `npm run lint`
 (`lint_pull_request.yml`, `.github/scripts/lint.sh`): Prettier, textlint
 terminology, and merge conflict markers, with the same configuration as Super
-Linter. Pushes to `main` run the full
+Linter. The same workflow checks that `dist/dynamis_card.js` matches `src/`.
+Pushes to `main` run the full
 [Super Linter](https://github.com/super-linter/super-linter), configured through
 `.github/super_linter.env`. The following linters are enabled by default: Bash,
 Bash Exec, Checkov, ENV, GitHub Actions (actionlint and zizmor), Gitleaks, Git

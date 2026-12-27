@@ -1,0 +1,75 @@
+# Design Guidelines
+
+How the Dynamis card looks and behaves. Every change of the interface follows
+this document. When a rule changes, change it here in the same pull request.
+
+Dynamis follows the design guidelines of
+[Kairos](https://github.com/homelab-alpha/kairos/blob/main/docs/design_guidelines.md),
+so both cards look the same on one dashboard. That document holds the rules for
+the typography, the layout, the controls, the editor, and the accessibility.
+This document holds only what Dynamis adds.
+
+## Principles
+
+1. **Two modes, one look.** Standard answers three questions: how full is the
+   battery, what is it doing, and when is it ready. Advanced shows the technique
+   behind it. Both use the same header, tiles, and colors.
+2. **Hide what is not there.** A battery pack that is not installed does not
+   show. A value that is not known shows an en dash (–), never a zero.
+3. **Show what is measured.** The card does not hide or correct a measurement.
+   The data view shows the sign and the value of the sensor.
+
+## Color
+
+The text, surface, and control colors are the same as in Kairos
+(`DYNAMIS_TOK`). Each energy source has one fixed color, in every diagram:
+
+| Token    | Light     | Dark      | Use                                   |
+| :------- | :-------- | :-------- | :------------------------------------ |
+| `solar`  | `#946200` | `#ffd60a` | Solar inputs                          |
+| `green`  | `#1b7a34` | `#30d158` | Battery, charging                     |
+| `grid`   | `#7a4fd0` | `#b79cff` | Grid and inverter                     |
+| `home`   | `#0077a8` | `#64d2ff` | AC output, bypass, discharging        |
+| `orange` | `#b34700` | `#ff9f0a` | A value or an event that stands out   |
+
+A color never carries the meaning alone: every part has a name and an icon, and
+every line has a direction and a text for screen readers.
+
+## Diagrams
+
+- An arrow points in the direction of the power. A dashed line has no power
+  (below 5 W).
+- The schematic has two buses. The solar inputs and the battery are on the DC
+  bus; the grid, the AC output, and the bypass are on the AC bus. The inverter
+  connects them.
+- With less room the parts stand below each other, with short arrows and the
+  power in words. The standard mode does this below 720 px, the schematic below
+  900 px. The width of the card counts, not of the screen.
+- A diagram is made of HTML, so the text scales and stays selectable for
+  assistive technology.
+
+## Tables
+
+- The unit is in the row label when a table has more than one value column, and
+  next to the value otherwise.
+- The API key is the last column, in the secondary color.
+- A value that stands out is orange. The limits are in `DYNAMIS_LIMITS`
+  (`src/core/shared.js`) and in `README.md`.
+
+## Interaction
+
+- A tile, a part of the schematic, and a value in a table are buttons. They open
+  the history of the sensor in Home Assistant.
+- The mode and the view are segmented controls. Each is one tab stop; the arrow
+  keys, Home, and End choose an option.
+- The card changes only the parts whose content changed, so the focus and the
+  text of the filter stay when a value changes.
+
+## Checklist for a Change
+
+- [ ] Uses tokens and the type scale; no raw colors or sizes.
+- [ ] Looks right in light and dark, in English and Dutch, and at 320, 402, 500,
+      760, 920, and 1100 px wide.
+- [ ] Contrast is at least 3:1 for lines and icons, and 4.5:1 for text.
+- [ ] `npm run test:smoke` and `npm run lint` pass.
+- [ ] `README.md` and this document are up to date.

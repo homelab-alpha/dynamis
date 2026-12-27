@@ -21,16 +21,16 @@ This document holds only what Dynamis adds.
 
 ## Color
 
-The text, surface, and control colors are the same as in Kairos
-(`DYNAMIS_TOK`). Each energy source has one fixed color, in every diagram:
+The text, surface, and control colors are the same as in Kairos (`DYNAMIS_TOK`).
+Each energy source has one fixed color, in every diagram:
 
-| Token    | Light     | Dark      | Use                                   |
-| :------- | :-------- | :-------- | :------------------------------------ |
-| `solar`  | `#946200` | `#ffd60a` | Solar inputs                          |
-| `green`  | `#1b7a34` | `#30d158` | Battery, charging                     |
-| `grid`   | `#7a4fd0` | `#b79cff` | Grid and inverter                     |
-| `home`   | `#0077a8` | `#64d2ff` | AC output, bypass, discharging        |
-| `orange` | `#b34700` | `#ff9f0a` | A value or an event that stands out   |
+| Token    | Light     | Dark      | Use                                 |
+| :------- | :-------- | :-------- | :---------------------------------- |
+| `solar`  | `#946200` | `#ffd60a` | Solar inputs                        |
+| `green`  | `#1b7a34` | `#30d158` | Battery, charging                   |
+| `grid`   | `#7a4fd0` | `#b79cff` | Grid and inverter                   |
+| `home`   | `#0077a8` | `#64d2ff` | AC output, bypass, discharging      |
+| `orange` | `#b34700` | `#ff9f0a` | A value or an event that stands out |
 
 A color never carries the meaning alone: every part has a name and an icon, and
 every line has a direction and a text for screen readers.

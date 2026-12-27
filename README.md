@@ -173,7 +173,9 @@ Advanced mode, data (the first table):
 
 ![Editor: view and elements](./docs/images/screenshot_editor_3_view_elements.png)
 
-![Editor: formatting and appearance](./docs/images/screenshot_editor_4_formatting_appearance.png)
+![Editor: values that stand out](./docs/images/screenshot_editor_4_values_that_stand_out.png)
+
+![Editor: formatting and appearance](./docs/images/screenshot_editor_5_formatting_appearance.png)
 
 </details>
 
@@ -338,6 +340,12 @@ type: custom:dynamis-card
 | `show_summary`           | `true`                 | The charge, the state, and the time that remains                                       |
 | `show_stats`             | `true`                 | The tiles below the diagram                                                            |
 | `show_serials`           | `false`                | The serial numbers in the data view                                                    |
+| `limit_cell_spread`      | `0.03`                 | Orange: a cell this many volts or more from the median of all cells                    |
+| `limit_charge_spread`    | `5`                    | Orange: a pack this many % or more from the median charge of all packs                 |
+| `limit_health_low`       | `80`                   | Orange: a pack with a health below this %                                              |
+| `limit_temperature_low`  | `5`                    | Orange: a pack at this temperature in °C or colder                                     |
+| `limit_temperature_high` | `45`                   | Orange: a pack at this temperature in °C or warmer                                     |
+| `limit_electronics_high` | `60`                   | Orange: the electronics of a pack at this temperature in °C or warmer                  |
 | `time_format`            | `auto`                 | `auto` follows your Home Assistant profile; or `12` or `24`                            |
 | `color_scheme`           | `auto`                 | `auto` follows the Home Assistant theme; or `light` or `dark`                          |
 | `display_mode_desktop`   | `auto`                 | `auto`, `compact`, or `regular` on desktop and laptop. Auto is compact below 720 px    |
@@ -383,19 +391,20 @@ while it charges; the data view shows that state too.
 
 ### Values That Stand Out
 
-The data view shows a value in orange when it is outside the limits below. They
-are a hint to look closer, not limits of the manufacturer.
+The data view shows a value in orange when it is outside a limit. The limits are
+a hint to look closer, not limits of the manufacturer. Change them in the visual
+editor, section **Values that stand out**:
 
-| Value                                  | Stands out                                           |
-| :------------------------------------- | :--------------------------------------------------- |
-| Voltage of a cell                      | 0.03 V or more from the median of all cells          |
-| State of charge of a pack              | 5% or more from the median of all packs              |
-| Health of a pack                       | Below 80%                                            |
-| Temperature of a pack                  | 5 °C and lower, or 45 °C and higher                  |
-| Temperature of the electronics         | 60 °C and higher                                     |
-| State of a pack                        | Protection                                           |
-| Firmware of a pack                     | Differs between the packs; the main unit has its own |
-| Event of a solar input or the inverter | Every event, except a solar input without a panel    |
+| Value                                  | Stands out                                           | Option                                            |
+| :------------------------------------- | :--------------------------------------------------- | :------------------------------------------------ |
+| Voltage of a cell                      | 0.03 V or more from the median of all cells          | `limit_cell_spread`                               |
+| State of charge of a pack              | 5% or more from the median of all packs              | `limit_charge_spread`                             |
+| Health of a pack                       | Below 80%                                            | `limit_health_low`                                |
+| Temperature of a pack                  | 5 °C and lower, or 45 °C and higher                  | `limit_temperature_low`, `limit_temperature_high` |
+| Temperature of the electronics         | 60 °C and higher                                     | `limit_electronics_high`                          |
+| State of a pack                        | Protection                                           | —                                                 |
+| Firmware of a pack                     | Differs between the packs; the main unit has its own | —                                                 |
+| Event of a solar input or the inverter | Every event, except a solar input without a panel    | —                                                 |
 
 ## Sensors
 

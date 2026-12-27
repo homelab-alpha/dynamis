@@ -243,6 +243,39 @@ async function testLimits() {
     await setStates(page, { inverter_event: "Ground Fault" });
     check("an inverter event shows in the summary", (await text(page, "#sum")).includes("Ground Fault"));
   });
+  // Every limit, with a value that only stands out with the own limit, and one that only does with the default.
+  const own = {
+    limit_cell_spread: 0.1,
+    limit_charge_spread: 20,
+    limit_health_low: 90,
+    limit_temperature_low: -5,
+    limit_temperature_high: 40,
+    limit_electronics_high: 50,
+  };
+  const orange = (page) =>
+    page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".odd")].map((e) => e.dataset.f).join());
+  await withCard("own limits", { ...DATA, ...own }, {}, 1100, async (page) => {
+    for (const [field, value, odd] of [
+      ["cell_2_voltage", 3.4, false],
+      ["cell_2_voltage", 3.45, true],
+      ["soc", 45, false],
+      ["soc", 30, true],
+      ["soh", 85, true],
+      ["temperature", 2, false],
+      ["temperature", 42, true],
+      ["temperature_mos", 55, true],
+    ]) {
+      const sensor = `battery_pack_1_${field}`;
+      await setStates(page, { [sensor]: value });
+      const got = await orange(page);
+      check(
+        `own limit: ${field} ${value} ${odd ? "stands" : "does not stand"} out`,
+        got === (odd ? `d:${sensor}` : ""),
+        got,
+      );
+      await setStates(page, { [sensor]: battery()[sensor] });
+    }
+  });
 }
 
 async function testUnavailable() {
@@ -614,6 +647,8 @@ async function testConfig() {
       { solar_power_2: "350" },
       { battery_cycles: 10.5 },
       { solar_power_1: -1 },
+      { limit_cell_spread: 0 },
+      { limit_health_low: 101 },
       null,
     ];
     return list.filter((c) => {
@@ -673,6 +708,8 @@ async function testEditor() {
       },
       [key, value],
     );
+  await number("limit_temperature_low", "-5");
+  check("a limit below zero is saved", (await last()).limit_temperature_low === -5);
   await number("solar_power_1", "350,5");
   check("a number with a decimal comma is saved", (await last()).solar_power_1 === 350.5);
   const cycles = await number("battery_cycles", "10.5");

@@ -101,7 +101,7 @@ the card are ready and tested with a real battery.
 **Goal:** Adjust the card to your own battery and screen.
 
 - [x] A calm end time, with the average power of five minutes.
-- [ ] Own limits for the values that stand out in the data view.
+- [x] Own limits for the values that stand out in the data view.
 - [x] Larger display modes for a wall display, the same as in Kairos.
 
 ### v0.5.0 — Card: Traces

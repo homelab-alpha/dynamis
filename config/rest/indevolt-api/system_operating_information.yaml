@@ -499,8 +499,7 @@
 
     - name: "Indevolt API - PV Generation (total kWh)"
       unique_id: "indevolt_api_pv_generation_total_kwh"
-      # The API reports this value in Wh.
-      value_template: "{{ (value_json['1505'] | float / 1000) | round(3) }}"
+      value_template: "{{ value_json['1505'] }}"
       availability: "{{ value_json['1505'] is defined }}"
       device_class: energy
       state_class: total_increasing

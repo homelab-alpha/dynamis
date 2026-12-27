@@ -24,7 +24,7 @@ class DynamisCard extends HTMLElement {
     // The chosen step of the traces, and whether it stays; the fingers on the charts.
     this._at = this._pin = null;
     this._touch = new Map();
-    this._drag = this._tap = this._lastTap = null;
+    this._drag = this._tap = this._lastTap = this._pinch = this._grip = this._barTap = null;
     this._onOutside = (e) => {
       const w = this._el.ctl.querySelector(".dwrap");
       if (!w || !e.composedPath().includes(w)) this._closeCalendar();
@@ -70,6 +70,7 @@ class DynamisCard extends HTMLElement {
     oneOf("mode", DYNAMIS_MODES);
     oneOf("view", DYNAMIS_VIEWS);
     oneOf("period", DYNAMIS_PERIODS);
+    oneOf("calendar_value", Object.keys(DYNAMIS_CALENDAR));
     oneOf("packs", DYNAMIS_PACKS);
     oneOf("time_format", ["auto", "12", "24"]);
     oneOf("color_scheme", ["auto", "light", "dark"]);
@@ -224,6 +225,9 @@ class DynamisCard extends HTMLElement {
     root.addEventListener("pointerup", (e) => this._onUp(e, false));
     root.addEventListener("pointercancel", (e) => this._onUp(e, true));
     this._el.main.addEventListener("pointerleave", (e) => this._onLeave(e));
+    root.addEventListener("dblclick", (e) => this._onDouble(e));
+    // The zoom bar hides when the focus leaves it.
+    ["focusin", "focusout"].forEach((n) => root.addEventListener(n, () => setTimeout(() => this._syncZoom())));
     root.addEventListener("wheel", (e) => this._onWheel(e), { passive: false });
     root.addEventListener("input", (e) => this._onInput(e));
   }

@@ -53,10 +53,7 @@ const DYNAMIS_FORM = [
     rows: [
       { k: "period", t: "seg", o: DYNAMIS_PERIODS },
       { k: "show_period_button", t: "bool" },
-      { k: "zoom_desktop", t: "bool" },
-      { k: "zoom_touch", t: "bool" },
-      { k: "zoom_buttons_desktop", t: "bool", dep: "zoom_desktop" },
-      { k: "zoom_buttons_touch", t: "bool", dep: "zoom_touch" },
+      { k: "calendar_value", t: "seg", o: Object.keys(DYNAMIS_CALENDAR) },
     ],
   },
   {

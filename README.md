@@ -128,6 +128,10 @@ Advanced mode, traces:
 
 ![Traces on desktop](./docs/images/screenshot_desktop_traces.png)
 
+Advanced mode, traces with the calendar:
+
+![Calendar on desktop](./docs/images/screenshot_desktop_calendar.png)
+
 </details>
 
 ### Kiosk
@@ -317,7 +321,7 @@ line means that there is no power.
 **Data** shows every sensor in tables, with its API key. The filter finds a row
 by its name or its key.
 
-**Traces** shows the past in four charts below each other: power, charge, cell
+**Traces** shows the past in charts below each other: power, solar, charge, cell
 voltages, and temperatures. See [Traces](#traces).
 
 Select a tile, a part of the schematic, or a value to open the history of its
@@ -326,13 +330,12 @@ calculates it itself.
 
 ### Traces
 
-The traces show a day, a week, or a month. The arrows go one period back or
-forward, the name between them goes back to now, and the calendar goes to any
-date with data.
+The traces show the past in charts below each other:
 
 | Chart        | Shows                                                                               |
 | :----------- | :---------------------------------------------------------------------------------- |
 | Power        | The battery: charging above zero, discharging below zero. The solar power as a line |
+| Solar        | The solar power, with every input when more than one gives power                    |
 | Charge       | The charge of the battery, with the reserve as a dashed line                        |
 | Cell voltage | The highest and the lowest cell of all packs. The area between them is the spread   |
 | Temperature  | The main unit and every pack                                                        |
@@ -341,14 +344,31 @@ Point at a moment to see the values of all charts at that moment. A click or a
 tap keeps the moment; do it again to let it go. With the keyboard, the arrow
 keys, Page Up, Page Down, Home, and End choose a moment, and Escape lets it go.
 
-The card reads the statistics that Home Assistant keeps, so it needs no other
-sensors and no other settings. A value is the average of a step:
+**Calendar.** The calendar works as in
+[Kairos](https://github.com/homelab-alpha/kairos). Choose today, this week, this
+month, this year, or a quarter, or select a first and a last day for an own
+period. The same day twice shows one day. Every day shows its energy in kWh:
+discharged, charged, or solar (`calendar_value`). The arrows go one period back
+or forward, and **Today** goes back to now.
 
-- **Day:** steps of five minutes. Home Assistant keeps those for about ten days;
-  an older day has steps of an hour.
-- **Week and month:** steps of an hour. The present hour shows when it is over.
+**Zoom.** Zoom works as in the history of Home Assistant:
 
-Zoom is off by default. Turn it on in the visual editor, section **Traces**.
+- Drag over a chart with the mouse to zoom to that part.
+- Double-click or double-tap to zoom in, and again to see everything.
+- Use Ctrl or Cmd with the wheel, or pinch with two fingers. The wheel alone
+  scrolls the page.
+- While the charts are zoomed, a bar below them shows the part that is visible.
+  Drag the bar or its ends, or select the button next to it to reset the zoom.
+
+**Data.** The card reads the statistics that Home Assistant keeps, so it needs
+no other sensors and no other settings. The length of the period sets the step:
+
+| Period                    | Step                                                      | Power and solar        |
+| :------------------------ | :-------------------------------------------------------- | :--------------------- |
+| One day                   | 5 minutes; an hour when it is more than about 10 days ago | Average power in W     |
+| Up to 62 days             | An hour. The present hour shows when it is over           | Average power in W     |
+| Up to 184 days, a quarter | A day                                                     | Energy in kWh, as bars |
+| Longer, a year            | A week                                                    | Energy in kWh, as bars |
 
 ### Wall Display
 
@@ -385,12 +405,9 @@ type: custom:dynamis-card
 | `show_summary`           | `true`                 | The charge, the state, and the time that remains                                       |
 | `show_stats`             | `true`                 | The tiles below the diagram                                                            |
 | `show_serials`           | `false`                | The serial numbers in the data view                                                    |
-| `period`                 | `day`                  | The period in which the traces start: `day`, `week`, or `month`                        |
-| `show_period_button`     | `true`                 | The buttons Day, Week, and Month, the arrows, and the calendar                         |
-| `zoom_desktop`           | `false`                | Zoom with a mouse: wheel, drag to move, and the `+`, `-`, and `0` keys                 |
-| `zoom_touch`             | `false`                | Zoom on a touchscreen: double tap, and two fingers to move                             |
-| `zoom_buttons_desktop`   | `true`                 | The reset, `-`, and `+` buttons on desktop and laptop                                  |
-| `zoom_buttons_touch`     | `true`                 | The reset button while zoomed on tablet and smartphone                                 |
+| `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                |
+| `show_period_button`     | `true`                 | The arrows and the calendar of the traces                                              |
+| `calendar_value`         | `discharged`           | The energy of each day in the calendar: `discharged`, `charged`, or `solar`            |
 | `limit_cell_spread`      | `0.03`                 | Orange: a cell this many volts or more from the median of all cells                    |
 | `limit_charge_spread`    | `5`                    | Orange: a pack this many % or more from the median charge of all packs                 |
 | `limit_health_low`       | `80`                   | Orange: a pack with a health below this %                                              |

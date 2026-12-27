@@ -153,7 +153,7 @@ async function installMock(
       window.statAsks = [];
       const read = (msg) => {
         window.statAsks.push(msg);
-        const size = { "5minute": 3e5, hour: 36e5, day: 864e5 }[msg.period];
+        const size = { "5minute": 3e5, hour: 36e5, day: 864e5, week: 6048e5 }[msg.period];
         const now = Date.now();
         const oldest = Math.max(
           Date.parse(statistics),
@@ -169,13 +169,40 @@ async function installMock(
           const i = name.startsWith("master") ? 0 : Number((name.match(/pack_(\d)/) || [0, 0])[1]);
           if (name === "battery_power") return night - sun * 850;
           if (name === "pv_output") return sun * 900;
+          if (name === "mppt_1_power") return sun * 600;
+          if (name === "mppt_3_power") return sun * 300;
+          if (name.startsWith("mppt")) return 0;
           if (name.startsWith("battery_soc")) return soc;
           if (name === "backup_reserve_soc") return 10;
           if (name.includes("cell")) return 3.2 + soc / 700 + (name.includes("cell_2") ? 0.004 : 0) + i * 0.003;
           return 17 - i * 2 + sun * 6 + (night ? 3 : 0);
         };
+        // A day starts at midnight in the winter time of Amsterdam, a week on Monday. Both hold the energy of the days.
+        const long = (name) => {
+          const rows = [];
+          const day = 864e5;
+          const from = Math.floor((oldest + 36e5) / day) * day - 36e5;
+          for (let t = from; t < end; t += day) {
+            const n = Math.round((t + 36e5) / day);
+            const hours = Array.from({ length: 24 }, (_, i) => mean(name, t + i * 36e5));
+            const wh = { pv: 1000, battery_c: 1, battery_d: 0.9 }[name.slice(0, name.startsWith("pv") ? 2 : 9)] || 0;
+            const change = name.endsWith("total_kwh") ? wh * (2 + ((n * 37) % 30) / 10) : undefined;
+            const avg = hours.reduce((a, b) => a + b, 0) / 24;
+            const start = size === day ? t : t - ((n + 3) % 7) * day;
+            const last = rows[rows.length - 1];
+            if (last && last.start === start) {
+              last.change += change;
+              last.mean = (last.mean + avg) / 2;
+            } else rows.push({ start, end: start + size, mean: avg, change });
+          }
+          return rows;
+        };
         const out = {};
         for (const id of msg.statistic_ids) {
+          if (size >= 864e5) {
+            if (all[id]) out[id] = long(id.slice(prefix.length));
+            continue;
+          }
           const rows = [];
           for (let t = Math.ceil(oldest / size) * size; t + size <= end; t += size) {
             rows.push({ start: t, end: t + size, mean: mean(id.slice(prefix.length), t) });

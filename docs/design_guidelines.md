@@ -63,8 +63,13 @@ every line has a direction and a text for screen readers.
   blindness; keep it.
 - A line stops where there is no data. It never bridges a gap.
 - While another period loads, the previous one stays, dimmed.
-- Zoom works as in Kairos, for all charts together, and is off by default. Its
-  buttons stand above the charts.
+- A long period has steps of a day or a week. It shows energy in bars, because
+  the average power of a whole day says little.
+- The calendar is the same as in Kairos. The bar below a day has one color, from
+  light to full with more energy: `home`, `green`, or `solar`.
+- Zoom works as in the history of Home Assistant 2026.12, for all charts
+  together: the same gestures, and a bar that shows only while zoomed. The wheel
+  alone always scrolls the page. There are no options for zoom.
 
 ## Display Modes
 

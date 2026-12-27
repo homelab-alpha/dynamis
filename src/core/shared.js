@@ -25,10 +25,7 @@ const DYNAMIS_DEFAULTS = {
   // Traces
   period: "day",
   show_period_button: true,
-  zoom_desktop: false,
-  zoom_touch: false,
-  zoom_buttons_desktop: true,
-  zoom_buttons_touch: true,
+  calendar_value: "discharged",
   // Values that stand out: orange in the data view. They are a hint, not limits of the manufacturer.
   limit_cell_spread: 0.03,
   limit_charge_spread: 5,
@@ -55,6 +52,14 @@ const DYNAMIS_CHARGE_STATUS = [
   [10, "e_critical"],
   [15, "e_low"],
 ];
+
+/** The energy in the calendar: the sensor of the total, the sensor of today, and the factor from the total to kWh. */
+const DYNAMIS_CALENDAR = {
+  discharged: ["battery_discharging_total_kwh", "battery_discharging_daily_kwh", 1],
+  charged: ["battery_charging_total_kwh", "battery_charging_daily_kwh", 1],
+  // The battery reports this total in Wh, unlike the other totals.
+  solar: ["pv_generation_total_kwh", "pv_generation_daily_kwh", 0.001],
+};
 
 /** Dashes of the lines of the packs in the traces, next to the colors `p0` to `p5`; index 0 is the main unit. */
 const DYNAMIS_DASH = ["", "7 3", "2 3", "10 3 2 3", "4 4", "1 4"];

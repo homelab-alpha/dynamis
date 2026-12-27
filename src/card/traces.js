@@ -1,4 +1,4 @@
-// The traces: four charts below each other on one time axis, with one cursor. Mixed into DynamisCard (see
+// The traces: charts below each other on one time axis, with one cursor. Mixed into DynamisCard (see
 // card/assemble.js).
 
 class DynamisCardTraces {
@@ -9,21 +9,76 @@ class DynamisCardTraces {
   _charts(d) {
     const s = d.s;
     const get = (name) => (i) => s[name][i];
+    // Without `p2`: it is too close to the color of the sun.
+    const tones = ["p0", "p1", "p3", "p4"];
+    const solar = d.inputs.map((n) => ({
+      t: `MPPT ${n}`,
+      c: tones[n - 1],
+      dash: DYNAMIS_DASH[n - 1],
+      v: s[`mppt_${n}`],
+    }));
+    const flow = d.energy
+      ? [
+          {
+            id: "energy",
+            unit: "kWh",
+            dec: 0,
+            show: 2,
+            min: [0, 1],
+            bars: [
+              { v: s.charged, c: "green" },
+              { v: s.used, c: "home" },
+            ],
+            lines: [],
+            legend: [
+              { t: this._t("charged"), c: "green", box: true, get: get("charged") },
+              { t: this._t("discharged"), c: "home", box: true, get: get("discharged") },
+            ],
+            dots: [],
+          },
+          {
+            id: "solar",
+            unit: "kWh",
+            dec: 0,
+            show: 2,
+            min: [0, 1],
+            bars: [{ v: s.solar_kwh, c: "solar" }],
+            lines: [],
+            legend: [{ t: this._t("solar"), c: "solar", box: true, get: get("solar_kwh") }],
+            dots: [],
+          },
+        ]
+      : [
+          {
+            id: "power",
+            unit: "W",
+            dec: 0,
+            min: [0, 100],
+            area: { v: s.power, up: "green", down: "home" },
+            lines: [{ v: s.solar, c: "solar" }],
+            legend: [
+              { t: this._t("charging"), c: "green", box: true, get: (i) => this._part(s.power[i], 1) },
+              { t: this._t("discharging"), c: "home", box: true, get: (i) => this._part(s.power[i], -1) },
+              { t: this._t("solar"), c: "solar", get: get("solar") },
+            ],
+            dots: [s.power, s.solar],
+          },
+          {
+            id: "solar",
+            unit: "W",
+            dec: 0,
+            min: [0, 50],
+            area: { v: s.solar, up: "solar", down: "solar" },
+            lines: solar,
+            legend: [
+              { t: this._t("solar"), c: "solar", box: true, get: get("solar") },
+              ...solar.map((x) => ({ ...x, get: (i) => x.v[i] })),
+            ],
+            dots: [s.solar, ...solar.map((x) => x.v)],
+          },
+        ];
     return [
-      {
-        id: "power",
-        unit: "W",
-        dec: 0,
-        min: [0, 100],
-        area: { v: s.power, up: "green", down: "home" },
-        lines: [{ v: s.solar, c: "solar" }],
-        legend: [
-          { t: this._t("charging"), c: "green", box: true, get: (i) => this._part(s.power[i], 1) },
-          { t: this._t("discharging"), c: "home", box: true, get: (i) => this._part(s.power[i], -1) },
-          { t: this._t("solar"), c: "solar", get: get("solar") },
-        ],
-        dots: [s.power, s.solar],
-      },
+      ...flow,
       {
         id: "charge",
         unit: "%",
@@ -98,21 +153,24 @@ class DynamisCardTraces {
         `<section class="tc"><header><h3 class="tt">${this._th(`c_${c.id}`)} <span class="tu">${c.unit}</span></h3>` +
         `<div class="lgs">${c.legend
           .map((x) => `<span class="lg">${key(x)}${dynamisEsc(x.t)} <b></b></span>`)
-          .join("")}</div></header><div class="cv" data-c="${c.id}"></div></section>`,
+          .join("")}</div></header><div class="cv" data-chart="${c.id}"></div></section>`,
     );
-    const zoom = this._zoomHtml();
     return (
-      `<div class="traces"><div class="tm${zoom ? " z" : ""}"><span class="cap" id="when"></span><span class="note" id="tnote" ` +
-      `role="status"></span>${zoom}</div><div class="plot" id="plot" tabindex="0" role="group" ` +
-      `aria-label="${this._th("traces_name")}" aria-describedby="thelp">${charts.join("")}</div>` +
+      `<div class="traces"><div class="tm"><span class="cap" id="when"></span><span class="note" id="tnote" ` +
+      `role="status"></span></div><div class="plot" id="plot" tabindex="0" role="group" ` +
+      `aria-label="${this._th("traces_name")}" aria-describedby="thelp">${charts.join("")}</div>${this._zoomHtml()}` +
       `<p class="sr" id="thelp">${this._th("traces_help")}</p><p class="sr" id="say" aria-live="polite"></p></div>`
     );
   }
 
+  /** The frame of the period without values, for the time until the first answer. */
   _emptyTrace() {
     const span = this._span();
-    const packs = this._packs();
-    return this._traceData(span, DYNAMIS_HOUR_MS, packs, this._traceSensors().list, {});
+    const { packs, list } = this._traceSensors();
+    const energy = span.res === "day" || span.res === "week";
+    const totals = energy ? Object.entries(DYNAMIS_CALENDAR).map(([name, [sensor]]) => [name, sensor]) : [];
+    const t0 = span.res === "week" ? this._midnight(this._monday(span.from)) : span.t0;
+    return this._traceData({ span, t0, res: span.res, packs, list, totals }, {});
   }
 
   /** Round steps for the vertical axis: the values of the lines and their decimals. */
@@ -133,7 +191,7 @@ class DynamisCardTraces {
   _axis(chart, i0, i1, height) {
     const most = dynamisClamp(Math.floor(height / (34 * this._k)), 2, 5) + 1;
     if (chart.fixed) return { ticks: height > 110 * this._k ? [0, 25, 50, 75, 100] : [0, 50, 100], dec: 0 };
-    const all = [...chart.lines.map((l) => l.v), ...(chart.area ? [chart.area.v] : [])];
+    const all = [...chart.lines, ...(chart.bars || []), ...(chart.area ? [chart.area] : [])].map((x) => x.v);
     const seen = all.flatMap((v) => v.slice(i0, i1 + 1)).filter((v) => v !== null);
     let [lo, hi] = seen.length ? [Math.min(...seen), Math.max(...seen)] : chart.min || [0, chart.span];
     if (chart.min) {
@@ -148,31 +206,43 @@ class DynamisCardTraces {
     return this._ticks(lo, hi, most);
   }
 
-  /** The marks of the time axis: hours for a day and for a zoomed period, days otherwise. */
+  /** The marks of the time axis: hours, days, or months, whatever fits the part that shows. */
   _timeMarks(d, v0, v1, pw) {
     const px = pw / (v1 - v0);
     const marks = [];
     const wide = (text) => (text.length * 7 + 14) * this._k;
-    if (v1 - v0 <= 36 * DYNAMIS_HOUR_MS) {
-      const need = wide(this._time(new Date(d.span.t0)));
+    if (v1 - v0 <= 36 * DYNAMIS_HOUR_MS && !d.energy) {
+      const need = wide(this._time(new Date(d.t0)));
       const hours =
         [1 / 12, 1 / 6, 1 / 4, 1 / 2, 1, 2, 3, 4, 6, 12].find((h) => h * DYNAMIS_HOUR_MS * px >= need) || 24;
       const step = hours * DYNAMIS_HOUR_MS;
-      for (let t = d.span.t0 + Math.ceil((v0 - d.span.t0) / step) * step; t <= v1; t += step) {
+      for (let t = d.t0 + Math.ceil((v0 - d.t0) / step) * step; t <= v1; t += step) {
         marks.push({ t, text: this._time(new Date(t)) });
       }
       return marks;
     }
-    const week = this._period() === "week";
+    const first = this._ymd(new Date(v0));
+    const end = this._key(this._ymd(new Date(v1)));
+    if (v1 - v0 > 62 * DYNAMIS_DAY_MS) {
+      const each = [1, 2, 3].find((n) => n * 30 * DYNAMIS_DAY_MS * px >= wide("Mmm")) || 6;
+      for (let p = { ...first, d: 1 }; this._key(p) <= end; p = this._addDays({ ...p, m: p.m + 1 }, 0)) {
+        const t = this._midnight(p);
+        const at = t + 15 * DYNAMIS_DAY_MS;
+        const text = p.m % each ? "" : this._dayText("ms", { month: "short" }, p);
+        if (t <= v1) marks.push({ t, at, text });
+      }
+      return marks.filter((x) => x.at >= v0 && x.at <= v1);
+    }
+    const week = v1 - v0 <= 10 * DYNAMIS_DAY_MS;
     const text = (p) =>
       this._dayText(week ? "wdd" : "d", week ? { weekday: "short", day: "numeric" } : { day: "numeric" }, p);
-    const need = wide(text(d.span.from));
-    const days = [1, 2, 3, 5, 7, 10].find((n) => n * 24 * DYNAMIS_HOUR_MS * px >= need) || 14;
-    for (let p = d.span.from, n = 0; this._key(p) <= this._key(d.span.to); p = this._addDays(p, 1), n += 1) {
+    const need = wide(text(first));
+    const days = [1, 2, 3, 5, 7, 10].find((n) => n * DYNAMIS_DAY_MS * px >= need) || 14;
+    for (let p = first; this._key(p) <= end; p = this._addDays(p, 1)) {
       const t = this._midnight(p);
       // The name of a day stands in the middle of that day when every day has one.
       const at = days === 1 ? (t + this._midnight(this._addDays(p, 1))) / 2 : t;
-      if (n % days === 0) marks.push({ t, at, text: text(p) });
+      if (this._daysBetween(d.span.from, p) % days === 0) marks.push({ t, at, text: text(p) });
     }
     return marks.filter((x) => x.at >= v0 && x.at <= v1);
   }
@@ -231,14 +301,15 @@ class DynamisCardTraces {
     this._drawn = d;
     const k = this._k;
     const mode = this._el.root.dataset.mode;
-    const heights = { compact: [140, 84, 92, 92], regular: [180, 100, 110, 110], large: [200, 110, 120, 120] };
-    const sizes = heights[mode] || [240, 130, 140, 140];
-    const { t0, t1 } = d.span;
+    const [big, small] = { compact: [140, 88], regular: [180, 106], large: [140, 80] }[mode] || [130, 76];
+    const { t0, t1 } = d;
     const z = this._zoom || { a: 0, b: 1 };
     const [v0, v1] = [t0 + z.a * (t1 - t0), t0 + z.b * (t1 - t0)];
     const i0 = Math.max(0, Math.floor((v0 - t0) / d.step) - 1);
     const i1 = Math.min(d.count - 1, Math.ceil((v1 - t0) / d.step));
     const charts = this._charts(d);
+    // The first chart is the largest. On a kiosk all charts together fit on a screen of 1080 pixels high.
+    const sizes = charts.map((c, n) => (n ? small : big));
     const axes = charts.map((c, n) => this._axis(c, i0, i1, sizes[n]));
     const label = (a, t) => this._num(t, a.dec);
     // All charts have the same left edge, so one moment is at the same place in every chart.
@@ -269,7 +340,11 @@ class DynamisCardTraces {
             `<text x="${ml - 6 * k}" y="${y(t).toFixed(1)}" dy=".34em" text-anchor="end">${label(axes[n], t)}</text>`,
         )
         .join("");
-      const rules = marks.map((m) => `<path class="gl v" d="M${at(m.t).toFixed(1)} ${mt}V${mt + h}"/>`).join("");
+      // The line of a day that starts before the part that shows is outside the chart.
+      const rules = marks
+        .filter((m) => m.t >= v0 && m.t <= v1)
+        .map((m) => `<path class="gl v" d="M${at(m.t).toFixed(1)} ${mt}V${mt + h}"/>`)
+        .join("");
       const names = last
         ? marks
             .map((m) => ({ ...m, x: at(m.at === undefined ? m.t : m.at), w: (m.text.length * 7 * k) / 2 }))
@@ -298,6 +373,16 @@ class DynamisCardTraces {
             `<path class="li" d="${line}" ${color(tone)}/></g>`;
         });
       }
+      if (c.bars) {
+        const w = Math.max(1, (x(1) - x(0)) * 0.76);
+        const zero = y(0);
+        const bar = (v, i) => {
+          if (v === null || !v || i < i0 || i > i1) return "";
+          return `M${(x(i) - w / 2).toFixed(1)} ${zero.toFixed(1)}h${w.toFixed(1)}V${y(v).toFixed(1)}h${(-w).toFixed(1)}Z`;
+        };
+        const paths = c.bars.map((b) => `<path d="${b.v.map(bar).join("")}" ${color(b.c, "fill")}/>`);
+        marksHtml += `<g clip-path="url(#k${n})">${paths.join("")}</g>`;
+      }
       if (c.band) {
         const shape = this._shape(c.band[1], c.band[0], x, y, i0, i1);
         marksHtml += `<g clip-path="url(#k${n})"><path class="ar" d="${shape}" ${color("green", "fill")}/></g>`;
@@ -313,14 +398,14 @@ class DynamisCardTraces {
       const dots = c.dots.map((_, i) => `<circle class="dot" r="${4 * k}" data-i="${i}" data-c="${colors[i] || ""}"/>`);
       const svg =
         `<svg class="c" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>${defs}</defs>` +
-        `${rules}${grid}${names}${marksHtml}<g class="cur"><path class="ru" d="M0 ${mt}V${mt + h}"/></g>` +
+        `${rules}${grid}${names}${marksHtml}<rect class="sel" x="0" y="${mt}" width="0" height="${h}"/><g class="cur"><path class="ru" d="M0 ${mt}V${mt + h}"/></g>` +
         `<g class="ds">${dots.join("")}</g></svg>`;
       if (this._html[`c_${n}`] === svg) return;
       this._html[`c_${n}`] = svg;
-      dynamisPatch(plot.querySelector(`[data-c="${c.id}"]`), svg);
+      dynamisPatch(plot.querySelector(`[data-chart="${c.id}"]`), svg);
     });
     this._series = charts;
-    const other = !!this._trace && d.span.t0 !== this._span().t0;
+    const other = !!this._trace && d.key !== this._traceKey(this._span());
     const wrong = this._failed && (!this._trace || other);
     const wait = !this._trace && !this._failed;
     const none = this._trace && d.last < 0;
@@ -334,13 +419,19 @@ class DynamisCardTraces {
     this._showAt();
   }
 
-  /** The time of a step, with its day when the period is longer than a day. */
+  /** The time of a step, with its day when the period is longer than a day; a day or a week in a long period. */
   _stepText(i) {
     const d = this._drawn;
-    const from = new Date(d.span.t0 + i * d.step);
+    const from = new Date(d.t0 + i * d.step);
+    const day = (p) => this._dayText("wdm", { weekday: "short", month: "short", day: "numeric" }, p);
+    // Noon, because the clock can change in the period.
+    const noon = this._ymd(new Date(from.getTime() + DYNAMIS_DAY_MS / 2));
+    if (d.res === "day") return day(noon);
+    if (d.res === "week") {
+      return this._dayText("range", { month: "short", day: "numeric" }, noon, this._addDays(noon, 6));
+    }
     const time = `${this._time(from)} – ${this._time(new Date(from.getTime() + d.step))}`;
-    if (this._key(d.span.from) === this._key(d.span.to)) return time;
-    return `${this._dayText("wdm", { weekday: "short", month: "short", day: "numeric" }, this._ymd(from))}, ${time}`;
+    return d.span.days === 1 ? time : `${day(this._ymd(from))}, ${time}`;
   }
 
   /** Shows the values of the chosen moment in the legends, or the latest values when no moment is chosen. */

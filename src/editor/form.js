@@ -1,7 +1,7 @@
 // The form of the visual editor (DYNAMIS_FORM): sections and rows.
 
 /**
- * Visual editor rows, in the same order as the options in DYNAMIS_DEFAULTS. Row types: text, bool, select, seg. `dep`
+ * Visual editor rows, in the same order as the options in DYNAMIS_DEFAULTS. Row types: text, num, bool, select, seg. `dep`
  * greys a row out while that option is off.
  */
 const DYNAMIS_FORM = [
@@ -11,6 +11,16 @@ const DYNAMIS_FORM = [
     rows: [
       { k: "entity_prefix", t: "text" },
       { k: "packs", t: "select", o: DYNAMIS_PACKS },
+    ],
+  },
+  {
+    title: "Installation",
+    rows: [
+      { k: "battery_cycles", t: "num" },
+      { k: "solar_power_1", t: "num", u: "W" },
+      { k: "solar_power_2", t: "num", u: "W" },
+      { k: "solar_power_3", t: "num", u: "W" },
+      { k: "solar_power_4", t: "num", u: "W" },
     ],
   },
   {

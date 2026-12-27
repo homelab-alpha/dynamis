@@ -120,23 +120,28 @@ class DynamisCardTables {
     );
   }
 
-  _listTable(name) {
+  /** A value that the card calculates; it only opens a history when the template sensor for it is installed. */
+  _ownCell(sensor, html) {
+    return this._hass.states[this._id(sensor)] ? this._cell(sensor, html) : `<td><span class="vb">${html}</span></td>`;
+  }
+
+  _listTable(name, own = null) {
     let rows = "";
     for (const [sensor, key, unit, dec] of DYNAMIS_TABLES[name]) {
       if (sensor === "device_serial_number" && !this._config.show_serials) continue;
       if (!this._match(this._t("r_" + sensor), sensor, key === null ? "" : String(key))) continue;
-      const v = unit ? this._val(sensor) : this._txt(sensor);
-      // The template sensors are optional: a calculated value without a sensor has no row.
-      if (v === null && key === null) continue;
+      const v = own ? own[sensor] : unit ? this._val(sensor) : this._txt(sensor);
+      if (v === undefined) continue;
       const number = () => (v === null ? "–" : unit === "pf" ? this._factor(v) : `${this._num(v, dec)} ${unit}`);
       const html = unit ? number() : dynamisEsc(this._state(v));
       const odd = sensor === "inverter_event" && v !== null && v !== "No Events";
       rows +=
-        `<tr><th scope="row">${this._th("r_" + sensor)}</th>${this._cell(sensor, html, odd ? "odd" : "")}` +
-        `${name === "calculated" ? "" : `<td class="dim">${key}</td>`}</tr>`;
+        `<tr><th scope="row">${this._th("r_" + sensor)}</th>` +
+        `${own ? this._ownCell(sensor, html) : this._cell(sensor, html, odd ? "odd" : "")}` +
+        `${own ? "" : `<td class="dim">${key}</td>`}</tr>`;
     }
     if (!rows) return "";
-    const head = ["", this._th("value"), ...(name === "calculated" ? [] : [this._th("key")])];
+    const head = ["", this._th("value"), ...(own ? [] : [this._th("key")])];
     return this._section(
       "t_" + name,
       name === "limits" ? this._th("read_only") : "",
@@ -146,7 +151,8 @@ class DynamisCardTables {
 
   _tablesHtml(m) {
     const left = [this._packTable(m), this._listTable("grid"), this._listTable("bypass"), this._listTable("system")];
-    const right = ["battery", "energy", "limits", "calculated"].map((n) => this._listTable(n));
+    const right = ["battery", "energy", "limits"].map((n) => this._listTable(n));
+    right.push(this._listTable("calculated", this._calculated(m)));
     right.unshift(this._mpptTable(m));
     const body = [left, right].map((c) => c.filter(Boolean).join(""));
     if (!body[0] && !body[1])

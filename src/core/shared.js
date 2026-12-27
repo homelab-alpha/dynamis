@@ -4,6 +4,12 @@ const DYNAMIS_DEFAULTS = {
   // Sensors
   entity_prefix: "sensor.indevolt_api_",
   packs: "auto",
+  // Installation
+  battery_cycles: 8000,
+  solar_power_1: 0,
+  solar_power_2: 0,
+  solar_power_3: 0,
+  solar_power_4: 0,
   // Header
   show_header: true,
   title: "Dynamis",
@@ -33,6 +39,14 @@ const DYNAMIS_LIMITS = {
   temp_high: 45, // °C
   mos_high: 60, // °C: electronics of a pack
 };
+
+/** Text for a low charge: the highest charge in % and the translation. The first match counts. */
+const DYNAMIS_CHARGE_STATUS = [
+  [5, "e_offline"],
+  [7, "e_shutdown"],
+  [10, "e_critical"],
+  [15, "e_low"],
+];
 
 /** API keys per battery pack; index 0 is the main unit. The order of a list is the order of the packs. */
 const DYNAMIS_PACK_KEYS = {
@@ -65,8 +79,8 @@ const DYNAMIS_MPPT_KEYS = {
 
 /**
  * Rows of the other tables: [sensor, API key, unit, decimals]. Without a unit the value is text; the unit `pf` is a
- * power factor, see `_factor`. The label is the translation `r_<sensor>`. A sensor with the key null is calculated by
- * a template sensor.
+ * power factor, see `_factor`. The label is the translation `r_<sensor>`. A row with the key null is calculated
+ * by the card, see `_calculated`.
  */
 const DYNAMIS_TABLES = {
   battery: [
@@ -136,19 +150,25 @@ const DYNAMIS_TABLES = {
     ["device_serial_number", 0],
   ],
   calculated: [
-    ["battery_power_average", null, "W", 0],
-    ["battery_packs_voltage_average", null, "V", 1],
-    ["battery_packs_current_average", null, "A", 2],
-    ["battery_cells_voltage_average", null, "V", 3],
-    ["battery_packs_temperature_average", null, "°C", 1],
-    ["battery_packs_temperature_mos_average", null, "°C", 1],
-    ["mppt_temperature_average", null, "°C", 1],
-    ["solar_panels_performance", null, "%", 1],
+    ["battery_usable_energy_status", null],
+    ["battery_time_remaining_historical_data", null, "min", 0],
+    ["battery_completion_time", null],
     ["inverter_efficiency", null, "%", 1],
+    ["conversion_loss", null, "W", 0],
     ["dc_round_trip_efficiency", null, "%", 1],
     ["ac_round_trip_efficiency", null, "%", 1],
-    ["conversion_loss", null, "W", 0],
-    ["battery_time_remaining_historical_data", null, "min", 0],
+    ["solar_panels_performance", null, "%", 1],
+    ["battery_packs_soc_average", null, "%", 1],
+    ["battery_packs_voltage_average", null, "V", 1],
+    ["battery_packs_voltage", null, "V", 1],
+    ["battery_cells_voltage_average", null, "V", 3],
+    ["battery_packs_current_average", null, "A", 2],
+    ["battery_packs_current", null, "A", 2],
+    ["battery_power_average", null, "W", 0],
+    ["battery_packs_temperature_average", null, "°C", 1],
+    ["battery_packs_temperature_mos_average", null, "°C", 1],
+    ["battery_packs_electric_heating_temperature_average", null, "°C", 1],
+    ["mppt_temperature_average", null, "°C", 1],
     ["battery_lifespan_remaining_days", null, "d", 0],
     ["battery_estimated_end_date", null],
   ],

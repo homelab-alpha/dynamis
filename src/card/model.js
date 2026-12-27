@@ -39,14 +39,8 @@ class DynamisCardModel {
     const loss = all(raw, m.pv, m.acIn, m.acOut) ? m.pv + m.acIn + raw - m.acOut : null;
     // The values are not measured at the same moment, so a small negative result has no meaning.
     m.loss = loss !== null && loss >= 0 ? loss : null;
-    m.efficiency = v("inverter_efficiency") || null;
-
-    m.minutes = null;
-    if (m.state !== "standby") {
-      const own = v("battery_time_remaining_historical_data");
-      const api = v(m.state === "charging" ? "battery_remaining_charging_time" : "battery_remaining_discharging_time");
-      m.minutes = own || api || null;
-    }
+    m.efficiency = this._efficiency(m);
+    m.minutes = this._minutes(m);
 
     m.mppt = [1, 2, 3, 4].map((n) => ({
       n,

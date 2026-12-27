@@ -78,6 +78,10 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   (`src/core/base.js`) has a fourth number that every update raises (`0.2.0.1`).
   Set the final version before the merge; the Release Manager sets it for a
   release.
+- The card calculates every value of `config/templates/` itself
+  (`src/card/calculate.js`) and never depends on a template sensor. Change a
+  calculation in both places. Only the time that remains differs: the card uses
+  the power at the battery, without the fixed efficiency of the sensor.
 - In the card, hide what an installation does not have, such as battery packs
   that are not installed. Serial numbers show only with `show_serials`.
 - The battery reports charging as a negative power.

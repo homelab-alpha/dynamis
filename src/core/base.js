@@ -13,6 +13,9 @@
  *     entity_prefix            First part of the entity ids, `sensor.indevolt_api_` by default.
  *     packs                    auto (default: the packs that report values) | 0 to 5: battery packs next to the main
  *                              unit.
+ *   Installation
+ *     battery_cycles           Charge cycles in the life of the battery (default 8000), one cycle a day.
+ *     solar_power_1 to _4      Installed solar power of each MPPT in W (default 0), for the panel performance.
  *   Header
  *     show_header, title       The logo, the title (default `Dynamis`), and the date.
  *   View
@@ -32,7 +35,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.2.0";
+const DYNAMIS_VERSION = "0.3.0.2";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
@@ -48,3 +51,13 @@ const DYNAMIS_HOLD_MS = 60000;
 const DYNAMIS_NO_TIME = 9999;
 /** Power below this many watts counts as no flow. */
 const DYNAMIS_IDLE_W = 5;
+/** Below this many watts the time that remains has no meaning. */
+const DYNAMIS_MIN_W = 10;
+/** Options with a number: lowest and highest value, and whether it must be a whole number. */
+const DYNAMIS_NUMBERS = {
+  battery_cycles: { min: 1, max: 100000, int: true },
+  solar_power_1: { min: 0, max: 10000, int: false },
+  solar_power_2: { min: 0, max: 10000, int: false },
+  solar_power_3: { min: 0, max: 10000, int: false },
+  solar_power_4: { min: 0, max: 10000, int: false },
+};

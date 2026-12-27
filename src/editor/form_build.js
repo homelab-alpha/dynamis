@@ -46,6 +46,11 @@ class DynamisCardEditorForm {
         `<div class="sl"><select data-s="${r.k}" aria-label="${label}">` +
         r.o.map((o) => `<option value="${o}">${opt(o)}</option>`).join("") +
         `</select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9.5 5-4.5 5 4.5M7 14.5l5 4.5 5-4.5"/></svg></div>`;
+    } else if (r.t === "num") {
+      ctl =
+        `<div class="nf"><input type="text" inputmode="decimal" data-n="${r.k}" aria-label="${label}" ` +
+        `aria-describedby="d-${r.k}" placeholder="${esc(DYNAMIS_DEFAULTS[r.k])}">` +
+        `<span class="u" aria-hidden="true">${esc(r.u || "")}</span></div>`;
     } else {
       ctl =
         `<input type="text" class="wide" data-t="${r.k}" aria-label="${label}" aria-describedby="d-${r.k}" ` +
@@ -107,6 +112,9 @@ class DynamisCardEditorForm {
         this._flag(t, bad, this._e("ui", "bad_prefix"));
         // An invalid value never reaches the card.
         if (!bad) this._set(t.dataset.t, v);
+      } else if (t.dataset.n) {
+        const n = this._number(t);
+        if (n !== false) this._set(t.dataset.n, n);
       }
     });
   }

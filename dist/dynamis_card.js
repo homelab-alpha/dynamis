@@ -18,6 +18,9 @@
  *     entity_prefix            First part of the entity ids, `sensor.indevolt_api_` by default.
  *     packs                    auto (default: the packs that report values) | 0 to 5: battery packs next to the main
  *                              unit.
+ *   Installation
+ *     battery_cycles           Charge cycles in the life of the battery (default 8000), one cycle a day.
+ *     solar_power_1 to _4      Installed solar power of each MPPT in W (default 0), for the panel performance.
  *   Header
  *     show_header, title       The logo, the title (default `Dynamis`), and the date.
  *   View
@@ -37,7 +40,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.2.0";
+const DYNAMIS_VERSION = "0.3.0.2";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
@@ -53,6 +56,16 @@ const DYNAMIS_HOLD_MS = 60000;
 const DYNAMIS_NO_TIME = 9999;
 /** Power below this many watts counts as no flow. */
 const DYNAMIS_IDLE_W = 5;
+/** Below this many watts the time that remains has no meaning. */
+const DYNAMIS_MIN_W = 10;
+/** Options with a number: lowest and highest value, and whether it must be a whole number. */
+const DYNAMIS_NUMBERS = {
+  battery_cycles: { min: 1, max: 100000, int: true },
+  solar_power_1: { min: 0, max: 10000, int: false },
+  solar_power_2: { min: 0, max: 10000, int: false },
+  solar_power_3: { min: 0, max: 10000, int: false },
+  solar_power_4: { min: 0, max: 10000, int: false },
+};
 
 // --- src/core/shared.js ---
 
@@ -62,6 +75,12 @@ const DYNAMIS_DEFAULTS = {
   // Sensors
   entity_prefix: "sensor.indevolt_api_",
   packs: "auto",
+  // Installation
+  battery_cycles: 8000,
+  solar_power_1: 0,
+  solar_power_2: 0,
+  solar_power_3: 0,
+  solar_power_4: 0,
   // Header
   show_header: true,
   title: "Dynamis",
@@ -91,6 +110,14 @@ const DYNAMIS_LIMITS = {
   temp_high: 45, // °C
   mos_high: 60, // °C: electronics of a pack
 };
+
+/** Text for a low charge: the highest charge in % and the translation. The first match counts. */
+const DYNAMIS_CHARGE_STATUS = [
+  [5, "e_offline"],
+  [7, "e_shutdown"],
+  [10, "e_critical"],
+  [15, "e_low"],
+];
 
 /** API keys per battery pack; index 0 is the main unit. The order of a list is the order of the packs. */
 const DYNAMIS_PACK_KEYS = {
@@ -123,8 +150,8 @@ const DYNAMIS_MPPT_KEYS = {
 
 /**
  * Rows of the other tables: [sensor, API key, unit, decimals]. Without a unit the value is text; the unit `pf` is a
- * power factor, see `_factor`. The label is the translation `r_<sensor>`. A sensor with the key null is calculated by
- * a template sensor.
+ * power factor, see `_factor`. The label is the translation `r_<sensor>`. A row with the key null is calculated
+ * by the card, see `_calculated`.
  */
 const DYNAMIS_TABLES = {
   battery: [
@@ -194,19 +221,25 @@ const DYNAMIS_TABLES = {
     ["device_serial_number", 0],
   ],
   calculated: [
-    ["battery_power_average", null, "W", 0],
-    ["battery_packs_voltage_average", null, "V", 1],
-    ["battery_packs_current_average", null, "A", 2],
-    ["battery_cells_voltage_average", null, "V", 3],
-    ["battery_packs_temperature_average", null, "°C", 1],
-    ["battery_packs_temperature_mos_average", null, "°C", 1],
-    ["mppt_temperature_average", null, "°C", 1],
-    ["solar_panels_performance", null, "%", 1],
+    ["battery_usable_energy_status", null],
+    ["battery_time_remaining_historical_data", null, "min", 0],
+    ["battery_completion_time", null],
     ["inverter_efficiency", null, "%", 1],
+    ["conversion_loss", null, "W", 0],
     ["dc_round_trip_efficiency", null, "%", 1],
     ["ac_round_trip_efficiency", null, "%", 1],
-    ["conversion_loss", null, "W", 0],
-    ["battery_time_remaining_historical_data", null, "min", 0],
+    ["solar_panels_performance", null, "%", 1],
+    ["battery_packs_soc_average", null, "%", 1],
+    ["battery_packs_voltage_average", null, "V", 1],
+    ["battery_packs_voltage", null, "V", 1],
+    ["battery_cells_voltage_average", null, "V", 3],
+    ["battery_packs_current_average", null, "A", 2],
+    ["battery_packs_current", null, "A", 2],
+    ["battery_power_average", null, "W", 0],
+    ["battery_packs_temperature_average", null, "°C", 1],
+    ["battery_packs_temperature_mos_average", null, "°C", 1],
+    ["battery_packs_electric_heating_temperature_average", null, "°C", 1],
+    ["mppt_temperature_average", null, "°C", 1],
     ["battery_lifespan_remaining_days", null, "d", 0],
     ["battery_estimated_end_date", null],
   ],
@@ -530,6 +563,18 @@ const DYNAMIS_I18N_EN = {
   r_battery_time_remaining_historical_data: "Time remaining",
   r_battery_lifespan_remaining_days: "Battery life left",
   r_battery_estimated_end_date: "Estimated end of life",
+  r_battery_usable_energy_status: "Usable energy",
+  r_battery_completion_time: "End time",
+  r_battery_packs_voltage: "All cell voltages together",
+  r_battery_packs_current: "All pack currents together",
+  r_battery_packs_soc_average: "Average pack charge",
+  r_battery_packs_electric_heating_temperature_average: "Average heating element temperature",
+  e_offline: "Battery offline",
+  e_shutdown: "Shutdown imminent",
+  e_critical: "Critical energy",
+  e_low: "Low energy",
+  e_reserve: "Backup reserve",
+  e_full: "Fully charged",
   st_loading: "Loading",
   st_none: "No battery sensors found",
   st_none_d: "The card looks for {id}. Install the sensors, or change the entity prefix in the card editor.",
@@ -735,6 +780,18 @@ const DYNAMIS_I18N_NL = {
   r_battery_time_remaining_historical_data: "Resterende tijd",
   r_battery_lifespan_remaining_days: "Resterende levensduur",
   r_battery_estimated_end_date: "Geschat einde levensduur",
+  r_battery_usable_energy_status: "Bruikbare energie",
+  r_battery_completion_time: "Eindtijd",
+  r_battery_packs_voltage: "Alle celspanningen samen",
+  r_battery_packs_current: "Alle packstromen samen",
+  r_battery_packs_soc_average: "Gemiddelde lading packs",
+  r_battery_packs_electric_heating_temperature_average: "Gemiddelde temperatuur verwarming",
+  e_offline: "Accu offline",
+  e_shutdown: "Schakelt bijna uit",
+  e_critical: "Kritiek laag",
+  e_low: "Bijna leeg",
+  e_reserve: "Noodreserve",
+  e_full: "Volledig geladen",
   st_loading: "Laden",
   st_none: "Geen accusensoren gevonden",
   st_none_d: "De kaart zoekt {id}. Installeer de sensoren of wijzig het entiteitvoorvoegsel in de kaarteditor.",
@@ -1039,9 +1096,10 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 .tbl tr>:first-child{padding-inline-start:14px}.tbl tr>:last-child{padding-inline-end:14px}
 .tbl .dim{color:var(--label2);white-space:nowrap}
 .vb{min-height:32px;margin:0;padding:0;border:0;background:none;color:var(--label);font:inherit;font-weight:600;
-  text-align:end;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  text-align:end;-webkit-tap-highlight-color:transparent}
+button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-content:flex-end}
 .vb.odd{color:var(--orange)}
-.tbl.packs .vb,.tbl.mppt td:not(:last-child) .vb,.tbl.mppt tbody th{white-space:nowrap}
+.tbl.packs .vb,.o-t_calculated .vb,.tbl.mppt td:not(:last-child) .vb,.tbl.mppt tbody th{white-space:nowrap}
 .tbl.mppt tbody th{min-width:0}
 [data-mode="compact"] .tbl.mppt th,[data-mode="compact"] .tbl.mppt td{padding-inline-end:4px;padding-inline-start:4px}
 [data-mode="compact"] .tbl.mppt tr>:first-child{padding-inline-start:14px}
@@ -1054,7 +1112,7 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 ${DYNAMIS_CSS_CTL}
 @media (pointer:coarse){.vb{min-width:44px;min-height:44px}.flt{min-height:44px}.flt input{font-size:16px}}
 @media (hover:hover) and (pointer:fine){.stat:hover,.node:hover{background:color-mix(in srgb,var(--group) 92%,var(--label))}
-  .vb:hover{text-decoration:underline}}
+  button.vb:hover{text-decoration:underline}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.stat,.node,.tw
   {box-shadow:inset 0 0 0 1px var(--label2)}}
@@ -1120,6 +1178,12 @@ class DynamisCard extends HTMLElement {
     oneOf("time_format", ["auto", "12", "24"]);
     oneOf("color_scheme", ["auto", "light", "dark"]);
     oneOf("display_mode", DYNAMIS_DISPLAY);
+    for (const [key, r] of Object.entries(DYNAMIS_NUMBERS)) {
+      const v = config[key];
+      if (v === undefined) continue;
+      const ok = typeof v === "number" && v >= r.min && v <= r.max && (!r.int || Number.isInteger(v));
+      if (!ok) throw new Error(`${key} must be a ${r.int ? "whole " : ""}number from ${r.min} to ${r.max}`);
+    }
     const prefix = config.entity_prefix;
     // An empty value is allowed: the editor sends it when a field is cleared, and the default applies.
     if (prefix !== undefined && prefix !== "" && !(typeof prefix === "string" && DYNAMIS_PREFIX.test(prefix))) {
@@ -1382,6 +1446,10 @@ class DynamisCardFormat {
     return this._date("long", new Date(), { weekday: "long", year: "numeric", month: "long", day: "numeric" });
   }
 
+  _day(date) {
+    return this._date("day", date, { year: "numeric", month: "short", day: "numeric" });
+  }
+
   _dur(minutes) {
     const m = Math.round(minutes);
     return m >= 60 ? this._t("dur_hm", { h: Math.floor(m / 60), m: m % 60 }) : this._t("dur_m", { m });
@@ -1522,14 +1590,8 @@ class DynamisCardModel {
     const loss = all(raw, m.pv, m.acIn, m.acOut) ? m.pv + m.acIn + raw - m.acOut : null;
     // The values are not measured at the same moment, so a small negative result has no meaning.
     m.loss = loss !== null && loss >= 0 ? loss : null;
-    m.efficiency = v("inverter_efficiency") || null;
-
-    m.minutes = null;
-    if (m.state !== "standby") {
-      const own = v("battery_time_remaining_historical_data");
-      const api = v(m.state === "charging" ? "battery_remaining_charging_time" : "battery_remaining_discharging_time");
-      m.minutes = own || api || null;
-    }
+    m.efficiency = this._efficiency(m);
+    m.minutes = this._minutes(m);
 
     m.mppt = [1, 2, 3, 4].map((n) => ({
       n,
@@ -1568,6 +1630,97 @@ class DynamisCardModel {
     if (inv && inv !== "No Events") return inv;
     const sys = this._txt("system_event");
     return ["Inverter Fault", "Current Limiting", "Shutting Down", "Powered Off"].includes(sys) ? sys : null;
+  }
+}
+
+// --- src/card/calculate.js ---
+
+// The values that the battery does not report: averages, efficiencies, and times. Mixed into DynamisCard (see
+// card/assemble.js). The card does not need the sensors in `config/templates/`, which calculate the same, except for the
+// time that remains: they use a fixed efficiency.
+
+class DynamisCardCalculate {
+  /** Average of the values that are known; null when none is known. */
+  _average(list) {
+    const known = list.filter((x) => x !== null);
+    return known.length ? this._sum(...known) / known.length : null;
+  }
+
+  /**
+   * How much of the power that goes in comes out, in %; null when the battery waits. While the battery charges, the
+   * power into the battery counts as output.
+   */
+  _efficiency(m) {
+    const into = this._sum(m.pv, m.acIn);
+    if (into === null || m.power === null) return null;
+    let [a, b] = [null, null];
+    if (m.state === "charging") [a, b] = [m.power, into];
+    if (m.state === "discharging") [a, b] = [m.acOut, into + m.discharge];
+    return a > 0 && b > 0 ? Math.min(100, (a / b) * 100) : null;
+  }
+
+  /**
+   * Minutes until the battery is full or at the reserve, with the power of this moment. The power is measured at the
+   * battery, after the loss of the inverter, so that loss must not count again. Without the values for that, the time
+   * that the battery reports; null when nothing is known.
+   */
+  _minutes(m) {
+    if (m.state === "standby") return null;
+    const charging = m.state === "charging";
+    const watt = charging ? m.charge : m.discharge;
+    if (m.stored !== null && watt >= DYNAMIS_MIN_W && (charging || m.usable !== null)) {
+      const kwh = charging ? Math.max(0, m.capacity - m.stored) : m.usable;
+      return Math.round((kwh / watt) * 60000) || null;
+    }
+    return this._val(charging ? "battery_remaining_charging_time" : "battery_remaining_discharging_time") || null;
+  }
+
+  /** The usable energy, or what is wrong when the charge is low. */
+  _energyStatus(m) {
+    if (m.soc === null) return "–";
+    const low = DYNAMIS_CHARGE_STATUS.find(([limit]) => m.soc <= limit);
+    if (low) return this._t(low[1]);
+    if (m.reserve !== null && m.soc <= m.reserve) return this._t("e_reserve");
+    if (m.soc >= 100) return this._t("e_full");
+    return m.usable === null ? "–" : `${this._num(m.usable, 2)} kWh`;
+  }
+
+  /** The rows of the table with calculated values, by the name of the template sensor that calculates the same. */
+  _calculated(m) {
+    const field = (name) => m.packs.map((p) => this._val(this._packName(p.i, name)));
+    const cells = m.packs.flatMap((p) => p.cells);
+    const currents = m.packs.map((p) => p.current);
+    const cell = this._average(cells);
+    const current = this._average(currents);
+    const solar = this._sum(...[1, 2, 3, 4].map((n) => Number(this._config[`solar_power_${n}`])));
+    const power = this._sum(...m.mppt.map((x) => x.power));
+    const cycles = m.packs[0].cycles;
+    const days = cycles === null ? null : Math.max(0, Math.trunc(this._config.battery_cycles - cycles));
+    const later = (minutes) => new Date(Date.now() + minutes * 60000);
+    return {
+      battery_usable_energy_status: this._energyStatus(m),
+      battery_time_remaining_historical_data: m.minutes,
+      battery_completion_time: m.minutes === null ? "–" : this._moment(later(m.minutes)),
+      battery_power_average: cell === null || current === null ? null : cell * current,
+      battery_packs_voltage: this._sum(...cells),
+      battery_packs_voltage_average: this._average(m.packs.map((p) => p.voltage)),
+      battery_cells_voltage_average: cell,
+      battery_packs_current: this._sum(...currents),
+      battery_packs_current_average: current,
+      battery_packs_soc_average: this._average(m.packs.map((p) => p.soc)),
+      battery_packs_temperature_average: this._average(m.packs.map((p) => p.temperature)),
+      battery_packs_temperature_mos_average: this._average(field("temperature_mos")),
+      battery_packs_electric_heating_temperature_average: this._average(field("electric_heating_temperature")),
+      mppt_temperature_average: this._average(m.mppt.map((x) => x.temperature)),
+      // Without the installed power of the panels there is nothing to compare with, so the row stays away.
+      solar_panels_performance: solar > 0 ? (power === null ? null : (power / solar) * 100) : undefined,
+      inverter_efficiency: m.efficiency,
+      dc_round_trip_efficiency: m.roundDc,
+      ac_round_trip_efficiency: m.roundAc,
+      conversion_loss: m.loss,
+      battery_lifespan_remaining_days: days,
+      battery_estimated_end_date: days === null ? "–" : this._day(later(days * 1440)),
+    };
   }
 }
 
@@ -2189,23 +2342,28 @@ class DynamisCardTables {
     );
   }
 
-  _listTable(name) {
+  /** A value that the card calculates; it only opens a history when the template sensor for it is installed. */
+  _ownCell(sensor, html) {
+    return this._hass.states[this._id(sensor)] ? this._cell(sensor, html) : `<td><span class="vb">${html}</span></td>`;
+  }
+
+  _listTable(name, own = null) {
     let rows = "";
     for (const [sensor, key, unit, dec] of DYNAMIS_TABLES[name]) {
       if (sensor === "device_serial_number" && !this._config.show_serials) continue;
       if (!this._match(this._t("r_" + sensor), sensor, key === null ? "" : String(key))) continue;
-      const v = unit ? this._val(sensor) : this._txt(sensor);
-      // The template sensors are optional: a calculated value without a sensor has no row.
-      if (v === null && key === null) continue;
+      const v = own ? own[sensor] : unit ? this._val(sensor) : this._txt(sensor);
+      if (v === undefined) continue;
       const number = () => (v === null ? "–" : unit === "pf" ? this._factor(v) : `${this._num(v, dec)} ${unit}`);
       const html = unit ? number() : dynamisEsc(this._state(v));
       const odd = sensor === "inverter_event" && v !== null && v !== "No Events";
       rows +=
-        `<tr><th scope="row">${this._th("r_" + sensor)}</th>${this._cell(sensor, html, odd ? "odd" : "")}` +
-        `${name === "calculated" ? "" : `<td class="dim">${key}</td>`}</tr>`;
+        `<tr><th scope="row">${this._th("r_" + sensor)}</th>` +
+        `${own ? this._ownCell(sensor, html) : this._cell(sensor, html, odd ? "odd" : "")}` +
+        `${own ? "" : `<td class="dim">${key}</td>`}</tr>`;
     }
     if (!rows) return "";
-    const head = ["", this._th("value"), ...(name === "calculated" ? [] : [this._th("key")])];
+    const head = ["", this._th("value"), ...(own ? [] : [this._th("key")])];
     return this._section(
       "t_" + name,
       name === "limits" ? this._th("read_only") : "",
@@ -2215,7 +2373,8 @@ class DynamisCardTables {
 
   _tablesHtml(m) {
     const left = [this._packTable(m), this._listTable("grid"), this._listTable("bypass"), this._listTable("system")];
-    const right = ["battery", "energy", "limits", "calculated"].map((n) => this._listTable(n));
+    const right = ["battery", "energy", "limits"].map((n) => this._listTable(n));
+    right.push(this._listTable("calculated", this._calculated(m)));
     right.unshift(this._mpptTable(m));
     const body = [left, right].map((c) => c.filter(Boolean).join(""));
     if (!body[0] && !body[1])
@@ -2265,6 +2424,7 @@ dynamisMix(
   DynamisCardFormat,
   DynamisCardValues,
   DynamisCardModel,
+  DynamisCardCalculate,
   DynamisCardControls,
   DynamisCardRender,
   DynamisCardFlow,
@@ -2280,6 +2440,11 @@ const DYNAMIS_ED_EN = {
   label: {
     entity_prefix: "Entity prefix",
     packs: "Battery packs",
+    battery_cycles: "Battery life in charge cycles",
+    solar_power_1: "Solar power on MPPT 1",
+    solar_power_2: "Solar power on MPPT 2",
+    solar_power_3: "Solar power on MPPT 3",
+    solar_power_4: "Solar power on MPPT 4",
     show_header: "Show header",
     title: "Title",
     mode: "Start mode",
@@ -2297,6 +2462,11 @@ const DYNAMIS_ED_EN = {
   hint: {
     entity_prefix: "The first part of the entity IDs of the sensors.",
     packs: "The packs next to the main unit. Automatic shows the packs that report values.",
+    battery_cycles: "For the life that is left, with one cycle a day.",
+    solar_power_1: "Installed power of the panels. 0 is no panels. For the panel performance.",
+    solar_power_2: "Installed power of the panels. 0 is no panels. For the panel performance.",
+    solar_power_3: "Installed power of the panels. 0 is no panels. For the panel performance.",
+    solar_power_4: "Installed power of the panels. 0 is no panels. For the panel performance.",
     show_header: "The logo, the title, and the date.",
     title: "Empty shows Dynamis.",
     mode: "The mode in which the card starts.",
@@ -2328,6 +2498,8 @@ const DYNAMIS_ED_EN = {
   section: {},
   ui: {
     bad_prefix: "Enter the start of a sensor ID, such as sensor.indevolt_api_",
+    bad_number: "Enter a number from {min} to {max}.",
+    bad_int: "Enter a whole number from {min} to {max}.",
   },
 };
 
@@ -2339,6 +2511,11 @@ const DYNAMIS_ED_NL = {
   label: {
     entity_prefix: "Entiteitvoorvoegsel",
     packs: "Accupacks",
+    battery_cycles: "Levensduur in laadcycli",
+    solar_power_1: "Zonvermogen op MPPT 1",
+    solar_power_2: "Zonvermogen op MPPT 2",
+    solar_power_3: "Zonvermogen op MPPT 3",
+    solar_power_4: "Zonvermogen op MPPT 4",
     show_header: "Kop tonen",
     title: "Titel",
     mode: "Startmodus",
@@ -2356,6 +2533,11 @@ const DYNAMIS_ED_NL = {
   hint: {
     entity_prefix: "Het eerste deel van de entiteit-ID's van de sensoren.",
     packs: "De packs naast de hoofdunit. Automatisch toont de packs die waarden geven.",
+    battery_cycles: "Voor de resterende levensduur, met één cyclus per dag.",
+    solar_power_1: "Geïnstalleerd vermogen van de panelen. 0 is geen panelen. Voor de paneelprestatie.",
+    solar_power_2: "Geïnstalleerd vermogen van de panelen. 0 is geen panelen. Voor de paneelprestatie.",
+    solar_power_3: "Geïnstalleerd vermogen van de panelen. 0 is geen panelen. Voor de paneelprestatie.",
+    solar_power_4: "Geïnstalleerd vermogen van de panelen. 0 is geen panelen. Voor de paneelprestatie.",
     show_header: "Het logo, de titel en de datum.",
     title: "Leeg toont Dynamis.",
     mode: "De modus waarin de kaart start.",
@@ -2386,6 +2568,7 @@ const DYNAMIS_ED_NL = {
   },
   section: {
     Sensors: "Sensoren",
+    Installation: "Installatie",
     Header: "Kop",
     View: "Weergave",
     Elements: "Onderdelen",
@@ -2394,6 +2577,8 @@ const DYNAMIS_ED_NL = {
   },
   ui: {
     bad_prefix: "Vul het begin van een sensor-ID in, zoals sensor.indevolt_api_",
+    bad_number: "Vul een getal in van {min} tot {max}.",
+    bad_int: "Vul een geheel getal in van {min} tot {max}.",
   },
 };
 
@@ -2415,7 +2600,7 @@ const DYNAMIS_ED = {
 // The form of the visual editor (DYNAMIS_FORM): sections and rows.
 
 /**
- * Visual editor rows, in the same order as the options in DYNAMIS_DEFAULTS. Row types: text, bool, select, seg. `dep`
+ * Visual editor rows, in the same order as the options in DYNAMIS_DEFAULTS. Row types: text, num, bool, select, seg. `dep`
  * greys a row out while that option is off.
  */
 const DYNAMIS_FORM = [
@@ -2425,6 +2610,16 @@ const DYNAMIS_FORM = [
     rows: [
       { k: "entity_prefix", t: "text" },
       { k: "packs", t: "select", o: DYNAMIS_PACKS },
+    ],
+  },
+  {
+    title: "Installation",
+    rows: [
+      { k: "battery_cycles", t: "num" },
+      { k: "solar_power_1", t: "num", u: "W" },
+      { k: "solar_power_2", t: "num", u: "W" },
+      { k: "solar_power_3", t: "num", u: "W" },
+      { k: "solar_power_4", t: "num", u: "W" },
     ],
   },
   {
@@ -2631,6 +2826,11 @@ class DynamisCardEditorForm {
         `<div class="sl"><select data-s="${r.k}" aria-label="${label}">` +
         r.o.map((o) => `<option value="${o}">${opt(o)}</option>`).join("") +
         `</select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9.5 5-4.5 5 4.5M7 14.5l5 4.5 5-4.5"/></svg></div>`;
+    } else if (r.t === "num") {
+      ctl =
+        `<div class="nf"><input type="text" inputmode="decimal" data-n="${r.k}" aria-label="${label}" ` +
+        `aria-describedby="d-${r.k}" placeholder="${esc(DYNAMIS_DEFAULTS[r.k])}">` +
+        `<span class="u" aria-hidden="true">${esc(r.u || "")}</span></div>`;
     } else {
       ctl =
         `<input type="text" class="wide" data-t="${r.k}" aria-label="${label}" aria-describedby="d-${r.k}" ` +
@@ -2692,6 +2892,9 @@ class DynamisCardEditorForm {
         this._flag(t, bad, this._e("ui", "bad_prefix"));
         // An invalid value never reaches the card.
         if (!bad) this._set(t.dataset.t, v);
+      } else if (t.dataset.n) {
+        const n = this._number(t);
+        if (n !== false) this._set(t.dataset.n, n);
       }
     });
   }
@@ -2709,6 +2912,18 @@ class DynamisCardEditorSync {
     input.setAttribute("aria-invalid", String(bad));
     row.classList.toggle("bad", bad);
     d.textContent = bad ? msg : d.dataset.hint;
+  }
+
+  /** The number in a field: undefined when it is empty, false (and a message) when it is not valid. */
+  _number(input) {
+    const { min, max, int } = DYNAMIS_NUMBERS[input.dataset.n];
+    const text = input.value.trim().replace(",", ".");
+    const n = Number(text);
+    const ok = text === "" || (Number.isFinite(n) && n >= min && n <= max && (!int || Number.isInteger(n)));
+    const msg = this._e("ui", int ? "bad_int" : "bad_number");
+    this._flag(input, !ok, msg.replace("{min}", min).replace("{max}", max));
+    if (!ok) return false;
+    return text === "" ? undefined : n;
   }
 
   _set(key, val) {
@@ -2734,10 +2949,10 @@ class DynamisCardEditorSync {
     });
     root.querySelectorAll("[data-b]").forEach((b) => b.setAttribute("aria-checked", String(!!this._val(b.dataset.b))));
     root.querySelectorAll("[data-s]").forEach((el) => (el.value = String(this._val(el.dataset.s))));
-    root.querySelectorAll("[data-t]").forEach((el) => {
+    root.querySelectorAll("[data-t],[data-n]").forEach((el) => {
       // A field with an invalid entry keeps what the user typed, so the message stays next to it.
       if (el === root.activeElement || el.getAttribute("aria-invalid") === "true") return;
-      el.value = this._config[el.dataset.t] ?? "";
+      el.value = this._config[el.dataset.t || el.dataset.n] ?? "";
     });
     // Rows that depend on another option are greyed out and inert while it is off.
     root.querySelectorAll(".er[data-dep]").forEach((row) => {

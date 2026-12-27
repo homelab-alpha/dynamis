@@ -52,7 +52,7 @@ async function testStandard() {
   await withCard("standard", {}, {}, 1100, async (page) => {
     const sum = await text(page, "#sum");
     check("summary shows charge, energy, state, and time", sum.includes("55.4 % · 2.98 of 5.38 kWh"), sum);
-    check("summary shows the charging power and the end", /Charging 800 W Full at 14:30, in 3 h 45 min/.test(sum), sum);
+    check("summary shows the charging power and the end", /Charging 800 W Full at 13:45, in 3 h 0 min/.test(sum), sum);
     const flow = await links(page);
     const want = ["r Solar 400 W", "l From the grid 500 W", "r To the AC side 20 W"];
     check("standard mode draws the flow of a charging battery", flow.join() === want.join(), flow.join());
@@ -78,7 +78,11 @@ async function testDischarging() {
   });
   await withCard("discharging", ADVANCED, { states }, 1100, async (page) => {
     const sum = await text(page, "#sum");
-    check("summary shows discharging and the reserve", /Discharging 700 W At the reserve at 14:30/.test(sum), sum);
+    check(
+      "summary shows discharging and the reserve",
+      /Discharging 700 W At the reserve at 14:14, in 3 h 29 min/.test(sum),
+      sum,
+    );
     const flow = await links(page);
     check("power goes from the battery to the DC bus", flow.includes("l From the battery 700 W"), flow.join());
     check("power goes through the inverter to the AC bus", flow.includes("r To the AC side 640 W"), flow.join());
@@ -95,7 +99,7 @@ async function testDischarging() {
 }
 
 async function testStandby() {
-  const states = battery({ battery_operating_state: "Standby", battery_power: 0, inverter_efficiency: 0 });
+  const states = battery({ battery_operating_state: "Standby", battery_power: 0 });
   await withCard("standby", ADVANCED, { states }, 1100, async (page) => {
     const sum = await text(page, "#sum");
     check(
@@ -275,12 +279,69 @@ async function testUnavailable() {
   );
 }
 
-async function testNoTemplates() {
-  // The template sensors are optional for the card.
-  const states = battery({ battery_time_remaining_historical_data: null, inverter_efficiency: null });
-  await withCard("RESTful sensors only", DATA, { states }, 1100, async (page) => {
+/** The rows of the table with calculated values: name and value. */
+function calculated(page) {
+  return page.evaluate(() =>
+    Object.fromEntries(
+      [...window.card.shadowRoot.querySelectorAll(".o-t_calculated tbody tr")].map((r) =>
+        [...r.children].map((c) => c.innerText.replace(/\s+/g, " ").trim()),
+      ),
+    ),
+  );
+}
+
+async function testCalculated() {
+  const same = (name, got, want) => {
+    const bad = Object.entries(want).filter(([k, v]) => got[k] !== v);
+    check(name, bad.length === 0, JSON.stringify(bad.map(([k, v]) => [k, v, got[k]])));
+  };
+  await withCard("calculated", { ...DATA, solar_power_1: 350, solar_power_3: 450 }, {}, 1100, async (page) => {
+    same("the card calculates every value without template sensors", await calculated(page), {
+      "Usable energy": "2.44 kWh",
+      "Time remaining": "180 min",
+      "End time": "13:45",
+      "System efficiency": "88.9 %",
+      "Conversion loss": "80 W",
+      "Round trip DC": "90.0 %",
+      "Round trip AC": "80.0 %",
+      "Solar panel performance": "50.0 %",
+      "Average pack charge": "55.3 %",
+      "Average pack voltage": "6.7 V",
+      "All cell voltages together": "20.0 V",
+      "Average cell voltage": "3.338 V",
+      "Average pack current": "-39.77 A",
+      "All pack currents together": "-119.30 A",
+      "Average cell power": "-133 W",
+      "Average pack temperature": "22.7 °C",
+      "Average electronics temperature": "29.0 °C",
+      "Average heating element temperature": "21.0 °C",
+      "Average solar input temperature": "31.5 °C",
+      "Battery life left": "7,880 d",
+      "Estimated end of life": "Jul 24, 2048",
+    });
+    const buttons = await page.evaluate(() => window.card.shadowRoot.querySelectorAll(".o-t_calculated button").length);
+    check("a calculated value without a sensor is not a button", buttons === 0, String(buttons));
+    await setStates(page, { conversion_loss: 80, ac_output: 21 });
     check(
-      "the end time comes from the battery",
+      "a calculated value with a template sensor opens its history",
+      (await part(page, "conversion_loss", "d")) === "79 W",
+    );
+    await setStates(page, { battery_soc_high_precision: 6 });
+    check("a low charge shows what is wrong", (await calculated(page))["Usable energy"] === "Shutdown imminent");
+    await setStates(page, { battery_soc_high_precision: 20, backup_reserve_soc: 50 });
+    check("a charge below the reserve says so", (await calculated(page))["Usable energy"] === "Backup reserve");
+  });
+  const less = battery({ ...pack("battery_pack_2", { soc: 0, voltage: 0 }), battery_capacity: null });
+  await withCard("calculated, one pack", { ...DATA, battery_cycles: 100 }, { states: less }, 1100, async (page) => {
+    const got = await calculated(page);
+    same("the averages use the packs that are installed", got, {
+      "Average pack charge": "55.5 %",
+      "Average pack current": "-44.00 A",
+      "Battery life left": "0 d",
+    });
+    check("no panel performance without the installed power", got["Solar panel performance"] === undefined);
+    check(
+      "without the capacity the end time comes from the battery",
       /in 3 h 20 min/.test(await text(page, "#sum")),
       await text(page, "#sum"),
     );
@@ -290,7 +351,6 @@ async function testNoTemplates() {
       "9999 minutes is an en dash in the table",
       (await part(page, "battery_remaining_charging_time", "d")) === "–",
     );
-    check("no table with calculated values", !(await text(page, "#main")).includes("Calculated"));
   });
 }
 
@@ -421,6 +481,10 @@ async function testConfig() {
       { entity_prefix: "light.x_" },
       { entity_prefix: 'sensor."><img>' },
       { title: 5 },
+      { battery_cycles: 0 },
+      { solar_power_2: "350" },
+      { battery_cycles: 10.5 },
+      { solar_power_1: -1 },
       null,
     ];
     return list.filter((c) => {
@@ -465,6 +529,24 @@ async function testEditor() {
   const wrong = await type("Sensor.My Battery");
   check("an invalid prefix is flagged and not saved", wrong[0] === "true" && wrong[1] === before, String(wrong));
   await type("sensor.battery_");
+  const number = (key, value) =>
+    page.evaluate(
+      ([k, v]) => {
+        const el = window.ed.shadowRoot.querySelector(`[data-n="${k}"]`);
+        el.value = v;
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+        return `${el.getAttribute("aria-invalid")} ${window.ed.shadowRoot.getElementById(`d-${k}`).textContent}`;
+      },
+      [key, value],
+    );
+  await number("solar_power_1", "350,5");
+  check("a number with a decimal comma is saved", (await last()).solar_power_1 === 350.5);
+  const cycles = await number("battery_cycles", "10.5");
+  check(
+    "an invalid number is flagged and not saved",
+    cycles === "true Enter a whole number from 1 to 100000." && (await last()).battery_cycles === undefined,
+    cycles,
+  );
   check("a valid prefix is saved", (await last()).entity_prefix === "sensor.battery_");
   const valid = await page.evaluate(
     (c) => {
@@ -492,7 +574,7 @@ async function testEditor() {
     testData,
     testLimits,
     testUnavailable,
-    testNoTemplates,
+    testCalculated,
     testControls,
     testRenders,
     testLayout,

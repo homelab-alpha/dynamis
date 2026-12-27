@@ -61,6 +61,8 @@ every line has a direction and a text for screen readers.
   (`DYNAMIS_DASH`), so the lines differ without their color. A pack keeps its
   color, also when another pack is not there. The order was tested for color
   blindness; keep it.
+- The solar inputs have the colors `m1` to `m4`. They stand on top of each other
+  in bars, without dashes, so every two of them differ for color blindness.
 - A line stops where there is no data. It never bridges a gap.
 - While another period loads, the previous one stays, dimmed.
 - A long period has steps of a day or a week. It shows energy in bars, because

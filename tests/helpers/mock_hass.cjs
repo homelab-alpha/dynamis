@@ -162,7 +162,7 @@ async function installMock(
         );
         const end = Math.min(Date.parse(msg.end_time), now);
         const mean = (name, t) => {
-          const h = ((t / 36e5 + 1) % 24) + size / 72e5;
+          const h = ((t / 36e5 + 1) % 24) + Math.min(size, 36e5) / 72e5;
           const sun = Math.max(0, Math.sin(((h - 8) / 9) * Math.PI)) * (h > 8 && h < 17 ? 1 : 0);
           const night = h >= 18 && h < 23 ? 450 : 0;
           const soc = h < 8 ? 20 : h < 17 ? 20 + ((h - 8) / 9) * 70 : h < 18 ? 90 : h < 23 ? 90 - (h - 18) * 14 : 20;

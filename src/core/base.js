@@ -31,6 +31,7 @@
  *     period                   day (default) | week | month | year: the period in which the traces start.
  *     show_period_button       The arrows and the calendar (true by default).
  *     calendar_value           discharged (default) | charged | solar: the energy of each day in the calendar.
+ *     show_mppt                Every solar input (MPPT) that gave power, next to the total (false by default).
  *   Values that stand out (orange in the data view)
  *     limit_cell_spread        V: a cell this far or more from the median of all cells (default 0.03).
  *     limit_charge_spread      %: a pack this far or more from the median charge of all packs (default 5).
@@ -53,7 +54,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.0.3";
+const DYNAMIS_VERSION = "0.5.0.4";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];

@@ -59,6 +59,7 @@ const DYNAMIS_I18N_NL = {
   c_power: "Vermogen",
   c_energy: "Energie",
   c_solar: "Zon",
+  total: "Totaal",
   charged: "Geladen",
   discharged: "Ontladen",
   c_charge: "Lading",

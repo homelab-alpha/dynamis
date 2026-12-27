@@ -54,6 +54,7 @@ const DYNAMIS_FORM = [
       { k: "period", t: "seg", o: DYNAMIS_PERIODS },
       { k: "show_period_button", t: "bool" },
       { k: "calendar_value", t: "seg", o: Object.keys(DYNAMIS_CALENDAR) },
+      { k: "show_mppt", t: "bool" },
     ],
   },
   {

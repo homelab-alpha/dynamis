@@ -36,6 +36,7 @@
  *     period                   day (default) | week | month | year: the period in which the traces start.
  *     show_period_button       The arrows and the calendar (true by default).
  *     calendar_value           discharged (default) | charged | solar: the energy of each day in the calendar.
+ *     show_mppt                Every solar input (MPPT) that gave power, next to the total (false by default).
  *   Values that stand out (orange in the data view)
  *     limit_cell_spread        V: a cell this far or more from the median of all cells (default 0.03).
  *     limit_charge_spread      %: a pack this far or more from the median charge of all packs (default 5).
@@ -58,7 +59,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.0.3";
+const DYNAMIS_VERSION = "0.5.0.4";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
@@ -140,6 +141,7 @@ const DYNAMIS_DEFAULTS = {
   period: "day",
   show_period_button: true,
   calendar_value: "discharged",
+  show_mppt: false,
   // Values that stand out: orange in the data view. They are a hint, not limits of the manufacturer.
   limit_cell_spread: 0.03,
   limit_charge_spread: 5,
@@ -332,6 +334,10 @@ const DYNAMIS_TOK = {
     p3: "#009077",
     p4: "#6a4ce2",
     p5: "#008a17",
+    m1: "#0f4a96",
+    m2: "#00a184",
+    m3: "#8a6cf0",
+    m4: "#7a4a12",
   },
   dark: {
     label: "#ffffff",
@@ -357,6 +363,10 @@ const DYNAMIS_TOK = {
     p3: "#00a888",
     p4: "#9887ef",
     p5: "#0aac23",
+    m1: "#6aabf1",
+    m2: "#00b894",
+    m3: "#7a5cf0",
+    m4: "#a8713a",
   },
 };
 const DYNAMIS_HA_VARS = {
@@ -551,6 +561,7 @@ const DYNAMIS_I18N_EN = {
   c_power: "Power",
   c_energy: "Energy",
   c_solar: "Solar",
+  total: "Total",
   charged: "Charged",
   discharged: "Discharged",
   c_charge: "Charge",
@@ -819,6 +830,7 @@ const DYNAMIS_I18N_NL = {
   c_power: "Vermogen",
   c_energy: "Energie",
   c_solar: "Zon",
+  total: "Totaal",
   charged: "Geladen",
   discharged: "Ontladen",
   c_charge: "Lading",
@@ -3529,8 +3541,9 @@ class DynamisCardHistory {
     };
     s.cell_low = each(edge(Math.min));
     s.cell_high = each(edge(Math.max));
-    // The solar inputs that gave power in this period. One input is the same as the total.
-    const inputs = [1, 2, 3, 4].filter((n) => s[`mppt_${n}`].some((v) => v > 1));
+    // The solar inputs that gave power in this period. The average of a whole day is low, also with some sun.
+    const inputs = [1, 2, 3, 4].filter((n) => s[`mppt_${n}`].some((v) => v > (energy ? 0.05 : 1)));
+    if (energy) this._splitSolar(s, inputs, count);
     const shown = [s.power, s.solar, s.soc, s.cell_low, ...packs.map((i) => s[`temp_${i}`])];
     let last = -1;
     for (let i = count - 1; i >= 0 && last < 0; i -= 1) if (shown.some((v) => v[i] !== null)) last = i;
@@ -3543,10 +3556,28 @@ class DynamisCardHistory {
       energy,
       count,
       packs,
-      inputs: inputs.length > 1 ? inputs : [],
+      inputs,
       s,
       last,
     };
+  }
+
+  /**
+   * Divides the energy of the sun over the inputs. The battery has no energy per input, so the average power of an
+   * input decides its part. `mppt_top_<n>` and `mppt_base_<n>` are the ends of its part of the bar.
+   */
+  _splitSolar(s, inputs, count) {
+    const below = new Array(count).fill(0);
+    const sum = below.map((_, i) => inputs.reduce((a, n) => a + (s[`mppt_${n}`][i] || 0), 0));
+    for (const n of inputs) {
+      const part = s[`mppt_${n}`].map((v, i) =>
+        sum[i] > 0 && s.solar_kwh[i] !== null ? (s.solar_kwh[i] * (v || 0)) / sum[i] : null,
+      );
+      s[`mppt_kwh_${n}`] = part;
+      s[`mppt_base_${n}`] = [...below];
+      part.forEach((v, i) => (below[i] += v || 0));
+      s[`mppt_top_${n}`] = part.map((v, i) => (v === null ? null : below[i]));
+    }
   }
 }
 
@@ -3563,11 +3594,11 @@ class DynamisCardTraces {
   _charts(d) {
     const s = d.s;
     const get = (name) => (i) => s[name][i];
-    // Without `p2`: it is too close to the color of the sun.
-    const tones = ["p0", "p1", "p3", "p4"];
-    const solar = d.inputs.map((n) => ({
+    // The solar inputs next to the total, with the option `show_mppt`.
+    const solar = (this._config.show_mppt ? d.inputs : []).map((n) => ({
+      n,
       t: `MPPT ${n}`,
-      c: tones[n - 1],
+      c: `m${n}`,
       dash: DYNAMIS_DASH[n - 1],
       v: s[`mppt_${n}`],
     }));
@@ -3596,9 +3627,16 @@ class DynamisCardTraces {
             dec: 0,
             show: 2,
             min: [0, 1],
-            bars: [{ v: s.solar_kwh, c: "solar" }],
+            bars: solar.length
+              ? solar.map(({ n, c }) => ({ v: s[`mppt_top_${n}`], base: s[`mppt_base_${n}`], c }))
+              : [{ v: s.solar_kwh, c: "solar" }],
             lines: [],
-            legend: [{ t: this._t("solar"), c: "solar", box: true, get: get("solar_kwh") }],
+            legend: solar.length
+              ? [
+                  { t: this._t("total"), get: get("solar_kwh") },
+                  ...solar.map(({ n, t, c }) => ({ t, c, box: true, get: get(`mppt_kwh_${n}`) })),
+                ]
+              : [{ t: this._t("solar"), c: "solar", box: true, get: get("solar_kwh") }],
             dots: [],
           },
         ]
@@ -3625,7 +3663,7 @@ class DynamisCardTraces {
             area: { v: s.solar, up: "solar", down: "solar" },
             lines: solar,
             legend: [
-              { t: this._t("solar"), c: "solar", box: true, get: get("solar") },
+              { t: this._t(solar.length ? "total" : "solar"), c: "solar", box: true, get: get("solar") },
               ...solar.map((x) => ({ ...x, get: (i) => x.v[i] })),
             ],
             dots: [s.solar, ...solar.map((x) => x.v)],
@@ -3929,12 +3967,13 @@ class DynamisCardTraces {
       }
       if (c.bars) {
         const w = Math.max(1, (x(1) - x(0)) * 0.76);
-        const zero = y(0);
-        const bar = (v, i) => {
+        const bar = (v, i, base) => {
           if (v === null || !v || i < i0 || i > i1) return "";
-          return `M${(x(i) - w / 2).toFixed(1)} ${zero.toFixed(1)}h${w.toFixed(1)}V${y(v).toFixed(1)}h${(-w).toFixed(1)}Z`;
+          return `M${(x(i) - w / 2).toFixed(1)} ${y(base ? base[i] : 0).toFixed(1)}h${w.toFixed(1)}V${y(v).toFixed(1)}h${(-w).toFixed(1)}Z`;
         };
-        const paths = c.bars.map((b) => `<path d="${b.v.map(bar).join("")}" ${color(b.c, "fill")}/>`);
+        const paths = c.bars.map(
+          (b) => `<path d="${b.v.map((v, i) => bar(v, i, b.base)).join("")}" ${color(b.c, "fill")}/>`,
+        );
         marksHtml += `<g clip-path="url(#k${n})">${paths.join("")}</g>`;
       }
       if (c.band) {
@@ -4557,6 +4596,7 @@ const DYNAMIS_ED_EN = {
     period: "Start period",
     show_period_button: "Date buttons",
     calendar_value: "Value in the calendar",
+    show_mppt: "Solar per MPPT",
     limit_cell_spread: "Cell voltage, difference",
     limit_charge_spread: "Pack charge, difference",
     limit_health_low: "Health, below",
@@ -4592,6 +4632,7 @@ const DYNAMIS_ED_EN = {
     period: "The period in which the traces start.",
     show_period_button: "The arrows and the calendar.",
     calendar_value: "The energy that every day shows.",
+    show_mppt: "Every solar input that gave power, next to the total.",
     limit_cell_spread: "A cell that differs this much from the middle of all cells.",
     limit_charge_spread: "A pack that differs this much from the middle of all packs.",
     limit_health_low: "A pack with less health than this.",
@@ -4664,6 +4705,7 @@ const DYNAMIS_ED_NL = {
     period: "Startperiode",
     show_period_button: "Datumknoppen",
     calendar_value: "Waarde in de kalender",
+    show_mppt: "Zon per MPPT",
     limit_cell_spread: "Celspanning, verschil",
     limit_charge_spread: "Lading van een pack, verschil",
     limit_health_low: "Gezondheid, onder",
@@ -4699,6 +4741,7 @@ const DYNAMIS_ED_NL = {
     period: "De periode waarin het verloop start.",
     show_period_button: "De pijlen en de kalender.",
     calendar_value: "De energie die bij elke dag staat.",
+    show_mppt: "Elke zonne-ingang die stroom leverde, naast het totaal.",
     limit_cell_spread: "Een cel die zoveel afwijkt van het midden van alle cellen.",
     limit_charge_spread: "Een pack dat zoveel afwijkt van het midden van alle packs.",
     limit_health_low: "Een pack met minder gezondheid dan dit.",
@@ -4827,6 +4870,7 @@ const DYNAMIS_FORM = [
       { k: "period", t: "seg", o: DYNAMIS_PERIODS },
       { k: "show_period_button", t: "bool" },
       { k: "calendar_value", t: "seg", o: Object.keys(DYNAMIS_CALENDAR) },
+      { k: "show_mppt", t: "bool" },
     ],
   },
   {

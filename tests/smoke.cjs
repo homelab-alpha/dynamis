@@ -478,9 +478,7 @@ async function testTraces() {
     const all = await values(page);
     check(
       "charging is a positive power",
-      /^Charging 6\d\d,Discharging 0,Solar 7\d\d,Solar 7\d\d,MPPT 1 4\d\d,MPPT 3 2\d\d,Charge 68\.\d,Reserve 10/.test(
-        all,
-      ),
+      /^Charging 6\d\d,Discharging 0,Solar 7\d\d,Solar 7\d\d,Charge 68\.\d,Reserve 10/.test(all),
       all,
     );
     check("the cells show their spread", /Highest 3\.308,Lowest 3\.298,Spread 0\.010/.test(all), all);
@@ -597,6 +595,25 @@ async function testTraces() {
     await act(page, '[data-act="calendar"]');
     await page.mouse.click(1000, 100);
     check("a click next to the calendar closes it", (await count(".pop")) === 0);
+  });
+  await withCard("solar inputs", { ...TRACES, show_mppt: true }, time, 1100, async (page) => {
+    const day = await values(page);
+    check(
+      "the option shows the inputs that give power",
+      /,Total 7\d\d,MPPT 1 4\d\d,MPPT 3 2\d\d,Charge/.test(day),
+      day,
+    );
+    await act(page, '[data-act="calendar"]');
+    await act(page, '[data-period="q4"]');
+    const long = await values(page);
+    const [total, one, three] = (/Total ([\d.]+),MPPT 1 ([\d.]+),MPPT 3 ([\d.]+)/.exec(long) || [])
+      .slice(1)
+      .map(Number);
+    check(
+      "the inputs together are the total energy",
+      total > 0 && Math.abs(one + three - total) < 0.02 && Math.abs(one / three - 2) < 0.02,
+      long,
+    );
   });
   await withCard("calendar solar", { ...TRACES, calendar_value: "solar" }, time, 1100, async (page) => {
     await act(page, '[data-act="calendar"]');

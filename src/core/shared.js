@@ -26,6 +26,7 @@ const DYNAMIS_DEFAULTS = {
   period: "day",
   show_period_button: true,
   calendar_value: "discharged",
+  show_mppt: false,
   // Values that stand out: orange in the data view. They are a hint, not limits of the manufacturer.
   limit_cell_spread: 0.03,
   limit_charge_spread: 5,
@@ -218,6 +219,10 @@ const DYNAMIS_TOK = {
     p3: "#009077",
     p4: "#6a4ce2",
     p5: "#008a17",
+    m1: "#0f4a96",
+    m2: "#00a184",
+    m3: "#8a6cf0",
+    m4: "#7a4a12",
   },
   dark: {
     label: "#ffffff",
@@ -243,6 +248,10 @@ const DYNAMIS_TOK = {
     p3: "#00a888",
     p4: "#9887ef",
     p5: "#0aac23",
+    m1: "#6aabf1",
+    m2: "#00b894",
+    m3: "#7a5cf0",
+    m4: "#a8713a",
   },
 };
 const DYNAMIS_HA_VARS = {

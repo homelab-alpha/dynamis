@@ -59,7 +59,7 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   automations, and the history depend on them.
 - The API of the battery accepts at most 60 keys in one request. Keep the four
   requests in `config/rest/indevolt-api/` separate.
-- The address of the battery comes from `!secret indevolt_api_resource`. Never
+- The address of the battery comes from `!secret "indevolt_api_resource"`. Never
   commit a real address or serial number.
 - Test a change of the sensors in Home Assistant with a mocked API, and say
   clearly what was not tested with a real battery.

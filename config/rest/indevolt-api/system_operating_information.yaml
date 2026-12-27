@@ -1,4 +1,4 @@
-- resource: !secret indevolt_api_resource
+- resource: !secret "indevolt_api_resource"
   method: GET
   headers:
     content-type: application/json

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- feat(card): add traces with day, week, and month [465e1ee](https://github.com/homelab-alpha/dynamis/commit/465e1eeb3e7f7088552e2cc9e9f6e9b00d55f50a) by [@homelab-alpha](https://github.com/homelab-alpha)
+
+### Fixed
+
+- fix(card): keep the scroll position on new data [e8f6222](https://github.com/homelab-alpha/dynamis/commit/e8f6222e0528f9206d6add9c441211df6fd2438b) by [@homelab-alpha](https://github.com/homelab-alpha)
+
 ## [0.4.0] - 2026-12-27
 
 ### Added

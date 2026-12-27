@@ -680,7 +680,8 @@ async function testPatch() {
       );
     });
   }
-  await withCard("patch packs", DATA, {}, 402, async (page) => {
+  // At 320 px the table of the packs is wider than the card.
+  await withCard("patch packs", DATA, {}, 320, async (page) => {
     const got = await page.evaluate(async () => {
       const root = window.card.shadowRoot;
       const box = root.querySelector(".tbl.packs .tw") || root.querySelector(".tw");
@@ -689,7 +690,10 @@ async function testPatch() {
       root.querySelector('[data-f="d:battery_pack_2_soc"]').focus();
       window.setStates({ battery_pack_3_soc: 50, battery_pack_3_voltage: 6.7, battery_pack_1_voltage: 0 });
       await new Promise((r) => setTimeout(r, 20));
-      return { focus: root.activeElement && root.activeElement.dataset.f, kept: box.scrollLeft === left };
+      return {
+        focus: root.activeElement && root.activeElement.dataset.f,
+        kept: left === 30 && box.scrollLeft === left,
+      };
     });
     check("the focus goes along when the packs change", got.focus === "d:battery_pack_2_soc", String(got.focus));
     check("a table keeps its sideways scroll", got.kept);

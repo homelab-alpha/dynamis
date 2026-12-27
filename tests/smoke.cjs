@@ -313,7 +313,7 @@ async function testCalculated() {
   await withCard("calculated", { ...DATA, solar_power_1: 350, solar_power_3: 450 }, {}, 1100, async (page) => {
     same("the card calculates every value", await calculated(page), {
       "Usable energy": "2.44 kWh",
-      "Time remaining": "180 min",
+      "Time remaining": "3 h 0 min",
       "End time": "13:45",
       "System efficiency": "88.9 %",
       "Conversion loss": "80 W",
@@ -360,11 +360,21 @@ async function testCalculated() {
       /in 3 h 20 min/.test(await text(page, "#sum")),
       await text(page, "#sum"),
     );
+    check(
+      "the times of the battery are in hours and minutes",
+      (await part(page, "battery_remaining_charging_time", "d")) === "3 h 20 min",
+    );
     await setStates(page, { battery_remaining_charging_time: 9999 });
     check("9999 minutes from the battery is no time", (await text(page, "#sum")).endsWith("Charging 800 W"));
     check(
       "9999 minutes is an en dash in the table",
       (await part(page, "battery_remaining_charging_time", "d")) === "–",
+    );
+    await setStates(page, { battery_power: 700, battery_remaining_discharging_time: 1789 });
+    check(
+      "the discharging time of the battery, until 0 %, is not the time until the reserve",
+      (await text(page, "#sum")).endsWith("Discharging 700 W") &&
+        (await part(page, "battery_remaining_discharging_time", "d")) === "29 h 49 min",
     );
   });
 }

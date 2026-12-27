@@ -328,9 +328,11 @@ RESTful sensors, with the packs that are installed:
 | Battery life left, end of life    | `battery_cycles` − charge cycles of the main unit, with one cycle a day       |
 
 The power for the time that remains is measured at the battery, so the loss of
-the inverter at that moment is already in it. When a value is missing, the card
-shows the time that the battery reports. Above 24 hours the summary shows no end
-time, because the sun and the use of power change too much.
+the inverter at that moment is already in it. When a value is missing while the
+battery charges, the card shows the time that the battery reports. The
+discharging time that the battery reports runs until 0%; the time on the card
+stops at the reserve. Above 24 hours the summary shows no end time, because the
+sun and the use of power change too much.
 
 The power of the battery also decides whether the card shows charging,
 discharging, or standby. With little sun the battery itself reports standby

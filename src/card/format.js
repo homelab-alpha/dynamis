@@ -62,6 +62,12 @@ class DynamisCardFormat {
     return nf.format(r === 0 ? 0 : r);
   }
 
+  /** A power factor: the battery reports 1 for 1.00, so a value up to 1 is a ratio and a higher one a percentage. */
+  _factor(v) {
+    if (v === null) return "–";
+    return Math.abs(v) <= 1 ? this._num(v, 2) : `${this._num(v)} %`;
+  }
+
   _hour12() {
     // The `time_format` option (auto | 12 | 24) wins; `auto` follows the Home Assistant profile.
     const own = String(this._config && this._config.time_format);

@@ -37,7 +37,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.2.0.2";
+const DYNAMIS_VERSION = "0.2.0.3";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
@@ -122,8 +122,9 @@ const DYNAMIS_MPPT_KEYS = {
 };
 
 /**
- * Rows of the other tables: [sensor, API key, unit, decimals]. Without a unit the value is text. The label is the
- * translation `r_<sensor>`. A sensor with the key null is calculated by a template sensor.
+ * Rows of the other tables: [sensor, API key, unit, decimals]. Without a unit the value is text; the unit `pf` is a
+ * power factor, see `_factor`. The label is the translation `r_<sensor>`. A sensor with the key null is calculated by
+ * a template sensor.
  */
 const DYNAMIS_TABLES = {
   battery: [
@@ -154,7 +155,7 @@ const DYNAMIS_TABLES = {
     ["inverter_power", 2275, "W", 0],
     ["inverter_apparant_power", 2098, "VA", 0],
     ["inverter_reactive_power", 2097, "var", 0],
-    ["inverter_power_factor", 2099, "%", 0],
+    ["inverter_power_factor", 2099, "pf"],
     ["inverter_frequency", 2095, "Hz", 2],
     ["transformer_temperature", 11005, "°C", 0],
     ["inverter_event", 8100],
@@ -395,7 +396,7 @@ const DYNAMIS_I18N_EN = {
   ac_output: "AC output",
   bypass: "Bypass",
   system_efficiency: "System efficiency",
-  loss: "Loss",
+  loss: "Conversion loss",
   transformer: "Transformer",
   power_factor: "Power factor",
   voltage: "Voltage",
@@ -514,7 +515,7 @@ const DYNAMIS_I18N_EN = {
   r_master_battery_ems_firmware_version: "Firmware EMS",
   r_master_battery_pcs_firmware_version: "Firmware PCS",
   r_device_serial_number: "Serial number",
-  r_battery_power_average: "Average pack power",
+  r_battery_power_average: "Average cell power",
   r_battery_packs_voltage_average: "Average pack voltage",
   r_battery_packs_current_average: "Average pack current",
   r_battery_cells_voltage_average: "Average cell voltage",
@@ -600,7 +601,7 @@ const DYNAMIS_I18N_NL = {
   ac_output: "AC-uitgang",
   bypass: "Bypass",
   system_efficiency: "Systeemrendement",
-  loss: "Verlies",
+  loss: "Conversieverlies",
   transformer: "Transformator",
   power_factor: "Arbeidsfactor",
   voltage: "Spanning",
@@ -719,7 +720,7 @@ const DYNAMIS_I18N_NL = {
   r_master_battery_ems_firmware_version: "Firmware EMS",
   r_master_battery_pcs_firmware_version: "Firmware PCS",
   r_device_serial_number: "Serienummer",
-  r_battery_power_average: "Gemiddeld packvermogen",
+  r_battery_power_average: "Gemiddeld celvermogen",
   r_battery_packs_voltage_average: "Gemiddelde packspanning",
   r_battery_packs_current_average: "Gemiddelde packstroom",
   r_battery_cells_voltage_average: "Gemiddelde celspanning",
@@ -730,7 +731,7 @@ const DYNAMIS_I18N_NL = {
   r_inverter_efficiency: "Systeemrendement",
   r_dc_round_trip_efficiency: "Rendement DC",
   r_ac_round_trip_efficiency: "Rendement AC",
-  r_conversion_loss: "Omzettingsverlies",
+  r_conversion_loss: "Conversieverlies",
   r_battery_time_remaining_historical_data: "Resterende tijd",
   r_battery_lifespan_remaining_days: "Resterende levensduur",
   r_battery_estimated_end_date: "Geschat einde levensduur",
@@ -1336,6 +1337,12 @@ class DynamisCardFormat {
     return nf.format(r === 0 ? 0 : r);
   }
 
+  /** A power factor: the battery reports 1 for 1.00, so a value up to 1 is a ratio and a higher one a percentage. */
+  _factor(v) {
+    if (v === null) return "–";
+    return Math.abs(v) <= 1 ? this._num(v, 2) : `${this._num(v)} %`;
+  }
+
   _hour12() {
     // The `time_format` option (auto | 12 | 24) wins; `auto` follows the Home Assistant profile.
     const own = String(this._config && this._config.time_format);
@@ -1851,6 +1858,7 @@ class DynamisCardFlow {
       `<span class="sv">${w(m.power)}<span class="su">${this._th("w_" + m.state)}</span></span>` +
       `${this._bar(m.soc, this._t("battery"))}` +
       `<span class="kvs">${line("ready", `${this._num(m.usable, 2)} kWh`)}${line("reserve", `${w(m.reserve)} %`)}` +
+      `${line("loss", m.loss === null ? "–" : `${w(m.loss)} W`)}` +
       `</span></button>`;
     const say = (key, v) => (this._flows(v) ? this._t(key, { w: w(v) }) : this._t("flow_idle"));
     const on = (v, dir) => (this._flows(v) ? dir : "");
@@ -1911,16 +1919,18 @@ class DynamisCardFlow {
       return { on, node, w: x.power, n: x.n };
     });
 
+    const inverterPower = this._val("inverter_power");
     const inverter = this._node({
       icon: "wave",
       tone: "grid",
       name: this._t("inverter"),
-      value: val("inverter_power", "W"),
+      // The arrows show the direction; the sensor is negative while the battery discharges.
+      value: inverterPower === null ? "–" : `${n(Math.abs(inverterPower))} W`,
       rows: [
         row(t("system_efficiency"), m.efficiency === null ? "–" : `${n(m.efficiency, 1)} %`),
         row(t("loss"), m.loss === null ? "–" : `${n(m.loss)} W`),
         row(t("transformer"), val("transformer_temperature", "°C")),
-        row(t("power_factor"), val("inverter_power_factor", "%")),
+        row(t("power_factor"), this._factor(this._val("inverter_power_factor"))),
       ],
       entity: "inverter_power",
     });
@@ -2186,7 +2196,8 @@ class DynamisCardTables {
       const v = unit ? this._val(sensor) : this._txt(sensor);
       // The template sensors are optional: a calculated value without a sensor has no row.
       if (v === null && key === null) continue;
-      const html = unit ? (v === null ? "–" : `${this._num(v, dec)} ${unit}`) : dynamisEsc(this._state(v));
+      const number = () => (v === null ? "–" : unit === "pf" ? this._factor(v) : `${this._num(v, dec)} ${unit}`);
+      const html = unit ? number() : dynamisEsc(this._state(v));
       const odd = sensor === "inverter_event" && v !== null && v !== "No Events";
       rows +=
         `<tr><th scope="row">${this._th("r_" + sensor)}</th>${this._cell(sensor, html, odd ? "odd" : "")}` +

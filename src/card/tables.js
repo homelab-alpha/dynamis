@@ -128,7 +128,8 @@ class DynamisCardTables {
       const v = unit ? this._val(sensor) : this._txt(sensor);
       // The template sensors are optional: a calculated value without a sensor has no row.
       if (v === null && key === null) continue;
-      const html = unit ? (v === null ? "–" : `${this._num(v, dec)} ${unit}`) : dynamisEsc(this._state(v));
+      const number = () => (v === null ? "–" : unit === "pf" ? this._factor(v) : `${this._num(v, dec)} ${unit}`);
+      const html = unit ? number() : dynamisEsc(this._state(v));
       const odd = sensor === "inverter_event" && v !== null && v !== "No Events";
       rows +=
         `<tr><th scope="row">${this._th("r_" + sensor)}</th>${this._cell(sensor, html, odd ? "odd" : "")}` +

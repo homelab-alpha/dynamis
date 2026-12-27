@@ -58,6 +58,7 @@ async function testStandard() {
     check("standard mode draws the flow of a charging battery", flow.join() === want.join(), flow.join());
     const main = await text(page, "#main");
     check("battery part shows the energy above the reserve", main.includes("Ready to use 2.44 kWh"), main);
+    check("battery part shows the conversion loss", main.includes("Conversion loss 80 W"), main);
     check("round trip uses the totals of the battery", (await text(page, "#stats")).includes("90.0"));
     check("no view buttons in the standard mode", (await text(page, "#ctl")) === "Standard Advanced");
   });
@@ -73,7 +74,7 @@ async function testDischarging() {
     mppt_4_power: 0,
     ac_input: 0,
     ac_output: 640,
-    inverter_power: 640,
+    inverter_power: -640,
   });
   await withCard("discharging", ADVANCED, { states }, 1100, async (page) => {
     const sum = await text(page, "#sum");
@@ -82,7 +83,12 @@ async function testDischarging() {
     check("power goes from the battery to the DC bus", flow.includes("l From the battery 700 W"), flow.join());
     check("power goes through the inverter to the AC bus", flow.includes("r To the AC side 640 W"), flow.join());
     check("an idle solar input has no arrow", flow[0] === "- No power", flow.join());
-    check("loss is what does not come out", (await part(page, "inverter_power")).includes("Loss 60 W"));
+    const inverter = await part(page, "inverter_power");
+    check("the schematic shows the inverter power without a sign", inverter.startsWith("Inverter 640 W"), inverter);
+    check("a power factor of 1 is a ratio", inverter.endsWith("Power factor 1.00"), inverter);
+    await setStates(page, { inverter_power_factor: 98 });
+    check("a power factor above 1 is a percentage", (await part(page, "inverter_power")).endsWith("Power factor 98 %"));
+    check("loss is what does not come out", (await part(page, "inverter_power")).includes("Conversion loss 60 W"));
   });
 }
 

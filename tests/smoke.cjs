@@ -88,6 +88,8 @@ async function testDischarging() {
     check("a power factor of 1 is a ratio", inverter.endsWith("Power factor 1.00"), inverter);
     await setStates(page, { inverter_power_factor: 98 });
     check("a power factor above 1 is a percentage", (await part(page, "inverter_power")).endsWith("Power factor 98 %"));
+    await setStates(page, { inverter_power_factor: 0 });
+    check("a power factor of 0 is shown as no value", (await part(page, "inverter_power")).endsWith("Power factor –"));
     check("loss is what does not come out", (await part(page, "inverter_power")).includes("Conversion loss 60 W"));
   });
 }

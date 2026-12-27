@@ -44,6 +44,8 @@ A Home Assistant dashboard card and sensors for Indevolt home batteries.
       2. [Install the Sensors](#install-the-sensors)
       3. [Adjust the Sensors to Your System](#adjust-the-sensors-to-your-system)
       4. [Install the Card](#install-the-card)
+         1. [Marketplace](#marketplace)
+         2. [By Hand](#by-hand)
    5. [Card](#card)
       1. [Standard](#standard)
       2. [Advanced](#advanced)
@@ -227,6 +229,29 @@ packs 3, 4, and 5, in both lists of the file.
 
 ### Install the Card
 
+#### Marketplace
+
+Install the card through the Home Assistant Marketplace. The Marketplace adds
+the dashboard resource and offers every new release as an update. It installs
+only the card, so [install the sensors](#install-the-sensors) by hand.
+
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=homelab-alpha&repository=dynamis&category=plugin)
+
+1. Select the badge above, or go to **Settings > Marketplace** and search for
+   **Dynamis**. Until Dynamis is in the catalog of the Marketplace, use the
+   badge; adding a repository by link needs a GitHub connection in the
+   Marketplace.
+2. Install the card.
+3. Reload the browser, and add the card **Dynamis** to a dashboard.
+
+Did you install the card by hand before? Then remove the dashboard resource
+`/local/dynamis_card.js`, so the browser does not load the old file.
+
+Updates arrive as an update entity. The release notes of every version are on
+the [releases page](https://github.com/homelab-alpha/dynamis/releases).
+
+#### By Hand
+
 The card is one file without dependencies: `dist/dynamis_card.js`.
 
 1. Copy [`dist/dynamis_card.js`](./dist/dynamis_card.js) to the folder `www` in
@@ -236,9 +261,9 @@ The card is one file without dependencies: `dist/dynamis_card.js`.
    and add `/local/dynamis_card.js` with the type **JavaScript module**.
 3. Reload the browser, and add the card **Dynamis** to a dashboard.
 
-After an update of the file, add or change a version at the end of the address
-of the resource, for example `/local/dynamis_card.js?v=0.2.0`, so the browser
-loads the new file.
+A card installed by hand does not update itself. After an update of the file,
+add or change a version at the end of the address of the resource, for example
+`/local/dynamis_card.js?v=0.2.0`, so the browser loads the new file.
 
 ## Card
 

@@ -1,0 +1,34 @@
+# Source files of the card, in build order. .github/scripts/build.py joins them
+# into dist/dynamis_card.js. Paths are relative to src/. Every *.js file in src/
+# must be listed exactly once. A file may use a top-level name from a later file
+# inside a function, but not while the file itself is loaded.
+
+core/base.js
+core/shared.js
+core/helpers.js
+i18n/en/card.js
+i18n/nl/card.js
+i18n/card.js
+assets/icons.js
+styles/control_css.js
+styles/card_css.js
+card/dynamis_card.js
+card/format.js
+card/values.js
+card/model.js
+card/controls.js
+card/render.js
+card/flow.js
+card/tables.js
+card/input.js
+card/assemble.js
+i18n/en/editor.js
+i18n/nl/editor.js
+i18n/editor.js
+editor/form.js
+styles/editor_css.js
+editor/dynamis_card_editor.js
+editor/form_build.js
+editor/form_sync.js
+editor/assemble.js
+register.js

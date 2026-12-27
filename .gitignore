@@ -49,7 +49,7 @@ composer.lock
 # Folders
 .vscode/
 build/
-dist/
+# dist/ holds the built card (dist/dynamis_card.js) and is committed.
 node_modules/
 out/
 

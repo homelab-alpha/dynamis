@@ -1,0 +1,116 @@
+// Locale, time zone, and the formatting of texts, numbers, times, and states. Mixed into DynamisCard (see
+// card/assemble.js).
+
+class DynamisCardFormat {
+  _loc() {
+    const h = this._hass;
+    return (
+      (h && ((h.locale && h.locale.language) || h.language)) ||
+      (typeof navigator !== "undefined" && navigator.language) ||
+      "en"
+    );
+  }
+
+  _lang() {
+    return String(this._loc()).toLowerCase().split("-")[0];
+  }
+
+  /** Translation, with English as the fallback, or undefined when the key does not exist. */
+  _raw(key) {
+    const d = DYNAMIS_I18N[this._lang()] || DYNAMIS_I18N.en;
+    return d[key] !== undefined ? d[key] : DYNAMIS_I18N.en[key];
+  }
+
+  _t(key, vars) {
+    let s = this._raw(key);
+    if (s === undefined) s = key;
+    if (vars) Object.keys(vars).forEach((k) => (s = s.split("{" + k + "}").join(vars[k])));
+    return s;
+  }
+
+  /** Like `_t`, but escaped for HTML content and attributes; use it for every translation placed in markup. */
+  _th(key, vars) {
+    return dynamisEsc(this._t(key, vars));
+  }
+
+  _cached(key, make) {
+    if (!this._cache[key]) this._cache[key] = make();
+    return this._cache[key];
+  }
+
+  /** Locale for numbers: the number format of the Home Assistant profile, else the language. */
+  _numLoc() {
+    const f = this._hass && this._hass.locale && this._hass.locale.number_format;
+    return { comma_decimal: "en-US", decimal_comma: "de", space_comma: "fr", none: "en-US" }[f] || this._loc();
+  }
+
+  /** A number with a fixed number of decimals, or an en dash when there is no value. */
+  _num(v, dec = 0) {
+    if (v === null || v === undefined || !Number.isFinite(v)) return "–";
+    const loc = this._numLoc();
+    const none = this._hass && this._hass.locale && this._hass.locale.number_format === "none";
+    const nf = this._cached(`nf|${loc}|${dec}|${none}`, () => {
+      const o = { minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: !none };
+      try {
+        return new Intl.NumberFormat(loc, o);
+      } catch (err) {
+        return new Intl.NumberFormat("en", o);
+      }
+    });
+    // Rounding first avoids "-0".
+    const r = Number(v.toFixed(dec));
+    return nf.format(r === 0 ? 0 : r);
+  }
+
+  _hour12() {
+    // The `time_format` option (auto | 12 | 24) wins; `auto` follows the Home Assistant profile.
+    const own = String(this._config && this._config.time_format);
+    if (own === "12" || own === "24") return own === "12";
+    const tf = this._hass && this._hass.locale && this._hass.locale.time_format;
+    return tf === "12" ? true : tf === "24" ? false : undefined;
+  }
+
+  _date(name, date, extra) {
+    const loc = this._loc();
+    const tz = (this._hass && this._hass.config && this._hass.config.time_zone) || undefined;
+    const h12 = this._hour12();
+    return this._cached(`dt|${name}|${loc}|${tz}|${h12}`, () => {
+      const o = { timeZone: tz, ...extra };
+      if (extra.hour && h12 === true) o.hour12 = true;
+      else if (extra.hour && h12 === false) o.hourCycle = "h23";
+      try {
+        return new Intl.DateTimeFormat(loc, o);
+      } catch (err) {
+        return new Intl.DateTimeFormat("en-GB", { ...o, timeZone: undefined });
+      }
+    }).format(date);
+  }
+
+  _time(date) {
+    return this._date("time", date, { hour: "2-digit", minute: "2-digit" });
+  }
+
+  /** The time of a moment; with the weekday when it is not today. */
+  _moment(date) {
+    const day = (d) => this._date("key", d, { year: "numeric", month: "2-digit", day: "2-digit" });
+    const time = this._time(date);
+    return day(date) === day(new Date()) ? time : `${this._date("wd", date, { weekday: "short" })} ${time}`;
+  }
+
+  _today() {
+    return this._date("long", new Date(), { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  }
+
+  _dur(minutes) {
+    const m = Math.round(minutes);
+    return m >= 60 ? this._t("dur_hm", { h: Math.floor(m / 60), m: m % 60 }) : this._t("dur_m", { m });
+  }
+
+  /** The text of a state, translated when the dictionary has it: "No Events" is the key `s_no_events`. */
+  _state(text) {
+    if (text === null || text === undefined) return "–";
+    const key = "s_" + text.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    const own = this._raw(key);
+    return own === undefined ? text : own;
+  }
+}

@@ -1,0 +1,76 @@
+// Reads the sensors. Mixed into DynamisCard (see card/assemble.js).
+
+class DynamisCardValues {
+  _id(name) {
+    return this._config.entity_prefix + name;
+  }
+
+  /**
+   * State of a sensor as text, or null. A sensor that became unavailable keeps its last value for DYNAMIS_HOLD_MS,
+   * because the battery sometimes misses one request.
+   */
+  _txt(name) {
+    const id = this._id(name);
+    this._used.add(id);
+    const st = this._hass && this._hass.states && this._hass.states[id];
+    if (!st) return null;
+    if (!["unavailable", "unknown", "", "None"].includes(st.state)) {
+      this._good[id] = st.state;
+      return st.state;
+    }
+    const age = Date.now() - Date.parse(st.last_changed);
+    if (st.state === "unavailable" && this._good[id] !== undefined && age < DYNAMIS_HOLD_MS) {
+      this._held = true;
+      return this._good[id];
+    }
+    delete this._good[id];
+    return null;
+  }
+
+  /** State of a sensor as a number, or null. */
+  _val(name) {
+    const t = this._txt(name);
+    if (t === null || t.trim() === "") return null;
+    const n = Number(t);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  /** Name of the sensor of a pack; index 0 is the main unit. */
+  _packName(i, field) {
+    return `${i ? `battery_pack_${i}` : "master_battery"}_${field}`;
+  }
+
+  /**
+   * The packs next to the main unit. Automatic: the packs that report a charge and a voltage above zero, because a
+   * pack that is not there has no value or only zeros.
+   */
+  _packs() {
+    const own = String(this._config.packs);
+    const all = [1, 2, 3, 4, 5];
+    if (own !== "auto") return [0, ...all.slice(0, Number(own))];
+    const there = (i) => this._val(this._packName(i, "soc")) !== null && this._val(this._packName(i, "voltage")) > 0;
+    return [0, ...all.filter(there)];
+  }
+
+  /** Time of the newest value of the sensors that the card shows. */
+  _updated() {
+    let t = 0;
+    for (const id of this._used) {
+      const st = this._hass.states[id];
+      if (!st || st.state === "unavailable") continue;
+      t = Math.max(t, Date.parse(st.last_reported || st.last_updated) || 0);
+    }
+    return t ? new Date(t) : null;
+  }
+
+  /** loading | none (no such sensors) | off (all unavailable) | ok */
+  _status() {
+    if (!this._hass || !this._hass.states) return "loading";
+    const main = ["battery_operating_state", "battery_soc_total", "battery_power"];
+    if (!main.some((n) => this._hass.states[this._id(n)])) {
+      main.forEach((n) => this._used.add(this._id(n)));
+      return "none";
+    }
+    return main.map((n) => this._txt(n)).some((v) => v !== null) ? "ok" : "off";
+  }
+}

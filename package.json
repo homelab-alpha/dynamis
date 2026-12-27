@@ -9,10 +9,14 @@
     "url": "git+https://github.com/homelab-alpha/dynamis.git"
   },
   "scripts": {
+    "build": "python3 .github/scripts/build.py",
+    "build:check": "python3 .github/scripts/build.py --check",
     "lint": "bash .github/scripts/lint.sh",
-    "lint:fix": "bash .github/scripts/lint.sh --fix"
+    "lint:fix": "bash .github/scripts/lint.sh --fix",
+    "test:smoke": "node tests/smoke.cjs"
   },
   "devDependencies": {
+    "playwright-core": "1.66.1",
     "prettier": "3.10.3",
     "textlint": "16.2.1",
     "textlint-filter-rule-allowlist": "4.0.0",

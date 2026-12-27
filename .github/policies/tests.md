@@ -1,7 +1,7 @@
 # Tests
 
 - **Policy ID:** ENG-TEST-001
-- **Version:** 1.0.1
+- **Version:** 1.1.0
 - **Status:** Active
 - **Effective Date:** 2026-12-27
 - **Owner:** Homelab-Alpha
@@ -24,8 +24,9 @@ when adding or modifying code.
    1. [Purpose](#purpose)
    2. [Test Location](#test-location)
    3. [Test Types](#test-types)
-      1. [Unit Tests](#unit-tests)
-      2. [Integration Tests](#integration-tests)
+      1. [Browser Smoke Test](#browser-smoke-test)
+      2. [Mocked Home Assistant](#mocked-home-assistant)
+      3. [What Is Not Tested](#what-is-not-tested)
    4. [Writing Tests](#writing-tests)
       1. [General Principles](#general-principles)
       2. [Naming Conventions](#naming-conventions)
@@ -50,40 +51,42 @@ is expected to include appropriate test coverage.
 
 ## Test Location
 
-All tests live in the `tests/` directory at the root of the repository. Create
-the directory when the project gets its first tests.
+All tests live in the `tests/` directory at the root of the repository.
 
 ```treeview
 tests/
-├── unit/          # Unit tests for individual functions and modules
-├── integration/   # Integration tests for combined components
-└── fixtures/      # Shared test data and mock files
+├── smoke.cjs            # Browser smoke test: the card and the editor in Chromium
+└── helpers/
+    └── mock_hass.cjs    # Mocked Home Assistant with a simulated battery
 ```
 
 ## Test Types
 
-### Unit Tests
+### Browser Smoke Test
 
-Unit tests verify the behavior of individual functions, classes, or modules in
-isolation. External dependencies (file system, network, databases) are mocked or
-stubbed.
+`tests/smoke.cjs` opens the built card `dist/dynamis_card.js` and its visual
+editor in Chromium with Playwright (`playwright-core`). Each `test...` function
+mounts the card with a configuration and sensor values, reads the result from
+the Shadow DOM, and reports one or more checks.
 
-Use unit tests for:
+It covers, among others:
 
-- Core logic of the project.
-- Utility functions and helpers.
-- Edge cases and error handling paths.
+- Charging, discharging, and standby: the values and the direction of the lines.
+- Missing battery packs, missing sensors, and a battery that does not answer.
+- The values that stand out, and the filter of the data view.
+- The layout on several widths, in English and Dutch.
+- The validation of the options, and the visual editor.
 
-### Integration Tests
+### Mocked Home Assistant
 
-Integration tests verify that multiple components work correctly together. They
-may interact with real files, using a temporary or sandboxed environment.
+`tests/helpers/mock_hass.cjs` replaces Home Assistant and holds the values of a
+simulated battery. Tests never make real network calls.
 
-Use integration tests for:
+### What Is Not Tested
 
-- End-to-end flows across several components.
-- Interactions between the core logic and its storage or other services.
-- Command-line tool behavior.
+The smoke test does not cover the sensors in `config/`, Home Assistant itself, a
+real battery, or a real phone or tablet. A pull request says clearly what was
+not verified.
 
 ## Writing Tests
 
@@ -106,60 +109,57 @@ Use integration tests for:
 
 ### Naming Conventions
 
-Test files and test cases must use descriptive names that clearly communicate
+Test functions and checks must use descriptive names that clearly communicate
 what is being tested and what the expected outcome is.
 
-| Item           | Convention                            | Example                                   |
-| :------------- | :------------------------------------ | :---------------------------------------- |
-| Test files     | `<module>.test.<ext>`                 | `parser.test.py`                          |
-| Test functions | `test_<behavior>_<condition>`         | `test_parse_returns_empty_on_missing_key` |
-| Fixture files  | Descriptive name in `tests/fixtures/` | `sample_input.json`                       |
+| Item             | Convention                               | Example                             |
+| :--------------- | :--------------------------------------- | :---------------------------------- |
+| Test file        | Lowercase, in `tests/`                   | `smoke.cjs`                         |
+| Helper file      | Lowercase with underscores               | `mock_hass.cjs`                     |
+| Test function    | `test<Topic>` in camel case              | `testPacks`, `testLimits`           |
+| Check label      | A plain sentence that states the outcome | `packs: 0 shows the main unit only` |
+| Test data helper | Descriptive name in `tests/helpers/`     | `battery` in `mock_hass.cjs`        |
 
 ### Test Structure
 
 Follow the **Arrange – Act – Assert** (AAA) pattern for all tests:
 
-```python
-def test_save_writes_record_to_output_directory(tmp_path):
-    # Arrange
-    store = FileStore(output_dir=tmp_path)
-    record = {"id": "abc123", "content": "Test record"}
+```js
+async function testExample() {
+  // Arrange
+  const { browser, page, errors } = await launch({ width: 1100, height: 900 });
+  await installMock(page, { mode: "advanced" });
 
-    # Act
-    store.save(record)
+  // Act
+  const parts = await page.evaluate(
+    () => window.card.shadowRoot.querySelectorAll(".node").length
+  );
 
-    # Assert
-    assert (tmp_path / "abc123.json").exists()
+  // Assert
+  check("the schematic has nine parts", parts === 9, errors.join(" | "));
+  await browser.close();
+}
 ```
 
-- **Arrange**: Set up the inputs, state, and any mocks required.
-- **Act**: Execute the function or behavior under test.
-- **Assert**: Verify the outcome is as expected.
+- **Arrange**: Launch the page, mount the card or the editor, and set up the
+  mock data.
+- **Act**: Read or trigger the behavior under test.
+- **Assert**: Verify the outcome with `check(label, condition, detail)`.
+
+Register a new `test...` function in the list at the end of `tests/smoke.cjs`.
 
 ## Running Tests
 
-> [!NOTE]
->
-> Specific test commands will be documented here as the testing framework is
-> established. The section below outlines the expected conventions.
-
-Tests should be runnable with a single command from the root of the repository.
-The exact command depends on the language and framework chosen for the project.
-
-**Expected pattern:**
-
 ```bash
-# Run all tests
-<test-runner> tests/
+# Install the dev tooling once
+npm ci
 
-# Run only unit tests
-<test-runner> tests/unit/
+# Build the card and run the browser smoke test (needs Chromium)
+npm run build
+npm run test:smoke
 
-# Run only integration tests
-<test-runner> tests/integration/
-
-# Run a specific test file
-<test-runner> tests/unit/parser.test.<ext>
+# Use an installed Chromium instead of the Playwright one
+CHROMIUM_PATH=/path/to/chromium npm run test:smoke
 ```
 
 All tests must pass locally before submitting a pull request. Do not rely on CI
@@ -235,3 +235,4 @@ For more details on the linting setup, see
 | :------ | :--------- | :------------ | :----------------------------------------------- |
 | 1.0.0   | 2026-12-27 | Homelab-Alpha | Initial release.                                 |
 | 1.0.1   | 2026-12-27 | Homelab-Alpha | Correct the scope of textlint: terminology only. |
+| 1.1.0   | 2026-12-27 | Homelab-Alpha | Describe the browser smoke test of the card.     |

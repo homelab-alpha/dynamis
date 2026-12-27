@@ -1,0 +1,157 @@
+// The data view: every sensor in tables, with the API key and a filter. Mixed into DynamisCard (see
+// card/assemble.js).
+
+class DynamisCardTables {
+  /** True when a row matches the filter: every word is in its label, its sensor, or one of its keys. */
+  _match(...parts) {
+    const words = this._filter.toLowerCase().split(/\s+/).filter(Boolean);
+    const text = parts.flat().join(" ").toLowerCase();
+    return words.every((w) => text.includes(w));
+  }
+
+  /** A value in a table: a button that opens the history of its sensor. */
+  _cell(name, html, tone = "") {
+    return (
+      `<td><button type="button" class="vb${tone ? ` ${tone}` : ""}" data-e="${dynamisEsc(this._id(name))}" ` +
+      `data-f="d:${name}">${html}</button></td>`
+    );
+  }
+
+  _section(title, note, table, cls = "") {
+    return (
+      `<section class="tbl o-${title} ${cls}"><header><h3 class="tt">${this._th(title)}</h3>` +
+      `<span class="ts">${note}</span></header>${table}</section>`
+    );
+  }
+
+  _table(name, head, rows) {
+    const th = head.map((h) => (h ? `<th scope="col">${h}</th>` : `<td></td>`)).join("");
+    return `<div class="tw"><table aria-label="${this._th(name)}"><thead><tr>${th}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+
+  _median(list) {
+    const s = list.filter((x) => x !== null).sort((a, b) => a - b);
+    if (!s.length) return null;
+    const i = Math.floor(s.length / 2);
+    return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2;
+  }
+
+  _packTable(m) {
+    const L = DYNAMIS_LIMITS;
+    const text = ["state", "electric_heating_state", "bms_firmware_version", "dc_dc_firmware_version", "serial_number"];
+    const dec = { voltage: 1, current: 2, power: 0, cell_1_voltage: 3, cell_2_voltage: 3 };
+    const ids = m.packs.map((p) => p.i);
+    const fields = ["state", "soc", "soh", "power", ...Object.keys(DYNAMIS_PACK_KEYS).slice(3)];
+    const cellMid = this._median(m.packs.flatMap((p) => p.cells));
+    const socMid = this._median(m.packs.map((p) => p.soc));
+    /** True when a value stands out, see DYNAMIS_LIMITS. */
+    const odd = (field, v, all) => {
+      if (v === null) return false;
+      if (field.startsWith("cell_")) return Math.abs(v - cellMid) >= L.cell_spread - 1e-9;
+      if (field === "soc") return Math.abs(v - socMid) >= L.soc_spread;
+      if (field === "soh") return v < L.soh_low;
+      if (field === "temperature") return v <= L.temp_low || v >= L.temp_high;
+      if (field === "temperature_mos") return v >= L.mos_high;
+      if (field === "state") return v === "Protection";
+      if (field.endsWith("firmware_version")) return all.some((x) => x !== null && x !== v);
+      return false;
+    };
+    let rows = "";
+    for (const field of fields) {
+      if (field === "serial_number" && !this._config.show_serials) continue;
+      const keys = field === "power" ? [] : DYNAMIS_PACK_KEYS[field];
+      if (!this._match(this._t("p_" + field), field, keys)) continue;
+      const isText = text.includes(field);
+      const vals = ids.map((i, k) =>
+        field === "power"
+          ? m.packs[k].power
+          : isText
+            ? this._txt(this._packName(i, field))
+            : this._val(this._packName(i, field)),
+      );
+      if (vals.every((v) => v === null)) continue;
+      const cells = vals.map((v, k) => {
+        const show = isText ? dynamisEsc(this._state(v)) : this._num(v, dec[field] || 0);
+        return this._cell(
+          this._packName(ids[k], field === "power" ? "voltage" : field),
+          show,
+          odd(field, v, vals) ? "odd" : "",
+        );
+      });
+      let spread = "–";
+      const known = vals.filter((v) => v !== null);
+      if (field.endsWith("firmware_version")) {
+        spread = this._th(known.every((v) => v === known[0]) ? "same" : "differs");
+      } else if (!isText && !["power", "current", "electric_heating_power"].includes(field)) {
+        spread = this._num(Math.max(...known) - Math.min(...known), dec[field] || 0);
+      }
+      rows +=
+        `<tr><th scope="row">${this._th("p_" + field)}</th>${cells.join("")}` +
+        `${ids.length > 1 ? `<td class="dim">${spread}</td>` : ""}</tr>`;
+    }
+    if (!rows) return "";
+    const names = ids.map((i) => (i ? this._th("pack", { n: i }) : this._th("main_unit")));
+    const head = ["", ...names, ...(ids.length > 1 ? [this._th("spread")] : [])];
+    return this._section("t_packs", this._th("stands_out"), this._table("t_packs", head, rows), "packs");
+  }
+
+  _mpptTable(m) {
+    let rows = "";
+    for (const x of m.mppt) {
+      const keys = Object.values(DYNAMIS_MPPT_KEYS).map((k) => k[x.n - 1]);
+      if (!this._match(`MPPT ${x.n}`, this._t("t_mppt"), keys)) continue;
+      const c = (field, v, d, u) => this._cell(`mppt_${x.n}_${field}`, v === null ? "–" : `${this._num(v, d)} ${u}`);
+      // An input without a panel reports "Disconnected"; that is normal, so only other events stand out.
+      const odd = x.event !== null && !["No Events", "Disconnected"].includes(x.event);
+      rows +=
+        `<tr><th scope="row">MPPT ${x.n}</th>${c("voltage", x.voltage, 1, "V")}${c("current", x.current, 2, "A")}` +
+        `${c("power", x.power, 0, "W")}${c("temperature", x.temperature, 0, "°C")}` +
+        `${this._cell(`mppt_${x.n}_event`, dynamisEsc(this._state(x.event)), odd ? "odd" : "")}</tr>`;
+    }
+    if (!rows) return "";
+    const head = ["", ...["h_voltage", "h_current", "h_power", "h_temp", "h_event"].map((k) => this._th(k))];
+    return this._section(
+      "t_mppt",
+      this._th("total_w", { w: this._num(m.pv) }),
+      this._table("t_mppt", head, rows),
+      "mppt",
+    );
+  }
+
+  _listTable(name) {
+    let rows = "";
+    for (const [sensor, key, unit, dec] of DYNAMIS_TABLES[name]) {
+      if (sensor === "device_serial_number" && !this._config.show_serials) continue;
+      if (!this._match(this._t("r_" + sensor), sensor, key === null ? "" : String(key))) continue;
+      const v = unit ? this._val(sensor) : this._txt(sensor);
+      // The template sensors are optional: a calculated value without a sensor has no row.
+      if (v === null && key === null) continue;
+      const html = unit ? (v === null ? "–" : `${this._num(v, dec)} ${unit}`) : dynamisEsc(this._state(v));
+      const odd = sensor === "inverter_event" && v !== null && v !== "No Events";
+      rows +=
+        `<tr><th scope="row">${this._th("r_" + sensor)}</th>${this._cell(sensor, html, odd ? "odd" : "")}` +
+        `${name === "calculated" ? "" : `<td class="dim">${key}</td>`}</tr>`;
+    }
+    if (!rows) return "";
+    const head = ["", this._th("value"), ...(name === "calculated" ? [] : [this._th("key")])];
+    return this._section(
+      "t_" + name,
+      name === "limits" ? this._th("read_only") : "",
+      this._table("t_" + name, head, rows),
+    );
+  }
+
+  _tablesHtml(m) {
+    const left = [this._packTable(m), this._listTable("grid"), this._listTable("bypass"), this._listTable("system")];
+    const right = ["battery", "energy", "limits", "calculated"].map((n) => this._listTable(n));
+    right.unshift(this._mpptTable(m));
+    const body = [left, right].map((c) => c.filter(Boolean).join(""));
+    if (!body[0] && !body[1])
+      return `<div class="status" role="status"><div class="sd">${this._th("no_match")}</div></div>`;
+    const one = !body[0] || !body[1];
+    return `<div class="tables${one ? " one" : ""}">${body
+      .filter(Boolean)
+      .map((c) => `<div>${c}</div>`)
+      .join("")}</div>`;
+  }
+}

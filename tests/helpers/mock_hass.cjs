@@ -1,0 +1,184 @@
+"use strict";
+
+/**
+ * Mocked Home Assistant for browser tests.
+ *
+ * `installMock(page, options)` mounts the card with the sensors of a charging battery with two packs and exposes it
+ * as `window.card`. The names and the texts of the states are the same as in `config/`.
+ */
+
+const CARD_FILE = require("node:path").join(__dirname, "..", "..", "dist", "dynamis_card.js");
+const PREFIX = "sensor.indevolt_api_";
+
+/** Values of one pack; `name` is the first part of the sensor names. */
+function pack(name, v) {
+  const all = {
+    state: "Charging",
+    soc: 55,
+    soh: 99,
+    voltage: 51.2,
+    current: -4.1,
+    cell_1_voltage: 3.31,
+    cell_2_voltage: 3.32,
+    temperature: 22,
+    temperature_mos: 28,
+    charge_cycle: 118,
+    electric_heating_state: "OFF",
+    electric_heating_power: 0,
+    electric_heating_temperature: 21,
+    bms_firmware_version: 1412,
+    dc_dc_firmware_version: 207,
+    serial_number: `TEST-${name}`,
+    ...v,
+  };
+  return Object.fromEntries(Object.entries(all).map(([k, x]) => [`${name}_${k}`, x]));
+}
+
+/** States of the sensors, by name without the prefix. 900 W comes in: 800 W to the battery, 20 W out, 80 W loss. */
+function battery(over = {}) {
+  const s = {
+    battery_operating_state: "Charging",
+    battery_power: -800,
+    battery_soc_total: 55,
+    battery_soc_high_precision: 55.4,
+    battery_capacity: 5.38,
+    battery_remaining_charging_time: 200,
+    battery_remaining_discharging_time: 0,
+    battery_time_remaining_historical_data: 225,
+    transformer_temperature: 41,
+    master_battery_dod: 90,
+    ...pack("master_battery", { soh: 100, current: -7.42, temperature: 24, temperature_mos: 31, charge_cycle: 120 }),
+    ...pack("battery_pack_1", { soc: 56, voltage: 51.1, current: -4.11, cell_2_voltage: 3.33 }),
+    ...pack("battery_pack_2", { voltage: 51.3, current: -4.09 }),
+    pv_output: 400,
+    backup_reserve_soc: 10,
+    ac_input: 500,
+    ac_output: 20,
+    inverter_power: 480,
+    inverter_apparant_power: 490,
+    inverter_reactive_power: 97,
+    inverter_power_factor: 98,
+    inverter_frequency: 50,
+    inverter_event: "No Events",
+    inverter_input_power_limit: 1200,
+    inverter_efficiency: 88.89,
+    grid_voltage: 231.4,
+    grid_frequency: 50.01,
+    grid_feed_in_power_limit: 800,
+    maximum_ac_output_limit: 800,
+    grid_charging_status: "Enabled",
+    p1_meter_connection_status: "Connected",
+    p1_meter_power: 512,
+    bypass_status: "Enabled",
+    bypass_operating_mode: "EPS Mode",
+    bypass_power: 0,
+    bypass_output_daily_wh: 0,
+    operating_mode: "Self-Consumption",
+    system_event: "No Events",
+    light_status_indicator: "ON",
+    battery_charging_daily_kwh: 2.1,
+    battery_discharging_daily_kwh: 1.4,
+    battery_charging_total_kwh: 900,
+    battery_discharging_total_kwh: 810,
+    pv_generation_daily_kwh: 0.55,
+    pv_generation_total_kwh: 120,
+    ac_input_total_kwh: 1000.5,
+    ac_output_total_kwh: 800.2,
+    device_serial_number: "TEST-DEVICE",
+  };
+  const mppt = [
+    [200, 36.2, 5.52, 30, "No Events"],
+    [0, 0, 0, 31, "Disconnected"],
+    [100, 33.1, 3.02, 32, "No Events"],
+    [100, 33, 3.03, 33, "No Events"],
+  ];
+  mppt.forEach(([power, voltage, current, temperature, event], i) => {
+    Object.entries({ power, voltage, current, temperature, event }).forEach(([k, v]) => (s[`mppt_${i + 1}_${k}`] = v));
+  });
+  return { ...s, ...over };
+}
+
+/** Launches Chromium. Set CHROMIUM_PATH to use an installed browser instead of the Playwright one. */
+async function launch(viewport = { width: 1100, height: 900 }, contextOptions = {}) {
+  const { chromium } = require("playwright-core");
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  const page = await browser.newPage({ viewport, ...contextOptions });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  return { browser, page, errors };
+}
+
+async function loadCard(page, dark = true) {
+  await page.setContent(`<body style="margin:0;background:${dark ? "#111" : "#eee"}"><div id="host"></div></body>`);
+  await page.addScriptTag({ path: CARD_FILE });
+}
+
+/**
+ * Mounts the card with a mocked `hass`. `states` holds the values by name without the prefix (`battery()` by
+ * default); `null` leaves a sensor out. `setStates(page, changes)` changes them later, as Home Assistant does.
+ */
+async function installMock(page, config = {}, { states = battery(), language = "en", dark = true, now } = {}) {
+  if (now) await page.clock.setFixedTime(new Date(now));
+  await loadCard(page, dark);
+  await page.evaluate(
+    ({ config, states, language, dark, prefix }) => {
+      const make = (v) => {
+        const at = new Date().toISOString();
+        return { state: String(v), attributes: {}, last_changed: at, last_updated: at };
+      };
+      const all = {};
+      for (const [k, v] of Object.entries(states)) if (v !== null) all[prefix + k] = make(v);
+      const card = document.createElement("dynamis-card");
+      card.setConfig({ type: "custom:dynamis-card", ...config });
+      const hass = {
+        states: all,
+        language,
+        locale: { language, time_format: "24", number_format: "language" },
+        config: { time_zone: "Europe/Amsterdam" },
+        themes: { darkMode: dark },
+      };
+      window.hassNow = hass;
+      card.hass = hass;
+      window.setStates = (changes) => {
+        const next = { ...window.hassNow.states };
+        for (const [k, v] of Object.entries(changes)) next[prefix + k] = make(v);
+        window.hassNow = { ...window.hassNow, states: next };
+        card.hass = window.hassNow;
+      };
+      window.moreInfo = [];
+      document.addEventListener("hass-more-info", (e) => window.moreInfo.push(e.detail.entityId));
+      document.getElementById("host").appendChild(card);
+      window.card = card;
+    },
+    { config, states, language, dark, prefix: PREFIX },
+  );
+  await page.waitForTimeout(150);
+}
+
+/** Changes the states of sensors, by name without the prefix. */
+async function setStates(page, changes) {
+  await page.evaluate((c) => window.setStates(c), changes);
+}
+
+/** Mounts the visual editor and exposes it as `window.ed`. Config changes are applied back to it. */
+async function installEditor(page, config = {}, language = "en") {
+  await loadCard(page);
+  await page.evaluate(
+    ({ config, language }) => {
+      const ed = document.createElement("dynamis-card-editor");
+      ed.setConfig({ type: "custom:dynamis-card", ...config });
+      ed.hass = { states: {}, language, locale: { language }, themes: { darkMode: true } };
+      window.changes = [];
+      ed.addEventListener("config-changed", (e) => {
+        window.changes.push(e.detail.config);
+        ed.setConfig(e.detail.config);
+      });
+      document.getElementById("host").appendChild(ed);
+      window.ed = ed;
+    },
+    { config, language },
+  );
+  await page.waitForTimeout(150);
+}
+
+module.exports = { launch, installMock, installEditor, setStates, battery, pack };

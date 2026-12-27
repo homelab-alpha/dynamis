@@ -1,0 +1,206 @@
+// The class DynamisCard: configuration, life cycle, and the shell.
+
+class DynamisCard extends HTMLElement {
+  constructor() {
+    super();
+    this._hass = null;
+    this._config = null;
+    this._ui = {};
+    this._filter = "";
+    this._cache = {};
+    this._good = {};
+    this._html = {};
+    this._used = new Set();
+    this._ro = null;
+    this._raf = 0;
+    this._hold = null;
+    this._clock = null;
+    this._mql = null;
+    this._tokKey = "";
+    this._onScheme = () => this._update();
+    this._onResize = () => {
+      if (this._raf) return;
+      this._raf = requestAnimationFrame(() => {
+        this._raf = 0;
+        this._update();
+      });
+    };
+    this.attachShadow({ mode: "open" });
+    this._buildShell();
+  }
+
+  /* ------------------------------------------------------------------ Home Assistant card API */
+
+  static getStubConfig() {
+    return { type: "custom:dynamis-card" };
+  }
+
+  static getConfigElement() {
+    return document.createElement("dynamis-card-editor");
+  }
+
+  /** Validates and stores the configuration. Throws helpful errors for invalid values. */
+  setConfig(config) {
+    if (!config || typeof config !== "object") throw new Error("Invalid configuration");
+    const oneOf = (key, values) => {
+      const v = config[key];
+      if (v !== undefined && !values.includes(String(v))) {
+        throw new Error(`${key} must be one of: ${values.join(", ")}`);
+      }
+    };
+    oneOf("mode", DYNAMIS_MODES);
+    oneOf("view", DYNAMIS_VIEWS);
+    oneOf("packs", DYNAMIS_PACKS);
+    oneOf("time_format", ["auto", "12", "24"]);
+    oneOf("color_scheme", ["auto", "light", "dark"]);
+    oneOf("display_mode", DYNAMIS_DISPLAY);
+    const prefix = config.entity_prefix;
+    // An empty value is allowed: the editor sends it when a field is cleared, and the default applies.
+    if (prefix !== undefined && prefix !== "" && !(typeof prefix === "string" && DYNAMIS_PREFIX.test(prefix))) {
+      throw new Error("entity_prefix must be the start of a sensor id such as sensor.indevolt_api_");
+    }
+    if (config.title !== undefined && typeof config.title !== "string") throw new Error("title must be text");
+
+    const same = this._config && this._config.mode === config.mode && this._config.view === config.view;
+    this._config = { ...DYNAMIS_DEFAULTS, ...config };
+    if (!this._config.entity_prefix) this._config.entity_prefix = DYNAMIS_DEFAULTS.entity_prefix;
+    if (!same) this._ui = {};
+    this._good = {};
+    this._html = {};
+    this._used = new Set();
+    this._update();
+  }
+
+  set hass(hass) {
+    const prev = this._hass;
+    this._hass = hass;
+    if (prev && this._config && this._sameInputs(prev, hass)) return;
+    this._update();
+  }
+
+  /** Change detection: the card only renders when a sensor that it shows, the locale, or the theme changed. */
+  _sameInputs(a, b) {
+    if (!this._used.size) return false;
+    for (const id of this._used) {
+      if ((a.states || {})[id] !== (b.states || {})[id]) return false;
+    }
+    return (
+      a.language === b.language &&
+      a.locale === b.locale &&
+      (a.config && a.config.time_zone) === (b.config && b.config.time_zone) &&
+      (a.themes && a.themes.darkMode) === (b.themes && b.themes.darkMode)
+    );
+  }
+
+  connectedCallback() {
+    if (typeof ResizeObserver !== "undefined") {
+      // Only the width matters. Reacting to the height would render the card again after each of its own renders.
+      this._roWidth = null;
+      this._ro = new ResizeObserver((entries) => {
+        const w = Math.round(entries[entries.length - 1].contentRect.width);
+        if (w === this._roWidth) return;
+        this._roWidth = w;
+        this._onResize();
+      });
+      this._ro.observe(this);
+    } else {
+      window.addEventListener("resize", this._onResize);
+    }
+    if (window.matchMedia) {
+      this._mql = window.matchMedia("(prefers-color-scheme: dark)");
+      if (this._mql.addEventListener) this._mql.addEventListener("change", this._onScheme);
+    }
+    this._scheduleClock();
+    this._update();
+  }
+
+  disconnectedCallback() {
+    if (this._ro) this._ro.disconnect();
+    this._ro = null;
+    window.removeEventListener("resize", this._onResize);
+    if (this._mql && this._mql.removeEventListener) this._mql.removeEventListener("change", this._onScheme);
+    this._mql = null;
+    clearTimeout(this._hold);
+    clearTimeout(this._clock);
+    this._hold = this._clock = null;
+    if (this._raf) cancelAnimationFrame(this._raf);
+    this._raf = 0;
+  }
+
+  getCardSize() {
+    return this._mode() === "advanced" ? 14 : 9;
+  }
+
+  getGridOptions() {
+    return { columns: "full", rows: "auto", min_columns: 6 };
+  }
+
+  /** Renders at every full minute, for the clock in the summary. */
+  _scheduleClock() {
+    clearTimeout(this._clock);
+    this._clock = setTimeout(
+      () => {
+        this._update();
+        this._scheduleClock();
+      },
+      60000 - (Date.now() % 60000) + 50,
+    );
+  }
+
+  /** The mode and the view that show now: the buttons override the configured start values. */
+  _mode() {
+    return this._ui.mode || (this._config && this._config.mode) || "standard";
+  }
+
+  _view() {
+    return this._ui.view || (this._config && this._config.view) || "schematic";
+  }
+
+  /* ------------------------------------------------------------------ shell and environment */
+
+  _buildShell() {
+    const parts = ["head", "sum", "ctl", "main", "stats", "foot"];
+    this.shadowRoot.innerHTML =
+      `<style id="tok"></style><style>${DYNAMIS_CSS}</style><ha-card><div class="dynamis" id="root">` +
+      parts.map((p) => `<div class="r ${p}" id="${p}"></div>`).join("") +
+      `</div></ha-card>`;
+    this._el = { root: this.shadowRoot.getElementById("root"), tok: this.shadowRoot.getElementById("tok") };
+    parts.forEach((p) => (this._el[p] = this.shadowRoot.getElementById(p)));
+    const root = this._el.root;
+    root.addEventListener("click", (e) => this._onClick(e));
+    root.addEventListener("keydown", (e) => dynamisRadioKey(e));
+    root.addEventListener("input", (e) => this._onInput(e));
+  }
+
+  /** Resolves the color scheme, the display mode, and whether the diagrams fit next to each other. */
+  _measure() {
+    const cfg = this._config;
+    const w = this.getBoundingClientRect().width || this.clientWidth || 0;
+    let mode = cfg.display_mode;
+    if (mode === "auto") mode = w && w < 720 ? "compact" : "regular";
+    const root = this._el.root;
+    root.dataset.mode = mode;
+    // The schematic has five columns and needs more room than the three columns of the standard mode.
+    const rem = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
+    const need = (this._mode() === "advanced" ? 900 : 720) * rem;
+    this._wide = mode === "regular" && (!w || w >= need);
+    root.dataset.flow = this._wide ? "wide" : "tall";
+
+    let scheme = cfg.color_scheme;
+    if (scheme !== "light" && scheme !== "dark") {
+      const dm = this._hass && this._hass.themes && this._hass.themes.darkMode;
+      const dark =
+        typeof dm === "boolean"
+          ? dm
+          : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      scheme = dark ? "dark" : "light";
+    }
+    const auto = cfg.color_scheme === "auto";
+    const key = scheme + "|" + auto;
+    if (key !== this._tokKey) {
+      this._tokKey = key;
+      this._el.tok.textContent = dynamisTokens(scheme, auto);
+    }
+    root.dataset.scheme = scheme;
+  }
+}

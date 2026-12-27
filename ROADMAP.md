@@ -20,9 +20,9 @@ shift or new milestones are defined.
    2. [Current Status](#current-status)
    3. [Milestones](#milestones)
       1. [v0.1.0 — Sensors](#v010--sensors)
-      2. [v0.2.0 — Card: Overview and Battery Packs](#v020--card-overview-and-battery-packs)
-      3. [v0.3.0 — Card: Solar](#v030--card-solar)
-      4. [v0.4.0 — Card: History](#v040--card-history)
+      2. [v0.2.0 — Card: Standard and Advanced](#v020--card-standard-and-advanced)
+      3. [v0.3.0 — Card: Limits and Wall Displays](#v030--card-limits-and-wall-displays)
+      4. [v0.4.0 — Card: Traces](#v040--card-traces)
       5. [v1.0.0 — First Stable Release](#v100--first-stable-release)
    4. [Backlog](#backlog)
    5. [Out of Scope](#out-of-scope)
@@ -40,16 +40,16 @@ sensors read the local API of the battery without overloading it.
 
 ## Current Status
 
-**Phase:** Early development. The sensors and the brand are ready; the card is
-not in the repository yet.
+**Phase:** Early development. The sensors, the brand, and the first version of
+the card are ready. The card still needs a test on real devices.
 
 | Area                 | Status      |
 | :------------------- | :---------- |
 | Repository and CI    | ✅ Complete |
 | Brand                | ✅ Complete |
 | Sensors              | ✅ Complete |
-| Card                 | ⏳ Planned  |
-| Visual editor        | ⏳ Planned  |
+| Card                 | 🚧 Testing  |
+| Visual editor        | 🚧 Testing  |
 | First stable release | ⏳ Planned  |
 
 ## Milestones
@@ -65,28 +65,36 @@ not in the repository yet.
 - [x] Add the register scanner and the API examples.
 - [x] Describe the installation in `README.md`.
 
-### v0.2.0 — Card: Overview and Battery Packs
+### v0.2.0 — Card: Standard and Advanced
 
-**Goal:** A first usable card.
+**Goal:** A first usable card, for daily use and for technical users.
 
 - [x] Brand: logo, icons, and brand guide.
-- [ ] Overview: charge, power, and the time that remains.
-- [ ] Battery packs: only the packs that are installed.
-- [ ] Visual editor.
-- [ ] English and Dutch, in the card and in the editor.
+- [x] Standard mode: charge, power, the time that remains, and the totals of
+      today.
+- [x] Advanced mode, schematic: the solar inputs, the inverter, the battery
+      packs, the grid, the AC output, and the bypass.
+- [x] Advanced mode, data: every sensor with its API key, and a filter.
+- [x] Only the battery packs that are installed.
+- [x] Visual editor.
+- [x] English and Dutch, in the card and in the editor.
+- [ ] Tested with a real battery, on a desktop, a tablet, and a smartphone.
 - [ ] Installation through the Home Assistant Marketplace.
 
-### v0.3.0 — Card: Solar
+### v0.3.0 — Card: Limits and Wall Displays
 
-**Goal:** Show the four solar inputs.
+**Goal:** Adjust the card to your own battery and screen.
 
-- [ ] Power, voltage, current, and temperature for each input.
+- [ ] Own limits for the values that stand out in the data view.
+- [ ] Larger display modes for a wall display.
 
-### v0.4.0 — Card: History
+### v0.4.0 — Card: Traces
 
 **Goal:** Look back in time.
 
-- [ ] Charts per day, week, month, and year.
+- [ ] Advanced mode, traces: power, charge, cell voltages, and temperatures
+      below each other, with one cursor.
+- [ ] Periods from hours to a month.
 - [ ] Calendar and zoom.
 
 ### v1.0.0 — First Stable Release

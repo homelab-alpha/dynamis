@@ -20,12 +20,16 @@ reviews, security, tests, and logs).
 
 ```bash
 npm ci                          # install the dev tooling
+npm run build                   # build dist/dynamis_card.js from src/
+npm run build:check             # fail when dist/ does not match src/
+npm run test:smoke              # browser test of dist/; needs Chromium
 npm run lint                    # Prettier, textlint, conflict markers (all files)
 npm run lint -- origin/main     # the same, for the files changed since main
 npm run lint:fix                # repair formatting and terminology, then lint again
 ```
 
-The dev tooling needs the Node.js version in `engines` in `package.json`.
+Set `CHROMIUM_PATH` to use an installed Chromium for the smoke test. The dev
+tooling needs the Node.js version in `engines` in `package.json`.
 
 Linting has two parts. Pull requests run `npm run lint` (workflow
 `lint_pull_request.yml`, script `.github/scripts/lint.sh`): Prettier, textlint
@@ -50,7 +54,7 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
 
 - The repository holds two parts: Home Assistant sensors that read the local API
   of an Indevolt home battery (`config/`), and the dashboard card for those
-  sensors, which is planned. `ROADMAP.md` lists the versions.
+  sensors (`src/`). `ROADMAP.md` lists the versions.
 - Keep the `name` and `unique_id` of a sensor the same. The card, dashboards,
   automations, and the history depend on them.
 - The API of the battery accepts at most 60 keys in one request. Keep the four
@@ -61,8 +65,22 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   makes the sensor unavailable.
 - Test a change of the sensors in Home Assistant with a mocked API, and say
   clearly what was not tested with a real battery.
+- `src/` holds the card as plain scripts without `import` or `export`; they
+  share one scope. `src/build_order.txt` lists every file once, in load order.
+  Never edit `dist/dynamis_card.js` by hand: edit `src/`, run `npm run build`,
+  and commit both. The card has no runtime dependencies.
+- The design follows `docs/design_guidelines.md`, the same rules as the Kairos
+  card. Read it before every UI change.
+- A new option needs a default (`src/core/shared.js`), a row (`form.js`), a
+  label and a hint in English and Dutch, validation in `setConfig`, a line in
+  the header comment (`src/core/base.js`), a row in `README.md`, and a test.
+- On a `dev/v<major>.<minor>.<patch>/...` branch `DYNAMIS_VERSION`
+  (`src/core/base.js`) has a fourth number that every update raises (`0.2.0.1`).
+  Set the final version before the merge; the Release Manager sets it for a
+  release.
 - In the card, hide what an installation does not have, such as battery packs
-  that are not installed.
+  that are not installed. Serial numbers show only with `show_serials`.
+- The battery reports charging as a negative power.
 - The brand (name, slogan, mark, colors) is in
   `.github/branding/brand_guide.md`.
 - The project is not made or endorsed by Indevolt. Do not use its logo, and

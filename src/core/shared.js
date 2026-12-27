@@ -1,0 +1,210 @@
+// Defaults, sensors, limits, and color tokens.
+
+const DYNAMIS_DEFAULTS = {
+  // Sensors
+  entity_prefix: "sensor.indevolt_api_",
+  packs: "auto",
+  // Header
+  show_header: true,
+  title: "Dynamis",
+  // View
+  mode: "standard",
+  view: "schematic",
+  show_mode_button: true,
+  show_view_button: true,
+  // Elements
+  show_summary: true,
+  show_stats: true,
+  show_serials: false,
+  // Formatting
+  time_format: "auto",
+  // Appearance
+  color_scheme: "auto",
+  display_mode: "auto",
+  editor_expand_sections: true,
+};
+
+/** Values outside these limits are orange in the data view. They are a hint, not limits of the manufacturer. */
+const DYNAMIS_LIMITS = {
+  cell_spread: 0.03, // V: difference between a cell and the median of all cells
+  soc_spread: 5, // %: difference between a pack and the median of all packs
+  soh_low: 80, // %
+  temp_low: 5, // °C
+  temp_high: 45, // °C
+  mos_high: 60, // °C: electronics of a pack
+};
+
+/** API keys per battery pack; index 0 is the main unit. The order of a list is the order of the packs. */
+const DYNAMIS_PACK_KEYS = {
+  state: [9079, 9095, 9111, 9127, 9143, 9278],
+  soc: [9000, 9016, 9035, 9054, 9149, 9202],
+  soh: [9002, 9018, 9037, 9056, 9151, 9204],
+  voltage: [9004, 9020, 9039, 9058, 9153, 9206],
+  current: [9013, 19173, 19174, 19175, 19176, 19177],
+  cell_1_voltage: [9009, 9021, 9040, 9059, 9154, 9219],
+  cell_2_voltage: [9011, 9023, 9042, 9061, 9156, 9222],
+  temperature: [9012, 9030, 9049, 9068, 9163, 9216],
+  temperature_mos: [11042, 9085, 9101, 9117, 9133, 9270],
+  charge_cycle: [9003, 9019, 9038, 9057, 9152, 9205],
+  electric_heating_state: [9080, 9096, 9112, 9128, 9144, 9279],
+  electric_heating_power: [9082, 9098, 9114, 9130, 9146, null],
+  electric_heating_temperature: [9081, 9097, 9113, 9129, 9145, 9280],
+  bms_firmware_version: [1109, 1137, 1139, 1141, 1143, 1099],
+  dc_dc_firmware_version: [1120, 1136, 1138, 1140, 1142, 1098],
+  serial_number: [9008, 9032, 9051, 9070, 9165, 9218],
+};
+
+/** API keys per solar input (MPPT 1 to 4). */
+const DYNAMIS_MPPT_KEYS = {
+  voltage: [1600, 1601, 1602, 1603],
+  current: [1632, 1633, 1634, 1635],
+  power: [1664, 1665, 1666, 1667],
+  temperature: [7636, 7637, 7640, 7641],
+  event: [8138, 8102, 8132, 8133],
+};
+
+/**
+ * Rows of the other tables: [sensor, API key, unit, decimals]. Without a unit the value is text. The label is the
+ * translation `r_<sensor>`. A sensor with the key null is calculated by a template sensor.
+ */
+const DYNAMIS_TABLES = {
+  battery: [
+    ["battery_operating_state", 6001],
+    ["battery_power", 6000, "W", 0],
+    ["battery_soc_total", 6002, "%", 0],
+    ["battery_soc_high_precision", 9405, "%", 1],
+    ["battery_capacity", 142, "kWh", 2],
+    ["master_battery_dod", 9001, "%", 0],
+    ["battery_remaining_charging_time", 11019, "min", 0],
+    ["battery_remaining_discharging_time", 11020, "min", 0],
+  ],
+  energy: [
+    ["battery_charging_daily_kwh", 6004, "kWh", 2],
+    ["battery_discharging_daily_kwh", 6005, "kWh", 2],
+    ["pv_generation_daily_kwh", 1502, "kWh", 2],
+    ["battery_charging_total_kwh", 6006, "kWh", 1],
+    ["battery_discharging_total_kwh", 6007, "kWh", 1],
+    ["pv_generation_total_kwh", 1505, "kWh", 1],
+    ["ac_input_total_kwh", 2107, "kWh", 1],
+    ["ac_output_total_kwh", 2104, "kWh", 1],
+  ],
+  grid: [
+    ["grid_voltage", 2600, "V", 1],
+    ["grid_frequency", 2612, "Hz", 2],
+    ["ac_input", 2101, "W", 0],
+    ["ac_output", 2108, "W", 0],
+    ["inverter_power", 2275, "W", 0],
+    ["inverter_apparant_power", 2098, "VA", 0],
+    ["inverter_reactive_power", 2097, "var", 0],
+    ["inverter_power_factor", 2099, "%", 0],
+    ["inverter_frequency", 2095, "Hz", 2],
+    ["transformer_temperature", 11005, "°C", 0],
+    ["inverter_event", 8100],
+    ["p1_meter_connection_status", 7120],
+    ["p1_meter_power", 11016, "W", 0],
+  ],
+  bypass: [
+    ["bypass_status", 680],
+    ["bypass_operating_mode", 11039],
+    ["bypass_power", 667, "W", 0],
+    ["bypass_output_daily_wh", 9285, "Wh", 0],
+    ["bypass_output_total_wh", 9284, "Wh", 0],
+    ["master_battery_bypass_input_daily_wh", 11035, "Wh", 0],
+    ["master_battery_bypass_input_total_wh", 11034, "Wh", 0],
+    ["off_grid_bypass_output_daily_wh", 11037, "Wh", 0],
+    ["off_grid_bypass_output_total_kwh", 2105, "kWh", 1],
+  ],
+  limits: [
+    ["backup_reserve_soc", 6105, "%", 0],
+    ["maximum_ac_output_limit", 11011, "W", 0],
+    ["grid_feed_in_power_limit", 11010, "W", 0],
+    ["inverter_input_power_limit", 11009, "W", 0],
+    ["grid_charging_status", 2618],
+    ["light_status_indicator", 7171],
+    ["battery_calibration_interval", 8646, "d", 0],
+    ["battery_calibration_start_time", 8647],
+    ["battery_calibration_ac_charging_power_limit", 2802, "W", 0],
+  ],
+  system: [
+    ["operating_mode", 7101],
+    ["system_event", 11006],
+    ["cluster_role", 606],
+    ["cluster_type", 669],
+    ["master_battery_ems_firmware_version", 1118],
+    ["master_battery_pcs_firmware_version", 1119],
+    ["device_serial_number", 0],
+  ],
+  calculated: [
+    ["battery_power_average", null, "W", 0],
+    ["battery_packs_voltage_average", null, "V", 1],
+    ["battery_packs_current_average", null, "A", 2],
+    ["battery_cells_voltage_average", null, "V", 3],
+    ["battery_packs_temperature_average", null, "°C", 1],
+    ["battery_packs_temperature_mos_average", null, "°C", 1],
+    ["mppt_temperature_average", null, "°C", 1],
+    ["solar_panels_performance", null, "%", 1],
+    ["inverter_efficiency", null, "%", 1],
+    ["dc_round_trip_efficiency", null, "%", 1],
+    ["ac_round_trip_efficiency", null, "%", 1],
+    ["conversion_loss", null, "W", 0],
+    ["battery_time_remaining_historical_data", null, "min", 0],
+    ["battery_lifespan_remaining_days", null, "d", 0],
+    ["battery_estimated_end_date", null],
+  ],
+};
+
+/** Semantic color tokens (light and dark); the same as in Kairos, with a color per energy source. */
+const DYNAMIS_TOK = {
+  light: {
+    label: "#000000",
+    label2: "#5c5c61",
+    label3: "#6e6e73",
+    sep: "rgba(60,60,67,0.29)",
+    fill: "rgba(120,120,128,0.12)",
+    fill2: "rgba(120,120,128,0.2)",
+    group: "#f2f2f7",
+    surface: "#ffffff",
+    thumb: "#ffffff",
+    accent: "#0062cc",
+    onaccent: "#ffffff",
+    green: "#1b7a34",
+    orange: "#b34700",
+    red: "#c4161c",
+    solar: "#946200",
+    grid: "#7a4fd0",
+    home: "#0077a8",
+  },
+  dark: {
+    label: "#ffffff",
+    label2: "#aeaeb2",
+    label3: "#8e8e93",
+    sep: "rgba(84,84,88,0.65)",
+    fill: "rgba(120,120,128,0.24)",
+    fill2: "rgba(120,120,128,0.36)",
+    group: "#2c2c2e",
+    surface: "#1c1c1e",
+    thumb: "#636366",
+    accent: "#4da3ff",
+    onaccent: "#000000",
+    green: "#30d158",
+    orange: "#ff9f0a",
+    red: "#ff6961",
+    solar: "#ffd60a",
+    grid: "#b79cff",
+    home: "#64d2ff",
+  },
+};
+const DYNAMIS_HA_VARS = {
+  label: "--primary-text-color",
+  label2: "--secondary-text-color",
+  surface: "--card-background-color",
+};
+
+/** Token stylesheet; Home Assistant theme variables override text and surface colors in `auto` mode. */
+function dynamisTokens(scheme, auto) {
+  const t = DYNAMIS_TOK[scheme] || DYNAMIS_TOK.light;
+  const val = (k) => (auto && DYNAMIS_HA_VARS[k] ? `var(${DYNAMIS_HA_VARS[k]},${t[k]})` : t[k]);
+  return `.dynamis,.ed{${Object.keys(t)
+    .map((k) => `--${k}:${val(k)}`)
+    .join(";")};color-scheme:${scheme}}`;
+}

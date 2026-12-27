@@ -99,6 +99,11 @@ on:
         description: "🧹 Clean Up Actions: old caches and workflow runs (scheduled)"
         type: boolean
         default: false
+      # This repository
+      smoke_test:
+        description: "🧪 Smoke Test"
+        type: boolean
+        default: false
       dry_run:
         description: "Simulation (do not change any workflow)"
         type: boolean

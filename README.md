@@ -258,16 +258,16 @@ When a sensor misses one request, the card keeps its last value for one minute.
 The data view shows a value in orange when it is outside the limits below. They
 are a hint to look closer, not limits of the manufacturer.
 
-| Value                                  | Stands out                                        |
-| :------------------------------------- | :------------------------------------------------ |
-| Voltage of a cell                      | 0.03 V or more from the median of all cells       |
-| State of charge of a pack              | 5% or more from the median of all packs           |
-| Health of a pack                       | Below 80%                                         |
-| Temperature of a pack                  | 5 °C and lower, or 45 °C and higher               |
-| Temperature of the electronics         | 60 °C and higher                                  |
-| State of a pack                        | Protection                                        |
-| Firmware of a pack                     | Differs between the main unit and the packs       |
-| Event of a solar input or the inverter | Every event, except a solar input without a panel |
+| Value                                  | Stands out                                           |
+| :------------------------------------- | :--------------------------------------------------- |
+| Voltage of a cell                      | 0.03 V or more from the median of all cells          |
+| State of charge of a pack              | 5% or more from the median of all packs              |
+| Health of a pack                       | Below 80%                                            |
+| Temperature of a pack                  | 5 °C and lower, or 45 °C and higher                  |
+| Temperature of the electronics         | 60 °C and higher                                     |
+| State of a pack                        | Protection                                           |
+| Firmware of a pack                     | Differs between the packs; the main unit has its own |
+| Event of a solar input or the inverter | Every event, except a solar input without a panel    |
 
 ## Sensors
 

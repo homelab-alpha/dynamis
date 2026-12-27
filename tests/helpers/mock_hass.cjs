@@ -10,24 +10,24 @@
 const CARD_FILE = require("node:path").join(__dirname, "..", "..", "dist", "dynamis_card.js");
 const PREFIX = "sensor.indevolt_api_";
 
-/** Values of one pack; `name` is the first part of the sensor names. */
+/** Values of one pack, which has two cells in series; `name` is the first part of the sensor names. */
 function pack(name, v) {
   const all = {
     state: "Charging",
     soc: 55,
     soh: 99,
-    voltage: 51.2,
-    current: -4.1,
-    cell_1_voltage: 3.31,
-    cell_2_voltage: 3.32,
+    voltage: 6.7,
+    current: -31.3,
+    cell_1_voltage: 3.34,
+    cell_2_voltage: 3.34,
     temperature: 22,
     temperature_mos: 28,
     charge_cycle: 118,
     electric_heating_state: "OFF",
     electric_heating_power: 0,
     electric_heating_temperature: 21,
-    bms_firmware_version: 1412,
-    dc_dc_firmware_version: 207,
+    bms_firmware_version: 11049,
+    dc_dc_firmware_version: 10177,
     serial_number: `TEST-${name}`,
     ...v,
   };
@@ -47,9 +47,17 @@ function battery(over = {}) {
     battery_time_remaining_historical_data: 225,
     transformer_temperature: 41,
     master_battery_dod: 90,
-    ...pack("master_battery", { soh: 100, current: -7.42, temperature: 24, temperature_mos: 31, charge_cycle: 120 }),
-    ...pack("battery_pack_1", { soc: 56, voltage: 51.1, current: -4.11, cell_2_voltage: 3.33 }),
-    ...pack("battery_pack_2", { voltage: 51.3, current: -4.09 }),
+    ...pack("master_battery", {
+      soh: 100,
+      current: -56.7,
+      cell_1_voltage: 3.33,
+      bms_firmware_version: 10049,
+      temperature: 24,
+      temperature_mos: 31,
+      charge_cycle: 120,
+    }),
+    ...pack("battery_pack_1", { soc: 56 }),
+    ...pack("battery_pack_2", {}),
     pv_output: 400,
     backup_reserve_soc: 10,
     ac_input: 500,

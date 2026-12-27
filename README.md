@@ -160,8 +160,11 @@ Advanced mode, data (the first table):
 >
 > This project is currently under **active development**. Its structure,
 > features, and content are subject to change **frequently and without notice**.
-> At this time, **contributions are not being accepted**. Community
-> contributions will be welcomed once the project reaches a more stable state.
+
+> [!IMPORTANT]
+>
+> Contributions are not accepted for now. When release v1.0.0 is published,
+> contributions are very welcome.
 
 ## Getting Started
 
@@ -676,9 +679,13 @@ If you discover a bug or experience an issue not listed here, please
 
 ## Contributing
 
-Contributions are welcome once the project reaches a stable state. See
-[CONTRIBUTING.md](./CONTRIBUTING.md) for contribution guidelines, branch naming
-conventions, commit message format, and the review process. AI-assisted
+> [!IMPORTANT]
+>
+> Contributions are not accepted for now. When release v1.0.0 is published,
+> contributions are very welcome.
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for contribution guidelines, branch
+naming conventions, commit message format, and the review process. AI-assisted
 contributions follow the
 [AI Contribution Policy](./.github/policies/ai_contribution_policy.md).
 

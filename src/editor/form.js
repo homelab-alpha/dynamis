@@ -53,7 +53,11 @@ const DYNAMIS_FORM = [
     title: "Appearance",
     rows: [
       { k: "color_scheme", t: "seg", o: ["auto", "light", "dark"] },
-      { k: "display_mode", t: "seg", o: DYNAMIS_DISPLAY },
+      { k: "display_mode_desktop", t: "select", o: DYNAMIS_DISPLAY_SMALL },
+      { k: "display_mode_touch", t: "select", o: DYNAMIS_DISPLAY_SMALL },
+      { k: "kiosk", t: "bool" },
+      { k: "display_mode_kiosk", t: "select", o: DYNAMIS_DISPLAY, dep: "kiosk" },
+      { k: "pixel_shift", t: "bool" },
       { k: "editor_expand_sections", t: "bool" },
     ],
   },

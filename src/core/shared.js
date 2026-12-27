@@ -26,7 +26,11 @@ const DYNAMIS_DEFAULTS = {
   time_format: "auto",
   // Appearance
   color_scheme: "auto",
-  display_mode: "auto",
+  display_mode_desktop: "auto",
+  display_mode_touch: "auto",
+  kiosk: false,
+  display_mode_kiosk: "auto",
+  pixel_shift: false,
   editor_expand_sections: true,
 };
 

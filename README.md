@@ -36,8 +36,9 @@ A Home Assistant dashboard card and sensors for Indevolt home batteries.
    1. [Description](#description)
    2. [Screenshots](#screenshots)
       1. [Desktop](#desktop)
-      2. [Smartphone](#smartphone)
-      3. [Visual editor](#visual-editor)
+      2. [Kiosk](#kiosk)
+      3. [Smartphone](#smartphone)
+      4. [Visual editor](#visual-editor)
    3. [Project Status](#project-status)
    4. [Getting Started](#getting-started)
       1. [Requirements](#requirements)
@@ -49,9 +50,10 @@ A Home Assistant dashboard card and sensors for Indevolt home batteries.
    5. [Card](#card)
       1. [Standard](#standard)
       2. [Advanced](#advanced)
-      3. [Options](#options)
-      4. [Calculated Values](#calculated-values)
-      5. [Values That Stand Out](#values-that-stand-out)
+      3. [Wall Display](#wall-display)
+      4. [Options](#options)
+      5. [Calculated Values](#calculated-values)
+      6. [Values That Stand Out](#values-that-stand-out)
    6. [Sensors](#sensors)
       1. [RESTful Sensors](#restful-sensors)
    7. [Register Scanner](#register-scanner)
@@ -122,6 +124,25 @@ Advanced mode, data (the first tables):
 
 </details>
 
+### Kiosk
+
+<details>
+  <summary>Kiosk views (click to expand)</summary>
+
+Standard mode:
+
+![Standard mode on a kiosk](./docs/images/screenshot_kiosk_standard.png)
+
+Advanced mode, schematic:
+
+![Schematic on a kiosk](./docs/images/screenshot_kiosk_schematic.png)
+
+Advanced mode, data (the first tables):
+
+![Data view on a kiosk](./docs/images/screenshot_kiosk_data.png)
+
+</details>
+
 ### Smartphone
 
 <details>
@@ -150,7 +171,9 @@ Advanced mode, data (the first table):
 
 ![Editor: header and view](./docs/images/screenshot_editor_2_header_view.png)
 
-![Editor: elements, formatting, and appearance](./docs/images/screenshot_editor_3_formatting_appearance.png)
+![Editor: view and elements](./docs/images/screenshot_editor_3_view_elements.png)
+
+![Editor: formatting and appearance](./docs/images/screenshot_editor_4_formatting_appearance.png)
 
 </details>
 
@@ -280,6 +303,17 @@ Select a tile, a part of the schematic, or a value to open the history of its
 sensor in Home Assistant. A calculated value has no history, because the card
 calculates it itself.
 
+### Wall Display
+
+Turn on **Kiosk / wall display** in the visual editor for a card on a wall
+display. The card then shows larger text, with the summary and the tiles next to
+the diagram. From 1024 px card width it uses the mode `large`, and above 1600 px
+the mode `kiosk`.
+
+The mode `kiosk` has no buttons. Choose the mode and the view that it shows with
+`mode` and `view`. **Pixel shift** moves the card a few pixels every five
+minutes, against burn-in.
+
 ### Options
 
 Every option is in the visual editor, in English and Dutch. The card works
@@ -289,25 +323,29 @@ without any option:
 type: custom:dynamis-card
 ```
 
-| Option                   | Default                | What it does                                                          |
-| :----------------------- | :--------------------- | :-------------------------------------------------------------------- |
-| `entity_prefix`          | `sensor.indevolt_api_` | The first part of the entity IDs of the sensors                       |
-| `packs`                  | `auto`                 | `auto` shows the packs that report values; `0` to `5` sets the number |
-| `battery_cycles`         | `8000`                 | Charge cycles in the life of the battery                              |
-| `solar_power_1` to `_4`  | `0`                    | Installed solar power of each MPPT in W                               |
-| `show_header`            | `true`                 | The logo, the title, and the date                                     |
-| `title`                  | `Dynamis`              | The title of the card                                                 |
-| `mode`                   | `standard`             | The mode in which the card starts: `standard` or `advanced`           |
-| `view`                   | `schematic`            | The view in which the advanced mode starts: `schematic` or `data`     |
-| `show_mode_button`       | `true`                 | The buttons Standard and Advanced                                     |
-| `show_view_button`       | `true`                 | The buttons Schematic and Data                                        |
-| `show_summary`           | `true`                 | The charge, the state, and the time that remains                      |
-| `show_stats`             | `true`                 | The tiles below the diagram                                           |
-| `show_serials`           | `false`                | The serial numbers in the data view                                   |
-| `time_format`            | `auto`                 | `auto` follows your Home Assistant profile; or `12` or `24`           |
-| `color_scheme`           | `auto`                 | `auto` follows the Home Assistant theme; or `light` or `dark`         |
-| `display_mode`           | `auto`                 | `auto` follows the width of the card; or `compact` or `regular`       |
-| `editor_expand_sections` | `true`                 | Every section of the visual editor starts open                        |
+| Option                   | Default                | What it does                                                                           |
+| :----------------------- | :--------------------- | :------------------------------------------------------------------------------------- |
+| `entity_prefix`          | `sensor.indevolt_api_` | The first part of the entity IDs of the sensors                                        |
+| `packs`                  | `auto`                 | `auto` shows the packs that report values; `0` to `5` sets the number                  |
+| `battery_cycles`         | `8000`                 | Charge cycles in the life of the battery                                               |
+| `solar_power_1` to `_4`  | `0`                    | Installed solar power of each MPPT in W                                                |
+| `show_header`            | `true`                 | The logo, the title, and the date                                                      |
+| `title`                  | `Dynamis`              | The title of the card                                                                  |
+| `mode`                   | `standard`             | The mode in which the card starts: `standard` or `advanced`                            |
+| `view`                   | `schematic`            | The view in which the advanced mode starts: `schematic` or `data`                      |
+| `show_mode_button`       | `true`                 | The buttons Standard and Advanced                                                      |
+| `show_view_button`       | `true`                 | The buttons Schematic and Data                                                         |
+| `show_summary`           | `true`                 | The charge, the state, and the time that remains                                       |
+| `show_stats`             | `true`                 | The tiles below the diagram                                                            |
+| `show_serials`           | `false`                | The serial numbers in the data view                                                    |
+| `time_format`            | `auto`                 | `auto` follows your Home Assistant profile; or `12` or `24`                            |
+| `color_scheme`           | `auto`                 | `auto` follows the Home Assistant theme; or `light` or `dark`                          |
+| `display_mode_desktop`   | `auto`                 | `auto`, `compact`, or `regular` on desktop and laptop. Auto is compact below 720 px    |
+| `display_mode_touch`     | `auto`                 | The same values, on tablet and smartphone                                              |
+| `kiosk`                  | `false`                | The card is on a kiosk or wall display. It then uses `display_mode_kiosk`              |
+| `display_mode_kiosk`     | `auto`                 | `auto`, `compact`, `regular`, `large`, or `kiosk`. Auto picks by the width of the card |
+| `pixel_shift`            | `false`                | Moves the card slightly to prevent burn-in on wall displays                            |
+| `editor_expand_sections` | `true`                 | Every section of the visual editor starts open                                         |
 
 When a sensor misses one request, the card keeps its last value for one minute.
 

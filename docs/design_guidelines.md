@@ -48,6 +48,23 @@ every line has a direction and a text for screen readers.
 - A diagram is made of HTML, so the text scales and stays selectable for
   assistive technology.
 
+## Display Modes
+
+The same modes and options as in Kairos. `display_mode_desktop` (mouse) and
+`display_mode_touch` (touchscreens, found with `pointer: coarse`) choose the
+mode; `display_mode_kiosk` replaces both when `kiosk` is on. `auto` picks the
+mode from the width of the card, not of the screen.
+
+| Mode      | When (auto)                             | Scale `--s` | Padding | Notes                                  |
+| :-------- | :-------------------------------------- | :---------- | :------ | :------------------------------------- |
+| `compact` | below 720 px                            | 1           | 16 px   | Parts below each other                 |
+| `regular` | 720 px and above; to 1024 px on a kiosk | 1           | 20 px   | Controls in one row                    |
+| `large`   | kiosk only: 1024 to 1600 px             | 1.25        | 28 px   | Side column when the diagram fits      |
+| `kiosk`   | kiosk only: above 1600 px               | 1.5         | 32 px   | The same, largest type, and no buttons |
+
+The side column holds the summary and the tiles. When the diagram does not fit
+next to it, and in the data view, everything stands below each other.
+
 ## Tables
 
 - The unit is in the row label when a table has more than one value column, and
@@ -70,7 +87,7 @@ every line has a direction and a text for screen readers.
 
 - [ ] Uses tokens and the type scale; no raw colors or sizes.
 - [ ] Looks right in light and dark, in English and Dutch, and at 320, 402, 500,
-      760, 920, and 1100 px wide.
+      760, 920, and 1100 px wide; on a kiosk at 1276, 1500, and 1920 px.
 - [ ] Contrast is at least 3:1 for lines and icons, and 4.5:1 for text.
 - [ ] `npm run test:smoke` and `npm run lint` pass.
 - [ ] `README.md` and this document are up to date.

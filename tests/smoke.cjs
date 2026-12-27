@@ -477,6 +477,56 @@ async function testRenders() {
   });
 }
 
+async function testDisplayMode() {
+  const cases = [
+    ["desktop auto at 600 px is compact", 600, false, {}, "compact"],
+    ["desktop auto at 900 px is regular", 900, false, {}, "regular"],
+    ["desktop auto at 1800 px is regular", 1800, false, {}, "regular"],
+    ["desktop option applies with a mouse", 1200, false, { display_mode_desktop: "compact" }, "compact"],
+    ["touch option is ignored with a mouse", 1200, false, { display_mode_touch: "compact" }, "regular"],
+    ["touch option applies on a touch screen", 1200, true, { display_mode_touch: "compact" }, "compact"],
+    ["desktop option is ignored on a touch screen", 1200, true, { display_mode_desktop: "compact" }, "regular"],
+    ["kiosk auto at 600 px is compact", 600, false, { kiosk: true }, "compact"],
+    ["kiosk auto at 900 px is regular", 900, false, { kiosk: true }, "regular"],
+    ["kiosk auto at 1200 px is large", 1200, false, { kiosk: true }, "large"],
+    ["kiosk auto at 1800 px is kiosk", 1800, false, { kiosk: true }, "kiosk"],
+    ["kiosk option applies", 600, false, { kiosk: true, display_mode_kiosk: "large" }, "large"],
+    ["kiosk wins over the desktop option", 1200, false, { kiosk: true, display_mode_desktop: "compact" }, "large"],
+    ["kiosk wins on a touch screen", 1200, true, { kiosk: true, display_mode_touch: "compact" }, "large"],
+    ["kiosk option is ignored without the kiosk switch", 1200, false, { display_mode_kiosk: "kiosk" }, "regular"],
+  ];
+  for (const [name, width, touch, config, want] of cases) {
+    const { browser, page, errors } = await launch({ width, height: 800 }, touch ? { hasTouch: true } : {});
+    await installMock(page, config);
+    const got = await page.evaluate(() => window.card.shadowRoot.getElementById("root").dataset.mode);
+    check(name, got === want && errors.length === 0, `got ${got} ${errors.join(" | ")}`);
+    await browser.close();
+  }
+  await withCard("kiosk", { kiosk: true, pixel_shift: true }, {}, 1920, async (page) => {
+    const got = await page.evaluate(() => {
+      const root = window.card.shadowRoot;
+      const box = (id) => root.getElementById(id).getBoundingClientRect();
+      return { side: box("main").left > box("stats").right, ctl: root.getElementById("ctl").innerHTML };
+    });
+    check("the tiles stand next to the diagram", got.side);
+    check("a kiosk has no buttons", got.ctl === "");
+  });
+  for (const [name, config, moves] of [
+    ["pixel_shift moves the card on a kiosk", { kiosk: true, pixel_shift: true }, true],
+    ["pixel_shift does nothing on a desktop", { pixel_shift: true }, false],
+    ["without pixel_shift nothing moves", { kiosk: true }, false],
+  ]) {
+    const { browser, page } = await launch({ width: 1920, height: 900 });
+    await page.clock.install();
+    await installMock(page, config);
+    await page.evaluate(() => (Math.random = () => 1));
+    await page.clock.runFor(301000);
+    const x = await page.evaluate(() => window.card.shadowRoot.getElementById("root").style.getPropertyValue("--sx"));
+    check(name, x === (moves ? "4px" : "0px"), x);
+    await browser.close();
+  }
+}
+
 async function testLayout() {
   const cases = [
     [402, {}, "compact", "tall"],
@@ -484,14 +534,20 @@ async function testLayout() {
     [760, {}, "regular", "wide"],
     [760, ADVANCED, "regular", "tall"],
     [1100, ADVANCED, "regular", "wide"],
-    [1100, { ...ADVANCED, display_mode: "compact" }, "compact", "tall"],
+    [1100, { ...ADVANCED, display_mode_desktop: "compact" }, "compact", "tall"],
     [402, DATA, "compact", "tall"],
     [320, ADVANCED, "compact", "tall"],
+    [1100, { kiosk: true }, "large", "wide"],
+    [1276, { ...ADVANCED, kiosk: true }, "large", "wide"],
+    [1500, { ...ADVANCED, kiosk: true }, "large", "wide"],
+    [1700, { ...ADVANCED, kiosk: true }, "kiosk", "wide"],
+    [1920, { ...DATA, kiosk: true }, "kiosk", "wide"],
+    [500, { ...ADVANCED, kiosk: true, display_mode_kiosk: "kiosk" }, "kiosk", "tall"],
   ];
   for (const language of ["en", "nl"]) {
     for (const [width, config, mode, flow] of cases) {
       const name =
-        `${width} px ${language} ${config.view || config.mode || "standard"} ${config.display_mode || ""}`.trim();
+        `${width} px ${language} ${config.view || config.mode || "standard"} ${config.display_mode_desktop || config.display_mode_kiosk || ""}`.trim();
       await withCard(name, config, { language }, width, async (page) => {
         const got = await page.evaluate(() => {
           const root = window.card.shadowRoot.getElementById("root");
@@ -548,7 +604,9 @@ async function testConfig() {
       { packs: 6 },
       { time_format: "13" },
       { color_scheme: "blue" },
-      { display_mode: "kiosk" },
+      { display_mode_desktop: "kiosk" },
+      { display_mode_touch: "large" },
+      { display_mode_kiosk: "wall" },
       { entity_prefix: "light.x_" },
       { entity_prefix: 'sensor."><img>' },
       { title: 5 },
@@ -600,6 +658,11 @@ async function testEditor() {
   const wrong = await type("Sensor.My Battery");
   check("an invalid prefix is flagged and not saved", wrong[0] === "true" && wrong[1] === before, String(wrong));
   await type("sensor.battery_");
+  const kioskOff = () =>
+    page.evaluate(() => window.ed.shadowRoot.querySelector('[data-s="display_mode_kiosk"]').disabled);
+  const before2 = await kioskOff();
+  await act('[data-b="kiosk"]');
+  check("the kiosk display mode is only on with the kiosk switch", before2 && !(await kioskOff()));
   const number = (key, value) =>
     page.evaluate(
       ([k, v]) => {
@@ -649,6 +712,7 @@ async function testEditor() {
     testAverage,
     testControls,
     testRenders,
+    testDisplayMode,
     testLayout,
     testDutch,
     testConfig,

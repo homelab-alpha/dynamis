@@ -102,7 +102,7 @@ the card are ready and tested with a real battery.
 
 - [x] A calm end time, with the average power of five minutes.
 - [ ] Own limits for the values that stand out in the data view.
-- [ ] Larger display modes for a wall display.
+- [x] Larger display modes for a wall display, the same as in Kairos.
 
 ### v0.5.0 — Card: Traces
 

@@ -37,7 +37,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.2.0.3";
+const DYNAMIS_VERSION = "0.2.0.4";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
@@ -1930,7 +1930,8 @@ class DynamisCardFlow {
         row(t("system_efficiency"), m.efficiency === null ? "–" : `${n(m.efficiency, 1)} %`),
         row(t("loss"), m.loss === null ? "–" : `${n(m.loss)} W`),
         row(t("transformer"), val("transformer_temperature", "°C")),
-        row(t("power_factor"), this._factor(this._val("inverter_power_factor"))),
+        // The battery reports 0 while it charges or waits: not measured, so not a real power factor.
+        row(t("power_factor"), this._factor(this._val("inverter_power_factor") || null)),
       ],
       entity: "inverter_power",
     });

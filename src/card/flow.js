@@ -140,7 +140,8 @@ class DynamisCardFlow {
         row(t("system_efficiency"), m.efficiency === null ? "–" : `${n(m.efficiency, 1)} %`),
         row(t("loss"), m.loss === null ? "–" : `${n(m.loss)} W`),
         row(t("transformer"), val("transformer_temperature", "°C")),
-        row(t("power_factor"), this._factor(this._val("inverter_power_factor"))),
+        // The battery reports 0 while it charges or waits: not measured, so not a real power factor.
+        row(t("power_factor"), this._factor(this._val("inverter_power_factor") || null)),
       ],
       entity: "inverter_power",
     });

@@ -7,6 +7,11 @@ everything you need to know to contribute effectively.
 
 > [!IMPORTANT]
 >
+> Contributions are not accepted for now. When release v1.0.0 is published,
+> contributions are very welcome.
+
+> [!IMPORTANT]
+>
 > Please read this document carefully before submitting any contributions. Not
 > all pull requests will be accepted. Following these guidelines ensures a
 > smooth and efficient review process for everyone involved.

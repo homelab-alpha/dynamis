@@ -52,6 +52,7 @@ every line has a direction and a text for screen readers.
 
 - The unit is in the row label when a table has more than one value column, and
   next to the value otherwise.
+- Energy in kWh always has two decimals, in the tiles and in the tables.
 - The API key is the last column, in the secondary color.
 - A value that stands out is orange. The limits are in `DYNAMIS_LIMITS`
   (`src/core/shared.js`) and in `README.md`.

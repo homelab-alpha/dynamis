@@ -41,7 +41,8 @@ sensors read the local API of the battery without overloading it.
 ## Current Status
 
 **Phase:** Early development. The sensors, the brand, and the first version of
-the card are ready. The card still needs a test on real devices.
+the card are ready. The card still needs a test while a real battery charges and
+discharges.
 
 | Area                 | Status      |
 | :------------------- | :---------- |
@@ -78,7 +79,8 @@ the card are ready. The card still needs a test on real devices.
 - [x] Only the battery packs that are installed.
 - [x] Visual editor.
 - [x] English and Dutch, in the card and in the editor.
-- [ ] Tested with a real battery, on a desktop, a tablet, and a smartphone.
+- [x] Tested in Home Assistant on a desktop, a tablet, and a smartphone.
+- [ ] Tested while a real battery charges and discharges.
 - [ ] Installation through the Home Assistant Marketplace.
 
 ### v0.3.0 — Card: Limits and Wall Displays

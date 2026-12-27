@@ -156,6 +156,12 @@ async function testData() {
       "data view shows the tables",
       ["Battery packs", "Solar inputs", "Energy", "System"].every((t) => all.includes(t)),
     );
+    const kwh = all.match(/[\d.,]+ kWh/g);
+    check(
+      "every energy value has two decimals",
+      kwh.length >= 9 && kwh.every((v) => /\.\d\d kWh$/.test(v)),
+      kwh.join(),
+    );
     check("serial numbers are hidden by default", !all.includes("TEST-") && !all.includes("Serial"), "found a serial");
     const odd = () => page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".odd")].map((e) => e.dataset.f));
     check("nothing stands out for a healthy battery", (await odd()).length === 0, String(await odd()));

@@ -101,7 +101,7 @@ class DynamisCardCalendar {
     const [from, to] = [c.start, day].sort();
     this._closeCalendar(true);
     this._ui.period = from === to ? "day" : "custom";
-    Object.assign(this._ui, { from, to, date: undefined });
+    Object.assign(this._ui, { from, to, date: undefined, res: undefined });
     this._goTo(this._fromKey(from));
   }
 

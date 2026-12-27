@@ -83,7 +83,7 @@ function dynamisMs(t) {
 /**
  * Changes the content of an element to `html`, and touches only what differs. Replacing everything with `innerHTML`
  * makes the page jump to the top in WebKit (Safari and the app on iPhone, iPad, and Mac), and it loses the focus and
- * the sideways scroll of a table.
+ * the sideways scroll of a table. The content of an element with `data-keep` stays: another method fills it.
  */
 function dynamisPatch(el, html) {
   const next = document.createElement("template");
@@ -102,10 +102,50 @@ function dynamisPatch(el, html) {
         for (const { name, value } of [...node.attributes]) {
           if (old.getAttribute(name) !== value) old.setAttribute(name, value);
         }
-        sync(old, node);
+        if (!node.hasAttribute("data-keep")) sync(old, node);
       }
     });
     a.slice(b.length).forEach((node) => node.remove());
   };
   sync(el, next.content);
+}
+
+/**
+ * A bar from `low` to `top`, in pixels, with round corners of `r` pixels at its end only, as in Kairos. A bar is at least
+ * `least` pixels high.
+ */
+function dynamisBar(x, w, top, low, r, least) {
+  const up = top <= low;
+  const end = Math.abs(low - top) < least ? (up ? low - least : low + least) : top;
+  const c = Math.max(0, Math.min(r, w / 2, Math.abs(low - end)));
+  const s = up ? c : -c;
+  const [a, b, y, z] = [x.toFixed(1), (x + w).toFixed(1), end.toFixed(1), low.toFixed(1)];
+  if (c < 0.3) return `M${a} ${z}V${y}H${b}V${z}Z`;
+  const edge = (end + s).toFixed(1);
+  return (
+    `M${a} ${z}V${edge}Q${a} ${y} ${(x + c).toFixed(1)} ${y}` +
+    `H${(x + w - c).toFixed(1)}Q${b} ${y} ${b} ${edge}V${z}Z`
+  );
+}
+
+/**
+ * A smooth line through the points, the same as in Kairos. The slope at a point is the harmonic mean of the slopes on
+ * both sides, and 0 at a peak or a dip, so the line never goes past a value.
+ */
+function dynamisCurve(pts) {
+  const n = pts.length;
+  const p = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  const dx = pts.slice(1).map((q, i) => q[0] - pts[i][0] || 1e-9);
+  const sl = pts.slice(1).map((q, i) => (q[1] - pts[i][1]) / dx[i]);
+  const t = pts.map((_, i) => {
+    if (i === 0 || i === n - 1) return sl[i ? n - 2 : 0];
+    return sl[i - 1] * sl[i] <= 0 ? 0 : (2 * sl[i - 1] * sl[i]) / (sl[i - 1] + sl[i]);
+  });
+  return pts.slice(1).reduce(
+    (path, q, i) => {
+      const [a, h] = [pts[i], dx[i] / 3];
+      return `${path}C${p(a[0] + h, a[1] + t[i] * h)} ${p(q[0] - h, q[1] - t[i + 1] * h)} ${p(...q)}`;
+    },
+    `M${p(...pts[0])}`,
+  );
 }

@@ -153,7 +153,7 @@ async function installMock(
       window.statAsks = [];
       const read = (msg) => {
         window.statAsks.push(msg);
-        const size = { "5minute": 3e5, hour: 36e5, day: 864e5, week: 6048e5 }[msg.period];
+        const size = { "5minute": 3e5, hour: 36e5, day: 864e5, week: 6048e5, month: 2678400e3 }[msg.period];
         const now = Date.now();
         const oldest = Math.max(
           Date.parse(statistics),
@@ -188,7 +188,9 @@ async function installMock(
             const wh = { pv: 1000, battery_c: 1, battery_d: 0.9 }[name.slice(0, name.startsWith("pv") ? 2 : 9)] || 0;
             const change = name.endsWith("total_kwh") ? wh * (2 + ((n * 37) % 30) / 10) : undefined;
             const avg = hours.reduce((a, b) => a + b, 0) / 24;
-            const start = size === day ? t : t - ((n + 3) % 7) * day;
+            const p = new Date(t + 36e5);
+            const month = Date.UTC(p.getUTCFullYear(), p.getUTCMonth(), 1) - 36e5;
+            const start = size === day ? t : msg.period === "month" ? month : t - ((n + 3) % 7) * day;
             const last = rows[rows.length - 1];
             if (last && last.start === start) {
               last.change += change;
@@ -196,6 +198,13 @@ async function installMock(
             } else rows.push({ start, end: start + size, mean: avg, change });
           }
           return rows;
+        };
+        // The energy of a short step, in the unit of the sensor.
+        const energy = (name, t) => {
+          const hours = size / 36e5;
+          if (name === "battery_charging_total_kwh") return (Math.max(0, -mean("battery_power", t)) * hours) / 1000;
+          if (name === "battery_discharging_total_kwh") return (Math.max(0, mean("battery_power", t)) * hours) / 1000;
+          return name === "pv_generation_total_kwh" ? mean("pv_output", t) * hours : undefined;
         };
         const out = {};
         for (const id of msg.statistic_ids) {
@@ -205,7 +214,8 @@ async function installMock(
           }
           const rows = [];
           for (let t = Math.ceil(oldest / size) * size; t + size <= end; t += size) {
-            rows.push({ start: t, end: t + size, mean: mean(id.slice(prefix.length), t) });
+            const name = id.slice(prefix.length);
+            rows.push({ start: t, end: t + size, mean: mean(name, t), change: energy(name, t) });
           }
           if (rows.length && all[id]) out[id] = rows;
         }

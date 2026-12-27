@@ -128,6 +128,10 @@ Advanced mode, traces:
 
 ![Traces on desktop](./docs/images/screenshot_desktop_traces.png)
 
+Advanced mode, one large chart (experimental):
+
+![One large chart on desktop](./docs/images/screenshot_desktop_single_chart.png)
+
 Advanced mode, traces with the calendar:
 
 ![Calendar on desktop](./docs/images/screenshot_desktop_calendar.png)
@@ -189,13 +193,15 @@ Advanced mode, traces:
 
 ![Editor: header and view](./docs/images/screenshot_editor_2_header_view.png)
 
-![Editor: view and elements](./docs/images/screenshot_editor_3_view_elements.png)
+![Editor: elements and traces](./docs/images/screenshot_editor_3_elements_traces.png)
 
-![Editor: traces](./docs/images/screenshot_editor_4_traces.png)
+![Editor: chart elements and controls](./docs/images/screenshot_editor_4_chart_elements_controls.png)
 
-![Editor: values that stand out](./docs/images/screenshot_editor_5_values_that_stand_out.png)
+![Editor: opacity and values that stand out](./docs/images/screenshot_editor_5_opacity_values_that_stand_out.png)
 
 ![Editor: formatting and appearance](./docs/images/screenshot_editor_6_formatting_appearance.png)
+
+![Editor: experimental](./docs/images/screenshot_editor_7_experimental.png)
 
 </details>
 
@@ -340,12 +346,21 @@ The traces show the past in charts below each other:
 | Cell voltage | The highest and the lowest cell of all packs. The area between them is the spread   |
 | Temperature  | The main unit and every pack                                                        |
 
-Point at a moment to see the values of all charts at that moment. A click or a
-tap keeps the moment; do it again to let it go. With the keyboard, the arrow
-keys, Page Up, Page Down, Home, and End choose a moment, and Escape lets it go.
+The charts have the style of [Kairos](https://github.com/homelab-alpha/kairos):
+bars or lines, with the button at the top or the option `chart_style`. The
+temperature is always a line. A blue line marks the present moment.
 
-**Calendar.** The calendar works as in
-[Kairos](https://github.com/homelab-alpha/kairos). Choose today, this week, this
+Point at a moment to see the values of that chart next to the pointer. The
+legends show the values of all charts at that moment. A click or a tap keeps the
+moment; do it again to let it go. With the keyboard, the arrow keys, Page Up,
+Page Down, Home, and End choose a moment, and Escape lets it go.
+
+**One large chart (experimental).** With `single_chart` the card shows one large
+chart in place of all charts below each other. Buttons choose the chart, and the
+tiles below it belong to that chart and its period, such as the highest and the
+lowest value. This option can change or go away.
+
+**Calendar.** The calendar works as in Kairos. Choose today, this week, this
 month, this year, or a quarter, or select a first and a last day for an own
 period. The same day twice shows one day. Every day shows its energy in kWh:
 discharged, charged, or solar (`calendar_value`). The arrows go one period back
@@ -361,17 +376,23 @@ or forward, and **Today** goes back to now.
   Drag the bar or its ends, or select the button next to it to reset the zoom.
 
 **Data.** The card reads the statistics that Home Assistant keeps, so it needs
-no other sensors and no other settings. The length of the period sets the step:
+no other sensors and no other settings. The buttons at the top choose the step,
+as in Kairos:
 
-| Period                    | Step                                                      | Power and solar        |
-| :------------------------ | :-------------------------------------------------------- | :--------------------- |
-| One day                   | 5 minutes; an hour when it is more than about 10 days ago | Average power in W     |
-| Up to 62 days             | An hour. The present hour shows when it is over           | Average power in W     |
-| Up to 184 days, a quarter | A day                                                     | Energy in kWh, as bars |
-| Longer, a year            | A week                                                    | Energy in kWh, as bars |
+| Period                 | Steps, the first one is the default | Power and solar                              |
+| :--------------------- | :---------------------------------- | :------------------------------------------- |
+| One day                | 15 minutes or 1 hour                | Average power in W                           |
+| A week, up to 14 days  | 1 hour or a day                     | Average power in W, or energy in kWh per day |
+| A month, up to 92 days | A day or a week                     | Energy in kWh                                |
+| A quarter              | A week, a day, or a month           | Energy in kWh                                |
+| Longer, a year         | A week or a month                   | Energy in kWh                                |
 
-The battery reports no energy per solar input. In a long period the card divides
-the energy of the sun over the inputs by their average power.
+A day that is more than about 10 days ago has only steps of an hour, because
+Home Assistant does not keep shorter ones. In steps of an hour, the present hour
+of a week shows when it is over.
+
+The battery reports no energy per solar input. For a day, a week, or a month the
+card divides the energy of the sun over the inputs by their average power.
 
 ### Wall Display
 
@@ -403,15 +424,28 @@ type: custom:dynamis-card
 | `title`                  | `Dynamis`              | The title of the card                                                                  |
 | `mode`                   | `standard`             | The mode in which the card starts: `standard` or `advanced`                            |
 | `view`                   | `schematic`            | The view in which the advanced mode starts: `schematic`, `data`, or `traces`           |
-| `show_mode_button`       | `true`                 | The buttons Standard and Advanced                                                      |
-| `show_view_button`       | `true`                 | The buttons Schematic, Data, and Traces                                                |
 | `show_summary`           | `true`                 | The charge, the state, and the time that remains                                       |
 | `show_stats`             | `true`                 | The tiles below the diagram                                                            |
 | `show_serials`           | `false`                | The serial numbers in the data view                                                    |
 | `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                |
-| `show_period_button`     | `true`                 | The arrows and the calendar of the traces                                              |
+| `resolution`             | `15min`                | The step in which a day starts: `15min` or `hour`                                      |
+| `chart_style`            | `bars`                 | `bars`, `line`, or `auto`: bars as long as they are wide enough                        |
 | `calendar_value`         | `discharged`           | The energy of each day in the calendar: `discharged`, `charged`, or `solar`            |
 | `show_mppt`              | `false`                | Every solar input (MPPT) that gave power, next to the total                            |
+| `show_hour_grid`         | `true`                 | The vertical lines of the hours or days in the charts                                  |
+| `show_now_marker`        | `true`                 | The line at the present moment                                                         |
+| `show_extremes`          | `false`                | Labels at the highest and the lowest value of every chart                              |
+| `show_average_line`      | `false`                | The average of the period as a dashed line                                             |
+| `average_line_size`      | `medium`               | The thickness of that line: `small`, `medium`, or `large`                              |
+| `show_legend`            | `true`                 | The names and values above every chart                                                 |
+| `show_controls`          | `true`                 | All buttons of the card; the next five options hide one group                          |
+| `show_mode_button`       | `true`                 | The buttons Standard and Advanced                                                      |
+| `show_view_button`       | `true`                 | The buttons Schematic, Data, and Traces                                                |
+| `show_period_button`     | `true`                 | The arrows and the calendar of the traces                                              |
+| `show_resolution_button` | `true`                 | The buttons for the step of the traces                                                 |
+| `show_chart_type_button` | `true`                 | The buttons for bars or a line                                                         |
+| `bar_opacity`            | `75`                   | The opacity of the bars in %; `0` shows only their outline                             |
+| `line_opacity`           | `60`                   | The opacity of the area below a line in %; `0` shows only the line                     |
 | `limit_cell_spread`      | `0.03`                 | Orange: a cell this many volts or more from the median of all cells                    |
 | `limit_charge_spread`    | `5`                    | Orange: a pack this many % or more from the median charge of all packs                 |
 | `limit_health_low`       | `80`                   | Orange: a pack with a health below this %                                              |
@@ -419,6 +453,8 @@ type: custom:dynamis-card
 | `limit_temperature_high` | `45`                   | Orange: a pack at this temperature in °C or warmer                                     |
 | `limit_electronics_high` | `60`                   | Orange: the electronics of a pack at this temperature in °C or warmer                  |
 | `time_format`            | `auto`                 | `auto` follows your Home Assistant profile; or `12` or `24`                            |
+| `axis_am_pm`             | `false`                | AM and PM below the charts, with a 12-hour clock                                       |
+| `axis_minutes`           | `false`                | `00:00` in place of `00` below the charts                                              |
 | `color_scheme`           | `auto`                 | `auto` follows the Home Assistant theme; or `light` or `dark`                          |
 | `display_mode_desktop`   | `auto`                 | `auto`, `compact`, or `regular` on desktop and laptop. Auto is compact below 720 px    |
 | `display_mode_touch`     | `auto`                 | The same values, on tablet and smartphone                                              |
@@ -426,6 +462,8 @@ type: custom:dynamis-card
 | `display_mode_kiosk`     | `auto`                 | `auto`, `compact`, `regular`, `large`, or `kiosk`. Auto picks by the width of the card |
 | `pixel_shift`            | `false`                | Moves the card slightly to prevent burn-in on wall displays                            |
 | `editor_expand_sections` | `true`                 | Every section of the visual editor starts open                                         |
+| `single_chart`           | `false`                | Experimental: one large chart, with buttons to choose it                               |
+| `chart`                  | `power`                | The chart in which it starts: `power`, `solar`, `charge`, `cells`, or `temperature`    |
 
 When a sensor misses one request, the card keeps its last value for one minute.
 

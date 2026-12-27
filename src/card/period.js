@@ -31,8 +31,7 @@ class DynamisCardPeriod {
 
   /**
    * The period that shows now: its days, and its start and end in milliseconds. Without a chosen date it follows the
-   * clock, so a wall display goes to the next day by itself. `res` is the step: 5minute (Home Assistant keeps it for
-   * about ten days), hour, day, or week.
+   * clock, so a wall display goes to the next day by itself.
    */
   _span() {
     const today = this._ymd(new Date());
@@ -47,7 +46,6 @@ class DynamisCardPeriod {
       t1: this._midnight(this._addDays(to, 1)),
       current: this._key(from) <= this._key(today) && this._key(to) >= this._key(today),
       last: this._key(to) >= this._key(today),
-      res: days === 1 ? "5minute" : days <= 62 ? "hour" : days <= 184 ? "day" : "week",
     };
   }
 
@@ -75,7 +73,7 @@ class DynamisCardPeriod {
   /** Chooses a period in the calendar. */
   _choosePeriod(period) {
     this._ui.period = period;
-    this._ui.date = undefined;
+    this._ui.date = this._ui.res = undefined;
     const today = this._ymd(new Date());
     this._goTo(period[0] === "q" ? { y: this._quarterYear(Number(period[1])), m: 3 * (period[1] - 1), d: 1 } : today);
   }

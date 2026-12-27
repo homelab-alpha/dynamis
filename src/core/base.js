@@ -21,17 +21,33 @@
  *   View
  *     mode                     standard (default) | advanced: the mode in which the card starts.
  *     view                     schematic (default) | data | traces: the view of the advanced mode in which the card starts.
- *     show_mode_button         The Standard and Advanced buttons (true by default).
- *     show_view_button         The Schematic, Data, and Traces buttons (true by default).
  *   Elements
  *     show_summary             Charge, state, and the time that remains.
  *     show_stats               The tiles with the totals of today and the efficiency.
  *     show_serials             Serial numbers in the data view (false by default).
- *   Traces (four charts with the past, from the statistics of Home Assistant)
+ *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
- *     show_period_button       The arrows and the calendar (true by default).
+ *     resolution               15min (default) | hour: the steps of a day.
+ *     chart_style              bars (default) | line | auto: bars as long as they are at least 3 px wide.
  *     calendar_value           discharged (default) | charged | solar: the energy of each day in the calendar.
  *     show_mppt                Every solar input (MPPT) that gave power, next to the total (false by default).
+ *   Chart elements
+ *     show_hour_grid           The vertical lines of the hours or days (true by default).
+ *     show_now_marker          The line and the label of this moment (true by default).
+ *     show_extremes            Labels at the highest and the lowest value (false by default).
+ *     show_average_line        The average as a dashed line (false by default).
+ *     average_line_size        small | medium (default) | large.
+ *     show_legend              The names and values above each chart (true by default).
+ *   Controls
+ *     show_controls            All buttons of the card (true by default). The options below hide one group.
+ *     show_mode_button         The Standard and Advanced buttons.
+ *     show_view_button         The Schematic, Data, and Traces buttons.
+ *     show_period_button       The arrows and the calendar.
+ *     show_resolution_button   The steps: 15 minutes, 1 hour, day, week, or month.
+ *     show_chart_type_button   Bars or a line.
+ *   Opacity
+ *     bar_opacity              % of the bars (default 75); 0 shows only their outline.
+ *     line_opacity             % of the area below a line (default 60); 0 shows only the line.
  *   Values that stand out (orange in the data view)
  *     limit_cell_spread        V: a cell this far or more from the median of all cells (default 0.03).
  *     limit_charge_spread      %: a pack this far or more from the median charge of all packs (default 5).
@@ -41,6 +57,8 @@
  *     limit_electronics_high   °C: the electronics of a pack at or above this temperature (default 60).
  *   Formatting
  *     time_format              auto (Home Assistant profile) | 12 | 24 hour clock.
+ *     axis_am_pm               AM and PM below the charts, with a 12 hour clock (false by default).
+ *     axis_minutes             00:00 in place of 00 below the charts (false by default).
  *   Appearance
  *     color_scheme             auto | light | dark.
  *     display_mode_desktop     Display mode on desktop and laptop: auto | compact | regular. Auto is compact below
@@ -52,12 +70,20 @@
  *                              card width: compact below 720 px, regular to 1024, large to 1600, kiosk above.
  *     pixel_shift              Moves the card slightly in the large and kiosk modes, against burn-in.
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
+ *   Experimental (can change or go away)
+ *     single_chart             One large chart, with buttons to choose it, in place of all charts (false by default).
+ *     chart                    power (default) | solar | charge | cells | temperature: the chart in which it starts.
  */
 
-const DYNAMIS_VERSION = "0.5.0.4";
+const DYNAMIS_VERSION = "0.5.0.5";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
+/** The steps in which a day can start; a longer period has its own steps. */
+const DYNAMIS_RESOLUTIONS = ["15min", "hour"];
+const DYNAMIS_CHART_STYLES = ["auto", "bars", "line"];
+const DYNAMIS_LINE_SIZES = ["small", "medium", "large"];
+const DYNAMIS_CHARTS = ["power", "solar", "charge", "cells", "temperature"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular", "large", "kiosk"];
 /** Modes for desktop, laptop, tablet, and smartphone; large and kiosk are only for a kiosk. */
 const DYNAMIS_DISPLAY_SMALL = ["auto", "compact", "regular"];
@@ -98,6 +124,8 @@ const DYNAMIS_NUMBERS = {
   solar_power_2: { min: 0, max: 10000, int: false },
   solar_power_3: { min: 0, max: 10000, int: false },
   solar_power_4: { min: 0, max: 10000, int: false },
+  bar_opacity: { min: 0, max: 100, int: true },
+  line_opacity: { min: 0, max: 100, int: true },
   limit_cell_spread: { min: 0.001, max: 1, int: false },
   limit_charge_spread: { min: 1, max: 100, int: false },
   limit_health_low: { min: 0, max: 100, int: false },

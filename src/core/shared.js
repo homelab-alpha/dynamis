@@ -16,17 +16,33 @@ const DYNAMIS_DEFAULTS = {
   // View
   mode: "standard",
   view: "schematic",
-  show_mode_button: true,
-  show_view_button: true,
   // Elements
   show_summary: true,
   show_stats: true,
   show_serials: false,
   // Traces
   period: "day",
-  show_period_button: true,
+  resolution: "15min",
+  chart_style: "bars",
   calendar_value: "discharged",
   show_mppt: false,
+  // Chart elements
+  show_hour_grid: true,
+  show_now_marker: true,
+  show_extremes: false,
+  show_average_line: false,
+  average_line_size: "medium",
+  show_legend: true,
+  // Controls
+  show_controls: true,
+  show_mode_button: true,
+  show_view_button: true,
+  show_period_button: true,
+  show_resolution_button: true,
+  show_chart_type_button: true,
+  // Opacity
+  bar_opacity: 75,
+  line_opacity: 60,
   // Values that stand out: orange in the data view. They are a hint, not limits of the manufacturer.
   limit_cell_spread: 0.03,
   limit_charge_spread: 5,
@@ -36,6 +52,8 @@ const DYNAMIS_DEFAULTS = {
   limit_electronics_high: 60,
   // Formatting
   time_format: "auto",
+  axis_am_pm: false,
+  axis_minutes: false,
   // Appearance
   color_scheme: "auto",
   display_mode_desktop: "auto",
@@ -44,6 +62,9 @@ const DYNAMIS_DEFAULTS = {
   display_mode_kiosk: "auto",
   pixel_shift: false,
   editor_expand_sections: true,
+  // Experimental
+  single_chart: false,
+  chart: "power",
 };
 
 /** Text for a low charge: the highest charge in % and the translation. The first match counts. */

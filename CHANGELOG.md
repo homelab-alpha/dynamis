@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - feat(card): add traces with day, week, and month [465e1ee](https://github.com/homelab-alpha/dynamis/commit/465e1eeb3e7f7088552e2cc9e9f6e9b00d55f50a) by [@homelab-alpha](https://github.com/homelab-alpha)
 - feat(card): add solar chart, calendar, and zoom [ad03d35](https://github.com/homelab-alpha/dynamis/commit/ad03d354647f226cc97eebd525327cc11958178b) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(card): add an option for solar per MPPT [5acd337](https://github.com/homelab-alpha/dynamis/commit/5acd3373e743cbe3584994c6144047f8ad6e0fd5) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(card): draw traces in the style of Kairos [ee4abf3](https://github.com/homelab-alpha/dynamis/commit/ee4abf327495075b6dde7e7f879725711fa75e08) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ### Fixed
 

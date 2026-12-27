@@ -68,6 +68,7 @@ class DynamisCardFlow {
       `<span class="sv">${w(m.power)}<span class="su">${this._th("w_" + m.state)}</span></span>` +
       `${this._bar(m.soc, this._t("battery"))}` +
       `<span class="kvs">${line("ready", `${this._num(m.usable, 2)} kWh`)}${line("reserve", `${w(m.reserve)} %`)}` +
+      `${line("loss", m.loss === null ? "–" : `${w(m.loss)} W`)}` +
       `</span></button>`;
     const say = (key, v) => (this._flows(v) ? this._t(key, { w: w(v) }) : this._t("flow_idle"));
     const on = (v, dir) => (this._flows(v) ? dir : "");
@@ -128,16 +129,18 @@ class DynamisCardFlow {
       return { on, node, w: x.power, n: x.n };
     });
 
+    const inverterPower = this._val("inverter_power");
     const inverter = this._node({
       icon: "wave",
       tone: "grid",
       name: this._t("inverter"),
-      value: val("inverter_power", "W"),
+      // The arrows show the direction; the sensor is negative while the battery discharges.
+      value: inverterPower === null ? "–" : `${n(Math.abs(inverterPower))} W`,
       rows: [
         row(t("system_efficiency"), m.efficiency === null ? "–" : `${n(m.efficiency, 1)} %`),
         row(t("loss"), m.loss === null ? "–" : `${n(m.loss)} W`),
         row(t("transformer"), val("transformer_temperature", "°C")),
-        row(t("power_factor"), val("inverter_power_factor", "%")),
+        row(t("power_factor"), this._factor(this._val("inverter_power_factor"))),
       ],
       entity: "inverter_power",
     });

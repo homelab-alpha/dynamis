@@ -246,8 +246,8 @@ See [Screenshots](#screenshots) for a picture of each view.
 
 ### Standard
 
-One screen for daily use: the charge, what goes in and out, and the totals of
-today.
+One screen for daily use: the charge, what goes in and out, the conversion loss,
+and the totals of today.
 
 ### Advanced
 

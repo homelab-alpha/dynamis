@@ -64,8 +64,9 @@ const DYNAMIS_MPPT_KEYS = {
 };
 
 /**
- * Rows of the other tables: [sensor, API key, unit, decimals]. Without a unit the value is text. The label is the
- * translation `r_<sensor>`. A sensor with the key null is calculated by a template sensor.
+ * Rows of the other tables: [sensor, API key, unit, decimals]. Without a unit the value is text; the unit `pf` is a
+ * power factor, see `_factor`. The label is the translation `r_<sensor>`. A sensor with the key null is calculated by
+ * a template sensor.
  */
 const DYNAMIS_TABLES = {
   battery: [
@@ -96,7 +97,7 @@ const DYNAMIS_TABLES = {
     ["inverter_power", 2275, "W", 0],
     ["inverter_apparant_power", 2098, "VA", 0],
     ["inverter_reactive_power", 2097, "var", 0],
-    ["inverter_power_factor", 2099, "%", 0],
+    ["inverter_power_factor", 2099, "pf"],
     ["inverter_frequency", 2095, "Hz", 2],
     ["transformer_temperature", 11005, "°C", 0],
     ["inverter_event", 8100],

@@ -65,7 +65,7 @@ function battery(over = {}) {
     inverter_power: 480,
     inverter_apparant_power: 490,
     inverter_reactive_power: 97,
-    inverter_power_factor: 98,
+    inverter_power_factor: 1,
     inverter_frequency: 50,
     inverter_event: "No Events",
     inverter_input_power_limit: 1200,

@@ -49,6 +49,17 @@ const DYNAMIS_FORM = [
     ],
   },
   {
+    title: "Traces",
+    rows: [
+      { k: "period", t: "seg", o: DYNAMIS_PERIODS },
+      { k: "show_period_button", t: "bool" },
+      { k: "zoom_desktop", t: "bool" },
+      { k: "zoom_touch", t: "bool" },
+      { k: "zoom_buttons_desktop", t: "bool", dep: "zoom_desktop" },
+      { k: "zoom_buttons_touch", t: "bool", dep: "zoom_touch" },
+    ],
+  },
+  {
     title: "Values that stand out",
     rows: [
       { k: "limit_cell_spread", t: "num", u: "V" },

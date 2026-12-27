@@ -10,6 +10,8 @@ const { launch, installMock, installEditor, setStates, battery, pack } = require
 const NOW = "2026-12-27T10:45:00+01:00";
 const ADVANCED = { mode: "advanced" };
 const DATA = { mode: "advanced", view: "data" };
+const TRACES = { mode: "advanced", view: "traces" };
+const STATISTICS = "2026-11-20T00:00:00Z";
 
 let failed = 0;
 function check(name, ok, detail = "") {
@@ -458,6 +460,194 @@ async function testAverage() {
   });
 }
 
+async function testTraces() {
+  const time = { now: "2026-12-27T14:20:00+01:00", statistics: STATISTICS };
+  const when = (page) => text(page, "#when");
+  const act = async (page, sel) => {
+    await page.evaluate((x) => window.card.shadowRoot.querySelector(x).click(), sel);
+    await page.waitForTimeout(60);
+  };
+  const values = (page) =>
+    page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".lg")].map((e) => e.textContent.trim()).join());
+  await withCard("traces", TRACES, time, 1100, async (page) => {
+    const names = await page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".tc h3")].map((e) => e.innerText.replace(/\s+/g, " ").trim()).join(),
+    );
+    check("the traces show four charts", names === "Power W,Charge %,Cell voltage V,Temperature °C", names);
+    check("a day has steps of five minutes", (await when(page)) === "Today · latest 14:15 – 14:20", await when(page));
+    const all = await values(page);
+    check(
+      "charging is a positive power",
+      /^Charging 6\d\d,Discharging 0,Solar 7\d\d,Charge 68\.\d,Reserve 10/.test(all),
+      all,
+    );
+    check("the cells show their spread", /Highest 3\.308,Lowest 3\.298,Spread 0\.010/.test(all), all);
+    check("every pack has a temperature", /Main 21\.9,Pack 1 19\.9,Pack 2 17\.9$/.test(all), all);
+    const asks = await page.evaluate(() =>
+      window.statAsks
+        .map((a) => `${a.period} ${a.types}`)
+        .sort()
+        .join(),
+    );
+    check("the card asks for the mean values once", asks === "5minute mean,day mean,hour mean", asks);
+    await setStates(page, { battery_power: -500 });
+    check("a new state asks for nothing", (await page.evaluate(() => window.statAsks.length)) === 3);
+    const left = await page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll("svg.c .gl:not(.v)")].map((p) => p.getAttribute("d").split(" ")[0]),
+    );
+    check("all charts have the same left edge", new Set(left).size === 1, String([...new Set(left)]));
+
+    await page.evaluate(() => window.card.shadowRoot.getElementById("plot").focus());
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("PageUp");
+    check("the keys choose a moment", (await when(page)) === "Today · 13:15 – 13:20", await when(page));
+    const say = await text(page, "#say");
+    check("a chosen moment is read out", /^13:15 – 13:20: Charging \d+ W, Discharging 0 W/.test(say), say);
+    const cursors = await page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll("svg.c.on .cur")].map((e) => e.getAttribute("transform")),
+    );
+    check("one cursor goes through every chart", cursors.length === 4 && new Set(cursors).size === 1, String(cursors));
+    await setStates(page, { battery_power: -510 });
+    const kept = await page.evaluate(() => window.card.shadowRoot.activeElement.id);
+    check("the moment and the focus stay with a new state", kept === "plot" && (await when(page)).includes("13:15"));
+    await page.keyboard.press("Escape");
+    check("Escape goes back to the latest values", (await when(page)).includes("latest"));
+
+    await act(page, '[data-act="back"]');
+    check("the arrow goes one day back", (await when(page)) === "Yesterday · latest 23:55 – 00:00", await when(page));
+    const evening = await page.evaluate(() => {
+      window.card._choose(19 * 12, true);
+      return [...window.card.shadowRoot.querySelectorAll(".lg")].map((e) => e.textContent.trim()).join();
+    });
+    check("discharging has its own value", evening.startsWith("Charging 0,Discharging 450,Solar 0"), evening);
+    await act(page, '[data-act="forward"]');
+    check(
+      "today is the last day",
+      await page.evaluate(() => window.card.shadowRoot.querySelector('[data-act="forward"]').disabled),
+    );
+
+    await act(page, '[data-v="week"]');
+    const week = "Dec 21 – 27 · latest Sun, Dec 27, 13:00 – 14:00";
+    check("a week has steps of an hour", (await when(page)) === week, await when(page));
+    await act(page, '[data-v="month"]');
+    check("a month shows its name", (await when(page)).startsWith("December 2026 · latest"), await when(page));
+    await act(page, '[data-act="back"]');
+    check("the arrow goes one month back", (await when(page)).startsWith("November 2026"), await when(page));
+    const first = await page.evaluate(() => window.card.shadowRoot.querySelector('[data-act="back"]').disabled);
+    check("there is nothing before the first statistics", first);
+    await act(page, '[data-act="now"]');
+    check("the date goes back to now", (await when(page)).startsWith("December 2026"), await when(page));
+  });
+  await withCard("calendar", TRACES, time, 1100, async (page) => {
+    const count = (sel) => page.evaluate((x) => window.card.shadowRoot.querySelectorAll(x).length, sel);
+    await act(page, '[data-act="calendar"]');
+    const focus = await page.evaluate(() => window.card.shadowRoot.activeElement.getAttribute("aria-label"));
+    check("the calendar opens on the day that shows", focus === "Sunday, December 27, 2026", focus);
+    check("the calendar offers no future days", (await count(".pg button:not(:disabled)")) === 27);
+    await act(page, '[data-turn="-1"]');
+    check("the calendar offers only days with data", (await count(".pg button:not(:disabled)")) === 11);
+    await act(page, '[data-pick="25"]');
+    const old = await when(page);
+    check("an old day has steps of an hour", old === "Wed, Nov 25 · latest 23:00 – 00:00", old);
+    check("the calendar closes and gives the focus back", (await count(".pop")) === 0);
+    await act(page, '[data-act="calendar"]');
+    await act(page, "[data-up]");
+    check("the title goes up to the months", (await count(".pg button:not(:disabled)")) === 2);
+    await page.keyboard.press("Escape");
+    const closed = await page.evaluate(() => window.card.shadowRoot.activeElement.dataset.act);
+    check("Escape closes the calendar", closed === "calendar" && (await count(".pop")) === 0, closed);
+    await act(page, '[data-act="calendar"]');
+    await page.mouse.click(700, 100);
+    check("a click next to the calendar closes it", (await count(".pop")) === 0);
+    await act(page, '[data-v="month"]');
+    await act(page, '[data-act="calendar"]');
+    await act(page, '[data-pick="11"]');
+    check("a month is chosen in the calendar", (await when(page)).startsWith("December 2026"), await when(page));
+  });
+  await withCard("zoom", { ...TRACES, zoom_desktop: true }, time, 1100, async (page) => {
+    const zoom = () => page.evaluate(() => (window.card._zoom ? window.card._zoom.b - window.card._zoom.a : 1));
+    const box = await page.evaluate(() => {
+      const r = window.card.shadowRoot.querySelector("svg.c").getBoundingClientRect();
+      return { x: r.x + 400, y: r.y + 80 };
+    });
+    await page.mouse.move(box.x, box.y);
+    check("the pointer chooses a moment", /Today · \d\d:\d\d/.test(await when(page)), await when(page));
+    await page.mouse.wheel(0, -600);
+    await page.waitForTimeout(60);
+    const near = await zoom();
+    check("the wheel zooms in", near < 0.5, String(near));
+    await act(page, '[data-z="in"]');
+    check("the button zooms in", (await zoom()) < near);
+    const start = await page.evaluate(() => window.card._zoom.a);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 120, box.y, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForTimeout(60);
+    check("a drag moves the zoomed period", (await page.evaluate(() => window.card._zoom.a)) < start);
+    await act(page, '[data-z="reset"]');
+    check("reset ends the zoom", (await zoom()) === 1);
+    await page.keyboard.press("+");
+    await page.waitForTimeout(60);
+    check("the plus key zooms in after a reset", (await zoom()) === 0.5, String(await zoom()));
+    await act(page, '[data-act="back"]');
+    check("another day starts without zoom", (await zoom()) === 1);
+  });
+  await withCard("no zoom", TRACES, time, 1100, async (page) => {
+    await page.mouse.move(500, 450);
+    await page.mouse.wheel(0, -600);
+    await page.waitForTimeout(60);
+    check("without the option there is no zoom", await page.evaluate(() => !window.card._zoom));
+    check("and there are no zoom buttons", (await text(page, ".zm")) === null);
+  });
+  await withCard("no statistics", TRACES, { now: time.now }, 1100, async (page) => {
+    const note = await text(page, "#tnote");
+    check("without statistics the card says so", note === "The history could not be read. The card tries again.", note);
+  });
+  await withCard("empty statistics", TRACES, { ...time, statistics: "2026-12-28T00:00:00Z" }, 1100, async (page) => {
+    check("an empty period says so", (await text(page, "#tnote")) === "No data for this period.");
+  });
+  await withCard("kiosk traces", { ...TRACES, period: "week", kiosk: true }, time, 1920, async (page) => {
+    check("a kiosk shows the period of the options", (await when(page)).startsWith("Dec 21 – 27"), await when(page));
+    await page.clock.setFixedTime(new Date("2026-12-28T10:20:00+01:00"));
+    await setStates(page, { battery_power: -520 });
+    await page.waitForTimeout(100);
+    check("a kiosk goes to the next period by itself", (await when(page)).startsWith("Dec 28"), await when(page));
+  });
+  // The clock changes on March 29, 2026: that day has 23 hours.
+  const spring = { now: "2026-03-29T20:00:00+02:00", statistics: "2026-03-01T00:00:00Z" };
+  await withCard("summer time", TRACES, spring, 1100, async (page) => {
+    const got = await page.evaluate(() => `${window.card._drawn.count} ${window.card._drawn.span.t0}`);
+    check("the day of the clock change has 23 hours", got === `276 ${Date.parse("2026-03-28T23:00:00Z")}`, got);
+  });
+}
+
+async function testTouch() {
+  const { browser, page, errors } = await launch({ width: 402, height: 1300 }, { hasTouch: true });
+  await installMock(
+    page,
+    { ...TRACES, zoom_touch: true },
+    { now: "2026-12-27T14:20:00+01:00", statistics: STATISTICS },
+  );
+  await page.waitForTimeout(100);
+  const at = await page.evaluate(() => {
+    const r = window.card.shadowRoot.querySelector("svg.c").getBoundingClientRect();
+    return [r.x + 150, r.y + 60];
+  });
+  await page.touchscreen.tap(...at);
+  const one = await text(page, "#when");
+  check("a tap chooses a moment and keeps it", /^Today · \d\d:\d\d – /.test(one), one);
+  await page.waitForTimeout(500);
+  await page.touchscreen.tap(...at);
+  check("a second tap lets it go", (await text(page, "#when")).includes("latest"));
+  await page.waitForTimeout(500);
+  await page.touchscreen.tap(...at);
+  await page.touchscreen.tap(...at);
+  await page.waitForTimeout(100);
+  check("a double tap zooms in", await page.evaluate(() => !!window.card._zoom));
+  check("touch raises no page errors", errors.length === 0, errors.join(" | "));
+  await browser.close();
+}
+
 async function testControls() {
   await withCard("controls", {}, {}, 1100, async (page) => {
     const click = (v) => page.evaluate((x) => window.card.shadowRoot.querySelector(`[data-v="${x}"]`).click(), v);
@@ -569,6 +759,9 @@ async function testLayout() {
     [1100, ADVANCED, "regular", "wide"],
     [1100, { ...ADVANCED, display_mode_desktop: "compact" }, "compact", "tall"],
     [402, DATA, "compact", "tall"],
+    [320, TRACES, "compact", "tall"],
+    [760, TRACES, "regular", "tall"],
+    [1276, { ...TRACES, kiosk: true }, "large", "wide"],
     [320, ADVANCED, "compact", "tall"],
     [1100, { kiosk: true }, "large", "wide"],
     [1276, { ...ADVANCED, kiosk: true }, "large", "wide"],
@@ -581,7 +774,7 @@ async function testLayout() {
     for (const [width, config, mode, flow] of cases) {
       const name =
         `${width} px ${language} ${config.view || config.mode || "standard"} ${config.display_mode_desktop || config.display_mode_kiosk || ""}`.trim();
-      await withCard(name, config, { language }, width, async (page) => {
+      await withCard(name, config, { language, statistics: STATISTICS }, width, async (page) => {
         const got = await page.evaluate(() => {
           const root = window.card.shadowRoot.getElementById("root");
           return {
@@ -633,7 +826,7 @@ async function testConfig() {
   const bad = await page.evaluate(() => {
     const list = [
       { mode: "expert" },
-      { view: "traces" },
+      { view: "graph" },
       { packs: 6 },
       { time_format: "13" },
       { color_scheme: "blue" },
@@ -648,6 +841,7 @@ async function testConfig() {
       { battery_cycles: 10.5 },
       { solar_power_1: -1 },
       { limit_cell_spread: 0 },
+      { period: "year" },
       { limit_health_low: 101 },
       null,
     ];
@@ -747,6 +941,8 @@ async function testEditor() {
     testUnavailable,
     testCalculated,
     testAverage,
+    testTraces,
+    testTouch,
     testControls,
     testRenders,
     testDisplayMode,

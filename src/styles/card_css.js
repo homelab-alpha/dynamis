@@ -179,18 +179,91 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 [data-mode="compact"] .tbl.mppt th,[data-mode="compact"] .tbl.mppt td{padding-inline-end:4px;padding-inline-start:4px}
 [data-mode="compact"] .tbl.mppt tr>:first-child{padding-inline-start:14px}
 [data-mode="compact"] .tbl.mppt tr>:last-child{padding-inline-end:14px}
+
+/* Traces: the date, the period, and the charts */
+.when{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;width:100%}
+.dwrap{position:relative;display:inline-flex;align-items:center;gap:8px}
+.dstep{display:inline-flex;align-items:center;padding:2px;border-radius:10px;background:var(--fill)}
+.dstep button{border:0;border-radius:8px;background:none;color:var(--label);font:inherit;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.dstep .nav{display:inline-flex;align-items:center;justify-content:center;width:44px;height:32px}
+.dstep .dlabel{min-width:132px;height:32px;padding:0 8px;font-size:var(--t-foot);font-weight:600;white-space:nowrap}
+.dstep button:disabled{opacity:.3;cursor:default}
+.dstep button:active:not(:disabled),.cbtn:active{background:var(--fill2)}
+.cbtn{flex:none;display:flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:0;
+  border-radius:10px;background:var(--fill);color:var(--label);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dstep .ic,.cbtn .ic{width:18px;height:18px}
+.cal{display:contents}
+.pop{position:absolute;z-index:5;top:calc(100% + 8px);inset-inline-start:0;width:min(344px,calc(100vw - 32px));
+  padding:12px;border-radius:16px;background:var(--surface);
+  box-shadow:0 0 0 var(--hair) var(--sep),0 12px 32px rgba(0,0,0,.35)}
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.ph button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:10px;
+  background:none;color:var(--label);cursor:pointer}
+.ph .pt{display:inline-flex;gap:4px;width:auto;padding:0 10px;font:inherit;font-size:var(--t-sub);font-weight:600}
+.ph .ic{width:18px;height:18px}
+.pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.pg.days{grid-template-columns:repeat(7,minmax(0,1fr))}
+.pg .wd{padding:4px 0;text-align:center;font-size:var(--t-c1);color:var(--label2)}
+.pg button{min-height:44px;padding:0;border:0;border-radius:10px;background:var(--group);color:var(--label);font:inherit;
+  font-size:var(--t-foot);cursor:pointer}
+.pg button:disabled{opacity:.35;cursor:default}
+.pg button[aria-current]{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.pg button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
+[data-mode="compact"] .dwrap,[data-mode="compact"] .dstep{flex:1}
+[data-mode="compact"] .dstep .dlabel{flex:1;min-width:0}
+[data-mode="compact"] .when>.seg{width:100%}
+[data-mode="compact"] .pop{width:100%}
+.tm{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin-bottom:12px}
+.tm.z{min-height:36px}
+.tm .zm{margin-inline-start:auto}
+.tm .note{font-size:var(--t-foot);color:var(--label2)}
+.plot{direction:ltr;display:grid;gap:calc(14px * var(--s));touch-action:pan-y;border-radius:12px;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:opacity .2s}
+.plot.busy{opacity:.45}
+.tc{min-width:0}
+.tc header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px}
+.tc .tt{margin:0;font-size:var(--t-sub);font-weight:600;line-height:1.3}
+.tu{margin-inline-start:2px;font-size:var(--t-c1);font-weight:400;color:var(--label2)}
+.lgs{display:flex;flex-wrap:wrap;gap:2px 14px}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:var(--t-foot);color:var(--label2);white-space:nowrap}
+.lg b{font-weight:600;color:var(--label)}
+.lk-i{width:calc(20px * var(--s));height:calc(10px * var(--s));fill:none;stroke-width:2.5}
+.cv{position:relative;min-width:0}
+svg.c{display:block;max-width:100%;overflow:visible}
+svg.c text{font-size:var(--t-c1);fill:var(--label2);font-family:var(--font)}
+.gl{stroke:var(--sep);stroke-width:1;fill:none;shape-rendering:crispEdges}
+.gl.v{opacity:.55}
+.zero{stroke:var(--label3);stroke-width:1;fill:none;shape-rendering:crispEdges}
+.li{fill:none;stroke-width:calc(2px * var(--s));stroke-linejoin:round;stroke-linecap:round}
+.ar{opacity:.22}
+.ru{stroke:var(--label2);stroke-width:1}
+.dot{stroke:var(--surface);stroke-width:2}
+svg.c:not(.on) .cur,svg.c:not(.on) .ds{display:none}
+.zm{display:flex;padding:2px;border-radius:10px;background:var(--fill)}
+.zm button{display:flex;align-items:center;justify-content:center;width:40px;height:32px;padding:0;border:0;
+  border-radius:8px;background:none;color:var(--label);cursor:pointer}
+.zm button:disabled{opacity:.3;cursor:default}
+.zm button[hidden]{display:none}
+.zm button[data-z="reset"]{color:var(--accent)}
+.zm button:active:not(:disabled){background:var(--fill2)}
+.zm .ic{width:16px;height:16px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.traces{position:relative;min-width:0}
 .foot{display:flex;font-size:var(--t-c1);color:var(--label2)}
 .status{display:flex;flex-direction:column;align-items:center;gap:6px;padding:32px 16px;text-align:center}
 .status .ic{width:34px;height:34px;margin-bottom:6px;color:var(--label2)}
 .status .st{font-size:var(--t-head);font-weight:600}
 .status .sd{max-width:46em;font-size:var(--t-foot);color:var(--label2);overflow-wrap:anywhere}
 ${DYNAMIS_CSS_CTL}
-@media (pointer:coarse){.vb{min-width:44px;min-height:44px}.flt{min-height:44px}.flt input{font-size:16px}}
+@media (pointer:coarse){.vb{min-width:44px;min-height:44px}.flt{min-height:44px}.flt input{font-size:16px}
+  .dstep .nav,.dstep .dlabel{height:44px}.cbtn{width:48px;height:48px}.zm{padding:0}.zm button{width:44px;height:44px}
+  .zm button[data-z="in"],.zm button[data-z="out"]{display:none}.zm:not(.on){display:none}.tm.z{min-height:44px}}
 @media (hover:hover) and (pointer:fine){.stat:hover,.node:hover{background:color-mix(in srgb,var(--group) 92%,var(--label))}
   button.vb:hover{text-decoration:underline}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.stat,.node,.tw
   {box-shadow:inset 0 0 0 1px var(--label2)}}
-@media (forced-colors:active){.stat,.node,.tw,.bar,.badge{border:1px solid CanvasText}.bar>span,.ln,.bus
+@media (forced-colors:active){.stat,.node,.tw,.bar,.badge{border:1px solid CanvasText}.bar>span,.ln,.bus,svg.c,.lk-i
   {forced-color-adjust:none}}
 `;

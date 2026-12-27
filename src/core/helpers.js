@@ -69,3 +69,13 @@ function dynamisMix(target, ...mixins) {
     }
   }
 }
+
+/** Limits a number to a range. */
+function dynamisClamp(v, lo, hi) {
+  return Math.min(hi, Math.max(lo, v));
+}
+
+/** A time of the statistics of Home Assistant in milliseconds; older versions send text. */
+function dynamisMs(t) {
+  return typeof t === "number" ? t : Date.parse(t);
+}

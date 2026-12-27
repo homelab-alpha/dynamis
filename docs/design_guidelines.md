@@ -48,6 +48,24 @@ every line has a direction and a text for screen readers.
 - A diagram is made of HTML, so the text scales and stays selectable for
   assistive technology.
 
+## Traces
+
+- The charts stand below each other on one time axis. They have the same left
+  edge, so one cursor marks the same moment in all of them.
+- One chart has one unit. Two units are two charts, never two axes.
+- The legend of a chart shows the values of the chosen moment, and the latest
+  values otherwise. There is no callout, so nothing covers a line.
+- Charging goes up and discharging goes down, each in its own color. The reserve
+  is a dashed line.
+- The packs have the colors `p0` to `p5` (main unit first) and their own dashes
+  (`DYNAMIS_DASH`), so the lines differ without their color. A pack keeps its
+  color, also when another pack is not there. The order was tested for color
+  blindness; keep it.
+- A line stops where there is no data. It never bridges a gap.
+- While another period loads, the previous one stays, dimmed.
+- Zoom works as in Kairos, for all charts together, and is off by default. Its
+  buttons stand above the charts.
+
 ## Display Modes
 
 The same modes and options as in Kairos. `display_mode_desktop` (mouse) and

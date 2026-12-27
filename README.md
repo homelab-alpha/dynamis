@@ -50,10 +50,11 @@ A Home Assistant dashboard card and sensors for Indevolt home batteries.
    5. [Card](#card)
       1. [Standard](#standard)
       2. [Advanced](#advanced)
-      3. [Wall Display](#wall-display)
-      4. [Options](#options)
-      5. [Calculated Values](#calculated-values)
-      6. [Values That Stand Out](#values-that-stand-out)
+      3. [Traces](#traces)
+      4. [Wall Display](#wall-display)
+      5. [Options](#options)
+      6. [Calculated Values](#calculated-values)
+      7. [Values That Stand Out](#values-that-stand-out)
    6. [Sensors](#sensors)
       1. [RESTful Sensors](#restful-sensors)
    7. [Register Scanner](#register-scanner)
@@ -84,7 +85,8 @@ parts:
 
 - **Card** — one clear card on the dashboard with the charge, the power, the
   time that remains, the battery packs, and the solar inputs. It has a standard
-  mode for daily use and an advanced mode with a schematic and every value.
+  mode for daily use and an advanced mode with a schematic, every value, and
+  charts of the past.
 - **Sensors** — RESTful sensors that read the local API of the battery. The card
   reads these sensors and calculates the rest itself, such as averages,
   efficiencies, and the time that remains. You can also use the sensors without
@@ -122,6 +124,10 @@ Advanced mode, data (the first tables):
 
 ![Data view on desktop](./docs/images/screenshot_desktop_data.png)
 
+Advanced mode, traces:
+
+![Traces on desktop](./docs/images/screenshot_desktop_traces.png)
+
 </details>
 
 ### Kiosk
@@ -140,6 +146,10 @@ Advanced mode, schematic:
 Advanced mode, data (the first tables):
 
 ![Data view on a kiosk](./docs/images/screenshot_kiosk_data.png)
+
+Advanced mode, traces:
+
+![Traces on a kiosk](./docs/images/screenshot_kiosk_traces.png)
 
 </details>
 
@@ -160,6 +170,10 @@ Advanced mode, data (the first table):
 
 ![Data view on a smartphone](./docs/images/screenshot_smartphone_data.png)
 
+Advanced mode, traces:
+
+![Traces on a smartphone](./docs/images/screenshot_smartphone_traces.png)
+
 </details>
 
 ### Visual editor
@@ -173,9 +187,11 @@ Advanced mode, data (the first table):
 
 ![Editor: view and elements](./docs/images/screenshot_editor_3_view_elements.png)
 
-![Editor: values that stand out](./docs/images/screenshot_editor_4_values_that_stand_out.png)
+![Editor: traces](./docs/images/screenshot_editor_4_traces.png)
 
-![Editor: formatting and appearance](./docs/images/screenshot_editor_5_formatting_appearance.png)
+![Editor: values that stand out](./docs/images/screenshot_editor_5_values_that_stand_out.png)
+
+![Editor: formatting and appearance](./docs/images/screenshot_editor_6_formatting_appearance.png)
 
 </details>
 
@@ -301,9 +317,38 @@ line means that there is no power.
 **Data** shows every sensor in tables, with its API key. The filter finds a row
 by its name or its key.
 
+**Traces** shows the past in four charts below each other: power, charge, cell
+voltages, and temperatures. See [Traces](#traces).
+
 Select a tile, a part of the schematic, or a value to open the history of its
 sensor in Home Assistant. A calculated value has no history, because the card
 calculates it itself.
+
+### Traces
+
+The traces show a day, a week, or a month. The arrows go one period back or
+forward, the name between them goes back to now, and the calendar goes to any
+date with data.
+
+| Chart        | Shows                                                                               |
+| :----------- | :---------------------------------------------------------------------------------- |
+| Power        | The battery: charging above zero, discharging below zero. The solar power as a line |
+| Charge       | The charge of the battery, with the reserve as a dashed line                        |
+| Cell voltage | The highest and the lowest cell of all packs. The area between them is the spread   |
+| Temperature  | The main unit and every pack                                                        |
+
+Point at a moment to see the values of all charts at that moment. A click or a
+tap keeps the moment; do it again to let it go. With the keyboard, the arrow
+keys, Page Up, Page Down, Home, and End choose a moment, and Escape lets it go.
+
+The card reads the statistics that Home Assistant keeps, so it needs no other
+sensors and no other settings. A value is the average of a step:
+
+- **Day:** steps of five minutes. Home Assistant keeps those for about ten days;
+  an older day has steps of an hour.
+- **Week and month:** steps of an hour. The present hour shows when it is over.
+
+Zoom is off by default. Turn it on in the visual editor, section **Traces**.
 
 ### Wall Display
 
@@ -312,9 +357,9 @@ display. The card then shows larger text, with the summary and the tiles next to
 the diagram. From 1024 px card width it uses the mode `large`, and above 1600 px
 the mode `kiosk`.
 
-The mode `kiosk` has no buttons. Choose the mode and the view that it shows with
-`mode` and `view`. **Pixel shift** moves the card a few pixels every five
-minutes, against burn-in.
+The mode `kiosk` has no buttons. Choose the mode, the view, and the period that
+it shows with `mode`, `view`, and `period`. **Pixel shift** moves the card a few
+pixels every five minutes, against burn-in.
 
 ### Options
 
@@ -334,12 +379,18 @@ type: custom:dynamis-card
 | `show_header`            | `true`                 | The logo, the title, and the date                                                      |
 | `title`                  | `Dynamis`              | The title of the card                                                                  |
 | `mode`                   | `standard`             | The mode in which the card starts: `standard` or `advanced`                            |
-| `view`                   | `schematic`            | The view in which the advanced mode starts: `schematic` or `data`                      |
+| `view`                   | `schematic`            | The view in which the advanced mode starts: `schematic`, `data`, or `traces`           |
 | `show_mode_button`       | `true`                 | The buttons Standard and Advanced                                                      |
-| `show_view_button`       | `true`                 | The buttons Schematic and Data                                                         |
+| `show_view_button`       | `true`                 | The buttons Schematic, Data, and Traces                                                |
 | `show_summary`           | `true`                 | The charge, the state, and the time that remains                                       |
 | `show_stats`             | `true`                 | The tiles below the diagram                                                            |
 | `show_serials`           | `false`                | The serial numbers in the data view                                                    |
+| `period`                 | `day`                  | The period in which the traces start: `day`, `week`, or `month`                        |
+| `show_period_button`     | `true`                 | The buttons Day, Week, and Month, the arrows, and the calendar                         |
+| `zoom_desktop`           | `false`                | Zoom with a mouse: wheel, drag to move, and the `+`, `-`, and `0` keys                 |
+| `zoom_touch`             | `false`                | Zoom on a touchscreen: double tap, and two fingers to move                             |
+| `zoom_buttons_desktop`   | `true`                 | The reset, `-`, and `+` buttons on desktop and laptop                                  |
+| `zoom_buttons_touch`     | `true`                 | The reset button while zoomed on tablet and smartphone                                 |
 | `limit_cell_spread`      | `0.03`                 | Orange: a cell this many volts or more from the median of all cells                    |
 | `limit_charge_spread`    | `5`                    | Orange: a pack this many % or more from the median charge of all packs                 |
 | `limit_health_low`       | `80`                   | Orange: a pack with a health below this %                                              |

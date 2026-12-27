@@ -121,13 +121,18 @@ async function loadCard(page, dark = true) {
 
 /**
  * Mounts the card with a mocked `hass`. `states` holds the values by name without the prefix (`battery()` by
- * default); `null` leaves a sensor out. `history` holds the power of the battery before that. `setStates(page, changes)` changes them later, as Home Assistant does.
+ * default); `null` leaves a sensor out. `history` holds the power of the battery before
+ * that, and `statistics` is the first day of the long-term statistics. `setStates(page, changes)` changes them later, as Home Assistant does.
  */
-async function installMock(page, config = {}, { states = battery(), language = "en", dark = true, now, history } = {}) {
+async function installMock(
+  page,
+  config = {},
+  { states = battery(), language = "en", dark = true, now, history, statistics } = {},
+) {
   if (now) await page.clock.setFixedTime(new Date(now));
   await loadCard(page, dark);
   await page.evaluate(
-    ({ config, states, language, dark, prefix, history }) => {
+    ({ config, states, language, dark, prefix, history, statistics }) => {
       const make = (v) => {
         const at = new Date().toISOString();
         return { state: String(v), attributes: {}, last_changed: at, last_updated: at };
@@ -143,9 +148,53 @@ async function installMock(page, config = {}, { states = battery(), language = "
         config: { time_zone: "Europe/Amsterdam" },
         themes: { darkMode: dark },
       };
+      // Statistics as Home Assistant keeps them: every hour since `statistics` (a date), and every five minutes for ten
+      // days. The battery charges with the sun and discharges in the evening; every value follows from the time.
+      window.statAsks = [];
+      const read = (msg) => {
+        window.statAsks.push(msg);
+        const size = { "5minute": 3e5, hour: 36e5, day: 864e5 }[msg.period];
+        const now = Date.now();
+        const oldest = Math.max(
+          Date.parse(statistics),
+          msg.period === "5minute" ? now - 10 * 864e5 : 0,
+          Date.parse(msg.start_time),
+        );
+        const end = Math.min(Date.parse(msg.end_time), now);
+        const mean = (name, t) => {
+          const h = ((t / 36e5 + 1) % 24) + size / 72e5;
+          const sun = Math.max(0, Math.sin(((h - 8) / 9) * Math.PI)) * (h > 8 && h < 17 ? 1 : 0);
+          const night = h >= 18 && h < 23 ? 450 : 0;
+          const soc = h < 8 ? 20 : h < 17 ? 20 + ((h - 8) / 9) * 70 : h < 18 ? 90 : h < 23 ? 90 - (h - 18) * 14 : 20;
+          const i = name.startsWith("master") ? 0 : Number((name.match(/pack_(\d)/) || [0, 0])[1]);
+          if (name === "battery_power") return night - sun * 850;
+          if (name === "pv_output") return sun * 900;
+          if (name.startsWith("battery_soc")) return soc;
+          if (name === "backup_reserve_soc") return 10;
+          if (name.includes("cell")) return 3.2 + soc / 700 + (name.includes("cell_2") ? 0.004 : 0) + i * 0.003;
+          return 17 - i * 2 + sun * 6 + (night ? 3 : 0);
+        };
+        const out = {};
+        for (const id of msg.statistic_ids) {
+          const rows = [];
+          for (let t = Math.ceil(oldest / size) * size; t + size <= end; t += size) {
+            rows.push({ start: t, end: t + size, mean: mean(id.slice(prefix.length), t) });
+          }
+          if (rows.length && all[id]) out[id] = rows;
+        }
+        return out;
+      };
+      if (statistics) {
+        hass.callWS = async (msg) => {
+          if (msg.type !== "recorder/statistics_during_period") return {};
+          if (window.failStatistics) throw new Error("failed");
+          return read(msg);
+        };
+      }
       // The history of the power of the battery: [seconds ago, watt].
       if (history) {
         hass.callWS = async (msg) => {
+          if (msg.type !== "history/history_during_period") return {};
           window.asked = msg;
           return {
             [`${prefix}battery_power`]: history.map(([ago, w]) => ({ s: String(w), lu: Date.now() / 1000 - ago })),
@@ -165,7 +214,7 @@ async function installMock(page, config = {}, { states = battery(), language = "
       document.getElementById("host").appendChild(card);
       window.card = card;
     },
-    { config, states, language, dark, prefix: PREFIX, history },
+    { config, states, language, dark, prefix: PREFIX, history, statistics },
   );
   await page.waitForTimeout(150);
 }

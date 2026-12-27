@@ -26,7 +26,9 @@ class DynamisCardControls {
         ? `<label class="flt">${dynamisIcon("search")}<input type="search" id="flt" autocomplete="off" ` +
           `aria-label="${this._th("filter")}" placeholder="${this._th("filter")}"></label>`
         : "";
-    const html = ok && (mode || view || filter) ? `${mode}<div class="tools">${filter}${view}</div>` : "";
+    // A kiosk shows one view without controls, as in Kairos.
+    const show = ok && this._el.root.dataset.mode !== "kiosk";
+    const html = show && (mode || view || filter) ? `${mode}<div class="tools">${filter}${view}</div>` : "";
     if (this._put("ctl", html)) {
       const input = this.shadowRoot.getElementById("flt");
       if (input) input.value = this._filter;

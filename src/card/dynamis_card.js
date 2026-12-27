@@ -16,6 +16,7 @@ class DynamisCard extends HTMLElement {
     this._raf = 0;
     this._hold = null;
     this._clock = null;
+    this._shift = null;
     this._mql = null;
     this._tokKey = "";
     this._onScheme = () => this._update();
@@ -54,7 +55,9 @@ class DynamisCard extends HTMLElement {
     oneOf("packs", DYNAMIS_PACKS);
     oneOf("time_format", ["auto", "12", "24"]);
     oneOf("color_scheme", ["auto", "light", "dark"]);
-    oneOf("display_mode", DYNAMIS_DISPLAY);
+    oneOf("display_mode_desktop", DYNAMIS_DISPLAY_SMALL);
+    oneOf("display_mode_touch", DYNAMIS_DISPLAY_SMALL);
+    oneOf("display_mode_kiosk", DYNAMIS_DISPLAY);
     for (const [key, r] of Object.entries(DYNAMIS_NUMBERS)) {
       const v = config[key];
       if (v === undefined) continue;
@@ -119,6 +122,7 @@ class DynamisCard extends HTMLElement {
       if (this._mql.addEventListener) this._mql.addEventListener("change", this._onScheme);
     }
     this._scheduleClock();
+    this._scheduleShift();
     this._update();
   }
 
@@ -130,7 +134,8 @@ class DynamisCard extends HTMLElement {
     this._mql = null;
     clearTimeout(this._hold);
     clearTimeout(this._clock);
-    this._hold = this._clock = null;
+    clearTimeout(this._shift);
+    this._hold = this._clock = this._shift = null;
     if (this._raf) cancelAnimationFrame(this._raf);
     this._raf = 0;
   }
@@ -153,6 +158,21 @@ class DynamisCard extends HTMLElement {
       },
       60000 - (Date.now() % 60000) + 50,
     );
+  }
+
+  /**
+   * Burn-in protection for wall displays: every five minutes the content moves by up to 4 px in each direction. It only
+   * moves with `pixel_shift` in the large and kiosk display modes; otherwise it returns to its place.
+   */
+  _scheduleShift() {
+    clearTimeout(this._shift);
+    this._shift = setTimeout(() => {
+      const on = this._config && this._config.pixel_shift && this._big;
+      const px = () => `${on ? Math.round((Math.random() * 2 - 1) * 4) : 0}px`;
+      this._el.root.style.setProperty("--sx", px());
+      this._el.root.style.setProperty("--sy", px());
+      this._scheduleShift();
+    }, 300000);
   }
 
   /** The mode and the view that show now: the buttons override the configured start values. */
@@ -180,19 +200,42 @@ class DynamisCard extends HTMLElement {
     root.addEventListener("input", (e) => this._onInput(e));
   }
 
-  /** Resolves the color scheme, the display mode, and whether the diagrams fit next to each other. */
+  _coarse() {
+    return !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  }
+
+  /** The display mode, from the option for this kind of device; `auto` follows the width `w` of the card. */
+  _displayMode(w) {
+    const cfg = this._config;
+    const own = cfg[`display_mode_${cfg.kiosk ? "kiosk" : this._coarse() ? "touch" : "desktop"}`];
+    if (own !== "auto") return own;
+    if (w && w < 720) return "compact";
+    if (!cfg.kiosk || w <= 1024) return "regular";
+    return w > 1600 ? "kiosk" : "large";
+  }
+
+  /**
+   * Resolves the color scheme, the display mode, and the layout: whether the parts of a diagram fit next to each other,
+   * and on a kiosk whether the summary and the tiles fit in a column next to the diagram.
+   */
   _measure() {
     const cfg = this._config;
     const w = this.getBoundingClientRect().width || this.clientWidth || 0;
-    let mode = cfg.display_mode;
-    if (mode === "auto") mode = w && w < 720 ? "compact" : "regular";
+    const mode = this._displayMode(w);
     const root = this._el.root;
     root.dataset.mode = mode;
-    // The schematic has five columns and needs more room than the three columns of the standard mode.
+    this._big = mode === "large" || mode === "kiosk";
     const rem = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
-    const need = (this._mode() === "advanced" ? 900 : 720) * rem;
-    this._wide = mode === "regular" && (!w || w >= need);
+    const [scale, pad] = DYNAMIS_SCALE[mode];
+    const advanced = this._mode() === "advanced";
+    const inner = w - 2 * pad;
+    // The schematic has five columns and needs more room than the three columns of the standard mode.
+    const need = (advanced ? (this._big ? 780 : 860) : this._big ? 620 : 680) * rem * scale;
+    const data = advanced && this._view() === "data";
+    const side = this._big && !data && (cfg.show_summary || cfg.show_stats) && ((inner - 32) * 13) / 18 >= need;
+    this._wide = mode !== "compact" && (!w || side || inner >= need);
     root.dataset.flow = this._wide ? "wide" : "tall";
+    root.dataset.side = String(side);
 
     let scheme = cfg.color_scheme;
     if (scheme !== "light" && scheme !== "dark") {

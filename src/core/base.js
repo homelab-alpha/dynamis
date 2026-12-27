@@ -31,14 +31,25 @@
  *     time_format              auto (Home Assistant profile) | 12 | 24 hour clock.
  *   Appearance
  *     color_scheme             auto | light | dark.
- *     display_mode             auto (default) | compact | regular. Auto is compact below 720 px card width.
+ *     display_mode_desktop     Display mode on desktop and laptop: auto | compact | regular. Auto is compact below
+ *                              720 px card width and regular above.
+ *     display_mode_touch       Display mode on tablet and smartphone (touch screens), same values as above.
+ *     kiosk                    This card is on a kiosk or wall display (false by default). It then uses
+ *                              display_mode_kiosk instead of the two options above, whatever the pointer.
+ *     display_mode_kiosk       Display mode on a kiosk: auto | compact | regular | large | kiosk. Auto picks by the
+ *                              card width: compact below 720 px, regular to 1024, large to 1600, kiosk above.
+ *     pixel_shift              Moves the card slightly in the large and kiosk modes, against burn-in.
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.4.0.2";
+const DYNAMIS_VERSION = "0.4.0.4";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
-const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
+const DYNAMIS_DISPLAY = ["auto", "compact", "regular", "large", "kiosk"];
+/** Modes for desktop, laptop, tablet, and smartphone; large and kiosk are only for a kiosk. */
+const DYNAMIS_DISPLAY_SMALL = ["auto", "compact", "regular"];
+/** Per display mode: the scale of the text and the padding in px, the same as `--s` and `--pad` in the CSS. */
+const DYNAMIS_SCALE = { compact: [1, 16], regular: [1, 20], large: [1.25, 28], kiosk: [1.5, 32] };
 const DYNAMIS_PACKS = ["auto", "0", "1", "2", "3", "4", "5"];
 /** The first part of a sensor entity id: `sensor.` and lowercase letters, digits, and underscores. */
 const DYNAMIS_PREFIX = /^sensor\.[a-z0-9_]+$/;

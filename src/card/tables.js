@@ -127,12 +127,13 @@ class DynamisCardTables {
 
   _listTable(name, own = null) {
     let rows = "";
-    for (const [sensor, key, unit, dec] of DYNAMIS_TABLES[name]) {
+    for (const [sensor, key, unit, dec, factor = 1] of DYNAMIS_TABLES[name]) {
       if (sensor === "device_serial_number" && !this._config.show_serials) continue;
       if (!this._match(this._t("r_" + sensor), sensor, key === null ? "" : String(key))) continue;
       const v = own ? own[sensor] : unit ? this._val(sensor) : this._txt(sensor);
       if (v === undefined) continue;
-      const number = () => (v === null ? "–" : unit === "pf" ? this._factor(v) : `${this._num(v, dec)} ${unit}`);
+      const number = () =>
+        v === null ? "–" : unit === "pf" ? this._factor(v) : `${this._num(v * factor, dec)} ${unit}`;
       const html = unit ? number() : dynamisEsc(this._state(v));
       const odd = sensor === "inverter_event" && v !== null && v !== "No Events";
       rows +=

@@ -40,7 +40,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.3.0.3";
+const DYNAMIS_VERSION = "0.3.0.4";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
@@ -149,9 +149,9 @@ const DYNAMIS_MPPT_KEYS = {
 };
 
 /**
- * Rows of the other tables: [sensor, API key, unit, decimals]. Without a unit the value is text; the unit `pf` is a
- * power factor, see `_factor`. The label is the translation `r_<sensor>`. A row with the key null is calculated
- * by the card, see `_calculated`.
+ * Rows of the other tables: [sensor, API key, unit, decimals, factor]. Without a unit the value is text; the unit `pf`
+ * is a power factor, see `_factor`. With a factor the value is multiplied by it. The label is the translation
+ * `r_<sensor>`. A row with the key null is calculated by the card, see `_calculated`.
  */
 const DYNAMIS_TABLES = {
   battery: [
@@ -170,7 +170,8 @@ const DYNAMIS_TABLES = {
     ["pv_generation_daily_kwh", 1502, "kWh", 2],
     ["battery_charging_total_kwh", 6006, "kWh", 2],
     ["battery_discharging_total_kwh", 6007, "kWh", 2],
-    ["pv_generation_total_kwh", 1505, "kWh", 2],
+    // The battery reports this total in Wh, unlike the other totals.
+    ["pv_generation_total_kwh", 1505, "kWh", 2, 0.001],
     ["ac_input_total_kwh", 2107, "kWh", 2],
     ["ac_output_total_kwh", 2104, "kWh", 2],
   ],
@@ -2351,12 +2352,13 @@ class DynamisCardTables {
 
   _listTable(name, own = null) {
     let rows = "";
-    for (const [sensor, key, unit, dec] of DYNAMIS_TABLES[name]) {
+    for (const [sensor, key, unit, dec, factor = 1] of DYNAMIS_TABLES[name]) {
       if (sensor === "device_serial_number" && !this._config.show_serials) continue;
       if (!this._match(this._t("r_" + sensor), sensor, key === null ? "" : String(key))) continue;
       const v = own ? own[sensor] : unit ? this._val(sensor) : this._txt(sensor);
       if (v === undefined) continue;
-      const number = () => (v === null ? "–" : unit === "pf" ? this._factor(v) : `${this._num(v, dec)} ${unit}`);
+      const number = () =>
+        v === null ? "–" : unit === "pf" ? this._factor(v) : `${this._num(v * factor, dec)} ${unit}`;
       const html = unit ? number() : dynamisEsc(this._state(v));
       const odd = sensor === "inverter_event" && v !== null && v !== "No Events";
       rows +=

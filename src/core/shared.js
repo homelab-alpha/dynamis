@@ -78,9 +78,9 @@ const DYNAMIS_MPPT_KEYS = {
 };
 
 /**
- * Rows of the other tables: [sensor, API key, unit, decimals]. Without a unit the value is text; the unit `pf` is a
- * power factor, see `_factor`. The label is the translation `r_<sensor>`. A row with the key null is calculated
- * by the card, see `_calculated`.
+ * Rows of the other tables: [sensor, API key, unit, decimals, factor]. Without a unit the value is text; the unit `pf`
+ * is a power factor, see `_factor`. With a factor the value is multiplied by it. The label is the translation
+ * `r_<sensor>`. A row with the key null is calculated by the card, see `_calculated`.
  */
 const DYNAMIS_TABLES = {
   battery: [
@@ -99,7 +99,8 @@ const DYNAMIS_TABLES = {
     ["pv_generation_daily_kwh", 1502, "kWh", 2],
     ["battery_charging_total_kwh", 6006, "kWh", 2],
     ["battery_discharging_total_kwh", 6007, "kWh", 2],
-    ["pv_generation_total_kwh", 1505, "kWh", 2],
+    // The battery reports this total in Wh, unlike the other totals.
+    ["pv_generation_total_kwh", 1505, "kWh", 2, 0.001],
     ["ac_input_total_kwh", 2107, "kWh", 2],
     ["ac_output_total_kwh", 2104, "kWh", 2],
   ],

@@ -174,6 +174,8 @@ async function testData() {
       kwh.length >= 9 && kwh.every((v) => /\.\d\d kWh$/.test(v)),
       kwh.join(),
     );
+    const solar = await part(page, "pv_generation_total_kwh", "d");
+    check("the solar total is converted from Wh to kWh", solar === "171.85 kWh", solar);
     check("serial numbers are hidden by default", !all.includes("TEST-") && !all.includes("Serial"), "found a serial");
     const odd = () => page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".odd")].map((e) => e.dataset.f));
     check("nothing stands out for a healthy battery", (await odd()).length === 0, String(await odd()));
@@ -441,7 +443,7 @@ async function testDutch() {
   const { browser, page } = await launch();
   await installMock(page, DATA, { language: "nl", now: NOW });
   const main = await text(page);
-  check("Dutch texts and decimal comma", main.includes("Accupacks") && main.includes("55,4"), main.slice(0, 200));
+  check("Dutch texts and decimal comma", main.includes("Accupacks") && main.includes("171,85 kWh"), main.slice(0, 200));
   const missing = await page.evaluate(() => {
     const en = window.eval("DYNAMIS_I18N_EN");
     const nl = window.eval("DYNAMIS_I18N_NL");

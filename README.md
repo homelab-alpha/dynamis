@@ -367,6 +367,10 @@ or 5.
 
 A few sensors are commented out, because their key is not known or not verified.
 
+`sensor.indevolt_api_pv_generation_total_kwh` holds the total in Wh, as the
+battery reports it, although its unit is kWh. The card shows it in kWh. Divide
+it by 1000 when you use it in your own dashboards.
+
 > [!NOTE]
 >
 > Up to version 0.2.0 this repository also had 28 template sensors. The card now

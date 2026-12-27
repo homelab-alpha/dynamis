@@ -10,3 +10,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - feat: set up Dynamis with the Indevolt sensors by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(card): add the dashboard card [a7069b5](https://github.com/homelab-alpha/dynamis/commit/a7069b50726db0716cae45fe841ef7cad26cbde1) by [@homelab-alpha](https://github.com/homelab-alpha)

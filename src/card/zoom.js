@@ -35,7 +35,7 @@ class DynamisCardZoom {
     }
     const z = this._zoom || { a: 0, b: 1 };
     const nw = dynamisClamp((z.b - z.a) * factor, this._minZoom(), 1);
-    this._applyZoom((this._at + 0.5) / this._drawn.count - nw / 2, nw);
+    this._applyZoom(this._stepPlace(this._at) - nw / 2, nw);
   }
 
   /** A double click or a double tap: 30% of the period around that point, and all of it the next time. */
@@ -44,11 +44,17 @@ class DynamisCardZoom {
     else this._applyZoom(dynamisClamp(this._fraction(clientX), 0, 1) - 0.15, 0.3);
   }
 
+  /** The middle of a step as a part of the period. */
+  _stepPlace(i) {
+    const { starts, count } = this._drawn;
+    return ((starts[i] + starts[i + 1]) / 2 - starts[0]) / (starts[count] - starts[0]);
+  }
+
   /** Moves the window when the step `i` is outside it. */
   _reveal(i) {
     const z = this._zoom;
     if (!z) return;
-    const f = (i + 0.5) / this._drawn.count;
+    const f = this._stepPlace(i);
     if (f < z.a || f > z.b) this._applyZoom(f - (z.b - z.a) / 2, z.b - z.a);
   }
 

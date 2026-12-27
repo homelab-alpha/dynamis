@@ -26,17 +26,33 @@
  *   View
  *     mode                     standard (default) | advanced: the mode in which the card starts.
  *     view                     schematic (default) | data | traces: the view of the advanced mode in which the card starts.
- *     show_mode_button         The Standard and Advanced buttons (true by default).
- *     show_view_button         The Schematic, Data, and Traces buttons (true by default).
  *   Elements
  *     show_summary             Charge, state, and the time that remains.
  *     show_stats               The tiles with the totals of today and the efficiency.
  *     show_serials             Serial numbers in the data view (false by default).
- *   Traces (four charts with the past, from the statistics of Home Assistant)
+ *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
- *     show_period_button       The arrows and the calendar (true by default).
+ *     resolution               15min (default) | hour: the steps of a day.
+ *     chart_style              bars (default) | line | auto: bars as long as they are at least 3 px wide.
  *     calendar_value           discharged (default) | charged | solar: the energy of each day in the calendar.
  *     show_mppt                Every solar input (MPPT) that gave power, next to the total (false by default).
+ *   Chart elements
+ *     show_hour_grid           The vertical lines of the hours or days (true by default).
+ *     show_now_marker          The line and the label of this moment (true by default).
+ *     show_extremes            Labels at the highest and the lowest value (false by default).
+ *     show_average_line        The average as a dashed line (false by default).
+ *     average_line_size        small | medium (default) | large.
+ *     show_legend              The names and values above each chart (true by default).
+ *   Controls
+ *     show_controls            All buttons of the card (true by default). The options below hide one group.
+ *     show_mode_button         The Standard and Advanced buttons.
+ *     show_view_button         The Schematic, Data, and Traces buttons.
+ *     show_period_button       The arrows and the calendar.
+ *     show_resolution_button   The steps: 15 minutes, 1 hour, day, week, or month.
+ *     show_chart_type_button   Bars or a line.
+ *   Opacity
+ *     bar_opacity              % of the bars (default 75); 0 shows only their outline.
+ *     line_opacity             % of the area below a line (default 60); 0 shows only the line.
  *   Values that stand out (orange in the data view)
  *     limit_cell_spread        V: a cell this far or more from the median of all cells (default 0.03).
  *     limit_charge_spread      %: a pack this far or more from the median charge of all packs (default 5).
@@ -46,6 +62,8 @@
  *     limit_electronics_high   °C: the electronics of a pack at or above this temperature (default 60).
  *   Formatting
  *     time_format              auto (Home Assistant profile) | 12 | 24 hour clock.
+ *     axis_am_pm               AM and PM below the charts, with a 12 hour clock (false by default).
+ *     axis_minutes             00:00 in place of 00 below the charts (false by default).
  *   Appearance
  *     color_scheme             auto | light | dark.
  *     display_mode_desktop     Display mode on desktop and laptop: auto | compact | regular. Auto is compact below
@@ -57,12 +75,20 @@
  *                              card width: compact below 720 px, regular to 1024, large to 1600, kiosk above.
  *     pixel_shift              Moves the card slightly in the large and kiosk modes, against burn-in.
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
+ *   Experimental (can change or go away)
+ *     single_chart             One large chart, with buttons to choose it, in place of all charts (false by default).
+ *     chart                    power (default) | solar | charge | cells | temperature: the chart in which it starts.
  */
 
-const DYNAMIS_VERSION = "0.5.0.4";
+const DYNAMIS_VERSION = "0.5.0.5";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
+/** The steps in which a day can start; a longer period has its own steps. */
+const DYNAMIS_RESOLUTIONS = ["15min", "hour"];
+const DYNAMIS_CHART_STYLES = ["auto", "bars", "line"];
+const DYNAMIS_LINE_SIZES = ["small", "medium", "large"];
+const DYNAMIS_CHARTS = ["power", "solar", "charge", "cells", "temperature"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular", "large", "kiosk"];
 /** Modes for desktop, laptop, tablet, and smartphone; large and kiosk are only for a kiosk. */
 const DYNAMIS_DISPLAY_SMALL = ["auto", "compact", "regular"];
@@ -103,6 +129,8 @@ const DYNAMIS_NUMBERS = {
   solar_power_2: { min: 0, max: 10000, int: false },
   solar_power_3: { min: 0, max: 10000, int: false },
   solar_power_4: { min: 0, max: 10000, int: false },
+  bar_opacity: { min: 0, max: 100, int: true },
+  line_opacity: { min: 0, max: 100, int: true },
   limit_cell_spread: { min: 0.001, max: 1, int: false },
   limit_charge_spread: { min: 1, max: 100, int: false },
   limit_health_low: { min: 0, max: 100, int: false },
@@ -131,17 +159,33 @@ const DYNAMIS_DEFAULTS = {
   // View
   mode: "standard",
   view: "schematic",
-  show_mode_button: true,
-  show_view_button: true,
   // Elements
   show_summary: true,
   show_stats: true,
   show_serials: false,
   // Traces
   period: "day",
-  show_period_button: true,
+  resolution: "15min",
+  chart_style: "bars",
   calendar_value: "discharged",
   show_mppt: false,
+  // Chart elements
+  show_hour_grid: true,
+  show_now_marker: true,
+  show_extremes: false,
+  show_average_line: false,
+  average_line_size: "medium",
+  show_legend: true,
+  // Controls
+  show_controls: true,
+  show_mode_button: true,
+  show_view_button: true,
+  show_period_button: true,
+  show_resolution_button: true,
+  show_chart_type_button: true,
+  // Opacity
+  bar_opacity: 75,
+  line_opacity: 60,
   // Values that stand out: orange in the data view. They are a hint, not limits of the manufacturer.
   limit_cell_spread: 0.03,
   limit_charge_spread: 5,
@@ -151,6 +195,8 @@ const DYNAMIS_DEFAULTS = {
   limit_electronics_high: 60,
   // Formatting
   time_format: "auto",
+  axis_am_pm: false,
+  axis_minutes: false,
   // Appearance
   color_scheme: "auto",
   display_mode_desktop: "auto",
@@ -159,6 +205,9 @@ const DYNAMIS_DEFAULTS = {
   display_mode_kiosk: "auto",
   pixel_shift: false,
   editor_expand_sections: true,
+  // Experimental
+  single_chart: false,
+  chart: "power",
 };
 
 /** Text for a low charge: the highest charge in % and the translation. The first match counts. */
@@ -471,7 +520,7 @@ function dynamisMs(t) {
 /**
  * Changes the content of an element to `html`, and touches only what differs. Replacing everything with `innerHTML`
  * makes the page jump to the top in WebKit (Safari and the app on iPhone, iPad, and Mac), and it loses the focus and
- * the sideways scroll of a table.
+ * the sideways scroll of a table. The content of an element with `data-keep` stays: another method fills it.
  */
 function dynamisPatch(el, html) {
   const next = document.createElement("template");
@@ -490,12 +539,52 @@ function dynamisPatch(el, html) {
         for (const { name, value } of [...node.attributes]) {
           if (old.getAttribute(name) !== value) old.setAttribute(name, value);
         }
-        sync(old, node);
+        if (!node.hasAttribute("data-keep")) sync(old, node);
       }
     });
     a.slice(b.length).forEach((node) => node.remove());
   };
   sync(el, next.content);
+}
+
+/**
+ * A bar from `low` to `top`, in pixels, with round corners of `r` pixels at its end only, as in Kairos. A bar is at least
+ * `least` pixels high.
+ */
+function dynamisBar(x, w, top, low, r, least) {
+  const up = top <= low;
+  const end = Math.abs(low - top) < least ? (up ? low - least : low + least) : top;
+  const c = Math.max(0, Math.min(r, w / 2, Math.abs(low - end)));
+  const s = up ? c : -c;
+  const [a, b, y, z] = [x.toFixed(1), (x + w).toFixed(1), end.toFixed(1), low.toFixed(1)];
+  if (c < 0.3) return `M${a} ${z}V${y}H${b}V${z}Z`;
+  const edge = (end + s).toFixed(1);
+  return (
+    `M${a} ${z}V${edge}Q${a} ${y} ${(x + c).toFixed(1)} ${y}` +
+    `H${(x + w - c).toFixed(1)}Q${b} ${y} ${b} ${edge}V${z}Z`
+  );
+}
+
+/**
+ * A smooth line through the points, the same as in Kairos. The slope at a point is the harmonic mean of the slopes on
+ * both sides, and 0 at a peak or a dip, so the line never goes past a value.
+ */
+function dynamisCurve(pts) {
+  const n = pts.length;
+  const p = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  const dx = pts.slice(1).map((q, i) => q[0] - pts[i][0] || 1e-9);
+  const sl = pts.slice(1).map((q, i) => (q[1] - pts[i][1]) / dx[i]);
+  const t = pts.map((_, i) => {
+    if (i === 0 || i === n - 1) return sl[i ? n - 2 : 0];
+    return sl[i - 1] * sl[i] <= 0 ? 0 : (2 * sl[i - 1] * sl[i]) / (sl[i - 1] + sl[i]);
+  });
+  return pts.slice(1).reduce(
+    (path, q, i) => {
+      const [a, h] = [pts[i], dx[i] / 3];
+      return `${path}C${p(a[0] + h, a[1] + t[i] * h)} ${p(q[0] - h, q[1] - t[i + 1] * h)} ${p(...q)}`;
+    },
+    `M${p(...pts[0])}`,
+  );
 }
 
 // --- src/i18n/en/card.js ---
@@ -525,6 +614,21 @@ const DYNAMIS_I18N_EN = {
   traces: "Traces",
   g_period: "Period",
   g_date: "Date",
+  g_res: "Time step",
+  g_style: "Chart type",
+  g_chart: "Chart",
+  n_bars: "Bar chart",
+  n_line: "Line chart",
+  res_15min: "15 min",
+  res_hour: "1 h",
+  res_day: "Day",
+  res_week: "Week",
+  res_month: "Month",
+  b_power: "Power",
+  b_solar: "Solar",
+  b_charge: "Charge",
+  b_cells: "Cells",
+  b_temperature: "Temp.",
   yesterday: "Yesterday",
   this_week: "This week",
   this_month: "This month",
@@ -570,6 +674,11 @@ const DYNAMIS_I18N_EN = {
   charge: "Charge",
   highest: "Highest",
   lowest: "Lowest",
+  average: "Average",
+  most_charged: "Most charging",
+  most_discharged: "Most discharging",
+  most_spread: "Largest spread",
+  with_sun: "with sun",
   tr_none: "No data for this period.",
   tr_failed: "The history could not be read. The card tries again.",
   solar: "Solar",
@@ -794,6 +903,21 @@ const DYNAMIS_I18N_NL = {
   traces: "Verloop",
   g_period: "Periode",
   g_date: "Datum",
+  g_res: "Tijdstap",
+  g_style: "Grafiektype",
+  g_chart: "Grafiek",
+  n_bars: "Staafgrafiek",
+  n_line: "Lijngrafiek",
+  res_15min: "15 min",
+  res_hour: "1 u",
+  res_day: "Dag",
+  res_week: "Week",
+  res_month: "Maand",
+  b_power: "Vermogen",
+  b_solar: "Zon",
+  b_charge: "Lading",
+  b_cells: "Cellen",
+  b_temperature: "Temp.",
   yesterday: "Gisteren",
   this_week: "Deze week",
   this_month: "Deze maand",
@@ -839,6 +963,11 @@ const DYNAMIS_I18N_NL = {
   charge: "Lading",
   highest: "Hoogste",
   lowest: "Laagste",
+  average: "Gemiddeld",
+  most_charged: "Meest laden",
+  most_discharged: "Meest ontladen",
+  most_spread: "Grootste verschil",
+  with_sun: "met zon",
   tr_none: "Geen gegevens voor deze periode.",
   tr_failed: "De geschiedenis kan niet worden gelezen. De kaart probeert het opnieuw.",
   solar: "Zon",
@@ -1099,6 +1228,8 @@ const DYNAMIS_ICONS = {
   check: '<path d="M5 12.5 10 17.5 19 7"/>',
   restore: '<path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4"/><path d="M4.5 4.5v4.2h4.2"/>',
   grip: '<path d="M9.5 6v.1M9.5 12v.1M9.5 18v.1M14.5 6v.1M14.5 12v.1M14.5 18v.1"/>',
+  bars: '<path d="M6 20v-8M12 20V5M18 20v-5"/>',
+  lines: '<path d="m3.5 17 6-6.5 4 4 7-8"/>',
   loop: '<path d="M4 9h14M14 5l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
   wave: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
   plug: '<path d="M8 3v5M16 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
@@ -1262,6 +1393,8 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 .sx{display:block;margin-top:2px;font-size:var(--t-c1);line-height:1.35;color:var(--label2)}
 .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .dynamis:not([data-mode="compact"]) .sgrid.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dynamis:not([data-mode="compact"]) .sgrid.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+[data-mode="compact"] .sgrid.n3>:last-child,[data-side="true"] .sgrid.n3>:last-child{grid-column:1/-1}
 .dynamis:not([data-mode="compact"]) .sgrid.n6{grid-template-columns:repeat(3,minmax(0,1fr))}
 .dynamis[data-flow="wide"]:not([data-mode="compact"]) .sgrid.n6{grid-template-columns:repeat(6,minmax(0,1fr))}
 .sgrid.n6 .sv{font-size:var(--t-t2)}
@@ -1431,9 +1564,13 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 [data-mode="compact"] .dwrap,[data-mode="compact"] .dstep{flex:1}
 [data-mode="compact"] .dstep .dlabel{flex:1;min-width:0}
 [data-mode="compact"] .pop{width:100%}
+[data-mode="compact"] .when>.tools{display:grid;grid-auto-columns:auto;grid-template-columns:minmax(0,1fr)}
+[data-mode="compact"] .when>.tools>.seg+.seg{grid-row:1;grid-column:2}
+[data-mode="compact"] .which .seg{width:100%}
+[data-mode="compact"] .which .seg button{min-width:0;padding:0 2px}
 .tm{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin-bottom:12px}
 .tm .note{font-size:var(--t-foot);color:var(--label2)}
-.plot{direction:ltr;display:grid;gap:calc(14px * var(--s));touch-action:pan-y;border-radius:12px;
+.plot{direction:ltr;position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(14px * var(--s));touch-action:pan-y;border-radius:12px;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:opacity .2s}
 .plot.busy{opacity:.45}
 .tc{min-width:0}
@@ -1446,15 +1583,30 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 .lk-i{width:calc(20px * var(--s));height:calc(10px * var(--s));fill:none;stroke-width:2.5}
 .cv{position:relative;min-width:0}
 svg.c{display:block;max-width:100%;overflow:visible}
-svg.c text{font-size:var(--t-c1);fill:var(--label2);font-family:var(--font)}
-.gl{stroke:var(--sep);stroke-width:1;fill:none;shape-rendering:crispEdges}
-.gl.v{opacity:.55}
-.zero{stroke:var(--label3);stroke-width:1;fill:none;shape-rendering:crispEdges}
+.ax{fill:var(--label2);font-size:var(--t-c1);font-family:var(--font)}
+.lbl{fill:var(--label);font-size:var(--t-c1);font-weight:600;font-family:var(--font)}
+.lblbg{fill:var(--surface);fill-opacity:.85}
+.ex{fill:var(--label);stroke:var(--surface);stroke-width:2}
+.grid{stroke:var(--sep);stroke-width:var(--hair);fill:none}
+.axis{stroke:var(--label3);stroke-width:1;fill:none}
+.zero{stroke:var(--label2);stroke-width:1;fill:none}
+.ref{stroke:var(--label);stroke-dasharray:5 4;opacity:.75;fill:none}
+.nowline{stroke:var(--accent);stroke-width:1.5;fill:none}
+.nowpill{fill:var(--accent)}
+.nowtxt{fill:var(--onaccent);font-size:var(--t-c1);font-weight:600;font-family:var(--font)}
 .li{fill:none;stroke-width:calc(2px * var(--s));stroke-linejoin:round;stroke-linecap:round}
-.ar{opacity:.22}
-.ru{stroke:var(--label2);stroke-width:1}
+.bo{fill:none;stroke-width:1.5}
+.ru{stroke:var(--label);stroke-width:1.5}
 .dot{stroke:var(--surface);stroke-width:2}
 svg.c:not(.on) .cur,svg.c:not(.on) .ds{display:none}
+.callout{position:absolute;top:0;left:0;z-index:2;min-width:112px;max-width:260px;padding:8px 12px;border-radius:12px;
+  background:var(--surface);color:var(--label);box-shadow:0 0 0 var(--hair) var(--sep),0 8px 24px rgba(0,0,0,.18);
+  pointer-events:none;visibility:hidden;opacity:0;transition:opacity .15s}
+.callout.on{visibility:visible;opacity:1}
+.cl-t{font-size:var(--t-c1);color:var(--label2)}
+.cl-p{font-size:var(--t-head);font-weight:600}.cl-p span{font-size:var(--t-c1);font-weight:400;color:var(--label2)}
+.cl-l{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:var(--t-c1);color:var(--label2);white-space:nowrap}
+.cl-l b{margin-inline-start:auto;padding-inline-start:10px;color:var(--label)}
 .sel{fill:var(--accent);opacity:.18}
 /* The zoom bar, shaped like the one of Home Assistant. It stays in view while the charts scroll. */
 .zb{direction:ltr;position:sticky;bottom:8px;z-index:3;display:flex;align-items:center;gap:8px;margin-top:12px;padding:6px 12px 6px 6px;
@@ -1512,11 +1664,15 @@ class DynamisCard extends HTMLElement {
     this._asked = "";
     this._failed = false;
     this._days = {};
+    // The days that Home Assistant has only in steps of an hour.
+    this._coarseDays = new Set();
     this._cal = null;
     this._zoom = null;
     this._zoomRaf = 0;
     // The chosen step of the traces, and whether it stays; the fingers on the charts.
     this._at = this._pin = null;
+    // The chart and the height of the pointer, for the callout.
+    this._over = null;
     this._touch = new Map();
     this._drag = this._tap = this._lastTap = this._pinch = this._grip = this._barTap = null;
     this._onOutside = (e) => {
@@ -1564,6 +1720,10 @@ class DynamisCard extends HTMLElement {
     oneOf("mode", DYNAMIS_MODES);
     oneOf("view", DYNAMIS_VIEWS);
     oneOf("period", DYNAMIS_PERIODS);
+    oneOf("resolution", DYNAMIS_RESOLUTIONS);
+    oneOf("chart_style", DYNAMIS_CHART_STYLES);
+    oneOf("average_line_size", DYNAMIS_LINE_SIZES);
+    oneOf("chart", DYNAMIS_CHARTS);
     oneOf("calendar_value", Object.keys(DYNAMIS_CALENDAR));
     oneOf("packs", DYNAMIS_PACKS);
     oneOf("time_format", ["auto", "12", "24"]);
@@ -1587,7 +1747,11 @@ class DynamisCard extends HTMLElement {
     const old = this._config;
     this._config = { ...DYNAMIS_DEFAULTS, ...config };
     if (!this._config.entity_prefix) this._config.entity_prefix = DYNAMIS_DEFAULTS.entity_prefix;
-    if (!old || ["mode", "view", "period"].some((k) => old[k] !== this._config[k])) this._ui = {};
+    if (
+      !old ||
+      ["mode", "view", "period", "resolution", "chart_style", "chart"].some((k) => old[k] !== this._config[k])
+    )
+      this._ui = {};
     this._trace = null;
     this._asked = "";
     this._good = {};
@@ -2369,14 +2533,16 @@ class DynamisCardControls {
   _renderControls(ok) {
     const c = this._config;
     const advanced = this._mode() === "advanced";
+    // An option is a value, or a value with its text and, for an icon, its name.
     const seg = (key, label, options) =>
       `<div class="seg" role="radiogroup" aria-label="${this._th(label)}" data-g="${key}" ` +
       `style="--n:${options.length}"><span class="th"></span>` +
       options
+        .map((o) => (Array.isArray(o) ? o : [o, this._th(o)]))
         .map(
-          (o) =>
-            `<button type="button" role="radio" aria-checked="false" data-k="${key}" data-v="${o}">` +
-            `${this._th(o)}</button>`,
+          ([v, text, name]) =>
+            `<button type="button" role="radio" aria-checked="false" data-k="${key}" data-v="${v}"` +
+            `${name ? ` aria-label="${name}" title="${name}"` : ""}>${text}</button>`,
         )
         .join("") +
       `</div>`;
@@ -2388,16 +2554,21 @@ class DynamisCardControls {
           `aria-label="${this._th("filter")}" placeholder="${this._th("filter")}"></label>`
         : "";
     // A kiosk shows one view without controls, as in Kairos.
-    const show = ok && this._el.root.dataset.mode !== "kiosk";
+    const show = ok && c.show_controls && this._el.root.dataset.mode !== "kiosk";
     const row = mode || view || filter ? `${mode}<div class="tools">${filter}${view}</div>` : "";
-    const traces = advanced && this._view() === "traces" && c.show_period_button;
-    const time = traces ? `<div class="when">${this._periodHtml()}</div>` : "";
-    const html = show ? row + time : "";
+    const traces = show && advanced && this._view() === "traces";
+    const html = show ? row + (traces ? this._traceControls(seg) : "") : "";
     if (this._put("ctl", html)) {
       const input = this.shadowRoot.getElementById("flt");
       if (input) input.value = this._filter;
     }
     const cur = { mode: this._mode(), view: this._view() };
+    if (traces) {
+      const span = this._span();
+      cur.res = this._step(span);
+      cur.chart_style = this._chartStyle(this._starts(span, cur.res).length - 1);
+      cur.chart = this._chart();
+    }
     this._el.ctl.querySelectorAll(".seg").forEach((el) => {
       const btns = [...el.querySelectorAll("button")];
       const idx = btns.findIndex((b) => b.dataset.v === cur[el.dataset.g]);
@@ -2406,6 +2577,31 @@ class DynamisCardControls {
       el.style.setProperty("--i", Math.max(0, idx));
     });
     this._syncPeriod();
+  }
+
+  /** The controls of the traces: the date, the steps, and the chart type; with one large chart also which chart. */
+  _traceControls(seg) {
+    const c = this._config;
+    const date = c.show_period_button ? this._periodHtml() : "";
+    const steps = this._steps(this._span());
+    const res =
+      c.show_resolution_button && steps.length > 1
+        ? seg("res", "g_res", steps.map((r) => [r, this._th(`res_${r}`)])) // prettier-ignore
+        : "";
+    // The temperature is always a line.
+    const fixed = c.single_chart && this._chart() === "temperature";
+    const type =
+      c.show_chart_type_button && !fixed
+        ? seg("chart_style", "g_style", [
+            ["bars", dynamisIcon("bars"), this._th("n_bars")],
+            ["line", dynamisIcon("lines"), this._th("n_line")],
+          ])
+        : "";
+    const which = c.single_chart ? seg("chart", "g_chart", DYNAMIS_CHARTS.map((x) => [x, this._th(`b_${x}`)])) : ""; // prettier-ignore
+    return (
+      (date || res || type ? `<div class="when">${date}<div class="tools">${res}${type}</div></div>` : "") +
+      (which ? `<div class="when which">${which}</div>` : "")
+    );
   }
 }
 
@@ -2465,7 +2661,9 @@ class DynamisCardRender {
     // New charts have to be drawn again, also when they are the same as before.
     if (this._put("main", main)) [0, 1, 2, 3, 4].forEach((n) => delete this._html[`c_${n}`]);
     if (traces) this._drawTraces();
-    this._put("stats", c.show_stats && !data ? this._statsHtml(m, advanced) : "");
+    const own = traces && c.single_chart;
+    const tiles = own ? this._traceTiles(this._drawn) : this._statsHtml(m, advanced);
+    this._put("stats", c.show_stats && !data ? tiles : "");
     const at = this._updated();
     this._put("foot", at ? `<span>${this._th("updated", { t: this._time(at) })}</span>` : "");
     this._scheduleHold();
@@ -3082,8 +3280,7 @@ class DynamisCardPeriod {
 
   /**
    * The period that shows now: its days, and its start and end in milliseconds. Without a chosen date it follows the
-   * clock, so a wall display goes to the next day by itself. `res` is the step: 5minute (Home Assistant keeps it for
-   * about ten days), hour, day, or week.
+   * clock, so a wall display goes to the next day by itself.
    */
   _span() {
     const today = this._ymd(new Date());
@@ -3098,7 +3295,6 @@ class DynamisCardPeriod {
       t1: this._midnight(this._addDays(to, 1)),
       current: this._key(from) <= this._key(today) && this._key(to) >= this._key(today),
       last: this._key(to) >= this._key(today),
-      res: days === 1 ? "5minute" : days <= 62 ? "hour" : days <= 184 ? "day" : "week",
     };
   }
 
@@ -3126,7 +3322,7 @@ class DynamisCardPeriod {
   /** Chooses a period in the calendar. */
   _choosePeriod(period) {
     this._ui.period = period;
-    this._ui.date = undefined;
+    this._ui.date = this._ui.res = undefined;
     const today = this._ymd(new Date());
     this._goTo(period[0] === "q" ? { y: this._quarterYear(Number(period[1])), m: 3 * (period[1] - 1), d: 1 } : today);
   }
@@ -3290,7 +3486,7 @@ class DynamisCardCalendar {
     const [from, to] = [c.start, day].sort();
     this._closeCalendar(true);
     this._ui.period = from === to ? "day" : "custom";
-    Object.assign(this._ui, { from, to, date: undefined });
+    Object.assign(this._ui, { from, to, date: undefined, res: undefined });
     this._goTo(this._fromKey(from));
   }
 
@@ -3434,7 +3630,10 @@ class DynamisCardHistory {
     });
   }
 
-  /** The sensors of the traces: the name of the series and the sensor. The packs are the ones that the card shows. */
+  /**
+   * The sensors of the traces: the name of the series and the sensor. `totals` count energy and have a factor to kWh.
+   * The packs are the ones that the card shows.
+   */
   _traceSensors() {
     const packs = this._packs();
     const list = [
@@ -3452,23 +3651,76 @@ class DynamisCardHistory {
       );
       list.push([`temp_${i}`, this._packName(i, "temperature")]);
     }
-    return { packs, list };
+    const totals = Object.entries(DYNAMIS_CALENDAR).map(([name, [sensor, , factor]]) => [
+      // `solar` is the power, so the energy has a name of its own.
+      name === "solar" ? "solar_kwh" : name,
+      sensor,
+      factor,
+    ]);
+    return { packs, list, totals };
+  }
+
+  /** The steps that fit a period, the first one by default (a year and a quarter start with weeks), as in Kairos. */
+  _steps({ period, days, t0 }) {
+    if (days === 1) return this._coarseDays.has(t0) ? ["hour"] : ["15min", "hour"];
+    if (period === "week") return ["hour", "day"];
+    if (period === "month") return ["day", "week"];
+    if (period === "year") return ["week", "month"];
+    if (period[0] === "q") return ["day", "week", "month"];
+    return days <= 14 ? ["hour", "day"] : days <= 92 ? ["day", "week"] : ["week", "month"];
+  }
+
+  _step(span) {
+    const steps = this._steps(span);
+    const own = [this._ui.res, this._ui.res ? null : this._config.resolution].find((r) => steps.includes(r));
+    return own || (span.period[0] === "q" ? "week" : steps[0]);
+  }
+
+  /** The start of every step of the period, and the end of the last one, in milliseconds. */
+  _starts(span, res) {
+    const list = [];
+    if (res === "15min" || res === "hour") {
+      const size = res === "hour" ? DYNAMIS_HOUR_MS : DYNAMIS_HOUR_MS / 4;
+      for (let t = span.t0; t <= span.t1; t += size) list.push(t);
+      return list;
+    }
+    // The first week of a period can start before it.
+    let p = res === "week" ? this._monday(span.from) : res === "month" ? { ...span.from, d: 1 } : span.from;
+    const end = this._key(span.to);
+    while (this._key(p) <= end) {
+      list.push(this._midnight(p));
+      p = res === "month" ? this._addDays({ ...p, m: p.m + 1 }, 0) : this._addDays(p, res === "week" ? 7 : 1);
+    }
+    list.push(this._midnight(p));
+    return list;
+  }
+
+  /** The step that holds a moment. */
+  _stepOf(starts, t) {
+    let [a, b] = [0, starts.length - 1];
+    while (b - a > 1) {
+      const m = (a + b) >> 1;
+      if (starts[m] <= t) a = m;
+      else b = m;
+    }
+    return a;
   }
 
   _traceKey(span) {
-    return [span.res, span.t0, span.t1, this._config.entity_prefix, this._packs()].join("|");
+    return [this._step(span), span.t0, span.t1, this._config.entity_prefix, this._packs()].join("|");
   }
 
   /**
    * Loads the period that shows, when it is not there yet or when new statistics exist. The previous period stays
-   * visible until the answer is there. A day has steps of five minutes; Home Assistant keeps those for about ten days,
-   * so an older day has steps of an hour. A long period has steps of a day or a week, with energy in place of power.
+   * visible until the answer is there. A day comes from the statistics of five minutes. Home Assistant keeps those for
+   * about ten days, so an older day has steps of an hour.
    */
   _loadTraces() {
     const span = this._span();
-    const { packs, list } = this._traceSensors();
+    const res = this._step(span);
+    const sensors = this._traceSensors();
     const key = this._traceKey(span);
-    const fine = span.res === "5minute";
+    const fine = span.days === 1;
     // Home Assistant makes the statistics just after every step.
     const tick = span.current ? Math.floor((Date.now() - 30000) / (fine ? DYNAMIS_STEP_MS : DYNAMIS_HOUR_MS)) : 0;
     const known = this._past.get(key);
@@ -3477,21 +3729,21 @@ class DynamisCardHistory {
     const want = `${key}|${tick}`;
     if (this._asked === want) return;
     this._asked = want;
-    const energy = span.res === "day" || span.res === "week";
-    const totals = energy ? Object.entries(DYNAMIS_CALENDAR).map(([name, [sensor]]) => [name, sensor]) : [];
-    const ids = [...list, ...totals].map(([, sensor]) => this._id(sensor));
-    // The first week of a year can start in the year before.
-    const t0 = span.res === "week" ? this._midnight(this._monday(span.from)) : span.t0;
-    const ask = (period) => this._statistics(ids, period, t0, span.t1, energy ? ["mean", "change"] : ["mean"]);
-    Promise.all([ask(fine ? "hour" : span.res), fine ? ask("5minute") : null])
+    const ids = [...sensors.list, ...sensors.totals].map(([, sensor]) => this._id(sensor));
+    const starts = this._starts(span, res);
+    const ask = (period) => this._statistics(ids, period, starts[0], starts[starts.length - 1], ["mean", "change"]);
+    Promise.all([ask(fine ? "hour" : res), fine ? ask("5minute") : null])
       .then(([rows, minutes]) => {
         const first = (r) => (r && r[ids[0]] && r[ids[0]].length ? dynamisMs(r[ids[0]][0].start) : Infinity);
         // The steps of five minutes count only when they cover the day as far back as the hours do.
         const five = first(minutes) < Infinity && first(minutes) < first(rows) + DYNAMIS_HOUR_MS;
-        const res = fine ? (five ? "5minute" : "hour") : span.res;
-        const data = this._traceData({ span, t0, res, packs, list, totals }, five ? minutes : rows);
-        this._past.delete(key);
-        this._past.set(key, { ...data, key, tick });
+        const coarse = fine && !five && first(rows) < Infinity;
+        if (coarse) this._coarseDays.add(span.t0);
+        const data = this._traceData(span, coarse ? "hour" : res, sensors, five ? minutes : rows);
+        const own = this._traceKey(span);
+        const name = coarse ? own : key;
+        this._past.delete(name);
+        this._past.set(name, { ...data, key: name, tick });
         if (this._past.size > 24) this._past.delete(this._past.keys().next().value);
         if (this._asked === want) this._failed = false;
         this._update();
@@ -3505,34 +3757,30 @@ class DynamisCardHistory {
       });
   }
 
-  /** Puts the statistics in one list per series, with one place for every step of the period. */
-  _traceData({ span, t0, res, packs, list, totals }, result) {
-    const step = { "5minute": DYNAMIS_STEP_MS, hour: DYNAMIS_HOUR_MS, day: DYNAMIS_DAY_MS, week: 7 * DYNAMIS_DAY_MS }[
-      res
-    ];
-    const energy = res === "day" || res === "week";
-    // A day can have 23 or 25 hours, so a period of days is a little shorter or longer than its steps.
-    const count = energy ? Math.ceil((span.t1 - t0) / step - 0.1) : Math.round((span.t1 - t0) / step);
+  /** Puts the statistics in one list per series, with one place for every step: the average, or the sum of energy. */
+  _traceData(span, res, { packs, list, totals }, result) {
+    const starts = this._starts(span, res);
+    const count = starts.length - 1;
+    const energy = ["day", "week", "month"].includes(res);
     const s = {};
-    const fill = (name, sensor, value) => {
-      s[name] = new Array(count).fill(null);
+    const fill = (name, sensor, field, factor) => {
+      const sum = new Array(count).fill(0);
+      const n = new Array(count).fill(0);
       for (const row of result[this._id(sensor)] || []) {
-        const at = (dynamisMs(row.start) - t0) / step;
-        const i = energy ? Math.round(at) : Math.floor(at);
-        const v = value(row);
-        if (i >= 0 && i < count && Number.isFinite(v)) s[name][i] = v;
+        const t = dynamisMs(row.start);
+        if (t < starts[0] || t >= starts[count] || !Number.isFinite(row[field])) continue;
+        const i = this._stepOf(starts, t);
+        sum[i] += row[field] * factor;
+        n[i] += 1;
       }
+      s[name] = sum.map((v, i) => (!n[i] ? null : field === "mean" ? v / n[i] : Math.max(0, v)));
     };
-    for (const [name, sensor] of list) fill(name, sensor, (row) => row.mean);
-    // `solar` is the power, so the energy has a name of its own.
-    for (const [name, sensor] of totals) {
-      const to = name === "solar" ? "solar_kwh" : name;
-      fill(to, sensor, (row) => Math.max(0, row.change * DYNAMIS_CALENDAR[name][2]));
-    }
+    for (const [name, sensor] of list) fill(name, sensor, "mean", 1);
+    for (const [name, sensor, factor] of totals) fill(name, sensor, "change", factor);
     const each = (fn) => Array.from({ length: count }, (_, i) => fn(i));
     // The battery reports charging as a negative power. In the chart, charging goes up.
     s.power = s.battery.map((v) => (v === null ? null : -v));
-    if (energy) s.used = s.discharged.map((v) => (v === null ? null : -v));
+    s.used = s.discharged.map((v) => (v === null ? null : -v));
     if (s.soc.every((v) => v === null)) s.soc = s.soc_total;
     const cells = packs.flatMap((i) => [s[`cell_${i}_1`], s[`cell_${i}_2`]]);
     const edge = (pick) => (i) => {
@@ -3543,41 +3791,495 @@ class DynamisCardHistory {
     s.cell_high = each(edge(Math.max));
     // The solar inputs that gave power in this period. The average of a whole day is low, also with some sun.
     const inputs = [1, 2, 3, 4].filter((n) => s[`mppt_${n}`].some((v) => v > (energy ? 0.05 : 1)));
-    if (energy) this._splitSolar(s, inputs, count);
+    this._splitSolar(s, inputs, energy ? s.solar_kwh : null);
     const shown = [s.power, s.solar, s.soc, s.cell_low, ...packs.map((i) => s[`temp_${i}`])];
     let last = -1;
     for (let i = count - 1; i >= 0 && last < 0; i -= 1) if (shown.some((v) => v[i] !== null)) last = i;
-    return {
-      span,
-      t0,
-      t1: t0 + count * step,
-      step,
-      res,
-      energy,
-      count,
-      packs,
-      inputs,
-      s,
-      last,
-    };
+    return { span, starts, res, energy, count, packs, inputs, s, last };
   }
 
   /**
-   * Divides the energy of the sun over the inputs. The battery has no energy per input, so the average power of an
-   * input decides its part. `mppt_top_<n>` and `mppt_base_<n>` are the ends of its part of the bar.
+   * The parts of a bar of the sun, one per input: `mppt_base_<n>` to `mppt_top_<n>`. With `kwh`, the energy of every
+   * step, the parts are energy: the battery has no energy per input, so the average power decides the part.
    */
-  _splitSolar(s, inputs, count) {
+  _splitSolar(s, inputs, kwh) {
+    const count = s.solar.length;
     const below = new Array(count).fill(0);
     const sum = below.map((_, i) => inputs.reduce((a, n) => a + (s[`mppt_${n}`][i] || 0), 0));
     for (const n of inputs) {
-      const part = s[`mppt_${n}`].map((v, i) =>
-        sum[i] > 0 && s.solar_kwh[i] !== null ? (s.solar_kwh[i] * (v || 0)) / sum[i] : null,
-      );
-      s[`mppt_kwh_${n}`] = part;
+      const part = s[`mppt_${n}`].map((v, i) => {
+        if (!kwh) return v;
+        return sum[i] > 0 && kwh[i] !== null ? (kwh[i] * (v || 0)) / sum[i] : null;
+      });
+      if (kwh) s[`mppt_kwh_${n}`] = part;
       s[`mppt_base_${n}`] = [...below];
       part.forEach((v, i) => (below[i] += v || 0));
       s[`mppt_top_${n}`] = part.map((v, i) => (v === null ? null : below[i]));
     }
+  }
+}
+
+// --- src/card/charts.js ---
+
+// The charts of the traces: what each chart shows, in bars or as a line. Mixed into DynamisCard (see card/assemble.js).
+
+class DynamisCardCharts {
+  /**
+   * One description per chart, for `_drawTraces`:
+   * - `bars`: values, a color, and optionally `down` (the color below zero), `base` (the other end), and `soft`.
+   * - `areas`: a filled line, with a color above and one below zero.
+   * - `lines`: values, a color, and `dash`, which makes a line recognizable without its color.
+   * - `band`: the area between two lists.
+   * - `legend`: a name, a color, and the value at a step.
+   * - `main`: the lists that the average and the labels of the highest and the lowest value use.
+   * `min` and `span` are the least that the vertical axis shows; `dec` are the decimals of a value.
+   */
+  _charts(d, style) {
+    const bar = style === "bars";
+    const list = [
+      d.energy ? this._energyChart(d, bar) : this._powerChart(d, bar),
+      this._solarChart(d, bar),
+      this._chargeChart(d, bar),
+      this._cellsChart(d, bar),
+      this._temperatureChart(d),
+    ];
+    return this._config.single_chart ? list.filter((c) => c.id === this._chart()) : list;
+  }
+
+  /** The chart that shows with `single_chart`. */
+  _chart() {
+    return this._ui.chart || this._config.chart;
+  }
+
+  _powerChart({ s }, bar) {
+    const part = (sign) => (i) => (s.power[i] === null ? null : Math.max(0, s.power[i] * sign));
+    return {
+      id: "power",
+      title: "c_power",
+      unit: "W",
+      dec: 0,
+      min: [0, 100],
+      bars: bar ? [{ v: s.power, c: "green", down: "home" }] : [],
+      areas: bar ? [] : [{ v: s.power, c: "green", down: "home" }],
+      lines: [{ v: s.solar, c: "solar" }],
+      legend: [
+        { t: "charging", c: "green", box: true, get: part(1) },
+        { t: "discharging", c: "home", box: true, get: part(-1) },
+        { t: "solar", c: "solar", get: (i) => s.solar[i] },
+      ],
+      main: [s.power],
+    };
+  }
+
+  /** The energy per day, week, or month, because the average power of a whole day says little. */
+  _energyChart({ s }, bar) {
+    const parts = [
+      { v: s.charged, c: "green", down: "green" },
+      { v: s.used, c: "home", down: "home" },
+    ];
+    return {
+      id: "power",
+      title: "c_energy",
+      unit: "kWh",
+      dec: 2,
+      min: [0, 1],
+      bars: bar ? parts : [],
+      areas: bar ? [] : parts,
+      lines: [],
+      legend: [
+        { t: "charged", c: "green", box: true, get: (i) => s.charged[i] },
+        { t: "discharged", c: "home", box: true, get: (i) => s.discharged[i] },
+      ],
+      main: [s.charged],
+    };
+  }
+
+  /** The total of the sun, and with the option `show_mppt` every input that gave power. */
+  _solarChart(d, bar) {
+    const { s, energy } = d;
+    const total = energy ? s.solar_kwh : s.solar;
+    const inputs = this._config.show_mppt ? d.inputs : [];
+    const own = (n) => s[`${energy ? "mppt_kwh" : "mppt"}_${n}`];
+    const stack = bar && inputs.length > 0;
+    return {
+      id: "solar",
+      title: "c_solar",
+      unit: energy ? "kWh" : "W",
+      dec: energy ? 2 : 0,
+      min: energy ? [0, 1] : [0, 50],
+      bars: stack
+        ? inputs.map((n, i) => ({
+            v: s[`mppt_top_${n}`],
+            base: s[`mppt_base_${n}`],
+            c: `m${n}`,
+            flat: i < inputs.length - 1,
+          }))
+        : bar
+          ? [{ v: total, c: "solar" }]
+          : [],
+      areas: bar ? [] : [{ v: total, c: "solar", down: "solar" }],
+      lines: bar ? [] : inputs.map((n) => ({ v: own(n), c: `m${n}`, dash: DYNAMIS_DASH[n - 1] })),
+      legend: [
+        { t: inputs.length ? "total" : "solar", c: stack ? "" : "solar", box: true, get: (i) => total[i] },
+        ...inputs.map((n) => ({
+          name: `MPPT ${n}`,
+          c: `m${n}`,
+          box: bar,
+          dash: DYNAMIS_DASH[n - 1],
+          get: (i) => own(n)[i],
+        })),
+      ],
+      main: [total],
+    };
+  }
+
+  _chargeChart({ s }, bar) {
+    return {
+      id: "charge",
+      title: "c_charge",
+      unit: "%",
+      dec: 1,
+      fixed: [0, 100],
+      bars: bar ? [{ v: s.soc, c: "green" }] : [],
+      areas: bar ? [] : [{ v: s.soc, c: "green", down: "green" }],
+      lines: [{ v: s.reserve, c: "label2", dash: "5 4" }],
+      legend: [
+        { t: "charge", c: "green", box: true, get: (i) => s.soc[i] },
+        { t: "reserve", c: "label2", dash: "5 4", dec: 0, get: (i) => s.reserve[i] },
+      ],
+      main: [s.soc],
+    };
+  }
+
+  /** A bar goes to the highest cell; its strong part is the spread, from the lowest to the highest cell. */
+  _cellsChart({ s }, bar) {
+    return {
+      id: "cells",
+      title: "c_cells",
+      unit: "V",
+      dec: 3,
+      span: 0.02,
+      bars: bar
+        ? [
+            { v: s.cell_low, c: "green", base: "axis", soft: true, flat: true },
+            { v: s.cell_high, c: "green", base: s.cell_low },
+          ]
+        : [],
+      areas: [],
+      band: bar ? null : [s.cell_low, s.cell_high],
+      lines: bar
+        ? []
+        : [
+            { v: s.cell_high, c: "green" },
+            { v: s.cell_low, c: "green", dash: "5 4" },
+          ],
+      legend: [
+        { t: "highest", c: "green", box: bar, get: (i) => s.cell_high[i] },
+        { t: "lowest", c: "green", box: bar, soft: bar, dash: "5 4", get: (i) => s.cell_low[i] },
+        { t: "spread", get: (i) => (s.cell_high[i] === null ? null : s.cell_high[i] - s.cell_low[i]) },
+      ],
+      main: [s.cell_high, s.cell_low],
+    };
+  }
+
+  /** Always lines: bars of several packs next to each other would be too thin to read. */
+  _temperatureChart({ s, packs }) {
+    const lines = packs.map((i) => ({ i, v: s[`temp_${i}`], c: `p${i}`, dash: DYNAMIS_DASH[i] }));
+    return {
+      id: "temperature",
+      title: "c_temperature",
+      unit: "°C",
+      dec: 1,
+      span: 4,
+      bars: [],
+      areas: [],
+      lines,
+      legend: lines.map(({ i, v, c, dash }) => ({ name: this._packTitle(i), c, dash, get: (x) => v[x] })),
+      main: lines.map((l) => l.v),
+    };
+  }
+
+  _packTitle(i) {
+    return i ? this._t("pack", { n: i }) : this._t("main");
+  }
+
+  /** The highest and the lowest value of some lists: `{ v, i, n }` with the step and the list, or null. */
+  _extremes(lists, from = 0, to = Infinity) {
+    let hi = null;
+    let lo = null;
+    lists.forEach((list, n) =>
+      list.forEach((v, i) => {
+        if (v === null || i < from || i > to) return;
+        if (!hi || v > hi.v) hi = { v, i, n };
+        if (!lo || v < lo.v) lo = { v, i, n };
+      }),
+    );
+    return { hi, lo };
+  }
+
+  _meanOf(lists) {
+    const all = lists.flat().filter((v) => v !== null);
+    return all.length ? all.reduce((a, b) => a + b, 0) / all.length : null;
+  }
+
+  /** The tiles below the one large chart: they belong to that chart and to the period that shows. */
+  _traceTiles(d) {
+    const { s, energy, packs } = d;
+    const id = this._chart();
+    const sum = (v) => (v.some((x) => x !== null) ? v.reduce((a, b) => a + (b || 0), 0) : null);
+    const when = (x) => (x ? dynamisEsc(this._stepText(x.i, d)) : "–");
+    const period = dynamisEsc(this._spanText(d.span));
+    const tile = (icon, tone, name, value, unit, dec, note, entity) =>
+      this._tile({ icon, tone, name, value: this._num(value, dec), unit, note, entity });
+    const val = (x) => (x ? x.v : null);
+    let tiles;
+    if (id === "power") {
+      const up = this._extremes([energy ? s.charged : s.power]).hi;
+      const down = energy ? this._extremes([s.discharged]).hi : this._extremes([s.power]).lo;
+      const [unit, dec] = energy ? ["kWh", 2] : ["W", 0];
+      const most = (x) => (x ? Math.max(0, energy ? x.v : x === down ? -x.v : x.v) : null);
+      tiles = [
+        tile("arrowUp", "green", "most_charged", most(up), unit, dec, most(up) ? when(up) : "–", "battery_power"),
+        tile(
+          "arrowDown",
+          "home",
+          "most_discharged",
+          most(down),
+          unit,
+          dec,
+          most(down) ? when(down) : "–",
+          "battery_power",
+        ),
+        tile("battery", "green", "charged", sum(s.charged), "kWh", 2, period, "battery_charging_total_kwh"),
+        tile("battery", "home", "discharged", sum(s.discharged), "kWh", 2, period, "battery_discharging_total_kwh"),
+      ];
+    } else if (id === "solar") {
+      const list = energy ? s.solar_kwh : s.solar;
+      const { hi } = this._extremes([list]);
+      const [unit, dec] = energy ? ["kWh", 2] : ["W", 0];
+      const sunny = list.filter((v) => v !== null && v > (energy ? 0 : 1));
+      tiles = [
+        tile("arrowUp", "solar", "highest", val(hi), unit, dec, hi && hi.v > 0 ? when(hi) : "–", "pv_output"),
+        tile("flat", "mute", "average", this._meanOf([sunny]), unit, dec, this._th("with_sun"), "pv_output"),
+        tile("sun", "solar", "total", sum(s.solar_kwh), "kWh", 2, period, "pv_generation_total_kwh"),
+      ];
+    } else if (id === "charge") {
+      const { hi, lo } = this._extremes([s.soc]);
+      const e = "battery_soc_high_precision";
+      tiles = [
+        tile("arrowUp", "green", "highest", val(hi), "%", 1, when(hi), e),
+        tile("arrowDown", "home", "lowest", val(lo), "%", 1, when(lo), e),
+        tile("flat", "mute", "average", this._meanOf([s.soc]), "%", 1, period, e),
+        tile(
+          "battery",
+          "mute",
+          "reserve",
+          this._val("backup_reserve_soc"),
+          "%",
+          0,
+          this._th("now"),
+          "backup_reserve_soc",
+        ),
+      ];
+    } else if (id === "cells") {
+      const { hi } = this._extremes([s.cell_high]);
+      const { lo } = this._extremes([s.cell_low]);
+      const spread = s.cell_high.map((v, i) => (v === null ? null : v - s.cell_low[i]));
+      const wide = this._extremes([spread]).hi;
+      const e = "master_battery_cell_1_voltage";
+      tiles = [
+        tile("arrowUp", "green", "highest", val(hi), "V", 3, when(hi), e),
+        tile("arrowDown", "home", "lowest", val(lo), "V", 3, when(lo), e),
+        tile("loop", "mute", "most_spread", val(wide), "V", 3, when(wide), e),
+        tile("flat", "mute", "average", this._meanOf([s.cell_high, s.cell_low]), "V", 3, period, e),
+      ];
+    } else {
+      const lists = packs.map((i) => s[`temp_${i}`]);
+      const { hi, lo } = this._extremes(lists);
+      const who = (x) => (x ? `${dynamisEsc(this._packTitle(packs[x.n]))} · ${when(x)}` : "–");
+      const e = (x) => this._packName(x ? packs[x.n] : 0, "temperature");
+      tiles = [
+        tile("arrowUp", "solar", "highest", val(hi), "°C", 1, who(hi), e(hi)),
+        tile("arrowDown", "home", "lowest", val(lo), "°C", 1, who(lo), e(lo)),
+        tile("flat", "mute", "average", this._meanOf(lists), "°C", 1, period, e(null)),
+      ];
+    }
+    return `<div class="sgrid n${tiles.length}">${tiles.join("")}</div>`;
+  }
+}
+
+// --- src/card/marks.js ---
+
+// The marks of the charts: bars, areas, lines, and the labels on them, in the style of Kairos. Mixed into DynamisCard
+// (see card/assemble.js).
+
+class DynamisCardMarks {
+  /** An opacity option as a part of 1. */
+  _opacity(key) {
+    return this._config[key] / 100;
+  }
+
+  /** The steps with a value, as `[first, last]` pairs. */
+  _runs(values, i0, i1) {
+    const runs = [];
+    for (let i = i0, from = -1; i <= i1 + 1; i += 1) {
+      const known = i <= i1 && values[i] !== null;
+      if (known && from < 0) from = i;
+      if (!known && from >= 0) {
+        runs.push([from, i - 1]);
+        from = -1;
+      }
+    }
+    return runs;
+  }
+
+  /** The points of one run, flat to the edges of its first and last step. */
+  _points(values, [a, b], { x0, x1, x, y }) {
+    const list = [[x0(a), y(values[a])]];
+    for (let i = a; i <= b; i += 1) list.push([x(i), y(values[i])]);
+    list.push([x1(b), y(values[b])]);
+    return list;
+  }
+
+  /** The bars of one list as one path. `side` 1 takes the values above zero, -1 the ones below, and 0 all of them. */
+  _barPath(b, side, c) {
+    const { x0, x1, y, i0, i1, zero, bottom, k } = c;
+    const pitch = x1(i0) - x0(i0);
+    const gap = pitch > 6 ? 1.5 : pitch > 3 ? 1 : 0.5;
+    let path = "";
+    for (let i = i0; i <= i1; i += 1) {
+      const v = b.v[i];
+      if (v === null || v === undefined || (side && v * side <= 0) || (!side && v === 0 && !b.base)) continue;
+      const low = b.base === "axis" ? bottom : Array.isArray(b.base) ? y(b.base[i]) : zero;
+      if (b.base && Math.abs(low - y(v)) < 0.1) continue;
+      const w = Math.max(1, x1(i) - x0(i) - gap);
+      path += dynamisBar(x0(i) + gap / 2, w, y(v), low, b.flat ? 0 : 3 * k, b.base ? 0 : 2);
+    }
+    return path;
+  }
+
+  /** All marks of a chart. `c` holds the scales and the part that shows; `id` makes the names in the SVG unique. */
+  _marks(chart, c, id) {
+    const { ml, pw, H, zero, y, i0, i1, top, bottom } = c;
+    const paint = (name, prop) => `style="${prop}:var(--${name})"`;
+    const clip = (name, from, to) =>
+      `<clipPath id="${name}"><rect x="${ml}" y="${from.toFixed(1)}" width="${pw}" height="${Math.max(0, to - from).toFixed(1)}"/></clipPath>`;
+    const near = ` clip-path="url(#${id})"`;
+    let defs = clip(id, 0, H);
+    let html = "";
+    const solid = this._opacity("bar_opacity");
+    for (const b of chart.bars) {
+      const parts = b.down ? [[1, b.c], [-1, b.down]] : [[0, b.c]]; // prettier-ignore
+      for (const [side, tone] of parts) {
+        const d = this._barPath(b, side, c);
+        if (!d) continue;
+        // Without a fill the bars keep their outline, so the values stay visible.
+        html += solid
+          ? `<path class="ba" d="${d}" fill-opacity="${(solid * (b.soft ? 0.4 : 1)).toFixed(2)}" ${paint(tone, "fill")}/>`
+          : `<path class="bo" d="${d}" ${paint(tone, "stroke")}/>`;
+      }
+    }
+    const soft = this._opacity("line_opacity");
+    const fade = (name, tone, from, to) =>
+      `<linearGradient id="${name}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${from.toFixed(1)}" ` +
+      `y2="${to.toFixed(1)}"><stop offset="0" stop-opacity="${Math.min(0.9, soft + 0.15).toFixed(2)}" ` +
+      `${paint(tone, "stop-color")}/><stop offset="1" stop-opacity=".03" ${paint(tone, "stop-color")}/></linearGradient>`;
+    chart.areas.forEach((a, n) => {
+      const { hi, lo } = this._extremes([a.v], i0, i1);
+      if (!hi) return;
+      const sides = [["u", a.c, hi.v, 0, zero]];
+      if (a.down && lo.v < 0) sides.push(["d", a.down, lo.v, zero, H]);
+      const runs = this._runs(a.v, i0, i1).map((r) => this._points(a.v, r, c));
+      const line = runs.map((p) => dynamisCurve(p)).join("");
+      const shape = runs
+        .map((p) => `M${p[0][0].toFixed(1)} ${zero.toFixed(1)}L${dynamisCurve(p).slice(1)}V${zero.toFixed(1)}Z`)
+        .join("");
+      // One shape, cut at zero: the part above has the first color, the part below the second.
+      for (const [side, tone, edge, from, to] of sides) {
+        const name = `${id}${side}${n}`;
+        const end = Math.abs(y(edge) - zero) < 1 ? (side === "u" ? top : bottom) : y(edge);
+        defs += clip(name, from, to);
+        if (soft) defs += fade(`${name}f`, tone, end, zero);
+        html +=
+          `<g clip-path="url(#${name})">${soft ? `<path d="${shape}" fill="url(#${name}f)"/>` : ""}` +
+          `<path class="li" d="${line}" ${paint(tone, "stroke")}/></g>`;
+      }
+    });
+    if (chart.band && soft) {
+      const [low, high] = chart.band;
+      const d = this._runs(high, i0, i1)
+        .map((r) => {
+          const back = this._points(low, r, c).reverse();
+          return `${dynamisCurve(this._points(high, r, c))}L${dynamisCurve(back).slice(1)}Z`;
+        })
+        .join("");
+      html += `<path d="${d}" fill-opacity="${(soft / 2).toFixed(2)}" ${paint("green", "fill")}/>`;
+    }
+    for (const l of chart.lines) {
+      const d = this._runs(l.v, i0, i1)
+        .map((r) => dynamisCurve(this._points(l.v, r, c)))
+        .join("");
+      if (!d) continue;
+      html += `<path class="li" d="${d}" ${paint(l.c, "stroke")}${l.dash ? ` stroke-dasharray="${l.dash}"` : ""}/>`;
+    }
+    return { defs, html: `<g${near}>${html}</g>` };
+  }
+
+  /** The average as a dashed line; energy has one for each direction. */
+  _averageLine(chart, { ml, pw, y }) {
+    if (!this._config.show_average_line) return "";
+    const width = { small: 1.25, medium: 2.5, large: 4 }[this._config.average_line_size];
+    return (chart.average || [chart.main])
+      .map((lists) => this._meanOf(lists))
+      .filter((v) => v !== null)
+      .map((v) => {
+        const at = y(v).toFixed(1);
+        return `<path class="ref" d="M${ml} ${at}H${ml + pw}" style="stroke-width:${width}"/>`;
+      })
+      .join("");
+  }
+
+  /** A dot and a label at the highest and the lowest value of the part that shows. */
+  _extremeLabels(chart, { ml, pw, x, y, k, top, v0, v1, starts }) {
+    if (!this._config.show_extremes) return "";
+    // Only the steps with their middle in view.
+    const mid = (i) => (starts[i] + starts[i + 1]) / 2;
+    let a = 0;
+    let b = starts.length - 2;
+    while (a < b && mid(a) < v0) a += 1;
+    while (b > a && mid(b) > v1) b -= 1;
+    const { hi, lo } = this._extremes(chart.main, a, b);
+    if (!hi || hi.v === lo.v) return "";
+    return [hi, lo]
+      .map((e) => {
+        const text = this._num(e.v, chart.dec);
+        const w = (text.length * 6.8 + 10) * k;
+        const [px, py] = [x(e.i), y(e.v)];
+        const lx = dynamisClamp(px, ml + w / 2, ml + pw - w / 2);
+        const ly = py - 9 * k < top + 4 ? py + 22 * k : py - 9 * k;
+        return (
+          `<circle class="ex" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${4 * k}"/>` +
+          `<rect class="lblbg" x="${(lx - w / 2).toFixed(1)}" y="${(ly - 12 * k).toFixed(1)}" width="${w.toFixed(1)}" ` +
+          `height="${16 * k}" rx="${5 * k}"/>` +
+          `<text class="lbl" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle">${text}</text>`
+        );
+      })
+      .join("");
+  }
+
+  /** The line of this moment in every chart, and its name above the first one. */
+  _nowMark({ ml, pw, k, top, bottom, now }, first) {
+    if (now === null) return "";
+    const line = `<path class="nowline" d="M${now.toFixed(1)} ${(first ? top - 6 * k : top).toFixed(1)}V${bottom.toFixed(1)}"/>`;
+    if (!first) return line;
+    const name = this._th("now");
+    const w = (name.length * 6.8 + 18) * k;
+    const left = dynamisClamp(now - w / 2, ml, ml + pw - w);
+    return (
+      `${line}<rect class="nowpill" x="${left.toFixed(1)}" y="${(top - 26 * k).toFixed(1)}" width="${w.toFixed(1)}" ` +
+      `height="${18 * k}" rx="${9 * k}"/><text class="nowtxt" x="${(left + w / 2).toFixed(1)}" ` +
+      `y="${(top - 13 * k).toFixed(1)}" text-anchor="middle">${name}</text>`
+    );
   }
 }
 
@@ -3587,170 +4289,44 @@ class DynamisCardHistory {
 // card/assemble.js).
 
 class DynamisCardTraces {
-  /**
-   * The charts: name, unit, decimals, the range that the vertical axis shows at least, and the series. A series has a
-   * name, a color, and a list of values; `dash` makes it recognizable without its color.
-   */
-  _charts(d) {
-    const s = d.s;
-    const get = (name) => (i) => s[name][i];
-    // The solar inputs next to the total, with the option `show_mppt`.
-    const solar = (this._config.show_mppt ? d.inputs : []).map((n) => ({
-      n,
-      t: `MPPT ${n}`,
-      c: `m${n}`,
-      dash: DYNAMIS_DASH[n - 1],
-      v: s[`mppt_${n}`],
-    }));
-    const flow = d.energy
-      ? [
-          {
-            id: "energy",
-            unit: "kWh",
-            dec: 0,
-            show: 2,
-            min: [0, 1],
-            bars: [
-              { v: s.charged, c: "green" },
-              { v: s.used, c: "home" },
-            ],
-            lines: [],
-            legend: [
-              { t: this._t("charged"), c: "green", box: true, get: get("charged") },
-              { t: this._t("discharged"), c: "home", box: true, get: get("discharged") },
-            ],
-            dots: [],
-          },
-          {
-            id: "solar",
-            unit: "kWh",
-            dec: 0,
-            show: 2,
-            min: [0, 1],
-            bars: solar.length
-              ? solar.map(({ n, c }) => ({ v: s[`mppt_top_${n}`], base: s[`mppt_base_${n}`], c }))
-              : [{ v: s.solar_kwh, c: "solar" }],
-            lines: [],
-            legend: solar.length
-              ? [
-                  { t: this._t("total"), get: get("solar_kwh") },
-                  ...solar.map(({ n, t, c }) => ({ t, c, box: true, get: get(`mppt_kwh_${n}`) })),
-                ]
-              : [{ t: this._t("solar"), c: "solar", box: true, get: get("solar_kwh") }],
-            dots: [],
-          },
-        ]
-      : [
-          {
-            id: "power",
-            unit: "W",
-            dec: 0,
-            min: [0, 100],
-            area: { v: s.power, up: "green", down: "home" },
-            lines: [{ v: s.solar, c: "solar" }],
-            legend: [
-              { t: this._t("charging"), c: "green", box: true, get: (i) => this._part(s.power[i], 1) },
-              { t: this._t("discharging"), c: "home", box: true, get: (i) => this._part(s.power[i], -1) },
-              { t: this._t("solar"), c: "solar", get: get("solar") },
-            ],
-            dots: [s.power, s.solar],
-          },
-          {
-            id: "solar",
-            unit: "W",
-            dec: 0,
-            min: [0, 50],
-            area: { v: s.solar, up: "solar", down: "solar" },
-            lines: solar,
-            legend: [
-              { t: this._t(solar.length ? "total" : "solar"), c: "solar", box: true, get: get("solar") },
-              ...solar.map((x) => ({ ...x, get: (i) => x.v[i] })),
-            ],
-            dots: [s.solar, ...solar.map((x) => x.v)],
-          },
-        ];
-    return [
-      ...flow,
-      {
-        id: "charge",
-        unit: "%",
-        dec: 0,
-        show: 1,
-        fixed: [0, 100],
-        area: { v: s.soc, up: "green", down: "green" },
-        lines: [{ v: s.reserve, c: "label2", dash: "5 4" }],
-        legend: [
-          { t: this._t("charge"), c: "green", box: true, get: get("soc") },
-          { t: this._t("reserve"), c: "label2", dash: "5 4", get: get("reserve"), dec: 0 },
-        ],
-        dots: [s.soc],
-      },
-      {
-        id: "cells",
-        unit: "V",
-        dec: 2,
-        show: 3,
-        span: 0.02,
-        band: [s.cell_low, s.cell_high],
-        lines: [
-          { v: s.cell_high, c: "green" },
-          { v: s.cell_low, c: "green", dash: "5 4" },
-        ],
-        legend: [
-          { t: this._t("highest"), c: "green", get: get("cell_high") },
-          { t: this._t("lowest"), c: "green", dash: "5 4", get: get("cell_low") },
-          {
-            t: this._t("spread"),
-            get: (i) => (s.cell_high[i] === null ? null : s.cell_high[i] - s.cell_low[i]),
-          },
-        ],
-        dots: [s.cell_high, s.cell_low],
-      },
-      {
-        id: "temperature",
-        unit: "°C",
-        dec: 0,
-        show: 1,
-        span: 4,
-        lines: d.packs.map((i) => ({ v: s[`temp_${i}`], c: `p${i}`, dash: DYNAMIS_DASH[i] })),
-        legend: d.packs.map((i) => ({
-          t: i ? this._t("pack", { n: i }) : this._t("main"),
-          c: `p${i}`,
-          dash: DYNAMIS_DASH[i],
-          get: get(`temp_${i}`),
-        })),
-        dots: d.packs.map((i) => s[`temp_${i}`]),
-      },
-    ];
+  /** The style of the charts: `auto` takes bars as long as a bar is at least 3 pixels wide, as in Kairos. */
+  _chartStyle(count) {
+    const style = this._ui.chart_style || this._config.chart_style;
+    if (style !== "auto") return style;
+    return (this._room - 48 * this._k) / Math.max(1, count) >= 3 ? "bars" : "line";
   }
 
-  /** The power in one direction: 0 when the power goes the other way. */
-  _part(v, sign) {
-    return v === null ? null : Math.max(0, v * sign);
+  _legendName(x) {
+    return x.name || this._t(x.t);
   }
 
-  /** The frame of the traces. It changes only with the packs and the language; `_drawTraces` fills it. */
+  /** The key of a name in the legend: a block for a bar or an area, and a line with its dashes. */
+  _legendKey(x) {
+    if (!x.c) return "";
+    const mark = x.box
+      ? `<rect width="20" height="10" rx="2" style="fill:var(--${x.c})"${x.soft ? ` fill-opacity=".45"` : ""}/>`
+      : `<path d="M1 5H19" style="stroke:var(--${x.c})"${x.dash ? ` stroke-dasharray="${x.dash}"` : ""}/>`;
+    return `<svg class="lk-i" viewBox="0 0 20 10" aria-hidden="true">${mark}</svg>`;
+  }
+
+  /** The frame of the traces. `_drawTraces` fills it, so it changes only with the charts, the packs, and the language. */
   _tracesHtml() {
     const d = this._trace || this._emptyTrace();
-    const key = (x) =>
-      x.c
-        ? `<svg class="lk-i" viewBox="0 0 20 10" aria-hidden="true">` +
-          (x.box
-            ? `<rect width="20" height="10" rx="2" style="fill:var(--${x.c})"/>`
-            : `<path d="M1 5H19" style="stroke:var(--${x.c})"${x.dash ? ` stroke-dasharray="${x.dash}"` : ""}/>`) +
-          `</svg>`
-        : "";
-    const charts = this._charts(d).map(
-      (c) =>
-        `<section class="tc"><header><h3 class="tt">${this._th(`c_${c.id}`)} <span class="tu">${c.unit}</span></h3>` +
-        `<div class="lgs">${c.legend
-          .map((x) => `<span class="lg">${key(x)}${dynamisEsc(x.t)} <b></b></span>`)
-          .join("")}</div></header><div class="cv" data-chart="${c.id}"></div></section>`,
-    );
+    const charts = this._charts(d, this._chartStyle(d.count)).map((c) => {
+      const names = c.legend
+        .map((x) => `<span class="lg">${this._legendKey(x)}${dynamisEsc(this._legendName(x))} <b></b></span>`)
+        .join("");
+      return (
+        `<section class="tc"><header><h3 class="tt">${this._th(c.title)} <span class="tu">${c.unit}</span></h3>` +
+        `${this._config.show_legend ? `<div class="lgs">${names}</div>` : ""}</header>` +
+        `<div class="cv" data-chart="${c.id}" data-keep></div></section>`
+      );
+    });
     return (
       `<div class="traces"><div class="tm"><span class="cap" id="when"></span><span class="note" id="tnote" ` +
       `role="status"></span></div><div class="plot" id="plot" tabindex="0" role="group" ` +
-      `aria-label="${this._th("traces_name")}" aria-describedby="thelp">${charts.join("")}</div>${this._zoomHtml()}` +
+      `aria-label="${this._th("traces_name")}" aria-describedby="thelp">${charts.join("")}` +
+      `<div class="callout" id="callout" aria-hidden="true" data-keep></div></div>${this._zoomHtml()}` +
       `<p class="sr" id="thelp">${this._th("traces_help")}</p><p class="sr" id="say" aria-live="polite"></p></div>`
     );
   }
@@ -3758,11 +4334,7 @@ class DynamisCardTraces {
   /** The frame of the period without values, for the time until the first answer. */
   _emptyTrace() {
     const span = this._span();
-    const { packs, list } = this._traceSensors();
-    const energy = span.res === "day" || span.res === "week";
-    const totals = energy ? Object.entries(DYNAMIS_CALENDAR).map(([name, [sensor]]) => [name, sensor]) : [];
-    const t0 = span.res === "week" ? this._midnight(this._monday(span.from)) : span.t0;
-    return this._traceData({ span, t0, res: span.res, packs, list, totals }, {});
+    return this._traceData(span, this._step(span), this._traceSensors(), {});
   }
 
   /** Round steps for the vertical axis: the values of the lines and their decimals. */
@@ -3783,7 +4355,7 @@ class DynamisCardTraces {
   _axis(chart, i0, i1, height) {
     const most = dynamisClamp(Math.floor(height / (34 * this._k)), 2, 5) + 1;
     if (chart.fixed) return { ticks: height > 110 * this._k ? [0, 25, 50, 75, 100] : [0, 50, 100], dec: 0 };
-    const all = [...chart.lines, ...(chart.bars || []), ...(chart.area ? [chart.area] : [])].map((x) => x.v);
+    const all = [...chart.lines, ...chart.bars, ...chart.areas].map((x) => x.v);
     const seen = all.flatMap((v) => v.slice(i0, i1 + 1)).filter((v) => v !== null);
     let [lo, hi] = seen.length ? [Math.min(...seen), Math.max(...seen)] : chart.min || [0, chart.span];
     if (chart.min) {
@@ -3798,18 +4370,34 @@ class DynamisCardTraces {
     return this._ticks(lo, hi, most);
   }
 
+  /** The time under the axis: the hour, with the minutes and AM or PM as the options say. */
+  _axisTime(t, minutes) {
+    const { axis_am_pm: half, axis_minutes: always } = this._config;
+    const long = minutes || always;
+    const text = long ? this._time(new Date(t)) : this._date("hour", new Date(t), { hour: "2-digit" });
+    // "2 PM" without AM or PM; a language can write a word such as "uur" or "Uhr" next to the hour.
+    if (half && this._hour12() !== false) return text;
+    return (long ? /\d+\D\d+/ : /\d+/).exec(text)?.[0] || text;
+  }
+
   /** The marks of the time axis: hours, days, or months, whatever fits the part that shows. */
   _timeMarks(d, v0, v1, pw) {
     const px = pw / (v1 - v0);
     const marks = [];
     const wide = (text) => (text.length * 7 + 14) * this._k;
     if (v1 - v0 <= 36 * DYNAMIS_HOUR_MS && !d.energy) {
-      const need = wide(this._time(new Date(d.t0)));
-      const hours =
-        [1 / 12, 1 / 6, 1 / 4, 1 / 2, 1, 2, 3, 4, 6, 12].find((h) => h * DYNAMIS_HOUR_MS * px >= need) || 24;
-      const step = hours * DYNAMIS_HOUR_MS;
-      for (let t = d.t0 + Math.ceil((v0 - d.t0) / step) * step; t <= v1; t += step) {
-        marks.push({ t, text: this._time(new Date(t)) });
+      const t0 = d.starts[0];
+      const fits = (list, minutes) =>
+        list.find((h) => h * DYNAMIS_HOUR_MS * px >= wide(this._axisTime(t0 + 22 * DYNAMIS_HOUR_MS, minutes)));
+      const zoomed = v1 - v0 <= 12 * DYNAMIS_HOUR_MS;
+      const part = zoomed && fits([1 / 4, 1 / 2], true);
+      const hours = part || fits(zoomed ? [1, 2, 3, 4, 6, 12] : [2, 3, 4, 6, 12], false) || 24;
+      // Every hour has a line, also without a label.
+      const step = Math.min(1, hours) * DYNAMIS_HOUR_MS;
+      const every = Math.round(hours / Math.min(1, hours));
+      for (let n = Math.ceil((v0 - t0) / step - 1e-9); t0 + n * step <= v1; n += 1) {
+        const t = t0 + n * step;
+        marks.push({ t, text: n % every ? "" : this._axisTime(t, !!part) });
       }
       return marks;
     }
@@ -3839,45 +4427,27 @@ class DynamisCardTraces {
     return marks.filter((x) => x.at >= v0 && x.at <= v1);
   }
 
-  /** A line through the known values; it stops where there are none. */
-  _line(values, x, y, i0, i1) {
-    let path = "";
-    let open = false;
-    for (let i = i0; i <= i1; i += 1) {
-      if (values[i] === null) {
-        open = false;
-        continue;
-      }
-      const p = `${x(i).toFixed(1)} ${y(values[i]).toFixed(1)}`;
-      path += open ? `L${p}` : `M${p}`;
-      // A single value between two gaps shows as a dot.
-      if (!open && (i === i1 || values[i + 1] === null)) path += "h.01";
-      open = true;
-    }
-    return path;
-  }
-
-  /** A closed shape between a line and `base`, a height or another line. */
-  _shape(values, base, x, y, i0, i1) {
-    let path = "";
-    let run = [];
-    const low = (i) => (Array.isArray(base) ? y(base[i]) : base).toFixed(1);
-    const close = () => {
-      if (run.length > 1) {
-        path += `M${run.map((i) => `${x(i).toFixed(1)} ${y(values[i]).toFixed(1)}`).join("L")}`;
-        path += `L${[...run]
-          .reverse()
-          .map((i) => `${x(i).toFixed(1)} ${low(i)}`)
-          .join("L")}Z`;
-      }
-      run = [];
+  /** The scales of the time axis for the part that shows. */
+  _timeScale(d, ml, pw) {
+    const { starts, count } = d;
+    const [t0, t1] = [starts[0], starts[count]];
+    const z = this._zoom || { a: 0, b: 1 };
+    const [v0, v1] = [t0 + z.a * (t1 - t0), t0 + z.b * (t1 - t0)];
+    const at = (t) => ml + ((t - v0) / (v1 - v0)) * pw;
+    return {
+      starts,
+      v0,
+      v1,
+      at,
+      ml,
+      pw,
+      x0: (i) => at(starts[i]),
+      x1: (i) => at(starts[i + 1]),
+      x: (i) => at((starts[i] + starts[i + 1]) / 2),
+      // One step more on both sides, so a line goes on to the edge.
+      i0: Math.max(0, this._stepOf(starts, v0) - 1),
+      i1: Math.min(count - 1, this._stepOf(starts, v1) + 1),
     };
-    for (let i = i0; i <= i1; i += 1) {
-      if (values[i] === null) close();
-      else run.push(i);
-    }
-    close();
-    return path;
   }
 
   /** Draws the charts of the period in `_trace`. Only a chart that changed is replaced. */
@@ -3885,24 +4455,23 @@ class DynamisCardTraces {
     const plot = this._el.main.querySelector("#plot");
     if (!plot) return;
     const d = this._trace || this._emptyTrace();
-    if (this._drawn && (this._drawn.key !== d.key || this._drawn.count !== d.count)) {
-      // Another period starts without zoom and without a chosen moment.
-      this._zoom = null;
+    const prev = this._drawn;
+    if (prev && prev.key !== d.key) {
+      // Another period starts without zoom and without a chosen moment; other steps keep the zoom.
+      if (prev.span.t0 !== d.span.t0 || prev.span.t1 !== d.span.t1) this._zoom = null;
       this._pin = this._at = null;
     }
     this._drawn = d;
+    const cfg = this._config;
     const k = this._k;
     const mode = this._el.root.dataset.mode;
-    const [big, small] = { compact: [140, 88], regular: [180, 106], large: [140, 80] }[mode] || [130, 76];
-    const { t0, t1 } = d;
-    const z = this._zoom || { a: 0, b: 1 };
-    const [v0, v1] = [t0 + z.a * (t1 - t0), t0 + z.b * (t1 - t0)];
-    const i0 = Math.max(0, Math.floor((v0 - t0) / d.step) - 1);
-    const i1 = Math.min(d.count - 1, Math.ceil((v1 - t0) / d.step));
-    const charts = this._charts(d);
-    // The first chart is the largest. On a kiosk all charts together fit on a screen of 1080 pixels high.
-    const sizes = charts.map((c, n) => (n ? small : big));
-    const axes = charts.map((c, n) => this._axis(c, i0, i1, sizes[n]));
+    const charts = this._charts(d, this._chartStyle(d.count));
+    // Below each other, the first chart is the largest. On a kiosk all of them fit on a screen of 1080 pixels high.
+    const [big, small] = { compact: [140, 88], regular: [180, 106], large: [140, 80] }[mode] || [112, 76];
+    const one = { compact: 220, regular: 300, large: 340 }[mode] || 420;
+    const sizes = charts.map((c, n) => (cfg.single_chart ? one : n ? small : big));
+    const range = this._timeScale(d, 0, 1);
+    const axes = charts.map((c, n) => this._axis(c, range.i0, range.i1, sizes[n]));
     const label = (a, t) => this._num(t, a.dec);
     // All charts have the same left edge, so one moment is at the same place in every chart.
     const longest = Math.max(...axes.flatMap((a) => a.ticks.map((t) => label(a, t).length)));
@@ -3911,88 +4480,62 @@ class DynamisCardTraces {
     const mr = Math.ceil(22 * k);
     const W = Math.max(200, Math.floor(this._room));
     const pw = W - ml - mr;
-    const at = (t) => ml + ((t - v0) / (v1 - v0)) * pw;
-    const x = (i) => at(t0 + (i + 0.5) * d.step);
+    const scale = this._timeScale(d, ml, pw);
+    const { at, x, v0, v1 } = scale;
     const marks = this._timeMarks(d, v0, v1, pw);
-    this._geo = { W, ml, pw, x, y: [], v0, v1 };
+    const time = Date.now();
+    const now = cfg.show_now_marker && d.span.current && time >= v0 && time <= v1 ? at(time) : null;
+    this._geo = { W, ml, pw, x, y: [], v0, v1, top: [] };
     charts.forEach((c, n) => {
       const h = sizes[n];
-      const mt = Math.ceil(7 * k);
+      const top = Math.ceil((n === 0 && cfg.show_now_marker ? 30 : 8) * k);
+      const bottom = top + h;
       const last = n === charts.length - 1;
-      const H = h + mt + Math.ceil((last ? 24 : 7) * k);
+      const H = bottom + Math.ceil((last ? 26 : 7) * k);
       const { ticks } = axes[n];
       const [lo, hi] = [ticks[0], ticks[ticks.length - 1]];
-      const y = (v) => mt + ((hi - v) / (hi - lo)) * h;
+      const y = (v) => bottom - ((v - lo) / (hi - lo)) * h;
       this._geo.y.push(y);
-      const color = (name, prop = "stroke") => `style="${prop}:var(--${name})"`;
+      this._geo.top.push(top);
+      const zero = y(dynamisClamp(0, lo, hi));
+      const all = { ...scale, y, zero, top, bottom, H, k, now };
       const grid = ticks
         .map(
           (t) =>
-            `<path class="${t === 0 && lo < 0 ? "zero" : "gl"}" d="M${ml} ${y(t).toFixed(1)}H${W - mr}"/>` +
-            `<text x="${ml - 6 * k}" y="${y(t).toFixed(1)}" dy=".34em" text-anchor="end">${label(axes[n], t)}</text>`,
+            `<path class="grid" d="M${ml} ${y(t).toFixed(1)}H${ml + pw}"/>` +
+            `<text class="ax" x="${ml - 6 * k}" y="${y(t).toFixed(1)}" dy=".34em" text-anchor="end">` +
+            `${label(axes[n], t)}</text>`,
         )
         .join("");
       // The line of a day that starts before the part that shows is outside the chart.
-      const rules = marks
-        .filter((m) => m.t >= v0 && m.t <= v1)
-        .map((m) => `<path class="gl v" d="M${at(m.t).toFixed(1)} ${mt}V${mt + h}"/>`)
-        .join("");
+      const rules = cfg.show_hour_grid
+        ? marks
+            .filter((m) => m.t >= v0 && m.t <= v1)
+            .map((m) => `<path class="grid v" d="M${at(m.t).toFixed(1)} ${top}V${bottom}"/>`)
+            .join("")
+        : "";
       const names = last
         ? marks
             .map((m) => ({ ...m, x: at(m.at === undefined ? m.t : m.at), w: (m.text.length * 7 * k) / 2 }))
             .map(
               (m) =>
-                `<text x="${dynamisClamp(m.x, m.w, W - m.w).toFixed(1)}" y="${H - 5 * k}" ` +
-                `text-anchor="middle">${dynamisEsc(m.text)}</text>`,
+                `<path class="axis" d="M${m.x.toFixed(1)} ${bottom}v${(m.text ? 4 : 3) * k}"/>` +
+                (m.text
+                  ? `<text class="ax" x="${dynamisClamp(m.x, m.w, W - m.w).toFixed(1)}" y="${bottom + 18 * k}" ` +
+                    `text-anchor="middle">${dynamisEsc(m.text)}</text>`
+                  : ""),
             )
             .join("")
         : "";
-      let marksHtml = "";
-      let defs = `<clipPath id="k${n}"><rect x="${ml}" y="0" width="${pw}" height="${H}"/></clipPath>`;
-      if (c.area) {
-        const zero = y(dynamisClamp(0, lo, hi));
-        const shape = this._shape(c.area.v, zero, x, y, i0, i1);
-        const line = this._line(c.area.v, x, y, i0, i1);
-        // One shape, cut at zero: the part above has the first color, the part below the second.
-        [
-          ["up", c.area.up, 0, zero],
-          ["down", c.area.down, zero, H - zero],
-        ].forEach(([side, tone, top, size]) => {
-          if (side === "down" && lo >= 0) return;
-          defs += `<clipPath id="k${n}${side}"><rect x="${ml}" y="${top}" width="${pw}" height="${size}"/></clipPath>`;
-          marksHtml +=
-            `<g clip-path="url(#k${n}${side})"><path class="ar" d="${shape}" ${color(tone, "fill")}/>` +
-            `<path class="li" d="${line}" ${color(tone)}/></g>`;
-        });
-      }
-      if (c.bars) {
-        const w = Math.max(1, (x(1) - x(0)) * 0.76);
-        const bar = (v, i, base) => {
-          if (v === null || !v || i < i0 || i > i1) return "";
-          return `M${(x(i) - w / 2).toFixed(1)} ${y(base ? base[i] : 0).toFixed(1)}h${w.toFixed(1)}V${y(v).toFixed(1)}h${(-w).toFixed(1)}Z`;
-        };
-        const paths = c.bars.map(
-          (b) => `<path d="${b.v.map((v, i) => bar(v, i, b.base)).join("")}" ${color(b.c, "fill")}/>`,
-        );
-        marksHtml += `<g clip-path="url(#k${n})">${paths.join("")}</g>`;
-      }
-      if (c.band) {
-        const shape = this._shape(c.band[1], c.band[0], x, y, i0, i1);
-        marksHtml += `<g clip-path="url(#k${n})"><path class="ar" d="${shape}" ${color("green", "fill")}/></g>`;
-      }
-      marksHtml += `<g clip-path="url(#k${n})">${c.lines
-        .map(
-          (l) =>
-            `<path class="li" d="${this._line(l.v, x, y, i0, i1)}" ${color(l.c)}` +
-            `${l.dash ? ` stroke-dasharray="${l.dash}"` : ""}/>`,
-        )
-        .join("")}</g>`;
-      const colors = c.area ? [null, ...c.lines.map((l) => l.c)] : c.lines.map((l) => l.c);
-      const dots = c.dots.map((_, i) => `<circle class="dot" r="${4 * k}" data-i="${i}" data-c="${colors[i] || ""}"/>`);
+      const { defs, html } = this._marks(c, all, `k${n}`);
+      const dots = this._dots(c).map((_, i) => `<circle class="dot" r="${4.5 * k}" data-i="${i}"/>`);
       const svg =
         `<svg class="c" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>${defs}</defs>` +
-        `${rules}${grid}${names}${marksHtml}<rect class="sel" x="0" y="${mt}" width="0" height="${h}"/><g class="cur"><path class="ru" d="M0 ${mt}V${mt + h}"/></g>` +
-        `<g class="ds">${dots.join("")}</g></svg>`;
+        `${grid}${rules}${html}${this._averageLine(c, all)}` +
+        `${lo < 0 ? `<path class="zero" d="M${ml} ${zero.toFixed(1)}H${ml + pw}"/>` : ""}` +
+        `<path class="axis" d="M${ml} ${bottom}H${ml + pw}"/>${names}${this._nowMark(all, n === 0)}` +
+        `${this._extremeLabels(c, all)}<rect class="sel" x="0" y="${top}" width="0" height="${h}"/>` +
+        `<g class="cur"><path class="ru" d="M0 ${top}V${bottom}"/></g><g class="ds">${dots.join("")}</g></svg>`;
       if (this._html[`c_${n}`] === svg) return;
       this._html[`c_${n}`] = svg;
       dynamisPatch(plot.querySelector(`[data-chart="${c.id}"]`), svg);
@@ -4012,19 +4555,26 @@ class DynamisCardTraces {
     this._showAt();
   }
 
-  /** The time of a step, with its day when the period is longer than a day; a day or a week in a long period. */
-  _stepText(i) {
-    const d = this._drawn;
-    const from = new Date(d.t0 + i * d.step);
+  /** The time of a step, with its day when the period is longer than a day; a day, a week, or a month of energy. */
+  _stepText(i, d = this._drawn) {
+    const [from, to] = [new Date(d.starts[i]), new Date(d.starts[i + 1])];
     const day = (p) => this._dayText("wdm", { weekday: "short", month: "short", day: "numeric" }, p);
-    // Noon, because the clock can change in the period.
-    const noon = this._ymd(new Date(from.getTime() + DYNAMIS_DAY_MS / 2));
-    if (d.res === "day") return day(noon);
-    if (d.res === "week") {
-      return this._dayText("range", { month: "short", day: "numeric" }, noon, this._addDays(noon, 6));
-    }
-    const time = `${this._time(from)} – ${this._time(new Date(from.getTime() + d.step))}`;
-    return d.span.days === 1 ? time : `${day(this._ymd(from))}, ${time}`;
+    const p = this._ymd(from);
+    if (d.res === "day") return day(p);
+    if (d.res === "month") return this._dayText("my", { month: "long", year: "numeric" }, p);
+    if (d.res === "week") return this._dayText("range", { month: "short", day: "numeric" }, p, this._addDays(p, 6));
+    const time = `${this._time(from)} – ${this._time(to)}`;
+    return d.span.days === 1 ? time : `${day(p)}, ${time}`;
+  }
+
+  /** The series that get a dot at the chosen moment. */
+  _dots(c) {
+    return [...c.areas, ...c.bars, ...c.lines];
+  }
+
+  /** The value of a name in the legend at a step, as text. */
+  _legendValue(c, x, i) {
+    return this._num(i < 0 ? null : x.get(i), x.dec === undefined ? c.dec : x.dec);
   }
 
   /** Shows the values of the chosen moment in the legends, or the latest values when no moment is chosen. */
@@ -4042,25 +4592,56 @@ class DynamisCardTraces {
     const on = px >= g.ml - 0.5 && px <= g.ml + g.pw + 0.5;
     main.querySelectorAll(".tc").forEach((el, n) => {
       const c = this._series[n];
-      const dec = c.show === undefined ? c.dec : c.show;
       el.querySelectorAll(".lg b").forEach((b, j) => {
-        const x = c.legend[j];
-        b.textContent = i < 0 ? "–" : this._num(x.get(i), x.dec === undefined ? dec : x.dec);
+        b.textContent = this._legendValue(c, c.legend[j], i);
       });
       const svg = el.querySelector("svg.c");
       svg.classList.toggle("on", on);
       if (!on) return;
       svg.querySelector(".cur").setAttribute("transform", `translate(${px.toFixed(1)} 0)`);
-      svg.querySelectorAll(".dot").forEach((dot) => {
-        const v = c.dots[dot.dataset.i][i];
+      const dots = this._dots(c);
+      svg.querySelectorAll(".dot").forEach((dot, j) => {
+        const v = dots[j].v[i];
         dot.style.display = v === null ? "none" : "";
         if (v === null) return;
         dot.setAttribute("cx", px.toFixed(1));
         dot.setAttribute("cy", g.y[n](v).toFixed(1));
-        const tone = dot.dataset.c || (v < 0 ? c.area.down : c.area.up);
-        dot.style.fill = `var(--${tone})`;
+        dot.style.fill = `var(--${v < 0 && dots[j].down ? dots[j].down : dots[j].c})`;
       });
     });
+    this._showCallout(on ? i : -1, px);
+  }
+
+  /** The values of the chart under the pointer, next to it; above a finger, because that hides what is below it. */
+  _showCallout(i, px) {
+    const el = this._el.main.querySelector("#callout");
+    el.classList.toggle("on", i >= 0);
+    if (i < 0) return;
+    const n = Math.min(this._over ? this._over.n : 0, this._series.length - 1);
+    const c = this._series[n];
+    const rows = c.legend.map((x) => [x, this._legendValue(c, x, i)]);
+    const value =
+      rows.length === 1
+        ? `<div class="cl-p">${rows[0][1]} <span>${c.unit}</span></div>`
+        : rows
+            .map(
+              ([x, v]) =>
+                `<div class="cl-l">${this._legendKey(x)}${dynamisEsc(this._legendName(x))}<b>${v} ${c.unit}</b></div>`,
+            )
+            .join("");
+    dynamisPatch(el, `<div class="cl-t">${dynamisEsc(this._stepText(i))}</div>${value}`);
+    const plot = el.parentElement;
+    const [w, h] = [el.offsetWidth, el.offsetHeight];
+    const section = plot.querySelectorAll(".tc .cv")[n];
+    const top = section.offsetTop + this._geo.top[n];
+    const touch = this._over && this._over.touch;
+    const y = this._over ? this._over.y : top + h / 2;
+    const above = touch && y - h - 28 >= 0;
+    // Next to the line, on the other side when there is no room.
+    const side = px + 14 + w <= this._geo.W ? px + 14 : px - 14 - w;
+    const left = above ? dynamisClamp(px - w / 2, 0, this._geo.W - w) : Math.max(0, side);
+    const down = above ? y - h - 28 : dynamisClamp(y - h / 2, 0, Math.max(0, plot.clientHeight - h));
+    el.style.transform = `translate(${left.toFixed(1)}px,${down.toFixed(1)}px)`;
   }
 
   /** Chooses a moment; `pin` keeps it when the pointer leaves, and `say` reads it out. */
@@ -4069,11 +4650,9 @@ class DynamisCardTraces {
     this._pin = pin ? i : null;
     this._showAt();
     if (!say) return;
-    const parts = this._series.map((c) => {
-      const dec = c.show === undefined ? c.dec : c.show;
-      const texts = c.legend.map((x) => `${x.t} ${this._num(x.get(i), x.dec === undefined ? dec : x.dec)} ${c.unit}`);
-      return texts.join(", ");
-    });
+    const parts = this._series.map((c) =>
+      c.legend.map((x) => `${this._legendName(x)} ${this._legendValue(c, x, i)} ${c.unit}`).join(", "),
+    );
     this._el.main.querySelector("#say").textContent = `${this._stepText(i)}: ${parts.join(". ")}`;
   }
 }
@@ -4117,7 +4696,7 @@ class DynamisCardZoom {
     }
     const z = this._zoom || { a: 0, b: 1 };
     const nw = dynamisClamp((z.b - z.a) * factor, this._minZoom(), 1);
-    this._applyZoom((this._at + 0.5) / this._drawn.count - nw / 2, nw);
+    this._applyZoom(this._stepPlace(this._at) - nw / 2, nw);
   }
 
   /** A double click or a double tap: 30% of the period around that point, and all of it the next time. */
@@ -4126,11 +4705,17 @@ class DynamisCardZoom {
     else this._applyZoom(dynamisClamp(this._fraction(clientX), 0, 1) - 0.15, 0.3);
   }
 
+  /** The middle of a step as a part of the period. */
+  _stepPlace(i) {
+    const { starts, count } = this._drawn;
+    return ((starts[i] + starts[i + 1]) / 2 - starts[0]) / (starts[count] - starts[0]);
+  }
+
   /** Moves the window when the step `i` is outside it. */
   _reveal(i) {
     const z = this._zoom;
     if (!z) return;
-    const f = (i + 0.5) / this._drawn.count;
+    const f = this._stepPlace(i);
     if (f < z.a || f > z.b) this._applyZoom(f - (z.b - z.a) / 2, z.b - z.a);
   }
 
@@ -4275,14 +4860,22 @@ class DynamisCardGestures {
     if (!clamp && (f < -0.01 || f > 1.01)) return null;
     f = dynamisClamp(f, 0, 1);
     const { v0, v1 } = this._geo;
-    const i = Math.floor((v0 + f * (v1 - v0) - d.t0) / d.step);
-    return d.last < 0 ? null : dynamisClamp(i, 0, d.last);
+    return d.last < 0 ? null : dynamisClamp(this._stepOf(d.starts, v0 + f * (v1 - v0)), 0, d.last);
+  }
+
+  /** Remembers the chart and the height of the pointer, for the callout. */
+  _hover(e) {
+    const plot = this._el.main.querySelector("#plot").getBoundingClientRect();
+    const all = [...this._el.main.querySelectorAll(".tc")];
+    const n = all.findIndex((el) => e.clientY <= el.getBoundingClientRect().bottom);
+    this._over = { n: n < 0 ? all.length - 1 : n, y: e.clientY - plot.top, touch: e.pointerType !== "mouse" };
   }
 
   _onDown(e) {
     if (this._barDown(e)) return;
     const plot = e.target.closest(".plot");
     if (!plot || !this._geo || (e.pointerType === "mouse" && (e.button !== 0 || e.ctrlKey))) return;
+    this._hover(e);
     try {
       plot.setPointerCapture(e.pointerId);
     } catch (err) {
@@ -4326,7 +4919,11 @@ class DynamisCardGestures {
 
   _onMove(e) {
     if (this._barMove(e)) return;
-    if (!this._geo || !e.target.closest(".plot")) return;
+    if (!this._geo) return;
+    if (!e.target.closest(".plot")) {
+      this._onLeave(e);
+      return;
+    }
     if (e.pointerType === "mouse") {
       const g = this._drag;
       if (g && e.buttons & 1) {
@@ -4339,8 +4936,9 @@ class DynamisCardGestures {
       }
       if (g) this._endDrag();
       if (this._pin !== null) return;
+      this._hover(e);
       const i = this._stepAt(e.clientX);
-      if (i !== this._at) this._choose(i, false);
+      if (i !== null || this._at !== null) this._choose(i, false);
       return;
     }
     if (!this._touch.has(e.pointerId)) return;
@@ -4352,6 +4950,7 @@ class DynamisCardGestures {
     const t = this._tap;
     if (!t || t.id !== e.pointerId) return;
     if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 6) t.moved = true;
+    this._hover(e);
     const i = this._stepAt(e.clientX, true);
     if (i !== null) this._choose(i, false);
   }
@@ -4463,7 +5062,7 @@ class DynamisCardGestures {
     }
     if (d.last < 0) return;
     const from = this._at === null ? d.last : this._at;
-    const page = { "5minute": 12, hour: 24, day: 7, week: 4 }[d.res];
+    const page = { "15min": 4, hour: d.span.days === 1 ? 6 : 24, day: 7, week: 4, month: 3 }[d.res];
     const to = {
       ArrowRight: from + 1,
       ArrowUp: from + 1,
@@ -4565,6 +5164,8 @@ dynamisMix(
   DynamisCardPeriod,
   DynamisCardCalendar,
   DynamisCardHistory,
+  DynamisCardCharts,
+  DynamisCardMarks,
   DynamisCardTraces,
   DynamisCardZoom,
   DynamisCardGestures,
@@ -4588,15 +5189,28 @@ const DYNAMIS_ED_EN = {
     title: "Title",
     mode: "Start mode",
     view: "Advanced view",
-    show_mode_button: "Mode buttons",
-    show_view_button: "View buttons",
     show_summary: "Summary",
     show_stats: "Tiles",
     show_serials: "Serial numbers",
     period: "Start period",
-    show_period_button: "Date buttons",
+    resolution: "Time step of a day",
+    chart_style: "Chart style",
     calendar_value: "Value in the calendar",
     show_mppt: "Solar per MPPT",
+    show_hour_grid: "Hour grid",
+    show_now_marker: "Now marker",
+    show_extremes: "Min/max labels",
+    show_average_line: "Average line",
+    average_line_size: "Average line size",
+    show_legend: "Legend",
+    show_controls: "Show controls",
+    show_mode_button: "Mode buttons",
+    show_view_button: "View buttons",
+    show_period_button: "Date buttons",
+    show_resolution_button: "Time step control",
+    show_chart_type_button: "Chart type control",
+    bar_opacity: "Bars",
+    line_opacity: "Line",
     limit_cell_spread: "Cell voltage, difference",
     limit_charge_spread: "Pack charge, difference",
     limit_health_low: "Health, below",
@@ -4604,6 +5218,8 @@ const DYNAMIS_ED_EN = {
     limit_temperature_high: "Temperature, high",
     limit_electronics_high: "Electronics, high",
     time_format: "Time format",
+    axis_am_pm: "AM/PM on the axis",
+    axis_minutes: "Minutes on the axis",
     color_scheme: "Color scheme",
     display_mode_desktop: "Display mode on desktop / laptop",
     display_mode_touch: "Display mode on tablet / smartphone",
@@ -4611,6 +5227,8 @@ const DYNAMIS_ED_EN = {
     display_mode_kiosk: "Display mode on kiosk",
     pixel_shift: "Pixel shift",
     editor_expand_sections: "Open all sections",
+    single_chart: "One large chart",
+    chart: "Start chart",
   },
   hint: {
     entity_prefix: "The first part of the entity IDs of the sensors.",
@@ -4624,15 +5242,28 @@ const DYNAMIS_ED_EN = {
     title: "Empty shows Dynamis.",
     mode: "The mode in which the card starts.",
     view: "The view in which the advanced mode starts.",
-    show_mode_button: "Switch between Standard and Advanced on the card.",
-    show_view_button: "Switch between Schematic, Data, and Traces on the card.",
     show_summary: "Charge, state, and the time that remains.",
     show_stats: "Totals of today and the efficiency, below the diagram.",
     show_serials: "Shows the serial numbers in the data view.",
     period: "The period in which the traces start.",
-    show_period_button: "The arrows and the calendar.",
+    resolution: "A longer period has its own steps, such as an hour or a day.",
+    chart_style: "Automatic shows bars as long as they are wide enough. The temperature is always a line.",
     calendar_value: "The energy that every day shows.",
     show_mppt: "Every solar input that gave power, next to the total.",
+    show_hour_grid: "Vertical lines at the hours or days.",
+    show_now_marker: "The line at the present moment.",
+    show_extremes: "The highest and the lowest value in every chart.",
+    show_average_line: "The average of the period as a dashed line.",
+    average_line_size: "The thickness of the average line.",
+    show_legend: "The names and values above every chart.",
+    show_controls: "All buttons of the card. The display mode Kiosk never shows them.",
+    show_mode_button: "Switch between Standard and Advanced on the card.",
+    show_view_button: "Switch between Schematic, Data, and Traces on the card.",
+    show_period_button: "The arrows and the calendar.",
+    show_resolution_button: "Switch between 15 minutes, an hour, days, weeks, and months.",
+    show_chart_type_button: "Switch between bars and a line.",
+    bar_opacity: "0 shows only the outline of the bars.",
+    line_opacity: "The area below a line. 0 shows only the line.",
     limit_cell_spread: "A cell that differs this much from the middle of all cells.",
     limit_charge_spread: "A pack that differs this much from the middle of all packs.",
     limit_health_low: "A pack with less health than this.",
@@ -4640,6 +5271,8 @@ const DYNAMIS_ED_EN = {
     limit_temperature_high: "A pack at this temperature or warmer.",
     limit_electronics_high: "The electronics of a pack at this temperature or warmer.",
     time_format: "Automatic follows your Home Assistant profile.",
+    axis_am_pm: "Only with the 12-hour clock.",
+    axis_minutes: "Show 00:00 in place of 00.",
     color_scheme: "Automatic follows the Home Assistant theme.",
     display_mode_desktop: "Automatic is compact on a narrow card and regular otherwise.",
     display_mode_touch: "Automatic is compact on a narrow card and regular otherwise.",
@@ -4647,6 +5280,8 @@ const DYNAMIS_ED_EN = {
     display_mode_kiosk: "Automatic picks the mode from the width of the card.",
     pixel_shift: "Moves the card slightly to prevent burn-in on wall displays.",
     editor_expand_sections: "Every section of this editor starts open.",
+    single_chart: "Experimental: one chart with buttons and its own tiles, in place of all charts below each other.",
+    chart: "The chart in which the traces start.",
   },
   opt: {
     auto: "Automatic",
@@ -4662,6 +5297,16 @@ const DYNAMIS_ED_EN = {
     discharged: "Discharged",
     charged: "Charged",
     solar: "Solar",
+    "15min": "15 min",
+    hour: "1 h",
+    bars: "Bars",
+    line: "Line",
+    small: "Small",
+    medium: "Medium",
+    power: "Power",
+    charge: "Charge",
+    cells: "Cell voltage",
+    temperature: "Temperature",
     compact: "Compact",
     regular: "Regular",
     large: "Large",
@@ -4697,15 +5342,28 @@ const DYNAMIS_ED_NL = {
     title: "Titel",
     mode: "Startmodus",
     view: "Geavanceerde weergave",
-    show_mode_button: "Modusknoppen",
-    show_view_button: "Weergaveknoppen",
     show_summary: "Samenvatting",
     show_stats: "Tegels",
     show_serials: "Serienummers",
     period: "Startperiode",
-    show_period_button: "Datumknoppen",
+    resolution: "Tijdstap van een dag",
+    chart_style: "Grafiekstijl",
     calendar_value: "Waarde in de kalender",
     show_mppt: "Zon per MPPT",
+    show_hour_grid: "Uurraster",
+    show_now_marker: "Nu-markering",
+    show_extremes: "Min/max-labels",
+    show_average_line: "Gemiddelde lijn",
+    average_line_size: "Dikte gemiddelde lijn",
+    show_legend: "Legenda",
+    show_controls: "Bediening tonen",
+    show_mode_button: "Modusknoppen",
+    show_view_button: "Weergaveknoppen",
+    show_period_button: "Datumknoppen",
+    show_resolution_button: "Tijdstapkeuze",
+    show_chart_type_button: "Grafiektypekeuze",
+    bar_opacity: "Balken",
+    line_opacity: "Lijn",
     limit_cell_spread: "Celspanning, verschil",
     limit_charge_spread: "Lading van een pack, verschil",
     limit_health_low: "Gezondheid, onder",
@@ -4713,6 +5371,8 @@ const DYNAMIS_ED_NL = {
     limit_temperature_high: "Temperatuur, hoog",
     limit_electronics_high: "Elektronica, hoog",
     time_format: "Tijdnotatie",
+    axis_am_pm: "AM/PM op de as",
+    axis_minutes: "Minuten op de as",
     color_scheme: "Kleurenschema",
     display_mode_desktop: "Weergavemodus op desktop / laptop",
     display_mode_touch: "Weergavemodus op tablet / smartphone",
@@ -4720,6 +5380,8 @@ const DYNAMIS_ED_NL = {
     display_mode_kiosk: "Weergavemodus op kiosk",
     pixel_shift: "Pixelverschuiving",
     editor_expand_sections: "Alle secties open",
+    single_chart: "Eén grote grafiek",
+    chart: "Startgrafiek",
   },
   hint: {
     entity_prefix: "Het eerste deel van de entiteit-ID's van de sensoren.",
@@ -4733,15 +5395,28 @@ const DYNAMIS_ED_NL = {
     title: "Leeg toont Dynamis.",
     mode: "De modus waarin de kaart start.",
     view: "De weergave waarin de geavanceerde modus start.",
-    show_mode_button: "Wissel op de kaart tussen Standaard en Geavanceerd.",
-    show_view_button: "Wissel op de kaart tussen Schema, Gegevens en Verloop.",
     show_summary: "Lading, status en de resterende tijd.",
     show_stats: "Totalen van vandaag en het rendement, onder het schema.",
     show_serials: "Toont de serienummers in de weergave Gegevens.",
     period: "De periode waarin het verloop start.",
-    show_period_button: "De pijlen en de kalender.",
+    resolution: "Een langere periode heeft eigen stappen, zoals een uur of een dag.",
+    chart_style: "Automatisch toont balken zolang die breed genoeg zijn. De temperatuur is altijd een lijn.",
     calendar_value: "De energie die bij elke dag staat.",
     show_mppt: "Elke zonne-ingang die stroom leverde, naast het totaal.",
+    show_hour_grid: "Verticale lijnen bij de uren of dagen.",
+    show_now_marker: "De lijn op het huidige moment.",
+    show_extremes: "De hoogste en de laagste waarde in elke grafiek.",
+    show_average_line: "Het gemiddelde van de periode als stippellijn.",
+    average_line_size: "De dikte van de gemiddelde lijn.",
+    show_legend: "De namen en waarden boven elke grafiek.",
+    show_controls: "Alle knoppen van de kaart. De weergavemodus Kiosk toont ze nooit.",
+    show_mode_button: "Wissel op de kaart tussen Standaard en Geavanceerd.",
+    show_view_button: "Wissel op de kaart tussen Schema, Gegevens en Verloop.",
+    show_period_button: "De pijlen en de kalender.",
+    show_resolution_button: "Wissel tussen 15 minuten, een uur, dagen, weken en maanden.",
+    show_chart_type_button: "Wissel tussen balken en een lijn.",
+    bar_opacity: "0 toont alleen de omtrek van de balken.",
+    line_opacity: "Het vlak onder een lijn. 0 toont alleen de lijn.",
     limit_cell_spread: "Een cel die zoveel afwijkt van het midden van alle cellen.",
     limit_charge_spread: "Een pack dat zoveel afwijkt van het midden van alle packs.",
     limit_health_low: "Een pack met minder gezondheid dan dit.",
@@ -4749,6 +5424,8 @@ const DYNAMIS_ED_NL = {
     limit_temperature_high: "Een pack met deze temperatuur of warmer.",
     limit_electronics_high: "De elektronica van een pack met deze temperatuur of warmer.",
     time_format: "Automatisch volgt je profiel in Home Assistant.",
+    axis_am_pm: "Alleen bij de 12-uursnotatie.",
+    axis_minutes: "Toon 00:00 in plaats van 00.",
     color_scheme: "Automatisch volgt het thema van Home Assistant.",
     display_mode_desktop: "Automatisch is compact op een smalle kaart en anders normaal.",
     display_mode_touch: "Automatisch is compact op een smalle kaart en anders normaal.",
@@ -4756,6 +5433,8 @@ const DYNAMIS_ED_NL = {
     display_mode_kiosk: "Automatisch kiest de modus op basis van de breedte van de kaart.",
     pixel_shift: "Verschuift de kaart een beetje om inbranden op wandschermen te voorkomen.",
     editor_expand_sections: "Elke sectie van deze editor start open.",
+    single_chart: "Experimenteel: één grafiek met knoppen en eigen tegels, in plaats van alle grafieken onder elkaar.",
+    chart: "De grafiek waarmee het verloop start.",
   },
   opt: {
     auto: "Automatisch",
@@ -4771,6 +5450,16 @@ const DYNAMIS_ED_NL = {
     discharged: "Ontladen",
     charged: "Geladen",
     solar: "Zon",
+    "15min": "15 min",
+    hour: "1 uur",
+    bars: "Balken",
+    line: "Lijn",
+    small: "Klein",
+    medium: "Middel",
+    power: "Vermogen",
+    charge: "Lading",
+    cells: "Celspanning",
+    temperature: "Temperatuur",
     compact: "Compact",
     regular: "Normaal",
     large: "Groot",
@@ -4788,9 +5477,13 @@ const DYNAMIS_ED_NL = {
     View: "Weergave",
     Elements: "Onderdelen",
     Traces: "Verloop",
+    "Chart elements": "Grafiekelementen",
+    Controls: "Bediening",
+    Opacity: "Dekking",
     "Values that stand out": "Waarden die opvallen",
     Formatting: "Notatie",
     Appearance: "Uiterlijk",
+    Experimental: "Experimenteel",
   },
   ui: {
     bad_prefix: "Vul het begin van een sensor-ID in, zoals sensor.indevolt_api_",
@@ -4852,8 +5545,6 @@ const DYNAMIS_FORM = [
     rows: [
       { k: "mode", t: "seg", o: DYNAMIS_MODES },
       { k: "view", t: "seg", o: DYNAMIS_VIEWS },
-      { k: "show_mode_button", t: "bool" },
-      { k: "show_view_button", t: "bool" },
     ],
   },
   {
@@ -4868,9 +5559,39 @@ const DYNAMIS_FORM = [
     title: "Traces",
     rows: [
       { k: "period", t: "seg", o: DYNAMIS_PERIODS },
-      { k: "show_period_button", t: "bool" },
+      { k: "resolution", t: "seg", o: DYNAMIS_RESOLUTIONS },
+      { k: "chart_style", t: "seg", o: DYNAMIS_CHART_STYLES },
       { k: "calendar_value", t: "seg", o: Object.keys(DYNAMIS_CALENDAR) },
       { k: "show_mppt", t: "bool" },
+    ],
+  },
+  {
+    title: "Chart elements",
+    rows: [
+      { k: "show_hour_grid", t: "bool" },
+      { k: "show_now_marker", t: "bool" },
+      { k: "show_extremes", t: "bool" },
+      { k: "show_average_line", t: "bool" },
+      { k: "average_line_size", t: "seg", o: DYNAMIS_LINE_SIZES, dep: "show_average_line" },
+      { k: "show_legend", t: "bool" },
+    ],
+  },
+  {
+    title: "Controls",
+    rows: [
+      { k: "show_controls", t: "bool" },
+      { k: "show_mode_button", t: "bool", dep: "show_controls" },
+      { k: "show_view_button", t: "bool", dep: "show_controls" },
+      { k: "show_period_button", t: "bool", dep: "show_controls" },
+      { k: "show_resolution_button", t: "bool", dep: "show_controls" },
+      { k: "show_chart_type_button", t: "bool", dep: "show_controls" },
+    ],
+  },
+  {
+    title: "Opacity",
+    rows: [
+      { k: "bar_opacity", t: "num", u: "%" },
+      { k: "line_opacity", t: "num", u: "%" },
     ],
   },
   {
@@ -4884,7 +5605,14 @@ const DYNAMIS_FORM = [
       { k: "limit_electronics_high", t: "num", u: "°C" },
     ],
   },
-  { title: "Formatting", rows: [{ k: "time_format", t: "seg", o: ["auto", "12", "24"] }] },
+  {
+    title: "Formatting",
+    rows: [
+      { k: "time_format", t: "seg", o: ["auto", "12", "24"] },
+      { k: "axis_am_pm", t: "bool" },
+      { k: "axis_minutes", t: "bool" },
+    ],
+  },
   {
     title: "Appearance",
     rows: [
@@ -4895,6 +5623,13 @@ const DYNAMIS_FORM = [
       { k: "display_mode_kiosk", t: "select", o: DYNAMIS_DISPLAY, dep: "kiosk" },
       { k: "pixel_shift", t: "bool" },
       { k: "editor_expand_sections", t: "bool" },
+    ],
+  },
+  {
+    title: "Experimental",
+    rows: [
+      { k: "single_chart", t: "bool" },
+      { k: "chart", t: "select", o: DYNAMIS_CHARTS, dep: "single_chart" },
     ],
   },
 ];

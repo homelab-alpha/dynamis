@@ -16,14 +16,22 @@ class DynamisCardGestures {
     if (!clamp && (f < -0.01 || f > 1.01)) return null;
     f = dynamisClamp(f, 0, 1);
     const { v0, v1 } = this._geo;
-    const i = Math.floor((v0 + f * (v1 - v0) - d.t0) / d.step);
-    return d.last < 0 ? null : dynamisClamp(i, 0, d.last);
+    return d.last < 0 ? null : dynamisClamp(this._stepOf(d.starts, v0 + f * (v1 - v0)), 0, d.last);
+  }
+
+  /** Remembers the chart and the height of the pointer, for the callout. */
+  _hover(e) {
+    const plot = this._el.main.querySelector("#plot").getBoundingClientRect();
+    const all = [...this._el.main.querySelectorAll(".tc")];
+    const n = all.findIndex((el) => e.clientY <= el.getBoundingClientRect().bottom);
+    this._over = { n: n < 0 ? all.length - 1 : n, y: e.clientY - plot.top, touch: e.pointerType !== "mouse" };
   }
 
   _onDown(e) {
     if (this._barDown(e)) return;
     const plot = e.target.closest(".plot");
     if (!plot || !this._geo || (e.pointerType === "mouse" && (e.button !== 0 || e.ctrlKey))) return;
+    this._hover(e);
     try {
       plot.setPointerCapture(e.pointerId);
     } catch (err) {
@@ -67,7 +75,11 @@ class DynamisCardGestures {
 
   _onMove(e) {
     if (this._barMove(e)) return;
-    if (!this._geo || !e.target.closest(".plot")) return;
+    if (!this._geo) return;
+    if (!e.target.closest(".plot")) {
+      this._onLeave(e);
+      return;
+    }
     if (e.pointerType === "mouse") {
       const g = this._drag;
       if (g && e.buttons & 1) {
@@ -80,8 +92,9 @@ class DynamisCardGestures {
       }
       if (g) this._endDrag();
       if (this._pin !== null) return;
+      this._hover(e);
       const i = this._stepAt(e.clientX);
-      if (i !== this._at) this._choose(i, false);
+      if (i !== null || this._at !== null) this._choose(i, false);
       return;
     }
     if (!this._touch.has(e.pointerId)) return;
@@ -93,6 +106,7 @@ class DynamisCardGestures {
     const t = this._tap;
     if (!t || t.id !== e.pointerId) return;
     if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 6) t.moved = true;
+    this._hover(e);
     const i = this._stepAt(e.clientX, true);
     if (i !== null) this._choose(i, false);
   }
@@ -204,7 +218,7 @@ class DynamisCardGestures {
     }
     if (d.last < 0) return;
     const from = this._at === null ? d.last : this._at;
-    const page = { "5minute": 12, hour: 24, day: 7, week: 4 }[d.res];
+    const page = { "15min": 4, hour: d.span.days === 1 ? 6 : 24, day: 7, week: 4, month: 3 }[d.res];
     const to = {
       ArrowRight: from + 1,
       ArrowUp: from + 1,

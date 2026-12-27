@@ -18,6 +18,8 @@ const DYNAMIS_ICONS = {
   check: '<path d="M5 12.5 10 17.5 19 7"/>',
   restore: '<path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4"/><path d="M4.5 4.5v4.2h4.2"/>',
   grip: '<path d="M9.5 6v.1M9.5 12v.1M9.5 18v.1M14.5 6v.1M14.5 12v.1M14.5 18v.1"/>',
+  bars: '<path d="M6 20v-8M12 20V5M18 20v-5"/>',
+  lines: '<path d="m3.5 17 6-6.5 4 4 7-8"/>',
   loop: '<path d="M4 9h14M14 5l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
   wave: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
   plug: '<path d="M8 3v5M16 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',

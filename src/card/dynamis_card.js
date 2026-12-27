@@ -18,11 +18,15 @@ class DynamisCard extends HTMLElement {
     this._asked = "";
     this._failed = false;
     this._days = {};
+    // The days that Home Assistant has only in steps of an hour.
+    this._coarseDays = new Set();
     this._cal = null;
     this._zoom = null;
     this._zoomRaf = 0;
     // The chosen step of the traces, and whether it stays; the fingers on the charts.
     this._at = this._pin = null;
+    // The chart and the height of the pointer, for the callout.
+    this._over = null;
     this._touch = new Map();
     this._drag = this._tap = this._lastTap = this._pinch = this._grip = this._barTap = null;
     this._onOutside = (e) => {
@@ -70,6 +74,10 @@ class DynamisCard extends HTMLElement {
     oneOf("mode", DYNAMIS_MODES);
     oneOf("view", DYNAMIS_VIEWS);
     oneOf("period", DYNAMIS_PERIODS);
+    oneOf("resolution", DYNAMIS_RESOLUTIONS);
+    oneOf("chart_style", DYNAMIS_CHART_STYLES);
+    oneOf("average_line_size", DYNAMIS_LINE_SIZES);
+    oneOf("chart", DYNAMIS_CHARTS);
     oneOf("calendar_value", Object.keys(DYNAMIS_CALENDAR));
     oneOf("packs", DYNAMIS_PACKS);
     oneOf("time_format", ["auto", "12", "24"]);
@@ -93,7 +101,11 @@ class DynamisCard extends HTMLElement {
     const old = this._config;
     this._config = { ...DYNAMIS_DEFAULTS, ...config };
     if (!this._config.entity_prefix) this._config.entity_prefix = DYNAMIS_DEFAULTS.entity_prefix;
-    if (!old || ["mode", "view", "period"].some((k) => old[k] !== this._config[k])) this._ui = {};
+    if (
+      !old ||
+      ["mode", "view", "period", "resolution", "chart_style", "chart"].some((k) => old[k] !== this._config[k])
+    )
+      this._ui = {};
     this._trace = null;
     this._asked = "";
     this._good = {};

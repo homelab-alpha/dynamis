@@ -474,7 +474,7 @@ async function testTraces() {
       [...window.card.shadowRoot.querySelectorAll(".tc h3")].map((e) => e.innerText.replace(/\s+/g, " ").trim()).join(),
     );
     check("the traces show five charts", names === "Power W,Solar W,Charge %,Cell voltage V,Temperature °C", names);
-    check("a day has steps of five minutes", (await when(page)) === "Today · latest 14:15 – 14:20", await when(page));
+    check("a day has steps of 15 minutes", (await when(page)) === "Today · latest 14:15 – 14:30", await when(page));
     const all = await values(page);
     check(
       "charging is a positive power",
@@ -489,20 +489,20 @@ async function testTraces() {
         .sort()
         .join(),
     );
-    check("the card asks for the mean values once", asks === "5minute mean,day change,mean,hour mean", asks);
+    check("the card asks for the values once", asks === "5minute mean,change,day change,mean,hour mean,change", asks);
     await setStates(page, { battery_power: -500 });
     check("a new state asks for nothing", (await page.evaluate(() => window.statAsks.length)) === 3);
     const left = await page.evaluate(() =>
-      [...window.card.shadowRoot.querySelectorAll("svg.c .gl:not(.v)")].map((p) => p.getAttribute("d").split(" ")[0]),
+      [...window.card.shadowRoot.querySelectorAll("svg.c .grid:not(.v)")].map((p) => p.getAttribute("d").split(" ")[0]),
     );
     check("all charts have the same left edge", new Set(left).size === 1, String([...new Set(left)]));
 
     await page.evaluate(() => window.card.shadowRoot.getElementById("plot").focus());
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("PageUp");
-    check("the keys choose a moment", (await when(page)) === "Today · 13:15 – 13:20", await when(page));
+    check("the keys choose a moment", (await when(page)) === "Today · 13:15 – 13:30", await when(page));
     const say = await text(page, "#say");
-    check("a chosen moment is read out", /^13:15 – 13:20: Charging \d+ W, Discharging 0 W/.test(say), say);
+    check("a chosen moment is read out", /^13:15 – 13:30: Charging \d+ W, Discharging 0 W/.test(say), say);
     const cursors = await page.evaluate(() =>
       [...window.card.shadowRoot.querySelectorAll("svg.c.on .cur")].map((e) => e.getAttribute("transform")),
     );
@@ -514,9 +514,9 @@ async function testTraces() {
     check("Escape goes back to the latest values", (await when(page)).includes("latest"));
 
     await act(page, '[data-act="back"]');
-    check("the arrow goes one day back", (await when(page)) === "Yesterday · latest 23:55 – 00:00", await when(page));
+    check("the arrow goes one day back", (await when(page)) === "Yesterday · latest 23:45 – 00:00", await when(page));
     const evening = await page.evaluate(() => {
-      window.card._choose(19 * 12, true);
+      window.card._choose(19 * 4, true);
       return [...window.card.shadowRoot.querySelectorAll(".lg")].map((e) => e.textContent.trim()).join();
     });
     check("discharging has its own value", evening.startsWith("Charging 0,Discharging 450,Solar 0"), evening);
@@ -549,9 +549,16 @@ async function testTraces() {
     );
     await period("q4");
     const quarter = await when(page);
-    check("a quarter has steps of a day", quarter === "Fourth quarter 2026 · latest Sun, Dec 27", quarter);
+    check("a quarter has steps of a week", quarter === "Fourth quarter 2026 · latest Dec 21 – 27", quarter);
+    await act(page, '[data-k="res"][data-v="month"]');
+    const months = await page.evaluate(() => window.card._drawn.count);
+    check(
+      "a quarter can have steps of a month",
+      months === 3 && (await when(page)) === "Fourth quarter 2026 · latest December 2026",
+      `${months} ${await when(page)}`,
+    );
     await act(page, '[data-act="now"]');
-    check("Today goes back to now", (await when(page)) === "Today · latest 14:15 – 14:20", await when(page));
+    check("Today goes back to now", (await when(page)) === "Today · latest 14:15 – 14:30", await when(page));
   });
   await withCard("calendar", TRACES, time, 1100, async (page) => {
     const count = (sel) => page.evaluate((x) => window.card.shadowRoot.querySelectorAll(x).length, sel);
@@ -643,7 +650,7 @@ async function testTraces() {
     const part = await zoom();
     const out = await page.evaluate(() => {
       const { ml, pw } = window.card._geo;
-      return [...window.card.shadowRoot.querySelectorAll(".gl.v")]
+      return [...window.card.shadowRoot.querySelectorAll(".grid.v")]
         .map((p) => Number(p.getAttribute("d").slice(1).split(" ")[0]))
         .filter((x) => x < ml - 0.5 || x > ml + pw + 0.5).length;
     });
@@ -708,10 +715,130 @@ async function testTraces() {
   const spring = { now: "2026-03-29T20:00:00+02:00", statistics: "2026-03-01T00:00:00Z" };
   await withCard("summer time", TRACES, spring, 1100, async (page) => {
     const got = await page.evaluate(() => `${window.card._drawn.count} ${window.card._drawn.span.t0}`);
-    check("the day of the clock change has 23 hours", got === `276 ${Date.parse("2026-03-28T23:00:00Z")}`, got);
+    check("the day of the clock change has 23 hours", got === `92 ${Date.parse("2026-03-28T23:00:00Z")}`, got);
   });
 }
 
+async function testCharts() {
+  const time = { now: "2026-12-27T14:20:00+01:00", statistics: STATISTICS };
+  const count = (page, sel) => page.evaluate((x) => window.card.shadowRoot.querySelectorAll(x).length, sel);
+  const act = async (page, sel) => {
+    await page.evaluate((x) => window.card.shadowRoot.querySelector(x).click(), sel);
+    await page.waitForTimeout(80);
+  };
+  const names = (page) =>
+    page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".tc h3")].map((e) => e.firstChild.data.trim()));
+  await withCard("chart style", TRACES, time, 1100, async (page) => {
+    // Solar, charge, and the two parts of the cells; the power has only charging today.
+    check("the charts start with bars", (await count(page, ".ba")) === 5, String(await count(page, ".ba")));
+    check("the temperature is always a line", (await count(page, '[data-chart="temperature"] .li')) === 3);
+    check("every chart has the line of now, one has its name", (await count(page, ".nowline")) === 5);
+    check("the name of now shows once", (await count(page, ".nowpill")) === 1);
+    await act(page, '[data-k="chart_style"][data-v="line"]');
+    check("the button changes the bars to lines", (await count(page, ".ba")) === 0 && (await count(page, ".li")) > 6);
+    const on = await page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll('.when [aria-checked="true"]')].map((b) => b.dataset.v).join(),
+    );
+    check("the buttons show the choice", on === "15min,line", on);
+    const asked = await page.evaluate(() => window.statAsks.length);
+    await act(page, '[data-k="res"][data-v="hour"]');
+    check("an hour as step", (await text(page, "#when")) === "Today · latest 14:00 – 15:00", await text(page, "#when"));
+    check("another chart type asks for nothing", asked === 3, String(asked));
+    await act(page, '[data-act="back"]');
+    check("yesterday has no line of now", (await count(page, ".nowline")) === 0);
+  });
+  await withCard("callout", TRACES, time, 1100, async (page) => {
+    const box = await page.evaluate(() => {
+      const el = window.card.shadowRoot.querySelector('[data-chart="cells"]');
+      el.scrollIntoView({ block: "center" });
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width };
+    });
+    const on = () => page.evaluate(() => window.card.shadowRoot.querySelector("#callout").classList.contains("on"));
+    check("there is no callout without a chosen moment", !(await on()));
+    await page.mouse.move(box.x + box.w * 0.95, box.y + 50);
+    const latest = await text(page, "#callout");
+    check("after the last value the latest values show", /^14:15 – 14:30/.test(latest), latest);
+    await page.mouse.move(box.x + 300, box.y + 50);
+    const got = (await text(page, "#callout")).replace(/\s+/g, " ");
+    const want = /^\d\d:\d\d – \d\d:\d\d ?Highest ?3\.\d{3} V ?Lowest ?3\.\d{3} V ?Spread ?0\.010 V$/;
+    check("the callout has the values of the chart under the pointer", want.test(got), got);
+    const inside = await page.evaluate(() => {
+      const a = window.card.shadowRoot.querySelector("#callout").getBoundingClientRect();
+      const b = window.card.shadowRoot.querySelector("#plot").getBoundingClientRect();
+      return a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom;
+    });
+    check("the callout stays inside the charts", inside);
+    const head = await page.evaluate(() => {
+      const el = window.card.shadowRoot.querySelector("#when");
+      el.scrollIntoView({ block: "center" });
+      const r = el.getBoundingClientRect();
+      return { x: r.x + 5, y: r.y + 5 };
+    });
+    await page.mouse.move(head.x, head.y);
+    check("the callout goes away with the pointer", !(await on()));
+  });
+  await withCard("one chart", { ...TRACES, single_chart: true }, time, 1100, async (page) => {
+    check("one large chart shows the power", String(await names(page)) === "Power", String(await names(page)));
+    const tiles = await text(page, "#stats");
+    check("the tiles belong to the power", /Most charging\s*849/.test(tiles) && /Charged\s*3\.\d\d/.test(tiles), tiles);
+    for (const [id, name, tile] of [
+      ["solar", "Solar", /with sun/],
+      ["charge", "Charge", /Reserve\s*10\s*%/],
+      ["cells", "Cell voltage", /Largest spread\s*0\.010/],
+      ["temperature", "Temperature", /Lowest\s*13\.0\s*°C\s*Pack 2/],
+    ]) {
+      await act(page, `[data-k="chart"][data-v="${id}"]`);
+      const [title, stats] = [String(await names(page)), await text(page, "#stats")];
+      check(`the button shows the chart ${id} with its tiles`, title === name && tile.test(stats), `${title} ${stats}`);
+    }
+    check("the temperature has no chart type to choose", (await count(page, '[data-g="chart_style"]')) === 0);
+    await act(page, '[data-k="chart"][data-v="power"]');
+    await act(page, '[data-act="calendar"]');
+    await act(page, '[data-period="year"]');
+    check("a long period shows energy", String(await names(page)) === "Energy", String(await names(page)));
+  });
+  await withCard("start chart", { ...TRACES, single_chart: true, chart: "cells" }, time, 402, async (page) => {
+    check("the start chart is an option", String(await names(page)) === "Cell voltage", String(await names(page)));
+  });
+  const off = {
+    show_hour_grid: false,
+    show_now_marker: false,
+    show_legend: false,
+    show_period_button: false,
+    show_resolution_button: false,
+    show_chart_type_button: false,
+  };
+  await withCard("elements off", { ...TRACES, ...off }, time, 1100, async (page) => {
+    const left = await count(page, ".grid.v,.nowline,.nowpill,.lg,.when");
+    check("the elements and the buttons can be off", left === 0, String(left));
+  });
+  const all = { show_extremes: true, show_average_line: true, axis_minutes: true, bar_opacity: 0 };
+  await withCard("elements on", { ...TRACES, ...all }, time, 1100, async (page) => {
+    check("every chart has its highest and lowest value", (await count(page, ".ex")) === 10);
+    check("every chart has its average", (await count(page, ".ref")) === 5);
+    check("without a fill the bars keep their outline", (await count(page, ".bo")) === 5);
+    const axis = await page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll('[data-chart="temperature"] .ax')].map((e) => e.textContent).join(),
+    );
+    check("the axis can show minutes", axis.includes("02:00,04:00"), axis);
+  });
+  const half = { ...TRACES, time_format: "12" };
+  for (const [name, config, want] of [
+    ["the 12 hour clock without AM and PM", half, "12,02,04,06,08,10,12,02"],
+    ["the 12 hour clock with AM and PM", { ...half, axis_am_pm: true }, "12 AM,02 AM"],
+  ]) {
+    await withCard(name, config, time, 1100, async (page) => {
+      const axis = await page.evaluate(() =>
+        [...window.card.shadowRoot.querySelectorAll('[data-chart="temperature"] .ax')].map((e) => e.textContent).join(),
+      );
+      check(`the axis shows ${name}`, axis.replace(/\u202f/g, " ").includes(want), axis);
+    });
+  }
+  await withCard("no controls", { ...TRACES, show_controls: false }, time, 1100, async (page) => {
+    check("all buttons can be off", (await count(page, "#ctl button")) === 0 && (await count(page, ".tc")) === 5);
+  });
+}
 async function testTouch() {
   const { browser, page, errors } = await launch({ width: 402, height: 1300 }, { hasTouch: true });
   await installMock(page, TRACES, { now: "2026-12-27T14:20:00+01:00", statistics: STATISTICS });
@@ -1014,6 +1141,12 @@ async function testConfig() {
       { limit_cell_spread: 0 },
       { period: "decade" },
       { calendar_value: "grid" },
+      { resolution: "day" },
+      { chart_style: "pie" },
+      { average_line_size: 3 },
+      { chart: "grid" },
+      { bar_opacity: 101 },
+      { line_opacity: 7.5 },
       { limit_health_low: 101 },
       null,
     ];
@@ -1078,6 +1211,12 @@ async function testEditor() {
   check("a limit below zero is saved", (await last()).limit_temperature_low === -5);
   await number("solar_power_1", "350,5");
   check("a number with a decimal comma is saved", (await last()).solar_power_1 === 350.5);
+  const start = () => page.evaluate(() => window.ed.shadowRoot.querySelector('[data-s="chart"]').disabled);
+  const before3 = await start();
+  await act('[data-b="single_chart"]');
+  check("the start chart is only on with one large chart", before3 && !(await start()) && (await last()).single_chart);
+  await number("bar_opacity", "40");
+  check("the opacity of the bars is saved", (await last()).bar_opacity === 40);
   const cycles = await number("battery_cycles", "10.5");
   check(
     "an invalid number is flagged and not saved",
@@ -1114,6 +1253,7 @@ async function testEditor() {
     testCalculated,
     testAverage,
     testTraces,
+    testCharts,
     testTouch,
     testPatch,
     testControls,

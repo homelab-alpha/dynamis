@@ -112,6 +112,8 @@ the card are ready and tested with a real battery.
       temperatures below each other, with one cursor.
 - [x] Periods from hours to a year.
 - [x] Calendar as in Kairos, and zoom as in Home Assistant.
+- [x] Charts in the style of Kairos, with its options.
+- [ ] Choose between charts below each other and one large chart (experimental).
 
 ### v1.0.0 — First Stable Release
 

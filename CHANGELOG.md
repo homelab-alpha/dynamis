@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- feat(card): calculate the values in the card [a68c815](https://github.com/homelab-alpha/dynamis/commit/a68c81528124d767b30f94bbb7c14d2d9edc4bd3) by [@homelab-alpha](https://github.com/homelab-alpha)
+
+### Changed
+
+- refactor(config): remove the template sensors [ab6a7db](https://github.com/homelab-alpha/dynamis/commit/ab6a7db199a6c97151928b927e1c1c0c010803ba) by [@homelab-alpha](https://github.com/homelab-alpha)
+
 ## [0.2.0] - 2026-12-27
 
 ### Added

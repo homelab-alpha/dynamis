@@ -1,6 +1,5 @@
 // The values that the battery does not report: averages, efficiencies, and times. Mixed into DynamisCard (see
-// card/assemble.js). The card does not need the sensors in `config/templates/`, which calculate the same, except for the
-// time that remains: they use a fixed efficiency.
+// card/assemble.js).
 
 class DynamisCardCalculate {
   /** Average of the values that are known; null when none is known. */
@@ -48,7 +47,10 @@ class DynamisCardCalculate {
     return m.usable === null ? "–" : `${this._num(m.usable, 2)} kWh`;
   }
 
-  /** The rows of the table with calculated values, by the name of the template sensor that calculates the same. */
+  /**
+   * The rows of the table with calculated values. The names are those of the template sensors up to version 0.2.0, so
+   * the card can open their history when somebody still has them.
+   */
   _calculated(m) {
     const field = (name) => m.packs.map((p) => this._val(this._packName(p.i, name)));
     const cells = m.packs.flatMap((p) => p.cells);

@@ -40,7 +40,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.3.0.2";
+const DYNAMIS_VERSION = "0.3.0.3";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
@@ -1636,8 +1636,7 @@ class DynamisCardModel {
 // --- src/card/calculate.js ---
 
 // The values that the battery does not report: averages, efficiencies, and times. Mixed into DynamisCard (see
-// card/assemble.js). The card does not need the sensors in `config/templates/`, which calculate the same, except for the
-// time that remains: they use a fixed efficiency.
+// card/assemble.js).
 
 class DynamisCardCalculate {
   /** Average of the values that are known; null when none is known. */
@@ -1685,7 +1684,10 @@ class DynamisCardCalculate {
     return m.usable === null ? "–" : `${this._num(m.usable, 2)} kWh`;
   }
 
-  /** The rows of the table with calculated values, by the name of the template sensor that calculates the same. */
+  /**
+   * The rows of the table with calculated values. The names are those of the template sensors up to version 0.2.0, so
+   * the card can open their history when somebody still has them.
+   */
   _calculated(m) {
     const field = (name) => m.packs.map((p) => this._val(this._packName(p.i, name)));
     const cells = m.packs.flatMap((p) => p.cells);
@@ -2342,7 +2344,7 @@ class DynamisCardTables {
     );
   }
 
-  /** A value that the card calculates; it only opens a history when the template sensor for it is installed. */
+  /** A value that the card calculates; it only opens a history when a sensor with its name exists. */
   _ownCell(sensor, html) {
     return this._hass.states[this._id(sensor)] ? this._cell(sensor, html) : `<td><span class="vb">${html}</span></td>`;
   }

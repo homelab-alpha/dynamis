@@ -54,8 +54,6 @@ A Home Assistant dashboard card and sensors for Indevolt home batteries.
       5. [Values That Stand Out](#values-that-stand-out)
    6. [Sensors](#sensors)
       1. [RESTful Sensors](#restful-sensors)
-      2. [Template Sensors](#template-sensors)
-      3. [Find a Missing Sensor](#find-a-missing-sensor)
    7. [Register Scanner](#register-scanner)
    8. [Development](#development)
    9. [Project Structure](#project-structure)
@@ -279,8 +277,8 @@ line means that there is no power.
 by its name or its key.
 
 Select a tile, a part of the schematic, or a value to open the history of its
-sensor in Home Assistant. A calculated value has a history only when its
-[template sensor](#template-sensors) is installed.
+sensor in Home Assistant. A calculated value has no history, because the card
+calculates it itself.
 
 ### Options
 
@@ -369,54 +367,12 @@ or 5.
 
 A few sensors are commented out, because their key is not known or not verified.
 
-### Template Sensors
-
-The card does not need these sensors. Install them only when you want the
-calculated values in your own dashboards and automations, or with a history.
-
-The 28 files in
-[`config/templates/indevolt-api/`](./config/templates/indevolt-api/) calculate
-the same values as the card, except the time that remains: the sensor uses a
-fixed efficiency of 80%, so it is longer or shorter than the time on the card.
-Each file holds one sensor. Copy them to `templates/indevolt-api/`, and load
-that folder in `configuration.yaml`:
-
-```yaml
-template: !include_dir_merge_list templates
-```
-
-Some of them hold a value that depends on the installation. Change it in the
-file when yours is different:
-
-| File in `config/templates/indevolt-api/`                                  | Value                               | Set to                |
-| :------------------------------------------------------------------------ | :---------------------------------- | :-------------------- |
-| `solar_panels_performance.yaml`                                           | Installed solar power for each MPPT | 350 W on MPPT 1       |
-| `battery_estimated_end_date.yaml`, `battery_lifespan_remaining_days.yaml` | Charge cycles in the battery's life | 8000, one cycle a day |
-| `battery_time_remaining_historical_data.yaml`                             | Efficiency of the calculation       | 80%                   |
-
-The sensors with `battery_packs_` and `battery_cells_` in the name calculate
-with the main unit and packs 1 and 2. With fewer packs they are unavailable: a
-sensor needs all its sources. Remove the packs that you do not have, or add
-packs 3, 4, and 5, in both lists of the file.
-
-### Find a Missing Sensor
-
-A template sensor is unavailable as long as one of its sources is. To see which
-one, open **Developer tools**, **Template**, and paste this, with the list
-`sensors` from the file:
-
-```jinja
-{% set sensors = [
-  'sensor.indevolt_api_battery_power',
-  'sensor.indevolt_api_battery_capacity'
-] %}
-
-{{ sensors | reject('has_value') | list }}
-```
-
-An empty list means that every source has a value. Use this only in the template
-editor: `availability` in a sensor file must return true or false, and any other
-text makes the sensor unavailable.
+> [!NOTE]
+>
+> Up to version 0.2.0 this repository also had 28 template sensors. The card now
+> calculates those values itself. Remove the files from your configuration when
+> you do not use the sensors in your own dashboards or automations. When you
+> keep them, the card opens their history.
 
 ## Register Scanner
 
@@ -559,7 +515,6 @@ dynamis/
 │   └── super_linter.env                         # Super Linter environment configuration
 ├── config/                                      # Files for the Home Assistant configuration
 │   ├── rest/indevolt-api/                       # RESTful sensors, one file per request
-│   ├── templates/indevolt-api/                  # Optional template sensors, one per file
 │   └── secrets_example.yaml                     # Example of the address in secrets.yaml
 ├── dist/                                        # The built card, the file for Home Assistant
 ├── docs/                                        # Design guidelines, API examples, and pictures

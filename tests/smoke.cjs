@@ -296,7 +296,7 @@ async function testCalculated() {
     check(name, bad.length === 0, JSON.stringify(bad.map(([k, v]) => [k, v, got[k]])));
   };
   await withCard("calculated", { ...DATA, solar_power_1: 350, solar_power_3: 450 }, {}, 1100, async (page) => {
-    same("the card calculates every value without template sensors", await calculated(page), {
+    same("the card calculates every value", await calculated(page), {
       "Usable energy": "2.44 kWh",
       "Time remaining": "180 min",
       "End time": "13:45",
@@ -323,7 +323,7 @@ async function testCalculated() {
     check("a calculated value without a sensor is not a button", buttons === 0, String(buttons));
     await setStates(page, { conversion_loss: 80, ac_output: 21 });
     check(
-      "a calculated value with a template sensor opens its history",
+      "a calculated value with a sensor of its own opens a history",
       (await part(page, "conversion_loss", "d")) === "79 W",
     );
     await setStates(page, { battery_soc_high_precision: 6 });

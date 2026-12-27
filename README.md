@@ -1,0 +1,526 @@
+<!-- markdownlint-disable MD041 -->
+
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset=".github/branding/logo_dark.svg"
+    />
+    <img
+      src=".github/branding/logo_light.svg"
+      alt="Dynamis"
+      height="100"
+    />
+  </picture>
+</p>
+
+[![Super Linter](https://github.com/homelab-alpha/dynamis/raw/badges/super_linter.svg)](https://github.com/homelab-alpha/dynamis/actions/workflows/lint_repository.yml)
+[![CodeQL](https://github.com/homelab-alpha/dynamis/raw/badges/codeql.svg)](https://github.com/homelab-alpha/dynamis/actions/workflows/codeql.yml)
+[![Last commit](https://github.com/homelab-alpha/dynamis/raw/badges/last_commit.svg)](https://github.com/homelab-alpha/dynamis/commits/main/)
+[![Repo size](https://github.com/homelab-alpha/dynamis/raw/badges/repo_size.svg)](https://github.com/homelab-alpha/dynamis/tree/main)
+[![Changelog: Keep a Changelog 1.1.0](https://github.com/homelab-alpha/dynamis/raw/badges/changelog.svg)](https://github.com/homelab-alpha/dynamis/blob/main/CHANGELOG.md)
+[![Contributor Covenant: 3.0](https://github.com/homelab-alpha/dynamis/raw/badges/contributor_covenant.svg)](https://github.com/homelab-alpha/dynamis/blob/main/CODE_OF_CONDUCT.md)
+[![Conventional Commits: 1.0.0](https://github.com/homelab-alpha/dynamis/raw/badges/conventional_commits.svg)](https://conventionalcommits.org)
+[![Semantic Versioning: 2.0.0](https://github.com/homelab-alpha/dynamis/raw/badges/semver.svg)](https://semver.org/spec/v2.0.0.html)
+[![License](https://github.com/homelab-alpha/dynamis/raw/badges/license.svg)](https://github.com/homelab-alpha/dynamis/blob/main/LICENSE)
+
+# dynamis
+
+A Home Assistant dashboard card and sensors for Indevolt home batteries.
+
+<details>
+  <summary>Table of Contents (click to expand)</summary>
+  <p>
+
+1. [dynamis](#dynamis)
+   1. [Description](#description)
+   2. [Project Status](#project-status)
+   3. [Getting Started](#getting-started)
+      1. [Requirements](#requirements)
+      2. [Install the Sensors](#install-the-sensors)
+      3. [Adjust the Sensors to Your System](#adjust-the-sensors-to-your-system)
+   4. [Sensors](#sensors)
+      1. [RESTful Sensors](#restful-sensors)
+      2. [Template Sensors](#template-sensors)
+      3. [Find a Missing Sensor](#find-a-missing-sensor)
+   5. [Register Scanner](#register-scanner)
+   6. [Project Structure](#project-structure)
+   7. [CI/CD and Automation](#cicd-and-automation)
+      1. [Workflows](#workflows)
+      2. [Linting](#linting)
+      3. [Dependency Management](#dependency-management)
+   8. [Policies and Standards](#policies-and-standards)
+   9. [Working with Claude](#working-with-claude)
+   10. [Known Issues](#known-issues)
+       1. [Currently Being Addressed](#currently-being-addressed)
+   11. [Contributing](#contributing)
+   12. [Support](#support)
+   13. [Accessibility](#accessibility)
+   14. [Security](#security)
+   15. [Roadmap](#roadmap)
+   16. [License](#license)
+
+  </p>
+</details>
+
+## Description
+
+**Dynamis** brings an Indevolt home battery into Home Assistant. It has two
+parts:
+
+- **Card** — one clear card on the dashboard with the charge, the power, the
+  time that remains, and the battery packs. The card is in development.
+- **Sensors** — RESTful sensors that read the local API of the battery, and
+  template sensors that calculate with those values. The card reads these
+  sensors, and you can also use them without the card.
+
+The name comes from the Greek _dynamis_ (δύναμις), power. It is the power that a
+home battery holds and gives back.
+
+Dynamis is made for the Indevolt SolidFlex 2000.
+
+> [!NOTE]
+>
+> This is an independent project. It is not made, endorsed, or supported by
+> Indevolt.
+
+## Project Status
+
+> [!WARNING]
+>
+> **Status:** Work in Progress (WIP)
+>
+> This project is currently under **active development**. Its structure,
+> features, and content are subject to change **frequently and without notice**.
+> At this time, **contributions are not being accepted**. Community
+> contributions will be welcomed once the project reaches a more stable state.
+
+## Getting Started
+
+The sensors are ready to install. The card follows in `v0.2.0` (see
+[ROADMAP.md](./ROADMAP.md)).
+
+### Requirements
+
+- Home Assistant, on the same network as the battery. The sensors were tested in
+  Home Assistant 2026.12.3 with a simulated battery.
+- An Indevolt SolidFlex 2000 with the local API switched on in the Indevolt app,
+  with the protocol HTTP.
+- A fixed address for the battery, for example a DHCP reservation in your
+  router.
+
+### Install the Sensors
+
+The paths below are relative to the configuration folder of Home Assistant, the
+folder that holds `configuration.yaml`.
+
+1. Copy [`config/rest/indevolt-api/`](./config/rest/indevolt-api/) to
+   `rest/indevolt-api/`, and
+   [`config/templates/indevolt-api/`](./config/templates/indevolt-api/) to
+   `templates/indevolt-api/`.
+
+2. Add the address of the battery to your own `secrets.yaml`. Replace
+   `192.168.1.100` with the address of your battery:
+
+   ```yaml
+   indevolt_api_resource: "http://192.168.1.100:8080/rpc/Indevolt.GetData"
+   ```
+
+3. Load both folders in `configuration.yaml`. Skip a line that you already have:
+
+   ```yaml
+   rest: !include_dir_merge_list rest
+   template: !include_dir_merge_list templates
+   ```
+
+4. Open **Developer tools**, **YAML**, and select **Check configuration**. Then
+   restart Home Assistant.
+
+5. Open **Developer tools**, **States**, and filter on `indevolt_api`. The list
+   has 198 sensors.
+
+### Adjust the Sensors to Your System
+
+Some template sensors hold a value that depends on the installation. Change it
+in the file when yours is different:
+
+| File in `config/templates/indevolt-api/`                                  | Value                               | Set to                |
+| :------------------------------------------------------------------------ | :---------------------------------- | :-------------------- |
+| `solar_panels_performance.yaml`                                           | Installed solar power for each MPPT | 350 W on MPPT 1       |
+| `battery_estimated_end_date.yaml`, `battery_lifespan_remaining_days.yaml` | Charge cycles in the battery's life | 8000, one cycle a day |
+| `battery_time_remaining_historical_data.yaml`                             | Efficiency of the calculation       | 80%                   |
+
+The sensors with `battery_packs_` and `battery_cells_` in the name calculate
+with the main unit and packs 1 and 2. With fewer packs they are unavailable: a
+sensor needs all its sources. Remove the packs that you do not have, or add
+packs 3, 4, and 5, in both lists of the file.
+
+## Sensors
+
+### RESTful Sensors
+
+Each file in `config/rest/indevolt-api/` is one request to the local API. The
+API accepts at most 60 keys in one request, so there are four:
+
+| File                                  | Sensors | Contents                                       |
+| :------------------------------------ | ------: | :--------------------------------------------- |
+| `battery_operating_parameters_1.yaml` |      50 | The battery, the main unit, and packs 1 and 2  |
+| `battery_operating_parameters_2.yaml` |      41 | Packs 3, 4, and 5                              |
+| `mppt_operating_parameters.yaml`      |      21 | The solar inputs                               |
+| `system_operating_information.yaml`   |      58 | The system, the inverter, the grid, the energy |
+
+Home Assistant sends each request every 10 seconds, with a timeout of 2 seconds.
+Leave out `battery_operating_parameters_2.yaml` when you have no pack 3, 4,
+or 5.
+
+A few sensors are commented out, because their key is not known or not verified.
+
+### Template Sensors
+
+The 28 files in `config/templates/indevolt-api/` calculate with the RESTful
+sensors: averages of the packs, charging and discharging power, time that
+remains, usable energy, efficiency, and conversion loss. Each file holds one
+sensor.
+
+### Find a Missing Sensor
+
+A template sensor is unavailable as long as one of its sources is. To see which
+one, open **Developer tools**, **Template**, and paste this, with the list
+`sensors` from the file:
+
+```jinja
+{% set sensors = [
+  'sensor.indevolt_api_battery_power',
+  'sensor.indevolt_api_battery_capacity'
+] %}
+
+{{ sensors | reject('has_value') | list }}
+```
+
+An empty list means that every source has a value. Use this only in the template
+editor: `availability` in a sensor file must return true or false, and any other
+text makes the sensor unavailable.
+
+## Register Scanner
+
+[`scripts/indevolt_register_scanner.sh`](./scripts/indevolt_register_scanner.sh)
+asks the battery for a range of keys and writes the answers to a Markdown table.
+It needs Bash 4.3 or higher, `curl`, and `jq`.
+
+```bash
+bash scripts/indevolt_register_scanner.sh --host 192.168.1.100:8080 --end 100
+```
+
+| Option             | What it does                    | Default            |
+| :----------------- | :------------------------------ | :----------------- |
+| `-H`, `--host`     | Address and port of the battery | None, required     |
+| `-s`, `--start`    | First key                       | `0`                |
+| `-e`, `--end`      | Last key                        | `65000`            |
+| `-b`, `--batch`    | Keys in one request, at most 60 | `50`               |
+| `-i`, `--interval` | Seconds between two requests    | `5`                |
+| `-t`, `--timeout`  | Seconds before a request stops  | `3`                |
+| `-o`, `--output`   | File for the results            | `register_keys.md` |
+| `-h`, `--help`     | Shows the help of the script    | —                  |
+
+More about the API:
+[`docs/indevolt_api_curl_examples.md`](./docs/indevolt_api_curl_examples.md)
+tests it with cURL, and
+[`docs/restful_integration_template.yml`](./docs/restful_integration_template.yml)
+is a commented example of a RESTful sensor.
+
+> [!CAUTION]
+>
+> The results of the scanner and of cURL can hold the serial numbers of your
+> battery. Remove them before you share the results.
+
+## Project Structure
+
+```treeview
+dynamis/
+├── .claude/                                     # Claude Code project settings
+│   └── settings.json                            # Shared permissions for Claude Code
+├── .github/                                     # GitHub-specific configuration and automation
+│   ├── DISCUSSION_TEMPLATE/                     # GitHub Discussions templates
+│   │   ├── announcements.yml                    # Template for announcements
+│   │   ├── feature-request.yml                  # Template for feature requests
+│   │   ├── feedback.yml                         # Template for feedback
+│   │   ├── help-support.yml                     # Template for help and support
+│   │   └── q-a.yml                              # Template for Q&A
+│   ├── ISSUE_TEMPLATE/                          # GitHub issue templates
+│   │   ├── accessibility_report.yml             # Template for accessibility barriers
+│   │   ├── bug_report.yml                       # Template for bug reports
+│   │   ├── config.yml                           # Issue template configuration
+│   │   ├── i18n_issue.yml                       # Template for translation & localization
+│   │   └── security_report.yml                  # Template for security issues
+│   ├── branding/                                # Logos, icons, and brand guide
+│   │   ├── brand_guide.md                       # Brand guide of Dynamis
+│   │   ├── favicon.svg                          # Favicon
+│   │   ├── icon_dark.svg                        # App icon (dark tile)
+│   │   ├── icon_light.svg                       # App icon (light tile)
+│   │   ├── logo_dark.svg                        # Logo (dark backgrounds)
+│   │   ├── logo_light.svg                       # Logo (light backgrounds)
+│   │   ├── logo_tagline_dark.svg                # Logo with slogan (dark)
+│   │   ├── logo_tagline_light.svg               # Logo with slogan (light)
+│   │   ├── mark_dark.svg                        # Mark (dark backgrounds)
+│   │   ├── mark_light.svg                       # Mark (light backgrounds)
+│   │   ├── social_preview.png                   # GitHub social preview, 1280×640 px
+│   │   └── social_preview.svg                   # Source of the GitHub social preview
+│   ├── docs/                                    # Repository style guide (not project docs)
+│   │   ├── code_style_and_standards_guides.md   # Coding standards and style guidelines
+│   │   ├── conventional_commits_cheatsheet.md   # Quick reference for commit messages
+│   │   └── conventional_commits_flowchart.svg   # Flowchart to choose the commit type
+│   ├── linters/                                 # Configuration files for Super Linter
+│   │   ├── .checkov.yaml                        # Infrastructure-as-code security rules
+│   │   ├── .gitleaks.toml                       # Gitleaks secret scanning configuration
+│   │   ├── .markdown-lint.yml                   # Markdown linting rules
+│   │   ├── .powershell-psscriptanalyzer.psd1    # PowerShell static analysis rules
+│   │   ├── .textlintrc                          # Terminology linting rules (textlint)
+│   │   ├── .yaml-lint.yml                       # YAML linting rules
+│   │   ├── actionlint.yml                       # GitHub Actions workflow linting rules
+│   │   └── zizmor.yml                           # zizmor: reviewed exceptions for workflows
+│   ├── policies/                                # Internal policies and documentation
+│   │   ├── ai_contribution_policy.md            # AI contribution policy (ENG-AI-001)
+│   │   ├── github_actions.md                    # Workflow standards (ENG-CI-001)
+│   │   ├── labels.md                            # Label color strategy and rules
+│   │   ├── logs.md                              # Logging policies and practices
+│   │   ├── review_process.md                    # Code review process
+│   │   ├── security.md                          # Security policy
+│   │   └── tests.md                             # Testing policy
+│   ├── scripts/                                 # Repository tooling (not project code)
+│   │   ├── announcement_body.py                 # Builds a release announcement from the form
+│   │   ├── copyright_year.py                    # Sets the copyright year of the holder to this year
+│   │   ├── generate_badges.py                   # Renders the README badges as SVG files
+│   │   ├── lint.sh                              # Local lint (Prettier, textlint, conflict markers)
+│   │   ├── pull_request_body.py                 # Builds a pull request description from the template
+│   │   ├── setup_signing.sh                     # Configures API or GPG signing for Git operations
+│   │   └── verify_signatures.sh                 # Verifies commit and tag signatures
+│   ├── workflows/                               # GitHub Actions workflows
+│   │   ├── badges.yml                           # Self-hosted README badges
+│   │   ├── cleanup_actions.yml                  # Cache and run cleanup
+│   │   ├── codeql.yml                           # CodeQL security analysis
+│   │   ├── contributors.yml                     # Contributors list generator
+│   │   ├── copyright_year.yml                   # Yearly copyright year update
+│   │   ├── dependency_review.yml                # Dependency review
+│   │   ├── issues.yml                           # Issue automation
+│   │   ├── lint_pull_request.yml                # npm linting for pull requests
+│   │   ├── lint_repository.yml                  # Super Linter
+│   │   ├── manage_workflows.yml                 # Switches the other workflows on or off
+│   │   ├── merge_conflicts.yml                  # Merge conflict detection
+│   │   ├── milestone_manager.yml                # Milestone automation
+│   │   ├── pull_request.yml                     # Pull request automation
+│   │   ├── release_manager.yml                  # Release automation
+│   │   ├── signing_test.yml                     # Test API-based commit and tag signing
+│   │   ├── stale_issues_and_pull_requests.yml   # Stale issue management
+│   │   ├── sync_labels.yml                      # Label synchronization
+│   │   ├── unreproducible_issues.yml            # Unreproducible issue management
+│   │   └── update_changelog.yml                 # Changelog entry for merged pull requests
+│   ├── CODEOWNERS                               # Code ownership definitions
+│   ├── labels.yml                               # Repository label definitions
+│   ├── pull_request_template.md                 # Pull request template
+│   ├── renovate.json                            # Renovate dependency automation
+│   └── super_linter.env                         # Super Linter environment configuration
+├── config/                                      # Files for the Home Assistant configuration
+│   ├── rest/indevolt-api/                       # RESTful sensors, one file per request
+│   ├── templates/indevolt-api/                  # Template sensors, one per file
+│   └── secrets_example.yaml                     # Example of the address in secrets.yaml
+├── docs/                                        # Examples for the API and the RESTful integration
+├── scripts/                                     # Register scanner
+│
+├── .editorconfig                                # Editor settings (indent, line endings)
+├── .gitignore                                   # Git ignore rules
+├── .gitleaksignore                              # Gitleaks secret scanning allowlist
+├── .npmrc                                       # npm supply-chain hardening
+├── .pre-commit-config.yaml                      # Local pre-commit hooks (yamllint, markdownlint)
+├── .prettierignore                              # Files excluded from Prettier formatting
+├── .prettierrc                                  # Prettier configuration file
+├── ACCESSIBILITY.md                             # Accessibility statement
+├── CHANGELOG.md                                 # Project change history
+├── CLAUDE.md                                    # Project rules for Claude Code
+├── CODE_OF_CONDUCT.md                           # Contributor Covenant Code of Conduct
+├── CONTRIBUTING.md                              # Contribution guidelines
+├── CONTRIBUTORS.md                              # Auto-generated contributors list
+├── GOVERNANCE.md                                # Project governance model
+├── LICENSE                                      # Apache License 2.0
+├── MAINTAINERS.md                               # Project maintainer list and process
+├── NOTICE                                       # Attribution and license notice
+├── package-lock.json                            # Locked versions of the dev tooling
+├── package.json                                 # Dev tooling (Prettier, textlint) and lint scripts
+├── README.md                                    # Primary repository documentation
+├── ROADMAP.md                                   # Planned features and milestones
+├── SECURITY.md                                  # Security policy and reporting guidelines
+├── SUPPORT.md                                   # Support channels and response times
+└── TERMS_OF_SERVICE.md                          # Terms of service
+```
+
+## CI/CD and Automation
+
+The repository includes a comprehensive set of GitHub Actions workflows that run
+automatically on push, pull request, and scheduled triggers.
+
+### Workflows
+
+| Workflow                             | Trigger                                | Purpose                                                                  |
+| :----------------------------------- | :------------------------------------- | :----------------------------------------------------------------------- |
+| `badges.yml`                         | Workflow run, daily, manual            | Renders the README badges to the `badges` branch                         |
+| `cleanup_actions.yml`                | Weekly schedule, manual                | Cleans up old workflow runs and Actions caches                           |
+| `codeql.yml`                         | Push, PR, weekly, manual               | CodeQL static analysis for security vulnerabilities                      |
+| `contributors.yml`                   | Push to `main`, manual                 | Auto-generates `CONTRIBUTORS.md`                                         |
+| `copyright_year.yml`                 | Yearly (1 January), manual             | Sets the copyright year of the holder to the current year                |
+| `dependency_review.yml`              | PR, manual                             | Reviews dependency changes for known vulnerabilities                     |
+| `issues.yml`                         | Issue events, manual                   | Automates issue labeling and triage                                      |
+| `lint_pull_request.yml`              | PR, manual                             | Runs `npm run lint` on the changed files                                 |
+| `lint_repository.yml`                | Push to `main`, manual                 | Runs Super Linter across the codebase                                    |
+| `manage_workflows.yml`               | Manual                                 | Switches the other workflows on or off, one checkbox each                |
+| `merge_conflicts.yml`                | Push, PR                               | Detects merge conflicts in open pull requests                            |
+| `milestone_manager.yml`              | Manual                                 | Automates milestone creation and lifecycle                               |
+| `pull_request.yml`                   | PR events, reviews, manual             | Pull request automation and validation                                   |
+| `release_manager.yml`                | Manual                                 | Automates GitHub Releases                                                |
+| `signing_test.yml`                   | Manual                                 | Tests API-based commit and tag signing                                   |
+| `stale_issues_and_pull_requests.yml` | Daily schedule, manual                 | Marks and closes stale issues and pull requests                          |
+| `sync_labels.yml`                    | Push to `main`, manual                 | Synchronizes repository labels from `.github/labels.yml`                 |
+| `unreproducible_issues.yml`          | Issue events, comments, weekly, manual | Manages issues that cannot be reproduced                                 |
+| `update_changelog.yml`               | Every 8 hours, manual                  | Adds an entry to `CHANGELOG.md` for merged pull requests, except of bots |
+
+**Switching workflows on and off.** A workflow that is switched off does not
+start, so it costs no Actions minutes. This matters in a private repository,
+where some workflows cannot work (code scanning and the branch rules of a free
+plan) and every run costs minutes. Open **Actions**, select **🎛️ Manage
+Workflows**, and select **Run workflow**. Tick the workflows that must be on;
+every other workflow is switched off. Run Manage Workflows again whenever you
+want to change the list. With **Simulation** on, it only shows what would
+change. The job summary lists the state before and after for each workflow. A
+branch rule that requires the checks of a workflow that is off blocks every pull
+request, because those checks never report.
+
+All workflows follow the standards documented in
+[`.github/policies/github_actions.md`](./.github/policies/github_actions.md),
+including actions pinned to a commit SHA, concurrency controls, timeout limits,
+and structured job summaries.
+
+The README badges are not fetched from a third-party service. `badges.yml`
+renders them with `.github/scripts/generate_badges.py` (Python standard library
+only) and publishes the SVG files to the `badges` branch, which the README links
+to through `github.com/<owner>/<repo>/raw/badges/`, which also works in a
+private repository for signed-in viewers with access. The Super Linter and
+CodeQL badges show the latest finished run on the default branch: passing or
+failing. A workflow that exists but is turned off shows disabled. A workflow
+that does not exist gets an empty badge, a transparent image, so the README
+shows nothing and no broken image. Remove its badge line from this README when
+you no longer need it. A cancelled or skipped run is ignored, and a workflow
+without a finished run shows unknown. The workflow does not start on a push: it
+starts when Lint Repository or CodeQL finishes, whatever the result (the
+`workflow_run` trigger lists their names, so update it when you rename them),
+and once a day. It creates the branch on its first run. The badges follow the
+colors in [`.github/branding/brand_guide.md`](./.github/branding/brand_guide.md)
+and switch to a dark variant with the system theme.
+
+CodeQL analyzes the GitHub Actions workflows by default. Add a language to the
+matrix in `codeql.yml` when the repository has source code for it, because
+CodeQL fails when it finds no code to analyze.
+
+### Linting
+
+Linting has two parts. Pull requests run `npm run lint`
+(`lint_pull_request.yml`, `.github/scripts/lint.sh`): Prettier, textlint
+terminology, and merge conflict markers, with the same configuration as Super
+Linter. Pushes to `main` run the full
+[Super Linter](https://github.com/super-linter/super-linter), configured through
+`.github/super_linter.env`. The following linters are enabled by default: Bash,
+Bash Exec, Checkov, ENV, GitHub Actions (actionlint and zizmor), Gitleaks, Git
+merge conflict markers, JSON (Prettier), Markdown (Prettier), Natural Language
+(textlint), Pre-commit, Renovate, and YAML (Prettier). Enable PowerShell in
+`.github/super_linter.env` when the repository has PowerShell scripts.
+
+Super Linter reads its configuration files from `.github/linters/`: the rules
+for Checkov, Gitleaks, textlint, actionlint, zizmor, and PowerShell. The same
+folder holds the rules for markdownlint and yamllint, which only the local
+pre-commit hooks use. `zizmor.yml` lists the two reviewed `dangerous-triggers`
+exceptions. To run zizmor by hand:
+`zizmor --offline --config .github/linters/zizmor.yml .github/workflows`.
+
+### Dependency Management
+
+Dependency updates are managed by [Renovate](https://github.com/apps/renovate).
+The configuration in `.github/renovate.json` includes security update
+prioritization and a dependency dashboard. Updates are grouped by kind, and all
+non-major npm updates arrive in one pull request. Nothing is automerged; a
+maintainer reviews every update. Pull Request Automation does not put the pull
+requests of Renovate back to draft. Pull requests are not limited to a schedule;
+the time zone is Europe/Amsterdam.
+
+## Policies and Standards
+
+The repository includes internal policies that define how the project operates.
+These are documented in `.github/policies/` and in root-level files:
+
+| Document                                                                                               | Purpose                                              |
+| :----------------------------------------------------------------------------------------------------- | :--------------------------------------------------- |
+| [`.github/policies/ai_contribution_policy.md`](./.github/policies/ai_contribution_policy.md)           | Rules for AI-assisted contributions and code agents  |
+| [`.github/policies/github_actions.md`](./.github/policies/github_actions.md)                           | Workflow structure, security, and logging standards  |
+| [`.github/policies/labels.md`](./.github/policies/labels.md)                                           | Label naming, color strategy, and usage rules        |
+| [`.github/policies/logs.md`](./.github/policies/logs.md)                                               | Logging conventions for workflows and scripts        |
+| [`.github/policies/review_process.md`](./.github/policies/review_process.md)                           | Code review stages, criteria, and merge strategy     |
+| [`.github/policies/security.md`](./.github/policies/security.md)                                       | Security scanning and vulnerability management       |
+| [`.github/policies/tests.md`](./.github/policies/tests.md)                                             | Testing standards, structure, and conventions        |
+| [`.github/docs/code_style_and_standards_guides.md`](./.github/docs/code_style_and_standards_guides.md) | Coding style guidelines and Prettier configuration   |
+| [`.github/docs/conventional_commits_cheatsheet.md`](./.github/docs/conventional_commits_cheatsheet.md) | Quick reference for commit messages and PR titles    |
+| [`GOVERNANCE.md`](./GOVERNANCE.md)                                                                     | Project governance model and decision-making process |
+| [`MAINTAINERS.md`](./MAINTAINERS.md)                                                                   | Maintainer roles, responsibilities, and current list |
+
+## Working with Claude
+
+Project rules and conventions for Claude Code live in
+[`CLAUDE.md`](./CLAUDE.md): the commands, the working agreement, and the
+repository conventions, including the pull request template
+(`.github/pull_request_template.md`). The shared settings are in
+[`.claude/settings.json`](./.claude/settings.json). The code style guide is in
+[`.github/docs/code_style_and_standards_guides.md`](./.github/docs/code_style_and_standards_guides.md),
+so a session on any computer follows the same rules.
+
+## Known Issues
+
+The Homelab-Alpha team strives to provide a seamless experience. Below are any
+known bugs, limitations, or issues you might encounter. This section is updated
+regularly.
+
+### Currently Being Addressed
+
+No known issues at this time.
+
+If you discover a bug or experience an issue not listed here, please
+[open an issue on GitHub](https://github.com/homelab-alpha/dynamis/issues/new/choose).
+
+## Contributing
+
+Contributions are welcome once the project reaches a stable state. See
+[CONTRIBUTING.md](./CONTRIBUTING.md) for contribution guidelines, branch naming
+conventions, commit message format, and the review process. AI-assisted
+contributions follow the
+[AI Contribution Policy](./.github/policies/ai_contribution_policy.md).
+
+## Support
+
+For setup questions, troubleshooting, and general help, see
+[SUPPORT.md](./SUPPORT.md).
+
+## Accessibility
+
+Our accessibility goals, the known limitations, and how to report a barrier are
+described in [ACCESSIBILITY.md](./ACCESSIBILITY.md).
+
+## Security
+
+To report a security vulnerability, please follow the process described in
+[SECURITY.md](./SECURITY.md). Do **not** report security issues via public
+GitHub issues or discussions.
+
+## Roadmap
+
+Planned features, milestones, and the long-term direction of the project are
+documented in [ROADMAP.md](./ROADMAP.md).
+
+## License
+
+This project is licensed under the **Apache License 2.0**. See the
+[LICENSE](./LICENSE) and [NOTICE](./NOTICE) files for the full license text and
+attribution requirements.

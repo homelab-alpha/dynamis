@@ -1,0 +1,31 @@
+- sensor:
+    - name: "Indevolt API - Battery Cells Voltage Average"
+      unique_id: "indevolt_api_battery_cells_voltage_average"
+      device_class: voltage
+      state_class: measurement
+      unit_of_measurement: "V"
+      state: >
+        {% set sensors = [
+          'sensor.indevolt_api_master_battery_cell_1_voltage',
+          'sensor.indevolt_api_master_battery_cell_2_voltage',
+          'sensor.indevolt_api_battery_pack_1_cell_1_voltage',
+          'sensor.indevolt_api_battery_pack_1_cell_2_voltage',
+          'sensor.indevolt_api_battery_pack_2_cell_1_voltage',
+          'sensor.indevolt_api_battery_pack_2_cell_2_voltage'
+        ] %}
+
+        {% set voltage = sensors | map('states') | map('float', 0) | list %}
+
+        {{ (voltage | sum / voltage | count) | round(2) }}
+
+      availability: >
+        {% set sensors = [
+          'sensor.indevolt_api_master_battery_cell_1_voltage',
+          'sensor.indevolt_api_master_battery_cell_2_voltage',
+          'sensor.indevolt_api_battery_pack_1_cell_1_voltage',
+          'sensor.indevolt_api_battery_pack_1_cell_2_voltage',
+          'sensor.indevolt_api_battery_pack_2_cell_1_voltage',
+          'sensor.indevolt_api_battery_pack_2_cell_2_voltage'
+        ] %}
+
+        {{ sensors | map('has_value') | min }}

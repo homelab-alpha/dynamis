@@ -1,0 +1,322 @@
+- resource: !secret indevolt_api_resource
+  method: GET
+  headers:
+    content-type: application/json
+    connection: "close"
+    user-agent: "Home Assistant RESTful integration"
+  params:
+    config: '{"t":[1501,1600,1601,1602,1603,1632,1633,1634,1635,1664,1665,1666,1667,7119,7124,7126,7127,7636,7637,7640,7641,8102,8132,8133,8138]}'
+  verify_ssl: false
+  scan_interval: 10
+  timeout: 2
+  # keys: 25 (the API accepts at most 60 in one request)
+
+  sensor:
+    # MPPT Operating Parameters
+    - name: "Indevolt API - PV Output"
+      unique_id: "indevolt_api_pv_output_power"
+      value_template: "{{ value_json['1501'] }}"
+      availability: "{{ value_json['1501'] is defined }}"
+      device_class: power
+      state_class: measurement
+      unit_of_measurement: "W"
+
+    # MPPT 1
+    - name: "Indevolt API - MPPT 1 Voltage"
+      unique_id: "indevolt_api_mppt_1_voltage"
+      value_template: "{{ value_json['1600'] }}"
+      availability: "{{ value_json['1600'] is defined }}"
+      device_class: voltage
+      state_class: measurement
+      unit_of_measurement: "V"
+
+    - name: "Indevolt API - MPPT 1 Current"
+      unique_id: "indevolt_api_mppt_1_current"
+      value_template: "{{ value_json['1632'] }}"
+      availability: "{{ value_json['1632'] is defined }}"
+      device_class: current
+      state_class: measurement
+      unit_of_measurement: "A"
+
+    - name: "Indevolt API - MPPT 1 Power"
+      unique_id: "indevolt_api_mppt_1_power"
+      value_template: "{{ value_json['1664'] }}"
+      availability: "{{ value_json['1664'] is defined }}"
+      device_class: power
+      state_class: measurement
+      unit_of_measurement: "W"
+
+    - name: "Indevolt API - MPPT 1 Temperature"
+      unique_id: "indevolt_api_mppt_1_temperature"
+      value_template: "{{ value_json['7636'] }}"
+      availability: "{{ value_json['7636'] is defined }}"
+      device_class: temperature
+      state_class: measurement
+      unit_of_measurement: "°C"
+      icon: mdi:solar-power-variant
+
+    # Note: Indevolt API - MPPT 1 Operating Mode is currently
+    # disabled/commented out. The corresponding API source key is
+    # unverified. The sensor is therefore intentionally omitted until the correct
+    # source key is confirmed.
+    #
+    # - name: "Indevolt API - MPPT 1 Operating Mode"
+    #   unique_id: "indevolt_api_mppt_1_operating_mode"
+    #   value_template: >-
+    #     {% set modes = {
+    #       1: 'Powered Off',
+    #       2: 'Sleep',
+    #       3: 'Starting',
+    #       4: 'Running',
+    #       5: 'Power-Limited Operation',
+    #       6: 'Shutting Down',
+    #       7: 'Fault',
+    #       8: 'Standby',
+    #       9: 'Test Mode'
+    #     } %}
+    #     {{ modes.get(value_json['7119'] | int, 'Unknown') }}
+    #   availability: "{{ value_json['7119'] is defined }}"
+    #   icon: mdi:state-machine
+
+    - name: "Indevolt API - MPPT 1 Event"
+      unique_id: "indevolt_api_mppt_1_event"
+      value_template: >-
+        {% set event = value_json['8138'] %} {% set events = {
+          1: 'Overvoltage',
+          3: 'Disconnected',
+          12: 'Short Circuit',
+          13: 'Low Temperature',
+          19: 'Reverse Polarity',
+          21: 'Undervoltage'
+        } %} {% if event is none %}
+          No Events
+        {% else %}
+          {{ events.get(event | int, 'Unknown (' ~ event ~ ')') }}
+        {% endif %}
+      availability: "{{ value_json['8138'] is defined }}"
+      icon: mdi:alert-circle
+
+    # MPPT 2
+    - name: "Indevolt API - MPPT 2 Voltage"
+      unique_id: "indevolt_api_mppt_2_voltage"
+      value_template: "{{ value_json['1601'] }}"
+      availability: "{{ value_json['1601'] is defined }}"
+      device_class: voltage
+      state_class: measurement
+      unit_of_measurement: "V"
+
+    - name: "Indevolt API - MPPT 2 Current"
+      unique_id: "indevolt_api_mppt_2_current"
+      value_template: "{{ value_json['1633'] }}"
+      availability: "{{ value_json['1633'] is defined }}"
+      device_class: current
+      state_class: measurement
+      unit_of_measurement: "A"
+
+    - name: "Indevolt API - MPPT 2 Power"
+      unique_id: "indevolt_api_mppt_2_power"
+      value_template: "{{ value_json['1665'] }}"
+      availability: "{{ value_json['1665'] is defined }}"
+      device_class: power
+      state_class: measurement
+      unit_of_measurement: "W"
+
+    - name: "Indevolt API - MPPT 2 Temperature"
+      unique_id: "indevolt_api_mppt_2_temperature"
+      value_template: "{{ value_json['7637'] }}"
+      availability: "{{ value_json['7637'] is defined }}"
+      device_class: temperature
+      state_class: measurement
+      unit_of_measurement: "°C"
+      icon: mdi:solar-power-variant
+
+    # Note: Indevolt API - MPPT 2 Operating Mode is currently
+    # disabled/commented out. The corresponding API source key is
+    # unverified. The sensor is therefore intentionally omitted until the correct
+    # source key is confirmed.
+    #
+    # - name: "Indevolt API - MPPT 2 Operating Mode"
+    #   unique_id: "indevolt_api_mppt_2_operating_mode"
+    #   value_template: >-
+    #     {% set modes = {
+    #       1: 'Powered Off',
+    #       2: 'Sleep',
+    #       3: 'Starting',
+    #       4: 'Running',
+    #       5: 'Power-Limited Operation',
+    #       6: 'Shutting Down',
+    #       7: 'Fault',
+    #       8: 'Standby',
+    #       9: 'Test Mode'
+    #     } %}
+    #     {{ modes.get(value_json['7124'] | int, 'Unknown') }}
+    #   availability: "{{ value_json['7124'] is defined }}"
+    #   icon: mdi:state-machine
+
+    - name: "Indevolt API - MPPT 2 Event"
+      unique_id: "indevolt_api_mppt_2_event"
+      value_template: >-
+        {% set event = value_json['8102'] %} {% set events = {
+          1: 'Overvoltage',
+          3: 'Disconnected',
+          12: 'Short Circuit',
+          13: 'Low Temperature',
+          19: 'Reverse Polarity',
+          21: 'Undervoltage'
+        } %} {% if event is none %}
+          No Events
+        {% else %}
+          {{ events.get(event | int, 'Unknown (' ~ event ~ ')') }}
+        {% endif %}
+      availability: "{{ value_json['8102'] is defined }}"
+      icon: mdi:alert-circle
+
+    # MPPT 3
+    - name: "Indevolt API - MPPT 3 Voltage"
+      unique_id: "indevolt_api_mppt_3_voltage"
+      value_template: "{{ value_json['1602'] }}"
+      availability: "{{ value_json['1602'] is defined }}"
+      device_class: voltage
+      state_class: measurement
+      unit_of_measurement: "V"
+
+    - name: "Indevolt API - MPPT 3 Current"
+      unique_id: "indevolt_api_mppt_3_current"
+      value_template: "{{ value_json['1634'] }}"
+      availability: "{{ value_json['1634'] is defined }}"
+      device_class: current
+      state_class: measurement
+      unit_of_measurement: "A"
+
+    - name: "Indevolt API - MPPT 3 Power"
+      unique_id: "indevolt_api_mppt_3_power"
+      value_template: "{{ value_json['1666'] }}"
+      availability: "{{ value_json['1666'] is defined }}"
+      device_class: power
+      state_class: measurement
+      unit_of_measurement: "W"
+
+    - name: "Indevolt API - MPPT 3 Temperature"
+      unique_id: "indevolt_api_mppt_3_temperature"
+      value_template: "{{ value_json['7640'] }}"
+      availability: "{{ value_json['7640'] is defined }}"
+      device_class: temperature
+      state_class: measurement
+      unit_of_measurement: "°C"
+      icon: mdi:solar-power-variant
+
+    # Note: Indevolt API - MPPT 3 Operating Mode is currently
+    # disabled/commented out. The corresponding API source key is
+    # unverified. The sensor is therefore intentionally omitted until the correct
+    # source key is confirmed.
+    #
+    # - name: "Indevolt API - MPPT 3 Operating Mode"
+    #   unique_id: "indevolt_api_mppt_3_operating_mode"
+    #   value_template: >-
+    #     {% set modes = {
+    #       1: 'Powered Off',
+    #       2: 'Sleep',
+    #       3: 'Starting',
+    #       4: 'Running',
+    #       5: 'Power-Limited Operation',
+    #       6: 'Shutting Down',
+    #       7: 'Fault',
+    #       8: 'Standby',
+    #       9: 'Test Mode'
+    #     } %}
+    #     {{ modes.get(value_json['7126'] | int, 'Unknown') }}
+    #   availability: "{{ value_json['7126'] is defined }}"
+    #   icon: mdi:state-machine
+
+    - name: "Indevolt API - MPPT 3 Event"
+      unique_id: "indevolt_api_mppt_3_event"
+      value_template: >-
+        {% set event = value_json['8132'] %} {% set events = {
+          1: 'Overvoltage',
+          3: 'Disconnected',
+          12: 'Short Circuit',
+          13: 'Low Temperature',
+          19: 'Reverse Polarity',
+          21: 'Undervoltage'
+        } %} {% if event is none %}
+          No Events
+        {% else %}
+          {{ events.get(event | int, 'Unknown (' ~ event ~ ')') }}
+        {% endif %}
+      availability: "{{ value_json['8132'] is defined }}"
+      icon: mdi:alert-circle
+
+    # MPPT 4
+    - name: "Indevolt API - MPPT 4 Voltage"
+      unique_id: "indevolt_api_mppt_4_voltage"
+      value_template: "{{ value_json['1603'] }}"
+      availability: "{{ value_json['1603'] is defined }}"
+      device_class: voltage
+      state_class: measurement
+      unit_of_measurement: "V"
+
+    - name: "Indevolt API - MPPT 4 Current"
+      unique_id: "indevolt_api_mppt_4_current"
+      value_template: "{{ value_json['1635'] }}"
+      availability: "{{ value_json['1635'] is defined }}"
+      device_class: current
+      state_class: measurement
+      unit_of_measurement: "A"
+
+    - name: "Indevolt API - MPPT 4 Power"
+      unique_id: "indevolt_api_mppt_4_power"
+      value_template: "{{ value_json['1667'] }}"
+      availability: "{{ value_json['1667'] is defined }}"
+      device_class: power
+      state_class: measurement
+      unit_of_measurement: "W"
+
+    - name: "Indevolt API - MPPT 4 Temperature"
+      unique_id: "indevolt_api_mppt_4_temperature"
+      value_template: "{{ value_json['7641'] }}"
+      availability: "{{ value_json['7641'] is defined }}"
+      device_class: temperature
+      state_class: measurement
+      unit_of_measurement: "°C"
+      icon: mdi:solar-power-variant
+
+    # Note: Indevolt API - MPPT 4 Operating Mode is currently
+    # disabled/commented out. The corresponding API source key is
+    # unverified. The sensor is therefore intentionally omitted until the correct
+    # source key is confirmed.
+    #
+    # - name: "Indevolt API - MPPT 4 Operating Mode"
+    #   unique_id: "indevolt_api_mppt_4_operating_mode"
+    #   value_template: >-
+    #     {% set modes = {
+    #       1: 'Powered Off',
+    #       2: 'Sleep',
+    #       3: 'Starting',
+    #       4: 'Running',
+    #       5: 'Power-Limited Operation',
+    #       6: 'Shutting Down',
+    #       7: 'Fault',
+    #       8: 'Standby',
+    #       9: 'Test Mode'
+    #     } %}
+    #     {{ modes.get(value_json['7127'] | int, 'Unknown') }}
+    #   availability: "{{ value_json['7127'] is defined }}"
+    #   icon: mdi:state-machine
+
+    - name: "Indevolt API - MPPT 4 Event"
+      unique_id: "indevolt_api_mppt_4_event"
+      value_template: >-
+        {% set event = value_json['8133'] %} {% set events = {
+          1: 'Overvoltage',
+          3: 'Disconnected',
+          12: 'Short Circuit',
+          13: 'Low Temperature',
+          19: 'Reverse Polarity',
+          21: 'Undervoltage'
+        } %} {% if event is none %}
+          No Events
+        {% else %}
+          {{ events.get(event | int, 'Unknown (' ~ event ~ ')') }}
+        {% endif %}
+      availability: "{{ value_json['8133'] is defined }}"
+      icon: mdi:alert-circle

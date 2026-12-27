@@ -1,0 +1,27 @@
+- sensor:
+    - name: "Indevolt API - Battery Estimated End Date"
+      unique_id: "indevolt_api_battery_estimated_end_date"
+      icon: mdi:calendar-clock
+      state: >
+        {% set sensors = [
+          'sensor.indevolt_api_master_battery_charge_cycle'
+        ] %}
+
+        {% set values = sensors | map('states') | list %}
+
+        {% set current_cycles = values[0] | float(0) %}
+        {% set total_cycles = 8000 %}
+        {% set remaining_cycles = (total_cycles - current_cycles) | int(0) %}
+
+        {% if remaining_cycles <= 0 %}
+          {{ now().strftime('%a %b %d, %Y') }}
+        {% else %}
+          {{ (now() + timedelta(days=remaining_cycles)).strftime('%a %b %d, %Y') }}
+        {% endif %}
+
+      availability: >
+        {% set sensors = [
+          'sensor.indevolt_api_master_battery_charge_cycle'
+        ] %}
+
+        {{ sensors | map('has_value') | min }}

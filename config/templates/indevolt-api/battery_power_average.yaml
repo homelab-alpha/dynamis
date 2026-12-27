@@ -1,0 +1,26 @@
+- sensor:
+    - name: "Indevolt API - Battery Power Average"
+      unique_id: "indevolt_api_battery_power_average"
+      device_class: power
+      state_class: measurement
+      unit_of_measurement: "W"
+      state: >
+        {% set sensors = [
+          'sensor.indevolt_api_battery_cells_voltage_average',
+          'sensor.indevolt_api_battery_packs_current_average'
+        ] %}
+
+        {% set values = sensors | map('states') | map('float', 0) | list %}
+
+        {% set voltage = values[0] %}
+        {% set current = values[1] %}
+
+        {{ (voltage * current) | round(2) }}
+
+      availability: >
+        {% set sensors = [
+          'sensor.indevolt_api_battery_cells_voltage_average',
+          'sensor.indevolt_api_battery_packs_current_average'
+        ] %}
+
+        {{ sensors | map('has_value') | min }}

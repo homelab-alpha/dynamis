@@ -1,0 +1,58 @@
+- sensor:
+    - name: "Indevolt API - Inverter Efficiency"
+      unique_id: "indevolt_api_inverter_efficiency"
+      state_class: measurement
+      unit_of_measurement: "%"
+      state: >
+        {% set sensors = [
+          'sensor.indevolt_api_battery_operating_state',
+          'sensor.indevolt_api_pv_output',
+          'sensor.indevolt_api_ac_input',
+          'sensor.indevolt_api_battery_power',
+          'sensor.indevolt_api_ac_output'
+        ] %}
+
+        {% set values = sensors | map('states') | list %}
+
+        {% set state = values[0] %}
+        {% set pv = values[1] | float(0) %}
+        {% set ac_input = values[2] | float(0) %}
+        {% set battery = values[3] | float(0) %}
+        {% set ac_output = values[4] | float(0) %}
+
+        {% if state == 'Charging' %}
+          {% set battery_input = battery | abs %}
+          {% set input_power = pv + ac_input %}
+
+          {% if battery_input > 0 and input_power > 0 %}
+            {% set efficiency = ((battery_input / input_power) * 100) %}
+            {{ [0, [efficiency, 100] | min] | max | round(2) }}
+          {% else %}
+            0
+          {% endif %}
+
+        {% elif state == 'Discharging' %}
+          {% set battery_output = [battery, 0] | max %}
+          {% set input_power = pv + ac_input + battery_output %}
+
+          {% if input_power > 0 and ac_output > 0 %}
+            {% set efficiency = ((ac_output / input_power) * 100) %}
+            {{ [0, [efficiency, 100] | min] | max | round(2) }}
+          {% else %}
+            0
+          {% endif %}
+
+        {% else %}
+          0
+        {% endif %}
+
+      availability: >
+        {% set sensors = [
+          'sensor.indevolt_api_battery_operating_state',
+          'sensor.indevolt_api_pv_output',
+          'sensor.indevolt_api_ac_input',
+          'sensor.indevolt_api_battery_power',
+          'sensor.indevolt_api_ac_output'
+        ] %}
+
+        {{ sensors | map('has_value') | min }}

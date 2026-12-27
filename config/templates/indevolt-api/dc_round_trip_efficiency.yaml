@@ -1,0 +1,30 @@
+- sensor:
+    - name: "Indevolt API - DC Round Trip Efficiency"
+      unique_id: "indevolt_api_dc_round_trip_efficiency"
+      device_class: power_factor
+      state_class: measurement
+      unit_of_measurement: "%"
+      state: >
+        {% set sensors = [
+          'sensor.indevolt_api_battery_discharging_total_kwh',
+          'sensor.indevolt_api_battery_charging_total_kwh'
+        ] %}
+
+        {% set values = sensors | map('states') | map('float', 0) | list %}
+
+        {% set discharging = values[0] %}
+        {% set charging = values[1] %}
+
+        {% if charging > 0 %}
+          {{ (discharging / charging * 100) | round(2) }}
+        {% else %}
+          {{ none }}
+        {% endif %}
+
+      availability: >
+        {% set sensors = [
+          'sensor.indevolt_api_battery_discharging_total_kwh',
+          'sensor.indevolt_api_battery_charging_total_kwh'
+        ] %}
+
+        {{ sensors | map('has_value') | min }}

@@ -1,0 +1,135 @@
+---
+name: 🧹 Lint Pull Request
+
+# Runs npm run lint on the files that a pull request to main or to a development branch (dev/**)
+# changes: Prettier, textlint terminology, and merge conflict markers, with the same configuration
+# as Super Linter. First it installs the dev tooling with npm ci and checks it with npm audit and
+# npm audit signatures. The full Super Linter runs on main after the merge (lint_repository.yml).
+
+on:
+  pull_request:
+    branches:
+      - main
+      - "dev/**"
+
+  workflow_dispatch:
+
+concurrency:
+  group: >
+    ${{
+      github.event_name == 'pull_request' &&
+      format('npm-linting-pr-{0}', github.event.pull_request.number) ||
+      format('npm-linting-manual-{0}', github.run_id)
+    }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: 🧹 Perform npm Linting
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+
+    steps:
+      - name: 🏁 Notify start of process
+        run: |
+          echo "::notice title=Workflow started::🧹 npm linting started"
+          echo "::group::ℹ️ Execution context"
+          echo "Repository: ${GITHUB_REPOSITORY}"
+          echo "Workflow ref: $GITHUB_REF"
+          echo "Runner OS: ${RUNNER_OS}"
+          echo "Event: ${GITHUB_EVENT_NAME}"
+          echo "::endgroup::"
+
+      - name: 🏁 Checkout repository source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 🟢 Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          cache: npm
+
+      - name: 📦 Install dev tooling
+        id: install
+        run: |
+          set -Eeuo pipefail
+          echo "::group::📦 npm ci (install scripts are off)"
+          npm ci --ignore-scripts
+          echo "::endgroup::"
+
+      - name: 🔐 Check the dependencies
+        id: audit
+        run: |
+          set -Eeuo pipefail
+          echo "::group::🔐 npm audit"
+          npm audit --audit-level=high
+          echo "::endgroup::"
+          echo "::group::🔏 npm audit signatures"
+          npm audit signatures
+          echo "::endgroup::"
+
+      - name: 🧹 Run lint
+        id: lint
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -Eeuo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            npm run lint -- "origin/${BASE_REF}"
+          else
+            npm run lint
+          fi
+
+      - name: 📊 Generate summary report
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref || 'main' }}
+          INSTALL_OUTCOME: ${{ steps.install.outcome }}
+          AUDIT_OUTCOME: ${{ steps.audit.outcome }}
+          LINT_OUTCOME: ${{ steps.lint.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -Eeuo pipefail
+
+          # The result of a step, with the emoji of the logs policy.
+          result() {
+            case "$1" in
+              success) echo "✅ Success" ;;
+              failure) echo "❌ Failed" ;;
+              cancelled) echo "⚠️ Cancelled" ;;
+              *) echo "⏭️ Skipped" ;;
+            esac
+          }
+
+          {
+            echo "## 🧹 npm Linting"
+            echo ""
+            echo "Execution completed at: $(date -u)"
+            echo ""
+            echo "| Step | Result |"
+            echo "| :--- | :----- |"
+            echo "| 📦 Install dev tooling | $(result "$INSTALL_OUTCOME") |"
+            echo "| 🔐 Check the dependencies | $(result "$AUDIT_OUTCOME") |"
+            echo "| 🧹 Run lint | $(result "$LINT_OUTCOME") |"
+            echo ""
+            echo "- **Status:** ${JOB_STATUS}"
+            echo "- **Event:** ${EVENT_NAME}"
+            echo "- **Checks:** Prettier, textlint terminology, merge conflict markers"
+            echo "- **Not covered:** actionlint, gitleaks, Checkov; Super Linter runs them on \`main\`"
+            echo "- **Workflow Run:** [View Details](${RUN_URL})"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$JOB_STATUS" = "success" ]; then
+            echo "::notice title=Linting::✅ All checks passed"
+          else
+            echo "::error title=Linting::❌ Linting failed. See the annotations and the summary. Run 'npm run lint:fix -- origin/${BASE_REF}' locally."
+          fi

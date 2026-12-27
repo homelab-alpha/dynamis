@@ -1,0 +1,40 @@
+---
+yaml-files:
+  - "*.yaml"
+  - "*.yml"
+  - ".yamllint"
+
+rules:
+  anchors: enable
+  braces: disable # Prettier decides the spaces inside braces
+  brackets: enable
+  colons: enable
+  commas: enable
+  comments:
+    level: warning
+    min-spaces-from-content: 1 # Prettier writes one space before a comment
+  comments-indentation:
+    level: warning
+  document-end: disable
+  document-start:
+    level: warning
+  empty-lines: enable
+  empty-values: disable
+  float-values: disable
+  hyphens: enable
+  indentation: disable # Prettier decides the indentation (also of lists)
+  key-duplicates: enable
+  key-ordering: disable
+  line-length:
+    disable
+    # max: 80
+    # level: warning
+    # allow-non-breakable-inline-mappings: true
+  new-line-at-end-of-file: enable
+  new-lines: enable
+  octal-values: disable
+  quoted-strings: disable
+  trailing-spaces: enable
+  truthy:
+    level: warning
+    check-keys: false # `on:` in a workflow is a key, not a boolean

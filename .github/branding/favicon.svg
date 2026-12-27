@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Dynamis</title>
+  <style>
+    .line { stroke: #1D1D1F; }
+    .dot { fill: #34C759; }
+    @media (prefers-color-scheme: dark) {
+      .line { stroke: #F5F5F7; }
+      .dot { fill: #30D158; }
+    }
+  </style>
+  <path class="line" d="M7 16 H48 V48 H7 Z M59 28 V36" fill="none" stroke-width="7" stroke-linecap="round"
+    stroke-linejoin="round"/>
+  <circle class="dot" cx="32" cy="32" r="7.5"/>
+</svg>

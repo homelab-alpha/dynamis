@@ -1,0 +1,39 @@
+- sensor:
+    - name: "Indevolt API - Battery Time Remaining"
+      unique_id: "indevolt_api_battery_time_remaining"
+      # state_class: measurement
+      # unit_of_measurement: "min"
+      state: >
+        {% set sensors = [
+          'sensor.indevolt_api_battery_operating_state',
+          'sensor.indevolt_api_battery_time_remaining_historical_data'
+        ] %}
+
+        {% set values = sensors | map('states') | list %}
+
+        {% set state = values[0] %}
+        {% set minutes = values[1] | int(0) %}
+
+        {% if state == 'Standby' %}
+          N/A
+        {% elif state in ['unknown', 'unavailable'] %}
+          Became unavailable
+
+        {% else %}
+          {% set hours = minutes // 60 %}
+          {% set mins = minutes % 60 %}
+
+          {% if hours > 0 %}
+            {{ hours }} {{ 'hour' if hours == 1 else 'hours' }} {{ mins }} {{ 'minute' if mins == 1 else 'minutes' }}
+          {% else %}
+            {{ mins }} {{ 'minute' if mins == 1 else 'minutes' }}
+          {% endif %}
+        {% endif %}
+
+      availability: >
+        {% set sensors = [
+          'sensor.indevolt_api_battery_operating_state',
+          'sensor.indevolt_api_battery_time_remaining_historical_data'
+        ] %}
+
+        {{ sensors | map('has_value') | min }}

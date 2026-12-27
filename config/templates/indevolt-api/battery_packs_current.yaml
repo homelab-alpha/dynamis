@@ -1,0 +1,25 @@
+- sensor:
+    - name: "Indevolt API - Battery Packs Current"
+      unique_id: "indevolt_api_battery_packs_current"
+      device_class: current
+      state_class: measurement
+      unit_of_measurement: "A"
+      state: >
+        {% set sensors = [
+          'sensor.indevolt_api_master_battery_current',
+          'sensor.indevolt_api_battery_pack_1_current',
+          'sensor.indevolt_api_battery_pack_2_current'
+        ] %}
+
+        {% set current = sensors | map('states') | map('float', 0) | list %}
+
+        {{ (current | sum ) | round(2) }}
+
+      availability: >
+        {% set sensors = [
+          'sensor.indevolt_api_master_battery_current',
+          'sensor.indevolt_api_battery_pack_1_current',
+          'sensor.indevolt_api_battery_pack_2_current'
+        ] %}
+
+        {{ sensors | map('has_value') | min }}

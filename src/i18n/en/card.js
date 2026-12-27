@@ -3,7 +3,7 @@
 const DYNAMIS_I18N_EN = {
   today: "Today",
   now: "Now",
-  updated: "Updated {t}",
+  updated: "Last change {t}",
   stored: "{a} of {b} kWh",
   full_at: "Full at {t}, in {d}",
   reserve_at: "At the reserve at {t}, in {d}",

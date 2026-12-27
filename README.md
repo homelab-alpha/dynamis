@@ -34,39 +34,42 @@ A Home Assistant dashboard card and sensors for Indevolt home batteries.
 
 1. [dynamis](#dynamis)
    1. [Description](#description)
-   2. [Project Status](#project-status)
-   3. [Getting Started](#getting-started)
+   2. [Screenshots](#screenshots)
+      1. [Desktop](#desktop)
+      2. [Smartphone](#smartphone)
+      3. [Visual editor](#visual-editor)
+   3. [Project Status](#project-status)
+   4. [Getting Started](#getting-started)
       1. [Requirements](#requirements)
       2. [Install the Sensors](#install-the-sensors)
       3. [Adjust the Sensors to Your System](#adjust-the-sensors-to-your-system)
       4. [Install the Card](#install-the-card)
-   4. [Card](#card)
+   5. [Card](#card)
       1. [Standard](#standard)
       2. [Advanced](#advanced)
-      3. [Smartphone](#smartphone)
-      4. [Options](#options)
-      5. [Values That Stand Out](#values-that-stand-out)
-   5. [Sensors](#sensors)
+      3. [Options](#options)
+      4. [Values That Stand Out](#values-that-stand-out)
+   6. [Sensors](#sensors)
       1. [RESTful Sensors](#restful-sensors)
       2. [Template Sensors](#template-sensors)
       3. [Find a Missing Sensor](#find-a-missing-sensor)
-   6. [Register Scanner](#register-scanner)
-   7. [Development](#development)
-   8. [Project Structure](#project-structure)
-   9. [CI/CD and Automation](#cicd-and-automation)
-      1. [Workflows](#workflows)
-      2. [Linting](#linting)
-      3. [Dependency Management](#dependency-management)
-   10. [Policies and Standards](#policies-and-standards)
-   11. [Working with Claude](#working-with-claude)
-   12. [Known Issues](#known-issues)
+   7. [Register Scanner](#register-scanner)
+   8. [Development](#development)
+   9. [Project Structure](#project-structure)
+   10. [CI/CD and Automation](#cicd-and-automation)
+       1. [Workflows](#workflows)
+       2. [Linting](#linting)
+       3. [Dependency Management](#dependency-management)
+   11. [Policies and Standards](#policies-and-standards)
+   12. [Working with Claude](#working-with-claude)
+   13. [Known Issues](#known-issues)
        1. [Currently Being Addressed](#currently-being-addressed)
-   13. [Contributing](#contributing)
-   14. [Support](#support)
-   15. [Accessibility](#accessibility)
-   16. [Security](#security)
-   17. [Roadmap](#roadmap)
-   18. [License](#license)
+   14. [Contributing](#contributing)
+   15. [Support](#support)
+   16. [Accessibility](#accessibility)
+   17. [Security](#security)
+   18. [Roadmap](#roadmap)
+   19. [License](#license)
 
   </p>
 </details>
@@ -92,6 +95,62 @@ Dynamis is made for the Indevolt SolidFlex 2000.
 >
 > This is an independent project. It is not made, endorsed, or supported by
 > Indevolt.
+
+## Screenshots
+
+These screenshots show the card with a simulated battery with two packs. The
+card supports both light and dark mode; the screenshots use dark mode.
+
+### Desktop
+
+<details>
+  <summary>Desktop views (click to expand)</summary>
+
+Standard mode:
+
+![Standard mode on desktop](./docs/images/screenshot_desktop_standard.png)
+
+Advanced mode, schematic:
+
+![Schematic on desktop](./docs/images/screenshot_desktop_schematic.png)
+
+Advanced mode, data (the first tables):
+
+![Data view on desktop](./docs/images/screenshot_desktop_data.png)
+
+</details>
+
+### Smartphone
+
+<details>
+  <summary>Smartphone views (click to expand)</summary>
+
+Standard mode:
+
+![Standard mode on a smartphone](./docs/images/screenshot_smartphone_standard.png)
+
+Advanced mode, schematic:
+
+![Schematic on a smartphone](./docs/images/screenshot_smartphone_schematic.png)
+
+Advanced mode, data (the first table):
+
+![Data view on a smartphone](./docs/images/screenshot_smartphone_data.png)
+
+</details>
+
+### Visual editor
+
+<details>
+  <summary>Editor sections (click to expand)</summary>
+
+![Editor: sensors, header, and view](./docs/images/screenshot_editor_1_sensors_header.png)
+
+![Editor: view, elements, and formatting](./docs/images/screenshot_editor_2_view_elements.png)
+
+![Editor: elements, formatting, and appearance](./docs/images/screenshot_editor_3_formatting_appearance.png)
+
+</details>
 
 ## Project Status
 
@@ -180,14 +239,12 @@ loads the new file.
 
 ## Card
 
-The pictures show a simulated battery with two packs.
+See [Screenshots](#screenshots) for a picture of each view.
 
 ### Standard
 
 One screen for daily use: the charge, what goes in and out, and the totals of
 today.
-
-![Standard mode with the charge of 55.4%, 400 W from solar, 500 W from the grid, 800 W to the battery, and tiles with the totals of today](docs/images/screenshot_desktop_standard.png)
 
 ### Advanced
 
@@ -195,30 +252,11 @@ today.
 battery with each pack, the grid, the AC output, and the bypass socket. A dashed
 line means that there is no power.
 
-![Schematic with four solar inputs on the DC bus, the inverter and the battery in the middle, and the grid, the AC output, and the bypass on the AC bus](docs/images/screenshot_desktop_schematic.png)
-
 **Data** shows every sensor in tables, with its API key. The filter finds a row
 by its name or its key.
 
-![Data view with tables for the battery packs, the solar inputs, the energy, the grid, and the settings](docs/images/screenshot_desktop_data.png)
-
 Select a tile, a part of the schematic, or a value to open the history of its
 sensor in Home Assistant.
-
-### Smartphone
-
-<p>
-  <img
-    src="docs/images/screenshot_smartphone_standard.png"
-    alt="Standard mode on a smartphone, with the parts below each other"
-    width="300"
-  />
-  <img
-    src="docs/images/screenshot_smartphone_schematic.png"
-    alt="Schematic on a smartphone, with the parts below each other"
-    width="300"
-  />
-</p>
 
 ### Options
 
@@ -258,16 +296,16 @@ When a sensor misses one request, the card keeps its last value for one minute.
 The data view shows a value in orange when it is outside the limits below. They
 are a hint to look closer, not limits of the manufacturer.
 
-| Value                                  | Stands out                                        |
-| :------------------------------------- | :------------------------------------------------ |
-| Voltage of a cell                      | 0.03 V or more from the median of all cells       |
-| State of charge of a pack              | 5% or more from the median of all packs           |
-| Health of a pack                       | Below 80%                                         |
-| Temperature of a pack                  | 5 °C and lower, or 45 °C and higher               |
-| Temperature of the electronics         | 60 °C and higher                                  |
-| State of a pack                        | Protection                                        |
-| Firmware of a pack                     | Differs between the main unit and the packs       |
-| Event of a solar input or the inverter | Every event, except a solar input without a panel |
+| Value                                  | Stands out                                           |
+| :------------------------------------- | :--------------------------------------------------- |
+| Voltage of a cell                      | 0.03 V or more from the median of all cells          |
+| State of charge of a pack              | 5% or more from the median of all packs              |
+| Health of a pack                       | Below 80%                                            |
+| Temperature of a pack                  | 5 °C and lower, or 45 °C and higher                  |
+| Temperature of the electronics         | 60 °C and higher                                     |
+| State of a pack                        | Protection                                           |
+| Firmware of a pack                     | Differs between the packs; the main unit has its own |
+| Event of a solar input or the inverter | Every event, except a solar input without a panel    |
 
 ## Sensors
 

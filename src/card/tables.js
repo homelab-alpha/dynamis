@@ -45,7 +45,7 @@ class DynamisCardTables {
     const cellMid = this._median(m.packs.flatMap((p) => p.cells));
     const socMid = this._median(m.packs.map((p) => p.soc));
     /** True when a value stands out, see DYNAMIS_LIMITS. */
-    const odd = (field, v, all) => {
+    const odd = (field, v, all, k) => {
       if (v === null) return false;
       if (field.startsWith("cell_")) return Math.abs(v - cellMid) >= L.cell_spread - 1e-9;
       if (field === "soc") return Math.abs(v - socMid) >= L.soc_spread;
@@ -53,7 +53,8 @@ class DynamisCardTables {
       if (field === "temperature") return v <= L.temp_low || v >= L.temp_high;
       if (field === "temperature_mos") return v >= L.mos_high;
       if (field === "state") return v === "Protection";
-      if (field.endsWith("firmware_version")) return all.some((x) => x !== null && x !== v);
+      // The main unit has firmware of its own, so only the packs are compared with each other.
+      if (field.endsWith("firmware_version")) return k > 0 && all.slice(1).some((x) => x !== null && x !== v);
       return false;
     };
     let rows = "";
@@ -75,13 +76,14 @@ class DynamisCardTables {
         return this._cell(
           this._packName(ids[k], field === "power" ? "voltage" : field),
           show,
-          odd(field, v, vals) ? "odd" : "",
+          odd(field, v, vals, k) ? "odd" : "",
         );
       });
       let spread = "–";
       const known = vals.filter((v) => v !== null);
       if (field.endsWith("firmware_version")) {
-        spread = this._th(known.every((v) => v === known[0]) ? "same" : "differs");
+        const packs = vals.slice(1).filter((v) => v !== null);
+        if (packs.length > 1) spread = this._th(packs.every((v) => v === packs[0]) ? "same" : "differs");
       } else if (!isText && !["power", "current", "electric_heating_power"].includes(field)) {
         spread = this._num(Math.max(...known) - Math.min(...known), dec[field] || 0);
       }

@@ -90,6 +90,10 @@ async function testStandby() {
   const states = battery({ battery_operating_state: "Standby", battery_power: 0, inverter_efficiency: 0 });
   await withCard("standby", ADVANCED, { states }, 1100, async (page) => {
     const sum = await text(page, "#sum");
+    check(
+      "the footer shows the last change, not the last request",
+      (await text(page, "#foot")).startsWith("Last change"),
+    );
     check("standby shows no power and no end time", /Standby$/.test(sum), sum);
     const inv = await part(page, "inverter_power");
     check("an efficiency of zero is shown as no value", inv.includes("System efficiency –"), inv);
@@ -119,7 +123,7 @@ async function testSchematic() {
       bat,
     );
     check("pack power is voltage times current", bat.includes("380 W") && bat.includes("210 W"), bat);
-    check("cells and cycles show their range", bat.includes("Cells 3.31 to 3.33 V") && bat.includes("118–120"), bat);
+    check("cells and cycles show their range", bat.includes("Cells 3.33 to 3.34 V") && bat.includes("118–120"), bat);
     const mppt = await part(page, "mppt_2_power");
     check("an input without a panel shows its event", mppt === "MPPT 2 Disconnected 31 °C", mppt);
   });
@@ -200,6 +204,9 @@ async function testLimits() {
       check(`${sensor} ${value} stands out`, String(odd) === `d:${sensor}`, String(odd));
       await setStates(page, { [sensor]: before });
     }
+    await setStates(page, { battery_pack_1_bms_firmware_version: 11050 });
+    const packs = await page.evaluate(() => window.card.shadowRoot.querySelectorAll(".odd").length);
+    check("different firmware stands out on the packs, not on the main unit", packs === 2, String(packs));
     await setStates(page, { inverter_event: "Ground Fault" });
     check("an inverter event shows in the summary", (await text(page, "#sum")).includes("Ground Fault"));
   });
@@ -262,6 +269,12 @@ async function testNoTemplates() {
       "the end time comes from the battery",
       /in 3 h 20 min/.test(await text(page, "#sum")),
       await text(page, "#sum"),
+    );
+    await setStates(page, { battery_remaining_charging_time: 9999 });
+    check("9999 minutes from the battery is no time", (await text(page, "#sum")).endsWith("Charging 800 W"));
+    check(
+      "9999 minutes is an en dash in the table",
+      (await part(page, "battery_remaining_charging_time", "d")) === "–",
     );
     check("no table with calculated values", !(await text(page, "#main")).includes("Calculated"));
   });

@@ -37,7 +37,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.2.0.0";
+const DYNAMIS_VERSION = "0.2.0.1";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
@@ -49,6 +49,8 @@ const DYNAMIS_PREFIX = /^sensor\.[a-z0-9_]+$/;
  * request; without this the card would blink.
  */
 const DYNAMIS_HOLD_MS = 60000;
+/** The battery reports this number of minutes when it does not know the time that remains. */
+const DYNAMIS_NO_TIME = 9999;
 /** Power below this many watts counts as no flow. */
 const DYNAMIS_IDLE_W = 5;
 
@@ -346,7 +348,7 @@ function dynamisMix(target, ...mixins) {
 const DYNAMIS_I18N_EN = {
   today: "Today",
   now: "Now",
-  updated: "Updated {t}",
+  updated: "Last change {t}",
   stored: "{a} of {b} kWh",
   full_at: "Full at {t}, in {d}",
   reserve_at: "At the reserve at {t}, in {d}",
@@ -551,7 +553,7 @@ const DYNAMIS_I18N_EN = {
 const DYNAMIS_I18N_NL = {
   today: "Vandaag",
   now: "Nu",
-  updated: "Bijgewerkt {t}",
+  updated: "Laatste wijziging {t}",
   stored: "{a} van {b} kWh",
   full_at: "Vol om {t}, over {d}",
   reserve_at: "Op de reserve om {t}, over {d}",
@@ -764,6 +766,14 @@ const DYNAMIS_I18N_NL = {
   s_microinverter_mode: "Micro-omvormer",
   s_powered_off: "Uitgeschakeld",
   s_sleep: "Slaapstand",
+  s_deep_sleep: "Diepe slaapstand",
+  s_off_grid_deep_sleep: "Diepe slaapstand zonder net",
+  s_mppt_operating: "Zonne-ingangen actief",
+  s_off_grid_charging: "Laden zonder net",
+  s_off_grid_discharging: "Ontladen zonder net",
+  s_low_battery_charging_charge_battery_to_backup_soc_: "Laden tot de reserve",
+  s_scheduled_full_charge_force_battery_charging_to_100_: "Geplande volledige lading",
+  s_centralized: "Centraal",
   s_starting: "Start op",
   s_current_limiting: "Stroombegrenzing",
   s_shutting_down: "Schakelt uit",
@@ -1415,6 +1425,7 @@ class DynamisCardValues {
     const t = this._txt(name);
     if (t === null || t.trim() === "") return null;
     const n = Number(t);
+    if (name.startsWith("battery_remaining_") && n >= DYNAMIS_NO_TIME) return null;
     return Number.isFinite(n) ? n : null;
   }
 
@@ -1435,13 +1446,16 @@ class DynamisCardValues {
     return [0, ...all.filter(there)];
   }
 
-  /** Time of the newest value of the sensors that the card shows. */
+  /**
+   * Time of the last change of the sensors that the card shows. Home Assistant only tells when a value changed, not
+   * when it was read again, so an idle battery can have an old time.
+   */
   _updated() {
     let t = 0;
     for (const id of this._used) {
       const st = this._hass.states[id];
       if (!st || st.state === "unavailable") continue;
-      t = Math.max(t, Date.parse(st.last_reported || st.last_updated) || 0);
+      t = Math.max(t, Date.parse(st.last_updated) || 0);
     }
     return t ? new Date(t) : null;
   }
@@ -2089,7 +2103,7 @@ class DynamisCardTables {
     const cellMid = this._median(m.packs.flatMap((p) => p.cells));
     const socMid = this._median(m.packs.map((p) => p.soc));
     /** True when a value stands out, see DYNAMIS_LIMITS. */
-    const odd = (field, v, all) => {
+    const odd = (field, v, all, k) => {
       if (v === null) return false;
       if (field.startsWith("cell_")) return Math.abs(v - cellMid) >= L.cell_spread - 1e-9;
       if (field === "soc") return Math.abs(v - socMid) >= L.soc_spread;
@@ -2097,7 +2111,8 @@ class DynamisCardTables {
       if (field === "temperature") return v <= L.temp_low || v >= L.temp_high;
       if (field === "temperature_mos") return v >= L.mos_high;
       if (field === "state") return v === "Protection";
-      if (field.endsWith("firmware_version")) return all.some((x) => x !== null && x !== v);
+      // The main unit has firmware of its own, so only the packs are compared with each other.
+      if (field.endsWith("firmware_version")) return k > 0 && all.slice(1).some((x) => x !== null && x !== v);
       return false;
     };
     let rows = "";
@@ -2119,13 +2134,14 @@ class DynamisCardTables {
         return this._cell(
           this._packName(ids[k], field === "power" ? "voltage" : field),
           show,
-          odd(field, v, vals) ? "odd" : "",
+          odd(field, v, vals, k) ? "odd" : "",
         );
       });
       let spread = "–";
       const known = vals.filter((v) => v !== null);
       if (field.endsWith("firmware_version")) {
-        spread = this._th(known.every((v) => v === known[0]) ? "same" : "differs");
+        const packs = vals.slice(1).filter((v) => v !== null);
+        if (packs.length > 1) spread = this._th(packs.every((v) => v === packs[0]) ? "same" : "differs");
       } else if (!isText && !["power", "current", "electric_heating_power"].includes(field)) {
         spread = this._num(Math.max(...known) - Math.min(...known), dec[field] || 0);
       }

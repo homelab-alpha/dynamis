@@ -32,6 +32,7 @@ class DynamisCardValues {
     const t = this._txt(name);
     if (t === null || t.trim() === "") return null;
     const n = Number(t);
+    if (name.startsWith("battery_remaining_") && n >= DYNAMIS_NO_TIME) return null;
     return Number.isFinite(n) ? n : null;
   }
 
@@ -52,13 +53,16 @@ class DynamisCardValues {
     return [0, ...all.filter(there)];
   }
 
-  /** Time of the newest value of the sensors that the card shows. */
+  /**
+   * Time of the last change of the sensors that the card shows. Home Assistant only tells when a value changed, not
+   * when it was read again, so an idle battery can have an old time.
+   */
   _updated() {
     let t = 0;
     for (const id of this._used) {
       const st = this._hass.states[id];
       if (!st || st.state === "unavailable") continue;
-      t = Math.max(t, Date.parse(st.last_reported || st.last_updated) || 0);
+      t = Math.max(t, Date.parse(st.last_updated) || 0);
     }
     return t ? new Date(t) : null;
   }

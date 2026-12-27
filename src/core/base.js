@@ -32,7 +32,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.2.0.0";
+const DYNAMIS_VERSION = "0.2.0.1";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
@@ -44,5 +44,7 @@ const DYNAMIS_PREFIX = /^sensor\.[a-z0-9_]+$/;
  * request; without this the card would blink.
  */
 const DYNAMIS_HOLD_MS = 60000;
+/** The battery reports this number of minutes when it does not know the time that remains. */
+const DYNAMIS_NO_TIME = 9999;
 /** Power below this many watts counts as no flow. */
 const DYNAMIS_IDLE_W = 5;

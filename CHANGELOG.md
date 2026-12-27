@@ -15,7 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - docs: add the contribution notice [0e8b2ac](https://github.com/homelab-alpha/dynamis/commit/0e8b2ace44a9ea50803217faaf55e2a1cfe91a8b) by [@homelab-alpha](https://github.com/homelab-alpha)
+- ci: add the HACS validation [3774eb6](https://github.com/homelab-alpha/dynamis/commit/3774eb6734814adc4c25ec141f365c79af9af8a4) by [@homelab-alpha](https://github.com/homelab-alpha)
+- docs(readme): add the Marketplace installation [4595baf](https://github.com/homelab-alpha/dynamis/commit/4595baf7a51b5eae28e2d449aedbc6716e1dc5ef) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ### Fixed
 
 - fix(card): correct values of a real battery [aa0532a](https://github.com/homelab-alpha/dynamis/commit/aa0532aeb28943aa6b7acdcdadc7a0c8d794fa13) by [@homelab-alpha](https://github.com/homelab-alpha)
+- fix(card): show energy with two decimals [1ff7bcf](https://github.com/homelab-alpha/dynamis/commit/1ff7bcffc38094c59f62289f7a371336ddb71340) by [@homelab-alpha](https://github.com/homelab-alpha)
+- fix(card): correct values while discharging [28f70c2](https://github.com/homelab-alpha/dynamis/commit/28f70c21b6318dd99251ac68da6f33f93a8ddabf) by [@homelab-alpha](https://github.com/homelab-alpha)
+- fix(card): hide a power factor of zero [5c24ec4](https://github.com/homelab-alpha/dynamis/commit/5c24ec40beb96655f02acd2b27ce2d5318d0836d) by [@homelab-alpha](https://github.com/homelab-alpha)

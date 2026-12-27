@@ -8,10 +8,10 @@ class DynamisCardInput {
       this._ui[b.dataset.k] = b.dataset.v;
       this._update();
     } else if (b.dataset.act) {
-      if (b.dataset.act === "now") this._goTo(this._ymd(new Date()));
-      else if (b.dataset.act !== "calendar") this._stepPeriod(b.dataset.act === "back" ? -1 : 1);
-      else if (this._cal) this._closeCalendar(true);
-      else this._openCalendar();
+      this._act(b.dataset.act);
+    } else if (b.dataset.period) {
+      this._closeCalendar(true);
+      this._choosePeriod(b.dataset.period);
     } else if (b.dataset.pick) {
       this._pickCalendar(b.dataset.pick);
     } else if (b.dataset.turn) {
@@ -19,19 +19,25 @@ class DynamisCardInput {
     } else if (b.dataset.up) {
       this._cal.level = b.dataset.up;
       this._renderCalendar();
-    } else if (b.dataset.z) {
-      // The reset button hides itself, so the focus goes to the charts.
-      if (b.dataset.z === "reset") {
-        this._applyZoom(0, 1);
-        this._el.main.querySelector("#plot").focus({ preventScroll: true });
-      } else this._zoomStep(b.dataset.z === "in" ? 0.5 : 2);
     } else if (b.dataset.e) {
       this._moreInfo(b.dataset.e);
     }
   }
 
+  /** The buttons of the traces. */
+  _act(name) {
+    if (name === "now") this._choosePeriod("day");
+    else if (name === "back" || name === "forward") this._stepPeriod(name === "back" ? -1 : 1);
+    else if (name === "unzoom") {
+      this._applyZoom(0, 1);
+      // The bar hides, so the focus goes to the charts.
+      this._el.main.querySelector("#plot").focus({ preventScroll: true });
+    } else if (this._cal) this._closeCalendar(true);
+    else this._openCalendar();
+  }
+
   _onKey(e) {
-    if (dynamisRadioKey(e)) return;
+    if (dynamisRadioKey(e) || this._barKey(e)) return;
     if (e.key === "Escape" && this._cal) {
       e.preventDefault();
       e.stopPropagation();

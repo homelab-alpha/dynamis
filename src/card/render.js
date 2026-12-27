@@ -50,7 +50,7 @@ class DynamisCardRender {
           ? this._schematicHtml(m)
           : this._standardHtml(m);
     // New charts have to be drawn again, also when they are the same as before.
-    if (this._put("main", main)) [0, 1, 2, 3].forEach((n) => delete this._html[`c_${n}`]);
+    if (this._put("main", main)) [0, 1, 2, 3, 4].forEach((n) => delete this._html[`c_${n}`]);
     if (traces) this._drawTraces();
     this._put("stats", c.show_stats && !data ? this._statsHtml(m, advanced) : "");
     const at = this._updated();

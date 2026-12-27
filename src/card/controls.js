@@ -30,15 +30,13 @@ class DynamisCardControls {
     const show = ok && this._el.root.dataset.mode !== "kiosk";
     const row = mode || view || filter ? `${mode}<div class="tools">${filter}${view}</div>` : "";
     const traces = advanced && this._view() === "traces" && c.show_period_button;
-    const time = traces
-      ? `<div class="when">${this._periodHtml()}${seg("period", "g_period", DYNAMIS_PERIODS)}</div>`
-      : "";
+    const time = traces ? `<div class="when">${this._periodHtml()}</div>` : "";
     const html = show ? row + time : "";
     if (this._put("ctl", html)) {
       const input = this.shadowRoot.getElementById("flt");
       if (input) input.value = this._filter;
     }
-    const cur = { mode: this._mode(), view: this._view(), period: this._period() };
+    const cur = { mode: this._mode(), view: this._view() };
     this._el.ctl.querySelectorAll(".seg").forEach((el) => {
       const btns = [...el.querySelectorAll("button")];
       const idx = btns.findIndex((b) => b.dataset.v === cur[el.dataset.g]);

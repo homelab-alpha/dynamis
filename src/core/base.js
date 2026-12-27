@@ -28,12 +28,9 @@
  *     show_stats               The tiles with the totals of today and the efficiency.
  *     show_serials             Serial numbers in the data view (false by default).
  *   Traces (four charts with the past, from the statistics of Home Assistant)
- *     period                   day (default) | week | month: the period in which the traces start.
- *     show_period_button       The Day, Week, and Month buttons, the arrows, and the calendar (true by default).
- *     zoom_desktop             Zoom with a mouse: wheel, drag, and the + - 0 keys (false by default).
- *     zoom_touch               Zoom on a touchscreen: double tap, and two fingers to move (false by default).
- *     zoom_buttons_desktop     The buttons reset, - and + in the charts, with zoom_desktop (true by default).
- *     zoom_buttons_touch       The reset button in the charts while zoomed, with zoom_touch (true by default).
+ *     period                   day (default) | week | month | year: the period in which the traces start.
+ *     show_period_button       The arrows and the calendar (true by default).
+ *     calendar_value           discharged (default) | charged | solar: the energy of each day in the calendar.
  *   Values that stand out (orange in the data view)
  *     limit_cell_spread        V: a cell this far or more from the median of all cells (default 0.03).
  *     limit_charge_spread      %: a pack this far or more from the median charge of all packs (default 5).
@@ -56,10 +53,10 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.0.2";
+const DYNAMIS_VERSION = "0.5.0.3";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
-const DYNAMIS_PERIODS = ["day", "week", "month"];
+const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular", "large", "kiosk"];
 /** Modes for desktop, laptop, tablet, and smartphone; large and kiosk are only for a kiosk. */
 const DYNAMIS_DISPLAY_SMALL = ["auto", "compact", "regular"];
@@ -88,6 +85,11 @@ const DYNAMIS_LONG_MIN = 1440;
 /** The two kinds of statistics that the traces use: a value for every five minutes and for every hour. */
 const DYNAMIS_STEP_MS = 300000;
 const DYNAMIS_HOUR_MS = 3600000;
+const DYNAMIS_DAY_MS = 86400000;
+/** A drag over the charts that is shorter than this many pixels is a click, as in Home Assistant. */
+const DYNAMIS_DRAG_PX = 8;
+/** The shortest length of the part that shows in the zoom bar: two handles and room to grab it between them. */
+const DYNAMIS_ZOOM_PX = 72;
 /** Options with a number: lowest and highest value, and whether it must be a whole number. */
 const DYNAMIS_NUMBERS = {
   battery_cycles: { min: 1, max: 100000, int: true },

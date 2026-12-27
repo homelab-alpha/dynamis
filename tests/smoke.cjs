@@ -473,12 +473,14 @@ async function testTraces() {
     const names = await page.evaluate(() =>
       [...window.card.shadowRoot.querySelectorAll(".tc h3")].map((e) => e.innerText.replace(/\s+/g, " ").trim()).join(),
     );
-    check("the traces show four charts", names === "Power W,Charge %,Cell voltage V,Temperature °C", names);
+    check("the traces show five charts", names === "Power W,Solar W,Charge %,Cell voltage V,Temperature °C", names);
     check("a day has steps of five minutes", (await when(page)) === "Today · latest 14:15 – 14:20", await when(page));
     const all = await values(page);
     check(
       "charging is a positive power",
-      /^Charging 6\d\d,Discharging 0,Solar 7\d\d,Charge 68\.\d,Reserve 10/.test(all),
+      /^Charging 6\d\d,Discharging 0,Solar 7\d\d,Solar 7\d\d,MPPT 1 4\d\d,MPPT 3 2\d\d,Charge 68\.\d,Reserve 10/.test(
+        all,
+      ),
       all,
     );
     check("the cells show their spread", /Highest 3\.308,Lowest 3\.298,Spread 0\.010/.test(all), all);
@@ -489,7 +491,7 @@ async function testTraces() {
         .sort()
         .join(),
     );
-    check("the card asks for the mean values once", asks === "5minute mean,day mean,hour mean", asks);
+    check("the card asks for the mean values once", asks === "5minute mean,day change,mean,hour mean", asks);
     await setStates(page, { battery_power: -500 });
     check("a new state asks for nothing", (await page.evaluate(() => window.statAsks.length)) === 3);
     const left = await page.evaluate(() =>
@@ -506,7 +508,7 @@ async function testTraces() {
     const cursors = await page.evaluate(() =>
       [...window.card.shadowRoot.querySelectorAll("svg.c.on .cur")].map((e) => e.getAttribute("transform")),
     );
-    check("one cursor goes through every chart", cursors.length === 4 && new Set(cursors).size === 1, String(cursors));
+    check("one cursor goes through every chart", cursors.length === 5 && new Set(cursors).size === 1, String(cursors));
     await setStates(page, { battery_power: -510 });
     const kept = await page.evaluate(() => window.card.shadowRoot.activeElement.id);
     check("the moment and the focus stay with a new state", kept === "plot" && (await when(page)).includes("13:15"));
@@ -526,30 +528,66 @@ async function testTraces() {
       await page.evaluate(() => window.card.shadowRoot.querySelector('[data-act="forward"]').disabled),
     );
 
-    await act(page, '[data-v="week"]');
+    const period = async (id) => {
+      await act(page, '[data-act="calendar"]');
+      await act(page, `[data-period="${id}"]`);
+    };
+    await period("week");
     const week = "Dec 21 – 27 · latest Sun, Dec 27, 13:00 – 14:00";
     check("a week has steps of an hour", (await when(page)) === week, await when(page));
-    await act(page, '[data-v="month"]');
+    await period("month");
     check("a month shows its name", (await when(page)).startsWith("December 2026 · latest"), await when(page));
     await act(page, '[data-act="back"]');
     check("the arrow goes one month back", (await when(page)).startsWith("November 2026"), await when(page));
     const first = await page.evaluate(() => window.card.shadowRoot.querySelector('[data-act="back"]').disabled);
     check("there is nothing before the first statistics", first);
+    await period("year");
+    check("a year has steps of a week", (await when(page)) === "2026 · latest Dec 21 – 27", await when(page));
+    const long = await values(page);
+    check(
+      "a long period shows energy in place of power",
+      /^Charged \d+\.\d\d,Discharged \d+\.\d\d,Solar \d+\.\d\d,Charge/.test(long),
+      long,
+    );
+    await period("q4");
+    const quarter = await when(page);
+    check("a quarter has steps of a day", quarter === "Fourth quarter 2026 · latest Sun, Dec 27", quarter);
     await act(page, '[data-act="now"]');
-    check("the date goes back to now", (await when(page)).startsWith("December 2026"), await when(page));
+    check("Today goes back to now", (await when(page)) === "Today · latest 14:15 – 14:20", await when(page));
   });
   await withCard("calendar", TRACES, time, 1100, async (page) => {
     const count = (sel) => page.evaluate((x) => window.card.shadowRoot.querySelectorAll(x).length, sel);
+    const cell = (v) => page.evaluate((x) => window.card.shadowRoot.querySelector(`[data-pick="${x}"]`).ariaLabel, v);
     await act(page, '[data-act="calendar"]');
-    const focus = await page.evaluate(() => window.card.shadowRoot.activeElement.getAttribute("aria-label"));
-    check("the calendar opens on the day that shows", focus === "Sunday, December 27, 2026", focus);
+    const rows = await page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".prng button")].map((b) => b.innerText.trim()).join(),
+    );
+    check("the calendar has the periods of Kairos", rows === "Today,This week,This month,This year,Q4", rows);
     check("the calendar offers no future days", (await count(".pg button:not(:disabled)")) === 27);
+    const day = await cell(26);
+    check("a day shows its energy", /^Saturday, December 26, 2026, Discharged \d\.\d kWh$/.test(day), day);
+    const today = await cell(27);
+    check("today shows the value of its sensor", today === "Sunday, December 27, 2026, Discharged 1.4 kWh", today);
     await act(page, '[data-turn="-1"]');
     check("the calendar offers only days with data", (await count(".pg button:not(:disabled)")) === 11);
     await act(page, '[data-pick="25"]');
+    const note = await text(page, ".pf");
+    check("the first tap asks for the last day", note === "Choose the last day of the period", note);
+    await act(page, '[data-pick="25"]');
     const old = await when(page);
-    check("an old day has steps of an hour", old === "Wed, Nov 25 · latest 23:00 – 00:00", old);
-    check("the calendar closes and gives the focus back", (await count(".pop")) === 0);
+    check("the same day twice is one day, with steps of an hour", old === "Wed, Nov 25 · latest 23:00 – 00:00", old);
+    check("the calendar closes", (await count(".pop")) === 0);
+    await act(page, '[data-act="calendar"]');
+    await act(page, '[data-pick="28"]');
+    await act(page, '[data-pick="26"]');
+    const own = await when(page);
+    check("two days are a period", own.startsWith("Nov 26 – 28 · latest Sat, Nov 28"), own);
+    await act(page, '[data-act="calendar"]');
+    check("the calendar marks the period", (await count(".pg .inr")) === 3);
+    await act(page, '[data-act="calendar"]');
+    await act(page, '[data-act="forward"]');
+    const next = await when(page);
+    check("the arrow goes forward by the length of the period", next.startsWith("Nov 29 – Dec 1"), next);
     await act(page, '[data-act="calendar"]');
     await act(page, "[data-up]");
     check("the title goes up to the months", (await count(".pg button:not(:disabled)")) === 2);
@@ -557,47 +595,83 @@ async function testTraces() {
     const closed = await page.evaluate(() => window.card.shadowRoot.activeElement.dataset.act);
     check("Escape closes the calendar", closed === "calendar" && (await count(".pop")) === 0, closed);
     await act(page, '[data-act="calendar"]');
-    await page.mouse.click(700, 100);
+    await page.mouse.click(1000, 100);
     check("a click next to the calendar closes it", (await count(".pop")) === 0);
-    await act(page, '[data-v="month"]');
-    await act(page, '[data-act="calendar"]');
-    await act(page, '[data-pick="11"]');
-    check("a month is chosen in the calendar", (await when(page)).startsWith("December 2026"), await when(page));
   });
-  await withCard("zoom", { ...TRACES, zoom_desktop: true }, time, 1100, async (page) => {
+  await withCard("calendar solar", { ...TRACES, calendar_value: "solar" }, time, 1100, async (page) => {
+    await act(page, '[data-act="calendar"]');
+    const got = await page.evaluate(() => window.card.shadowRoot.querySelector('[data-pick="26"]').ariaLabel);
+    check("the calendar can show the sun in kWh", /, Solar \d\.\d kWh$/.test(got), got);
+  });
+  await withCard("zoom", TRACES, time, 1100, async (page) => {
     const zoom = () => page.evaluate(() => (window.card._zoom ? window.card._zoom.b - window.card._zoom.a : 1));
+    const bar = () => page.evaluate(() => !window.card.shadowRoot.querySelector(".zb").classList.contains("off"));
     const box = await page.evaluate(() => {
       const r = window.card.shadowRoot.querySelector("svg.c").getBoundingClientRect();
-      return { x: r.x + 400, y: r.y + 80 };
+      return { x: r.x + 300, y: r.y + 80 };
     });
+    const settle = () => page.waitForTimeout(60);
+    check("there is no zoom bar without zoom", !(await bar()));
     await page.mouse.move(box.x, box.y);
     check("the pointer chooses a moment", /Today · \d\d:\d\d/.test(await when(page)), await when(page));
     await page.mouse.wheel(0, -600);
-    await page.waitForTimeout(60);
-    const near = await zoom();
-    check("the wheel zooms in", near < 0.5, String(near));
-    await act(page, '[data-z="in"]');
-    check("the button zooms in", (await zoom()) < near);
-    const start = await page.evaluate(() => window.card._zoom.a);
+    await settle();
+    check("the wheel alone does not zoom", (await zoom()) === 1);
     await page.mouse.down();
-    await page.mouse.move(box.x + 120, box.y, { steps: 4 });
+    await page.mouse.move(box.x + 250, box.y, { steps: 4 });
+    const wide = await page.evaluate(() => Number(window.card.shadowRoot.querySelector(".sel").getAttribute("width")));
+    check("a drag selects a part", Math.abs(wide - 250) < 2, String(wide));
     await page.mouse.up();
-    await page.waitForTimeout(60);
-    check("a drag moves the zoomed period", (await page.evaluate(() => window.card._zoom.a)) < start);
-    await act(page, '[data-z="reset"]');
-    check("reset ends the zoom", (await zoom()) === 1);
+    await settle();
+    const part = await zoom();
+    const out = await page.evaluate(() => {
+      const { ml, pw } = window.card._geo;
+      return [...window.card.shadowRoot.querySelectorAll(".gl.v")]
+        .map((p) => Number(p.getAttribute("d").slice(1).split(" ")[0]))
+        .filter((x) => x < ml - 0.5 || x > ml + pw + 0.5).length;
+    });
+    check("no line of the time axis is outside the charts", out === 0, String(out));
+    check("and zooms to it", Math.abs(part - 250 / 990) < 0.02 && (await bar()), String(part));
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, 120);
+    await page.keyboard.up("Control");
+    await settle();
+    const wheel = await zoom();
+    check("Ctrl and the wheel zoom", wheel > part && wheel < 1, String(wheel));
+    const grip = await page.evaluate(() => {
+      const r = window.card.shadowRoot.querySelector('[data-zoom="end"]').getBoundingClientRect();
+      return { x: r.x + 10, y: r.y + 10 };
+    });
+    await page.mouse.move(grip.x, grip.y);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + 100, grip.y, { steps: 4 });
+    await page.mouse.up();
+    await settle();
+    check("a handle of the bar changes the zoom", (await zoom()) > wheel + 0.05, `${wheel} ${await zoom()}`);
+    await page.evaluate(() => window.card.shadowRoot.querySelector('[data-zoom="range"]').focus());
+    const before = await page.evaluate(() => window.card._zoom.a);
+    await page.keyboard.press("ArrowRight");
+    await settle();
+    check("the arrow keys move the bar", (await page.evaluate(() => window.card._zoom.a)) > before);
+    const label = await page.evaluate(() =>
+      window.card.shadowRoot.querySelector('[data-zoom="range"]').getAttribute("aria-valuetext"),
+    );
+    check("the bar tells which part shows", /^\d+(\.\d)? % – \d+(\.\d)? %$/.test(label), label);
+    await act(page, '[data-act="unzoom"]');
+    check("reset ends the zoom and hides the bar", (await zoom()) === 1 && !(await bar()));
+    await page.mouse.dblclick(box.x, box.y);
+    await settle();
+    check("a double click zooms to 30%", Math.abs((await zoom()) - 0.3) < 0.001, String(await zoom()));
+    await page.waitForTimeout(500);
+    await page.mouse.dblclick(box.x, box.y);
+    await settle();
+    check("a double click shows everything again", (await zoom()) === 1);
+    await page.evaluate(() => window.card.shadowRoot.getElementById("plot").focus());
     await page.keyboard.press("+");
-    await page.waitForTimeout(60);
-    check("the plus key zooms in after a reset", (await zoom()) === 0.5, String(await zoom()));
+    await settle();
+    check("the plus key zooms in", (await zoom()) === 0.5, String(await zoom()));
     await act(page, '[data-act="back"]');
     check("another day starts without zoom", (await zoom()) === 1);
-  });
-  await withCard("no zoom", TRACES, time, 1100, async (page) => {
-    await page.mouse.move(500, 450);
-    await page.mouse.wheel(0, -600);
-    await page.waitForTimeout(60);
-    check("without the option there is no zoom", await page.evaluate(() => !window.card._zoom));
-    check("and there are no zoom buttons", (await text(page, ".zm")) === null);
   });
   await withCard("no statistics", TRACES, { now: time.now }, 1100, async (page) => {
     const note = await text(page, "#tnote");
@@ -623,11 +697,7 @@ async function testTraces() {
 
 async function testTouch() {
   const { browser, page, errors } = await launch({ width: 402, height: 1300 }, { hasTouch: true });
-  await installMock(
-    page,
-    { ...TRACES, zoom_touch: true },
-    { now: "2026-12-27T14:20:00+01:00", statistics: STATISTICS },
-  );
+  await installMock(page, TRACES, { now: "2026-12-27T14:20:00+01:00", statistics: STATISTICS });
   await page.waitForTimeout(100);
   const at = await page.evaluate(() => {
     const r = window.card.shadowRoot.querySelector("svg.c").getBoundingClientRect();
@@ -644,6 +714,38 @@ async function testTouch() {
   await page.touchscreen.tap(...at);
   await page.waitForTimeout(100);
   check("a double tap zooms in", await page.evaluate(() => !!window.card._zoom));
+  await page.waitForTimeout(500);
+  await page.touchscreen.tap(...at);
+  await page.touchscreen.tap(...at);
+  await page.waitForTimeout(100);
+  check("a double tap shows everything again", await page.evaluate(() => !window.card._zoom));
+  const pinch = await page.evaluate(async () => {
+    const plot = window.card.shadowRoot.getElementById("plot");
+    const r = plot.querySelector("svg.c").getBoundingClientRect();
+    const send = (type, pointerId, x) =>
+      plot.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId,
+          clientX: r.x + x,
+          clientY: r.y + 60,
+          pointerType: "touch",
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    send("pointerdown", 21, 150);
+    send("pointerdown", 22, 200);
+    const from = window.card._pinch.slice();
+    send("pointermove", 21, 100);
+    send("pointermove", 22, 250);
+    await new Promise((done) => setTimeout(done, 60));
+    const to = [window.card._place(r.x + 100), window.card._place(r.x + 250)];
+    send("pointerup", 21, 100);
+    send("pointerup", 22, 250);
+    return { from, to, w: window.card._zoom.b - window.card._zoom.a };
+  });
+  const near = pinch.from.every((v, i) => Math.abs(v - pinch.to[i]) < 0.01);
+  check("a pinch zooms, and the moments stay under the fingers", near && pinch.w < 0.4, JSON.stringify(pinch));
   check("touch raises no page errors", errors.length === 0, errors.join(" | "));
   await browser.close();
 }
@@ -893,7 +995,8 @@ async function testConfig() {
       { battery_cycles: 10.5 },
       { solar_power_1: -1 },
       { limit_cell_spread: 0 },
-      { period: "year" },
+      { period: "decade" },
+      { calendar_value: "grid" },
       { limit_health_low: 101 },
       null,
     ];

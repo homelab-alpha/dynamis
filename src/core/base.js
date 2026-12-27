@@ -27,6 +27,13 @@
  *     show_summary             Charge, state, and the time that remains.
  *     show_stats               The tiles with the totals of today and the efficiency.
  *     show_serials             Serial numbers in the data view (false by default).
+ *   Values that stand out (orange in the data view)
+ *     limit_cell_spread        V: a cell this far or more from the median of all cells (default 0.03).
+ *     limit_charge_spread      %: a pack this far or more from the median charge of all packs (default 5).
+ *     limit_health_low         %: a pack with a health below this (default 80).
+ *     limit_temperature_low    °C: a pack at or below this temperature (default 5).
+ *     limit_temperature_high   °C: a pack at or above this temperature (default 45).
+ *     limit_electronics_high   °C: the electronics of a pack at or above this temperature (default 60).
  *   Formatting
  *     time_format              auto (Home Assistant profile) | 12 | 24 hour clock.
  *   Appearance
@@ -42,7 +49,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.4.0.4";
+const DYNAMIS_VERSION = "0.4.0.5";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular", "large", "kiosk"];
@@ -77,4 +84,10 @@ const DYNAMIS_NUMBERS = {
   solar_power_2: { min: 0, max: 10000, int: false },
   solar_power_3: { min: 0, max: 10000, int: false },
   solar_power_4: { min: 0, max: 10000, int: false },
+  limit_cell_spread: { min: 0.001, max: 1, int: false },
+  limit_charge_spread: { min: 1, max: 100, int: false },
+  limit_health_low: { min: 0, max: 100, int: false },
+  limit_temperature_low: { min: -30, max: 100, int: false },
+  limit_temperature_high: { min: -30, max: 100, int: false },
+  limit_electronics_high: { min: -30, max: 150, int: false },
 };

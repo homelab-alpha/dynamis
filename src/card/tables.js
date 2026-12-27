@@ -37,21 +37,21 @@ class DynamisCardTables {
   }
 
   _packTable(m) {
-    const L = DYNAMIS_LIMITS;
+    const c = this._config;
     const text = ["state", "electric_heating_state", "bms_firmware_version", "dc_dc_firmware_version", "serial_number"];
     const dec = { voltage: 1, current: 2, power: 0, cell_1_voltage: 3, cell_2_voltage: 3 };
     const ids = m.packs.map((p) => p.i);
     const fields = ["state", "soc", "soh", "power", ...Object.keys(DYNAMIS_PACK_KEYS).slice(3)];
     const cellMid = this._median(m.packs.flatMap((p) => p.cells));
     const socMid = this._median(m.packs.map((p) => p.soc));
-    /** True when a value stands out, see DYNAMIS_LIMITS. */
+    /** True when a value stands out, see the options `limit_*`. */
     const odd = (field, v, all, k) => {
       if (v === null) return false;
-      if (field.startsWith("cell_")) return Math.abs(v - cellMid) >= L.cell_spread - 1e-9;
-      if (field === "soc") return Math.abs(v - socMid) >= L.soc_spread;
-      if (field === "soh") return v < L.soh_low;
-      if (field === "temperature") return v <= L.temp_low || v >= L.temp_high;
-      if (field === "temperature_mos") return v >= L.mos_high;
+      if (field.startsWith("cell_")) return Math.abs(v - cellMid) >= c.limit_cell_spread - 1e-9;
+      if (field === "soc") return Math.abs(v - socMid) >= c.limit_charge_spread;
+      if (field === "soh") return v < c.limit_health_low;
+      if (field === "temperature") return v <= c.limit_temperature_low || v >= c.limit_temperature_high;
+      if (field === "temperature_mos") return v >= c.limit_electronics_high;
       if (field === "state") return v === "Protection";
       // The main unit has firmware of its own, so only the packs are compared with each other.
       if (field.endsWith("firmware_version")) return k > 0 && all.slice(1).some((x) => x !== null && x !== v);

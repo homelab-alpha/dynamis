@@ -47,8 +47,10 @@ class DynamisCardEditorForm {
         r.o.map((o) => `<option value="${o}">${opt(o)}</option>`).join("") +
         `</select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9.5 5-4.5 5 4.5M7 14.5l5 4.5 5-4.5"/></svg></div>`;
     } else if (r.t === "num") {
+      // The decimal keyboard of a phone has no minus sign.
+      const mode = DYNAMIS_NUMBERS[r.k].min < 0 ? "text" : "decimal";
       ctl =
-        `<div class="nf"><input type="text" inputmode="decimal" data-n="${r.k}" aria-label="${label}" ` +
+        `<div class="nf"><input type="text" inputmode="${mode}" data-n="${r.k}" aria-label="${label}" ` +
         `aria-describedby="d-${r.k}" placeholder="${esc(DYNAMIS_DEFAULTS[r.k])}">` +
         `<span class="u" aria-hidden="true">${esc(r.u || "")}</span></div>`;
     } else {

@@ -48,6 +48,17 @@ const DYNAMIS_FORM = [
       { k: "show_serials", t: "bool" },
     ],
   },
+  {
+    title: "Values that stand out",
+    rows: [
+      { k: "limit_cell_spread", t: "num", u: "V" },
+      { k: "limit_charge_spread", t: "num", u: "%" },
+      { k: "limit_health_low", t: "num", u: "%" },
+      { k: "limit_temperature_low", t: "num", u: "°C" },
+      { k: "limit_temperature_high", t: "num", u: "°C" },
+      { k: "limit_electronics_high", t: "num", u: "°C" },
+    ],
+  },
   { title: "Formatting", rows: [{ k: "time_format", t: "seg", o: ["auto", "12", "24"] }] },
   {
     title: "Appearance",

@@ -22,6 +22,13 @@ const DYNAMIS_DEFAULTS = {
   show_summary: true,
   show_stats: true,
   show_serials: false,
+  // Values that stand out: orange in the data view. They are a hint, not limits of the manufacturer.
+  limit_cell_spread: 0.03,
+  limit_charge_spread: 5,
+  limit_health_low: 80,
+  limit_temperature_low: 5,
+  limit_temperature_high: 45,
+  limit_electronics_high: 60,
   // Formatting
   time_format: "auto",
   // Appearance
@@ -32,16 +39,6 @@ const DYNAMIS_DEFAULTS = {
   display_mode_kiosk: "auto",
   pixel_shift: false,
   editor_expand_sections: true,
-};
-
-/** Values outside these limits are orange in the data view. They are a hint, not limits of the manufacturer. */
-const DYNAMIS_LIMITS = {
-  cell_spread: 0.03, // V: difference between a cell and the median of all cells
-  soc_spread: 5, // %: difference between a pack and the median of all packs
-  soh_low: 80, // %
-  temp_low: 5, // °C
-  temp_high: 45, // °C
-  mos_high: 60, // °C: electronics of a pack
 };
 
 /** Text for a low charge: the highest charge in % and the translation. The first match counts. */

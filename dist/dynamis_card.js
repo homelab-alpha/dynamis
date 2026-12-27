@@ -32,6 +32,13 @@
  *     show_summary             Charge, state, and the time that remains.
  *     show_stats               The tiles with the totals of today and the efficiency.
  *     show_serials             Serial numbers in the data view (false by default).
+ *   Values that stand out (orange in the data view)
+ *     limit_cell_spread        V: a cell this far or more from the median of all cells (default 0.03).
+ *     limit_charge_spread      %: a pack this far or more from the median charge of all packs (default 5).
+ *     limit_health_low         %: a pack with a health below this (default 80).
+ *     limit_temperature_low    °C: a pack at or below this temperature (default 5).
+ *     limit_temperature_high   °C: a pack at or above this temperature (default 45).
+ *     limit_electronics_high   °C: the electronics of a pack at or above this temperature (default 60).
  *   Formatting
  *     time_format              auto (Home Assistant profile) | 12 | 24 hour clock.
  *   Appearance
@@ -47,7 +54,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.4.0.4";
+const DYNAMIS_VERSION = "0.4.0.5";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular", "large", "kiosk"];
@@ -82,6 +89,12 @@ const DYNAMIS_NUMBERS = {
   solar_power_2: { min: 0, max: 10000, int: false },
   solar_power_3: { min: 0, max: 10000, int: false },
   solar_power_4: { min: 0, max: 10000, int: false },
+  limit_cell_spread: { min: 0.001, max: 1, int: false },
+  limit_charge_spread: { min: 1, max: 100, int: false },
+  limit_health_low: { min: 0, max: 100, int: false },
+  limit_temperature_low: { min: -30, max: 100, int: false },
+  limit_temperature_high: { min: -30, max: 100, int: false },
+  limit_electronics_high: { min: -30, max: 150, int: false },
 };
 
 // --- src/core/shared.js ---
@@ -110,6 +123,13 @@ const DYNAMIS_DEFAULTS = {
   show_summary: true,
   show_stats: true,
   show_serials: false,
+  // Values that stand out: orange in the data view. They are a hint, not limits of the manufacturer.
+  limit_cell_spread: 0.03,
+  limit_charge_spread: 5,
+  limit_health_low: 80,
+  limit_temperature_low: 5,
+  limit_temperature_high: 45,
+  limit_electronics_high: 60,
   // Formatting
   time_format: "auto",
   // Appearance
@@ -120,16 +140,6 @@ const DYNAMIS_DEFAULTS = {
   display_mode_kiosk: "auto",
   pixel_shift: false,
   editor_expand_sections: true,
-};
-
-/** Values outside these limits are orange in the data view. They are a hint, not limits of the manufacturer. */
-const DYNAMIS_LIMITS = {
-  cell_spread: 0.03, // V: difference between a cell and the median of all cells
-  soc_spread: 5, // %: difference between a pack and the median of all packs
-  soh_low: 80, // %
-  temp_low: 5, // °C
-  temp_high: 45, // °C
-  mos_high: 60, // °C: electronics of a pack
 };
 
 /** Text for a low charge: the highest charge in % and the translation. The first match counts. */
@@ -2459,21 +2469,21 @@ class DynamisCardTables {
   }
 
   _packTable(m) {
-    const L = DYNAMIS_LIMITS;
+    const c = this._config;
     const text = ["state", "electric_heating_state", "bms_firmware_version", "dc_dc_firmware_version", "serial_number"];
     const dec = { voltage: 1, current: 2, power: 0, cell_1_voltage: 3, cell_2_voltage: 3 };
     const ids = m.packs.map((p) => p.i);
     const fields = ["state", "soc", "soh", "power", ...Object.keys(DYNAMIS_PACK_KEYS).slice(3)];
     const cellMid = this._median(m.packs.flatMap((p) => p.cells));
     const socMid = this._median(m.packs.map((p) => p.soc));
-    /** True when a value stands out, see DYNAMIS_LIMITS. */
+    /** True when a value stands out, see the options `limit_*`. */
     const odd = (field, v, all, k) => {
       if (v === null) return false;
-      if (field.startsWith("cell_")) return Math.abs(v - cellMid) >= L.cell_spread - 1e-9;
-      if (field === "soc") return Math.abs(v - socMid) >= L.soc_spread;
-      if (field === "soh") return v < L.soh_low;
-      if (field === "temperature") return v <= L.temp_low || v >= L.temp_high;
-      if (field === "temperature_mos") return v >= L.mos_high;
+      if (field.startsWith("cell_")) return Math.abs(v - cellMid) >= c.limit_cell_spread - 1e-9;
+      if (field === "soc") return Math.abs(v - socMid) >= c.limit_charge_spread;
+      if (field === "soh") return v < c.limit_health_low;
+      if (field === "temperature") return v <= c.limit_temperature_low || v >= c.limit_temperature_high;
+      if (field === "temperature_mos") return v >= c.limit_electronics_high;
       if (field === "state") return v === "Protection";
       // The main unit has firmware of its own, so only the packs are compared with each other.
       if (field.endsWith("firmware_version")) return k > 0 && all.slice(1).some((x) => x !== null && x !== v);
@@ -2659,6 +2669,12 @@ const DYNAMIS_ED_EN = {
     show_summary: "Summary",
     show_stats: "Tiles",
     show_serials: "Serial numbers",
+    limit_cell_spread: "Cell voltage, difference",
+    limit_charge_spread: "Pack charge, difference",
+    limit_health_low: "Health, below",
+    limit_temperature_low: "Temperature, low",
+    limit_temperature_high: "Temperature, high",
+    limit_electronics_high: "Electronics, high",
     time_format: "Time format",
     color_scheme: "Color scheme",
     display_mode_desktop: "Display mode on desktop / laptop",
@@ -2685,6 +2701,12 @@ const DYNAMIS_ED_EN = {
     show_summary: "Charge, state, and the time that remains.",
     show_stats: "Totals of today and the efficiency, below the diagram.",
     show_serials: "Shows the serial numbers in the data view.",
+    limit_cell_spread: "A cell that differs this much from the middle of all cells.",
+    limit_charge_spread: "A pack that differs this much from the middle of all packs.",
+    limit_health_low: "A pack with less health than this.",
+    limit_temperature_low: "A pack at this temperature or colder.",
+    limit_temperature_high: "A pack at this temperature or warmer.",
+    limit_electronics_high: "The electronics of a pack at this temperature or warmer.",
     time_format: "Automatic follows your Home Assistant profile.",
     color_scheme: "Automatic follows the Home Assistant theme.",
     display_mode_desktop: "Automatic is compact on a narrow card and regular otherwise.",
@@ -2740,6 +2762,12 @@ const DYNAMIS_ED_NL = {
     show_summary: "Samenvatting",
     show_stats: "Tegels",
     show_serials: "Serienummers",
+    limit_cell_spread: "Celspanning, verschil",
+    limit_charge_spread: "Lading van een pack, verschil",
+    limit_health_low: "Gezondheid, onder",
+    limit_temperature_low: "Temperatuur, laag",
+    limit_temperature_high: "Temperatuur, hoog",
+    limit_electronics_high: "Elektronica, hoog",
     time_format: "Tijdnotatie",
     color_scheme: "Kleurenschema",
     display_mode_desktop: "Weergavemodus op desktop / laptop",
@@ -2766,6 +2794,12 @@ const DYNAMIS_ED_NL = {
     show_summary: "Lading, status en de resterende tijd.",
     show_stats: "Totalen van vandaag en het rendement, onder het schema.",
     show_serials: "Toont de serienummers in de weergave Gegevens.",
+    limit_cell_spread: "Een cel die zoveel afwijkt van het midden van alle cellen.",
+    limit_charge_spread: "Een pack dat zoveel afwijkt van het midden van alle packs.",
+    limit_health_low: "Een pack met minder gezondheid dan dit.",
+    limit_temperature_low: "Een pack met deze temperatuur of kouder.",
+    limit_temperature_high: "Een pack met deze temperatuur of warmer.",
+    limit_electronics_high: "De elektronica van een pack met deze temperatuur of warmer.",
     time_format: "Automatisch volgt je profiel in Home Assistant.",
     color_scheme: "Automatisch volgt het thema van Home Assistant.",
     display_mode_desktop: "Automatisch is compact op een smalle kaart en anders normaal.",
@@ -2797,6 +2831,7 @@ const DYNAMIS_ED_NL = {
     Header: "Kop",
     View: "Weergave",
     Elements: "Onderdelen",
+    "Values that stand out": "Waarden die opvallen",
     Formatting: "Notatie",
     Appearance: "Uiterlijk",
   },
@@ -2870,6 +2905,17 @@ const DYNAMIS_FORM = [
       { k: "show_summary", t: "bool" },
       { k: "show_stats", t: "bool" },
       { k: "show_serials", t: "bool" },
+    ],
+  },
+  {
+    title: "Values that stand out",
+    rows: [
+      { k: "limit_cell_spread", t: "num", u: "V" },
+      { k: "limit_charge_spread", t: "num", u: "%" },
+      { k: "limit_health_low", t: "num", u: "%" },
+      { k: "limit_temperature_low", t: "num", u: "°C" },
+      { k: "limit_temperature_high", t: "num", u: "°C" },
+      { k: "limit_electronics_high", t: "num", u: "°C" },
     ],
   },
   { title: "Formatting", rows: [{ k: "time_format", t: "seg", o: ["auto", "12", "24"] }] },
@@ -3056,8 +3102,10 @@ class DynamisCardEditorForm {
         r.o.map((o) => `<option value="${o}">${opt(o)}</option>`).join("") +
         `</select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9.5 5-4.5 5 4.5M7 14.5l5 4.5 5-4.5"/></svg></div>`;
     } else if (r.t === "num") {
+      // The decimal keyboard of a phone has no minus sign.
+      const mode = DYNAMIS_NUMBERS[r.k].min < 0 ? "text" : "decimal";
       ctl =
-        `<div class="nf"><input type="text" inputmode="decimal" data-n="${r.k}" aria-label="${label}" ` +
+        `<div class="nf"><input type="text" inputmode="${mode}" data-n="${r.k}" aria-label="${label}" ` +
         `aria-describedby="d-${r.k}" placeholder="${esc(DYNAMIS_DEFAULTS[r.k])}">` +
         `<span class="u" aria-hidden="true">${esc(r.u || "")}</span></div>`;
     } else {

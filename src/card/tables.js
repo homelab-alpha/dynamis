@@ -120,7 +120,7 @@ class DynamisCardTables {
     );
   }
 
-  /** A value that the card calculates; it only opens a history when the template sensor for it is installed. */
+  /** A value that the card calculates; it only opens a history when a sensor with its name exists. */
   _ownCell(sensor, html) {
     return this._hass.states[this._id(sensor)] ? this._cell(sensor, html) : `<td><span class="vb">${html}</span></td>`;
   }

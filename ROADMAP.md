@@ -87,8 +87,8 @@ the card are ready and tested with a real battery.
 
 **Goal:** Install less, and adjust the card to your own battery and screen.
 
-- [x] The card calculates every value of the template sensors itself, so they
-      are optional.
+- [x] The card calculates every value of the template sensors itself, so those
+      28 files are gone.
 - [x] The averages use the battery packs that are installed.
 - [x] Options for the installed solar power and the life of the battery.
 - [x] The time that remains uses the real power at the battery, without a fixed

@@ -61,8 +61,6 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   requests in `config/rest/indevolt-api/` separate.
 - The address of the battery comes from `!secret indevolt_api_resource`. Never
   commit a real address or serial number.
-- `availability` in a template sensor returns only true or false. Any other text
-  makes the sensor unavailable.
 - Test a change of the sensors in Home Assistant with a mocked API, and say
   clearly what was not tested with a real battery.
 - `src/` holds the card as plain scripts without `import` or `export`; they
@@ -78,10 +76,9 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   (`src/core/base.js`) has a fourth number that every update raises (`0.2.0.1`).
   Set the final version before the merge; the Release Manager sets it for a
   release.
-- The card calculates every value of `config/templates/` itself
-  (`src/card/calculate.js`) and never depends on a template sensor. Change a
-  calculation in both places. Only the time that remains differs: the card uses
-  the power at the battery, without the fixed efficiency of the sensor.
+- The battery does not report averages, efficiencies, and the time that remains.
+  The card calculates them itself (`src/card/calculate.js`). Do not add template
+  sensors for them.
 - In the card, hide what an installation does not have, such as battery packs
   that are not installed. Serial numbers show only with `show_serials`.
 - The battery reports charging as a negative power.

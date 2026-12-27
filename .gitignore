@@ -108,6 +108,3 @@ __pycache__/
 # block stays at the end. These files are tracked even if a pattern above
 # matches them.
 !super_linter.env
-# "temp*" above also matches the folder with the template sensors.
-!/config/templates/
-!/config/templates/**

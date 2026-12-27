@@ -75,7 +75,7 @@
  *     chart                    power (default) | solar | charge | cells | temperature: the chart in which it starts.
  */
 
-const DYNAMIS_VERSION = "0.5.0.5";
+const DYNAMIS_VERSION = "0.5.0-rc.3";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];

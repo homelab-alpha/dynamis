@@ -54,6 +54,12 @@ class DynamisCard extends HTMLElement {
     oneOf("time_format", ["auto", "12", "24"]);
     oneOf("color_scheme", ["auto", "light", "dark"]);
     oneOf("display_mode", DYNAMIS_DISPLAY);
+    for (const [key, r] of Object.entries(DYNAMIS_NUMBERS)) {
+      const v = config[key];
+      if (v === undefined) continue;
+      const ok = typeof v === "number" && v >= r.min && v <= r.max && (!r.int || Number.isInteger(v));
+      if (!ok) throw new Error(`${key} must be a ${r.int ? "whole " : ""}number from ${r.min} to ${r.max}`);
+    }
     const prefix = config.entity_prefix;
     // An empty value is allowed: the editor sends it when a field is cleared, and the default applies.
     if (prefix !== undefined && prefix !== "" && !(typeof prefix === "string" && DYNAMIS_PREFIX.test(prefix))) {

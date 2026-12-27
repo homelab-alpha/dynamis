@@ -44,7 +44,6 @@ function battery(over = {}) {
     battery_capacity: 5.38,
     battery_remaining_charging_time: 200,
     battery_remaining_discharging_time: 0,
-    battery_time_remaining_historical_data: 225,
     transformer_temperature: 41,
     master_battery_dod: 90,
     ...pack("master_battery", {
@@ -69,7 +68,6 @@ function battery(over = {}) {
     inverter_frequency: 50,
     inverter_event: "No Events",
     inverter_input_power_limit: 1200,
-    inverter_efficiency: 88.89,
     grid_voltage: 231.4,
     grid_frequency: 50.01,
     grid_feed_in_power_limit: 800,

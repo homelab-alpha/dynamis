@@ -4,6 +4,12 @@ const DYNAMIS_ED_NL = {
   label: {
     entity_prefix: "Entiteitvoorvoegsel",
     packs: "Accupacks",
+    time_efficiency: "Rendement voor resterende tijd",
+    battery_cycles: "Levensduur in laadcycli",
+    solar_power_1: "Zonvermogen op MPPT 1",
+    solar_power_2: "Zonvermogen op MPPT 2",
+    solar_power_3: "Zonvermogen op MPPT 3",
+    solar_power_4: "Zonvermogen op MPPT 4",
     show_header: "Kop tonen",
     title: "Titel",
     mode: "Startmodus",
@@ -21,6 +27,12 @@ const DYNAMIS_ED_NL = {
   hint: {
     entity_prefix: "Het eerste deel van de entiteit-ID's van de sensoren.",
     packs: "De packs naast de hoofdunit. Automatisch toont de packs die waarden geven.",
+    time_efficiency: "Hoeveel van de energie meetelt voor de resterende tijd. 100 is de tijd zonder verlies.",
+    battery_cycles: "Voor de resterende levensduur, met één cyclus per dag.",
+    solar_power_1: "Geïnstalleerd vermogen van de panelen. 0 is geen panelen. Voor de paneelprestatie.",
+    solar_power_2: "Geïnstalleerd vermogen van de panelen. 0 is geen panelen. Voor de paneelprestatie.",
+    solar_power_3: "Geïnstalleerd vermogen van de panelen. 0 is geen panelen. Voor de paneelprestatie.",
+    solar_power_4: "Geïnstalleerd vermogen van de panelen. 0 is geen panelen. Voor de paneelprestatie.",
     show_header: "Het logo, de titel en de datum.",
     title: "Leeg toont Dynamis.",
     mode: "De modus waarin de kaart start.",
@@ -51,6 +63,7 @@ const DYNAMIS_ED_NL = {
   },
   section: {
     Sensors: "Sensoren",
+    Installation: "Installatie",
     Header: "Kop",
     View: "Weergave",
     Elements: "Onderdelen",
@@ -59,5 +72,7 @@ const DYNAMIS_ED_NL = {
   },
   ui: {
     bad_prefix: "Vul het begin van een sensor-ID in, zoals sensor.indevolt_api_",
+    bad_number: "Vul een getal in van {min} tot {max}.",
+    bad_int: "Vul een geheel getal in van {min} tot {max}.",
   },
 };

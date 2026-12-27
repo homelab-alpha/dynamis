@@ -107,6 +107,10 @@ class DynamisCardFormat {
     return this._date("long", new Date(), { weekday: "long", year: "numeric", month: "long", day: "numeric" });
   }
 
+  _day(date) {
+    return this._date("day", date, { year: "numeric", month: "short", day: "numeric" });
+  }
+
   _dur(minutes) {
     const m = Math.round(minutes);
     return m >= 60 ? this._t("dur_hm", { h: Math.floor(m / 60), m: m % 60 }) : this._t("dur_m", { m });

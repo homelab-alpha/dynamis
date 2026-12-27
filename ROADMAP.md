@@ -83,10 +83,15 @@ the card are ready and tested with a real battery.
 - [x] Tested while a real battery charges.
 - [x] Installation through the Home Assistant Marketplace.
 
-### v0.3.0 — Card: Limits and Wall Displays
+### v0.3.0 — Card: Calculations, Limits, and Wall Displays
 
-**Goal:** Adjust the card to your own battery and screen.
+**Goal:** Install less, and adjust the card to your own battery and screen.
 
+- [x] The card calculates every value of the template sensors itself, so they
+      are optional.
+- [x] The averages use the battery packs that are installed.
+- [x] Options for the installed solar power, the efficiency, and the life of the
+      battery.
 - [ ] Own limits for the values that stand out in the data view.
 - [ ] Larger display modes for a wall display.
 
@@ -117,7 +122,6 @@ milestone. Community feedback on priority is welcome via
 - Control the battery from the card, such as the LED indicator and the bypass
   socket.
 - Find the missing keys of the sensors that are commented out.
-- Calculate the averages with the battery packs that are installed.
 
 ## Out of Scope
 

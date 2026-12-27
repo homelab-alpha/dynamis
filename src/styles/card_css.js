@@ -148,9 +148,10 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 .tbl tr>:first-child{padding-inline-start:14px}.tbl tr>:last-child{padding-inline-end:14px}
 .tbl .dim{color:var(--label2);white-space:nowrap}
 .vb{min-height:32px;margin:0;padding:0;border:0;background:none;color:var(--label);font:inherit;font-weight:600;
-  text-align:end;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  text-align:end;-webkit-tap-highlight-color:transparent}
+button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-content:flex-end}
 .vb.odd{color:var(--orange)}
-.tbl.packs .vb,.tbl.mppt td:not(:last-child) .vb,.tbl.mppt tbody th{white-space:nowrap}
+.tbl.packs .vb,.o-t_calculated .vb,.tbl.mppt td:not(:last-child) .vb,.tbl.mppt tbody th{white-space:nowrap}
 .tbl.mppt tbody th{min-width:0}
 [data-mode="compact"] .tbl.mppt th,[data-mode="compact"] .tbl.mppt td{padding-inline-end:4px;padding-inline-start:4px}
 [data-mode="compact"] .tbl.mppt tr>:first-child{padding-inline-start:14px}
@@ -163,7 +164,7 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 ${DYNAMIS_CSS_CTL}
 @media (pointer:coarse){.vb{min-width:44px;min-height:44px}.flt{min-height:44px}.flt input{font-size:16px}}
 @media (hover:hover) and (pointer:fine){.stat:hover,.node:hover{background:color-mix(in srgb,var(--group) 92%,var(--label))}
-  .vb:hover{text-decoration:underline}}
+  button.vb:hover{text-decoration:underline}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.stat,.node,.tw
   {box-shadow:inset 0 0 0 1px var(--label2)}}

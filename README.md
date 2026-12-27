@@ -42,15 +42,16 @@ A Home Assistant dashboard card and sensors for Indevolt home batteries.
    4. [Getting Started](#getting-started)
       1. [Requirements](#requirements)
       2. [Install the Sensors](#install-the-sensors)
-      3. [Adjust the Sensors to Your System](#adjust-the-sensors-to-your-system)
-      4. [Install the Card](#install-the-card)
+      3. [Install the Card](#install-the-card)
          1. [Marketplace](#marketplace)
          2. [By Hand](#by-hand)
+      4. [Adjust the Card to Your System](#adjust-the-card-to-your-system)
    5. [Card](#card)
       1. [Standard](#standard)
       2. [Advanced](#advanced)
       3. [Options](#options)
-      4. [Values That Stand Out](#values-that-stand-out)
+      4. [Calculated Values](#calculated-values)
+      5. [Values That Stand Out](#values-that-stand-out)
    6. [Sensors](#sensors)
       1. [RESTful Sensors](#restful-sensors)
       2. [Template Sensors](#template-sensors)
@@ -84,9 +85,10 @@ parts:
 - **Card** — one clear card on the dashboard with the charge, the power, the
   time that remains, the battery packs, and the solar inputs. It has a standard
   mode for daily use and an advanced mode with a schematic and every value.
-- **Sensors** — RESTful sensors that read the local API of the battery, and
-  template sensors that calculate with those values. The card reads these
-  sensors, and you can also use them without the card.
+- **Sensors** — RESTful sensors that read the local API of the battery. The card
+  reads these sensors and calculates the rest itself, such as averages,
+  efficiencies, and the time that remains. You can also use the sensors without
+  the card.
 
 The name comes from the Greek _dynamis_ (δύναμις), power. It is the power that a
 home battery holds and gives back.
@@ -146,9 +148,9 @@ Advanced mode, data (the first table):
 <details>
   <summary>Editor sections (click to expand)</summary>
 
-![Editor: sensors, header, and view](./docs/images/screenshot_editor_1_sensors_header.png)
+![Editor: sensors and installation](./docs/images/screenshot_editor_1_sensors_installation.png)
 
-![Editor: view, elements, and formatting](./docs/images/screenshot_editor_2_view_elements.png)
+![Editor: header and view](./docs/images/screenshot_editor_2_header_view.png)
 
 ![Editor: elements, formatting, and appearance](./docs/images/screenshot_editor_3_formatting_appearance.png)
 
@@ -187,9 +189,7 @@ The paths below are relative to the configuration folder of Home Assistant, the
 folder that holds `configuration.yaml`.
 
 1. Copy [`config/rest/indevolt-api/`](./config/rest/indevolt-api/) to
-   `rest/indevolt-api/`, and
-   [`config/templates/indevolt-api/`](./config/templates/indevolt-api/) to
-   `templates/indevolt-api/`.
+   `rest/indevolt-api/`.
 
 2. Add the address of the battery to your own `secrets.yaml`. Replace
    `192.168.1.100` with the address of your battery:
@@ -198,34 +198,17 @@ folder that holds `configuration.yaml`.
    indevolt_api_resource: "http://192.168.1.100:8080/rpc/Indevolt.GetData"
    ```
 
-3. Load both folders in `configuration.yaml`. Skip a line that you already have:
+3. Load the folder in `configuration.yaml`, when you do not have this line yet:
 
    ```yaml
    rest: !include_dir_merge_list rest
-   template: !include_dir_merge_list templates
    ```
 
 4. Open **Developer tools**, **YAML**, and select **Check configuration**. Then
    restart Home Assistant.
 
 5. Open **Developer tools**, **States**, and filter on `indevolt_api`. The list
-   has 198 sensors.
-
-### Adjust the Sensors to Your System
-
-Some template sensors hold a value that depends on the installation. Change it
-in the file when yours is different:
-
-| File in `config/templates/indevolt-api/`                                  | Value                               | Set to                |
-| :------------------------------------------------------------------------ | :---------------------------------- | :-------------------- |
-| `solar_panels_performance.yaml`                                           | Installed solar power for each MPPT | 350 W on MPPT 1       |
-| `battery_estimated_end_date.yaml`, `battery_lifespan_remaining_days.yaml` | Charge cycles in the battery's life | 8000, one cycle a day |
-| `battery_time_remaining_historical_data.yaml`                             | Efficiency of the calculation       | 80%                   |
-
-The sensors with `battery_packs_` and `battery_cells_` in the name calculate
-with the main unit and packs 1 and 2. With fewer packs they are unavailable: a
-sensor needs all its sources. Remove the packs that you do not have, or add
-packs 3, 4, and 5, in both lists of the file.
+   has 170 sensors.
 
 ### Install the Card
 
@@ -265,6 +248,20 @@ A card installed by hand does not update itself. After an update of the file,
 add or change a version at the end of the address of the resource, for example
 `/local/dynamis_card.js?v=0.2.0`, so the browser loads the new file.
 
+### Adjust the Card to Your System
+
+Open the visual editor of the card, section **Installation**, and fill in what
+fits your system:
+
+- **Solar power on MPPT 1 to 4:** the installed power of the panels in watts.
+  Without it, the card does not show the performance of the panels.
+- **Battery life in charge cycles:** for the life that the battery has left. The
+  default is 8000, with one cycle a day.
+- **Efficiency for time remaining:** how much of the energy counts for the time
+  that remains. The default is 80%. Choose 100% for the time without loss.
+
+The card finds the battery packs by itself.
+
 ## Card
 
 See [Screenshots](#screenshots) for a picture of each view.
@@ -284,7 +281,8 @@ line means that there is no power.
 by its name or its key.
 
 Select a tile, a part of the schematic, or a value to open the history of its
-sensor in Home Assistant.
+sensor in Home Assistant. A calculated value has a history only when its
+[template sensor](#template-sensors) is installed.
 
 ### Options
 
@@ -299,6 +297,9 @@ type: custom:dynamis-card
 | :----------------------- | :--------------------- | :-------------------------------------------------------------------- |
 | `entity_prefix`          | `sensor.indevolt_api_` | The first part of the entity IDs of the sensors                       |
 | `packs`                  | `auto`                 | `auto` shows the packs that report values; `0` to `5` sets the number |
+| `time_efficiency`        | `80`                   | Efficiency in % for the time that remains, `1` to `100`               |
+| `battery_cycles`         | `8000`                 | Charge cycles in the life of the battery                              |
+| `solar_power_1` to `_4`  | `0`                    | Installed solar power of each MPPT in W                               |
 | `show_header`            | `true`                 | The logo, the title, and the date                                     |
 | `title`                  | `Dynamis`              | The title of the card                                                 |
 | `mode`                   | `standard`             | The mode in which the card starts: `standard` or `advanced`           |
@@ -313,11 +314,26 @@ type: custom:dynamis-card
 | `display_mode`           | `auto`                 | `auto` follows the width of the card; or `compact` or `regular`       |
 | `editor_expand_sections` | `true`                 | Every section of the visual editor starts open                        |
 
-The template sensors are optional for the card. Without them, the end time comes
-from the battery itself, and the system efficiency and the table with calculated
-values are empty.
-
 When a sensor misses one request, the card keeps its last value for one minute.
+
+### Calculated Values
+
+The battery does not report every value. The card calculates these from the
+RESTful sensors, with the packs that are installed:
+
+| Value                             | Calculation                                                                   |
+| :-------------------------------- | :---------------------------------------------------------------------------- |
+| Usable energy                     | Capacity × (charge − reserve), or the state when the charge is low            |
+| Time remaining, end time          | Energy until full or until the reserve, `time_efficiency`, and the power now  |
+| System efficiency                 | Charging: battery ÷ (solar + AC input); discharging: AC output ÷ what goes in |
+| Conversion loss                   | Solar + AC input + battery − AC output                                        |
+| Round trip DC, round trip AC      | Total discharged ÷ total charged; total AC output ÷ total AC input            |
+| Solar panel performance           | Power of the solar inputs ÷ installed solar power                             |
+| Average and total of packs, cells | Charge, voltage, current, power, and temperatures                             |
+| Battery life left, end of life    | `battery_cycles` − charge cycles of the main unit, with one cycle a day       |
+
+When a value is missing for the time that remains, the card shows the time that
+the battery reports.
 
 ### Values That Stand Out
 
@@ -357,10 +373,31 @@ A few sensors are commented out, because their key is not known or not verified.
 
 ### Template Sensors
 
-The 28 files in `config/templates/indevolt-api/` calculate with the RESTful
-sensors: averages of the packs, charging and discharging power, time that
-remains, usable energy, efficiency, and conversion loss. Each file holds one
-sensor.
+The card does not need these sensors. Install them only when you want the
+calculated values in your own dashboards and automations, or with a history.
+
+The 28 files in
+[`config/templates/indevolt-api/`](./config/templates/indevolt-api/) calculate
+the same values as the card. Each file holds one sensor. Copy them to
+`templates/indevolt-api/`, and load that folder in `configuration.yaml`:
+
+```yaml
+template: !include_dir_merge_list templates
+```
+
+Some of them hold a value that depends on the installation. Change it in the
+file when yours is different:
+
+| File in `config/templates/indevolt-api/`                                  | Value                               | Set to                |
+| :------------------------------------------------------------------------ | :---------------------------------- | :-------------------- |
+| `solar_panels_performance.yaml`                                           | Installed solar power for each MPPT | 350 W on MPPT 1       |
+| `battery_estimated_end_date.yaml`, `battery_lifespan_remaining_days.yaml` | Charge cycles in the battery's life | 8000, one cycle a day |
+| `battery_time_remaining_historical_data.yaml`                             | Efficiency of the calculation       | 80%                   |
+
+The sensors with `battery_packs_` and `battery_cells_` in the name calculate
+with the main unit and packs 1 and 2. With fewer packs they are unavailable: a
+sensor needs all its sources. Remove the packs that you do not have, or add
+packs 3, 4, and 5, in both lists of the file.
 
 ### Find a Missing Sensor
 
@@ -522,7 +559,7 @@ dynamis/
 │   └── super_linter.env                         # Super Linter environment configuration
 ├── config/                                      # Files for the Home Assistant configuration
 │   ├── rest/indevolt-api/                       # RESTful sensors, one file per request
-│   ├── templates/indevolt-api/                  # Template sensors, one per file
+│   ├── templates/indevolt-api/                  # Optional template sensors, one per file
 │   └── secrets_example.yaml                     # Example of the address in secrets.yaml
 ├── dist/                                        # The built card, the file for Home Assistant
 ├── docs/                                        # Design guidelines, API examples, and pictures

@@ -43,7 +43,11 @@ class DynamisCardModel {
     // The values are not measured at the same moment, so a small negative result has no meaning.
     m.loss = loss !== null && loss >= 0 ? loss : null;
     m.efficiency = this._efficiency(m);
-    m.minutes = this._minutes(m);
+    this._trackPower(raw);
+    const end = this._end(m);
+    // The nearest full minute, because the card shows no seconds.
+    m.end = end === null ? null : Math.round(end / 60000) * 60000;
+    m.minutes = end === null ? null : Math.max(1, Math.round((end - Date.now()) / 60000));
 
     m.mppt = [1, 2, 3, 4].map((n) => ({
       n,

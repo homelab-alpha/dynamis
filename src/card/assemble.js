@@ -5,6 +5,7 @@ dynamisMix(
   DynamisCardFormat,
   DynamisCardValues,
   DynamisCardModel,
+  DynamisCardAverage,
   DynamisCardCalculate,
   DynamisCardControls,
   DynamisCardRender,

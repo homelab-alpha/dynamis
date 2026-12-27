@@ -121,13 +121,13 @@ async function loadCard(page, dark = true) {
 
 /**
  * Mounts the card with a mocked `hass`. `states` holds the values by name without the prefix (`battery()` by
- * default); `null` leaves a sensor out. `setStates(page, changes)` changes them later, as Home Assistant does.
+ * default); `null` leaves a sensor out. `history` holds the power of the battery before that. `setStates(page, changes)` changes them later, as Home Assistant does.
  */
-async function installMock(page, config = {}, { states = battery(), language = "en", dark = true, now } = {}) {
+async function installMock(page, config = {}, { states = battery(), language = "en", dark = true, now, history } = {}) {
   if (now) await page.clock.setFixedTime(new Date(now));
   await loadCard(page, dark);
   await page.evaluate(
-    ({ config, states, language, dark, prefix }) => {
+    ({ config, states, language, dark, prefix, history }) => {
       const make = (v) => {
         const at = new Date().toISOString();
         return { state: String(v), attributes: {}, last_changed: at, last_updated: at };
@@ -143,6 +143,15 @@ async function installMock(page, config = {}, { states = battery(), language = "
         config: { time_zone: "Europe/Amsterdam" },
         themes: { darkMode: dark },
       };
+      // The history of the power of the battery: [seconds ago, watt].
+      if (history) {
+        hass.callWS = async (msg) => {
+          window.asked = msg;
+          return {
+            [`${prefix}battery_power`]: history.map(([ago, w]) => ({ s: String(w), lu: Date.now() / 1000 - ago })),
+          };
+        };
+      }
       window.hassNow = hass;
       card.hass = hass;
       window.setStates = (changes) => {
@@ -156,7 +165,7 @@ async function installMock(page, config = {}, { states = battery(), language = "
       document.getElementById("host").appendChild(card);
       window.card = card;
     },
-    { config, states, language, dark, prefix: PREFIX },
+    { config, states, language, dark, prefix: PREFIX, history },
   );
   await page.waitForTimeout(150);
 }

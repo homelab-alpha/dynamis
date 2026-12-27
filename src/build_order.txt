@@ -16,6 +16,7 @@ card/dynamis_card.js
 card/format.js
 card/values.js
 card/model.js
+card/average.js
 card/calculate.js
 card/controls.js
 card/render.js

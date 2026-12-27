@@ -11,6 +11,7 @@ class DynamisCard extends HTMLElement {
     this._good = {};
     this._html = {};
     this._used = new Set();
+    this._power = this._newPower();
     this._ro = null;
     this._raf = 0;
     this._hold = null;
@@ -74,6 +75,7 @@ class DynamisCard extends HTMLElement {
     this._good = {};
     this._html = {};
     this._used = new Set();
+    this._power = this._newPower();
     this._update();
   }
 

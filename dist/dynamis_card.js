@@ -40,7 +40,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.4.0.1";
+const DYNAMIS_VERSION = "0.4.0.2";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
@@ -58,6 +58,10 @@ const DYNAMIS_NO_TIME = 9999;
 const DYNAMIS_IDLE_W = 5;
 /** Below this many watts the time that remains has no meaning. */
 const DYNAMIS_MIN_W = 10;
+/** The time that remains uses the average power of this period, and changes once in this period. */
+const DYNAMIS_AVERAGE_MS = 300000;
+/** Without a render for this long, the page was asleep and the card reads the power from the history again. */
+const DYNAMIS_GAP_MS = 120000;
 /** After this many minutes the end time changes too much with the sun and the use of power to show it. */
 const DYNAMIS_LONG_MIN = 1440;
 /** Options with a number: lowest and highest value, and whether it must be a whole number. */
@@ -1143,6 +1147,7 @@ class DynamisCard extends HTMLElement {
     this._good = {};
     this._html = {};
     this._used = new Set();
+    this._power = this._newPower();
     this._ro = null;
     this._raf = 0;
     this._hold = null;
@@ -1206,6 +1211,7 @@ class DynamisCard extends HTMLElement {
     this._good = {};
     this._html = {};
     this._used = new Set();
+    this._power = this._newPower();
     this._update();
   }
 
@@ -1602,7 +1608,11 @@ class DynamisCardModel {
     // The values are not measured at the same moment, so a small negative result has no meaning.
     m.loss = loss !== null && loss >= 0 ? loss : null;
     m.efficiency = this._efficiency(m);
-    m.minutes = this._minutes(m);
+    this._trackPower(raw);
+    const end = this._end(m);
+    // The nearest full minute, because the card shows no seconds.
+    m.end = end === null ? null : Math.round(end / 60000) * 60000;
+    m.minutes = end === null ? null : Math.max(1, Math.round((end - Date.now()) / 60000));
 
     m.mppt = [1, 2, 3, 4].map((n) => ({
       n,
@@ -1644,6 +1654,98 @@ class DynamisCardModel {
   }
 }
 
+// --- src/card/average.js ---
+
+// The average power of the battery, for a calm time that remains. Mixed into DynamisCard (see card/assemble.js).
+
+class DynamisCardAverage {
+  _newPower() {
+    return { list: [], seen: 0, load: null, calc: null };
+  }
+
+  /** Remembers the power of the last minutes as [time, watt]. The first time, the history of Home Assistant fills it. */
+  _trackPower(watt) {
+    const now = Date.now();
+    if (now - this._power.seen > DYNAMIS_GAP_MS) {
+      this._power = this._newPower();
+      this._loadPower(now);
+    }
+    const p = this._power;
+    p.seen = now;
+    const last = p.list[p.list.length - 1];
+    if (watt !== null && (!last || last[1] !== watt)) p.list.push([now, watt]);
+    // One value from before the period stays, because it counts until the next one.
+    while (p.list.length > 1 && p.list[1][0] <= now - DYNAMIS_AVERAGE_MS) p.list.shift();
+  }
+
+  /** Reads the power of the last minutes from the history. Without a history the card uses only what it sees itself. */
+  _loadPower(now) {
+    if (!this._hass || typeof this._hass.callWS !== "function") return;
+    const id = this._id("battery_power");
+    const load = {};
+    this._power.load = load;
+    this._hass
+      .callWS({
+        type: "history/history_during_period",
+        start_time: new Date(now - DYNAMIS_AVERAGE_MS).toISOString(),
+        end_time: new Date(now).toISOString(),
+        entity_ids: [id],
+        minimal_response: true,
+        no_attributes: true,
+        significant_changes_only: false,
+      })
+      .then((result) => {
+        const p = this._power;
+        if (p.load !== load) return;
+        const first = p.list.length ? p.list[0][0] : Infinity;
+        const old = ((result && result[id]) || [])
+          .map((x) => [x.lu * 1000, x.s === "" ? NaN : Number(x.s)])
+          .filter(([t, w]) => t < first && Number.isFinite(t) && Number.isFinite(w));
+        if (!old.length) return;
+        p.list = [...old, ...p.list];
+        p.calc = null;
+        this._update();
+      })
+      .catch(() => {});
+  }
+
+  /**
+   * Average power in the present direction: `watt`, and `ms`, the time that it covers. A change between charging and
+   * discharging starts a new average.
+   */
+  _averagePower(now) {
+    const list = this._power.list;
+    const way = (w) => (this._flows(w) ? Math.sign(w) : 0);
+    let i = list.length - 1;
+    if (i < 0) return { watt: 0, ms: 0 };
+    const last = list[i][1];
+    while (i > 0 && way(list[i - 1][1]) === way(last)) i -= 1;
+    const from = Math.max(list[i][0], now - DYNAMIS_AVERAGE_MS);
+    let sum = 0;
+    for (; i < list.length; i += 1) {
+      const end = i + 1 < list.length ? list[i + 1][0] : now;
+      sum += list[i][1] * Math.max(0, end - Math.max(from, list[i][0]));
+    }
+    return now > from ? { watt: Math.abs(sum / (now - from)), ms: now - from } : { watt: Math.abs(last), ms: 0 };
+  }
+
+  /**
+   * The moment at which `kwh` is charged or used, with the average power. It is calculated again every five minutes,
+   * every minute while the average is not complete, and at once when `key` changes.
+   */
+  _endAt(kwh, key) {
+    const now = Date.now();
+    const p = this._power;
+    const wait = p.calc && p.calc.ms >= DYNAMIS_AVERAGE_MS ? DYNAMIS_AVERAGE_MS : 60000;
+    // One second less, because the card renders at every full minute.
+    if (!p.calc || p.calc.key !== key || now - p.calc.at >= wait - 1000) {
+      const { watt, ms } = this._averagePower(now);
+      p.calc = { key, at: now, ms, end: watt >= DYNAMIS_MIN_W ? now + (kwh / watt) * 3.6e9 : null };
+    }
+    return p.calc.end;
+  }
+}
+
 // --- src/card/calculate.js ---
 
 // The values that the battery does not report: averages, efficiencies, and times. Mixed into DynamisCard (see
@@ -1670,20 +1772,20 @@ class DynamisCardCalculate {
   }
 
   /**
-   * Minutes until the battery is full or at the reserve, with the power of this moment. The power is measured at the
-   * battery, after the loss of the inverter, so that loss must not count again. Without the values for that, the
-   * charging time that the battery reports. Its discharging time runs until 0 %, not until the reserve, so it is no
-   * replacement.
+   * The moment at which the battery is full or at the reserve, or null. The power is measured at the battery, after the
+   * loss of the inverter, so that loss must not count again. Without the values for that, the charging time that the
+   * battery reports. Its discharging time runs until 0 %, not until the reserve, so it is no replacement.
    */
-  _minutes(m) {
+  _end(m) {
     if (m.state === "standby") return null;
     const charging = m.state === "charging";
-    const watt = charging ? m.charge : m.discharge;
-    if (m.stored !== null && watt >= DYNAMIS_MIN_W && (charging || m.usable !== null)) {
+    if (m.stored !== null && (charging || m.usable !== null)) {
       const kwh = charging ? Math.max(0, m.capacity - m.stored) : m.usable;
-      return Math.round((kwh / watt) * 60000) || null;
+      const end = kwh > 0 ? this._endAt(kwh, [m.state, m.capacity, m.reserve].join()) : null;
+      if (end !== null || !charging) return end;
     }
-    return (charging && this._val("battery_remaining_charging_time")) || null;
+    const own = charging ? this._val("battery_remaining_charging_time") : null;
+    return own ? Date.now() + own * 60000 : null;
   }
 
   /** The usable energy, or what is wrong when the charge is low. */
@@ -1710,11 +1812,10 @@ class DynamisCardCalculate {
     const power = this._sum(...m.mppt.map((x) => x.power));
     const cycles = m.packs[0].cycles;
     const days = cycles === null ? null : Math.max(0, Math.trunc(this._config.battery_cycles - cycles));
-    const later = (minutes) => new Date(Date.now() + minutes * 60000);
     return {
       battery_usable_energy_status: this._energyStatus(m),
       battery_time_remaining_historical_data: m.minutes,
-      battery_completion_time: m.minutes === null ? "–" : this._moment(later(m.minutes)),
+      battery_completion_time: m.end === null ? "–" : this._moment(new Date(m.end)),
       battery_power_average: cell === null || current === null ? null : cell * current,
       battery_packs_voltage: this._sum(...cells),
       battery_packs_voltage_average: this._average(m.packs.map((p) => p.voltage)),
@@ -1733,7 +1834,7 @@ class DynamisCardCalculate {
       ac_round_trip_efficiency: m.roundAc,
       conversion_loss: m.loss,
       battery_lifespan_remaining_days: days,
-      battery_estimated_end_date: days === null ? "–" : this._day(later(days * 1440)),
+      battery_estimated_end_date: days === null ? "–" : this._day(new Date(Date.now() + days * 86400000)),
     };
   }
 }
@@ -1864,7 +1965,7 @@ class DynamisCardRender {
     if (m.minutes > DYNAMIS_LONG_MIN) {
       left = `<span class="unit">${this._th(m.state === "charging" ? "full_later" : "reserve_later")}</span>`;
     } else if (m.minutes) {
-      const t = this._moment(new Date(Date.now() + m.minutes * 60000));
+      const t = this._moment(new Date(m.end));
       left = `<span class="unit">${this._th(m.state === "charging" ? "full_at" : "reserve_at", {
         t,
         d: this._dur(m.minutes),
@@ -2444,6 +2545,7 @@ dynamisMix(
   DynamisCardFormat,
   DynamisCardValues,
   DynamisCardModel,
+  DynamisCardAverage,
   DynamisCardCalculate,
   DynamisCardControls,
   DynamisCardRender,

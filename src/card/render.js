@@ -76,7 +76,7 @@ class DynamisCardRender {
     if (m.minutes > DYNAMIS_LONG_MIN) {
       left = `<span class="unit">${this._th(m.state === "charging" ? "full_later" : "reserve_later")}</span>`;
     } else if (m.minutes) {
-      const t = this._moment(new Date(Date.now() + m.minutes * 60000));
+      const t = this._moment(new Date(m.end));
       left = `<span class="unit">${this._th(m.state === "charging" ? "full_at" : "reserve_at", {
         t,
         d: this._dur(m.minutes),

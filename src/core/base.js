@@ -35,7 +35,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.3.0.5";
+const DYNAMIS_VERSION = "0.3.0";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];

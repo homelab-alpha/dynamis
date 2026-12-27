@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - refactor(config): remove the template sensors [ab6a7db](https://github.com/homelab-alpha/dynamis/commit/ab6a7db199a6c97151928b927e1c1c0c010803ba) by [@homelab-alpha](https://github.com/homelab-alpha)
 
+### Fixed
+
+- fix(config): quote the name of the secret [4c30dfb](https://github.com/homelab-alpha/dynamis/commit/4c30dfb3b352f203b6723876d91e35d2dc38a8d9) by [@homelab-alpha](https://github.com/homelab-alpha)
+
 ## [0.2.0] - 2026-12-27
 
 ### Added

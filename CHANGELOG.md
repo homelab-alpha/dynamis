@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - fix(config): quote the name of the secret [4c30dfb](https://github.com/homelab-alpha/dynamis/commit/4c30dfb3b352f203b6723876d91e35d2dc38a8d9) by [@homelab-alpha](https://github.com/homelab-alpha)
 - fix(card): show the solar total in kWh [70b2a3d](https://github.com/homelab-alpha/dynamis/commit/70b2a3da503563b3debc3d83985c55fb9c496e6d) by [@homelab-alpha](https://github.com/homelab-alpha)
+- fix(card): take the state from the power [1fc8866](https://github.com/homelab-alpha/dynamis/commit/1fc8866d5d368a0653bb1031614d4b0bbe152fd3) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ## [0.2.0] - 2026-12-27
 

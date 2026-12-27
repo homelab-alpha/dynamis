@@ -78,9 +78,10 @@ const DYNAMIS_MPPT_KEYS = {
 };
 
 /**
- * Rows of the other tables: [sensor, API key, unit, decimals, factor]. Without a unit the value is text; the unit `pf`
- * is a power factor, see `_factor`. With a factor the value is multiplied by it. The label is the translation
- * `r_<sensor>`. A row with the key null is calculated by the card, see `_calculated`.
+ * Rows of the other tables: [sensor, API key, unit, decimals, factor]. Without a unit the value is text. The unit `pf`
+ * is a power factor, see `_factor`; the unit `min` is shown in hours and minutes. With a factor the value is multiplied
+ * by it. The label is the translation `r_<sensor>`. A row with the key null is calculated by the card, see
+ * `_calculated`.
  */
 const DYNAMIS_TABLES = {
   battery: [
@@ -90,8 +91,8 @@ const DYNAMIS_TABLES = {
     ["battery_soc_high_precision", 9405, "%", 1],
     ["battery_capacity", 142, "kWh", 2],
     ["master_battery_dod", 9001, "%", 0],
-    ["battery_remaining_charging_time", 11019, "min", 0],
-    ["battery_remaining_discharging_time", 11020, "min", 0],
+    ["battery_remaining_charging_time", 11019, "min"],
+    ["battery_remaining_discharging_time", 11020, "min"],
   ],
   energy: [
     ["battery_charging_daily_kwh", 6004, "kWh", 2],
@@ -152,7 +153,7 @@ const DYNAMIS_TABLES = {
   ],
   calculated: [
     ["battery_usable_energy_status", null],
-    ["battery_time_remaining_historical_data", null, "min", 0],
+    ["battery_time_remaining_historical_data", null, "min"],
     ["battery_completion_time", null],
     ["inverter_efficiency", null, "%", 1],
     ["conversion_loss", null, "W", 0],

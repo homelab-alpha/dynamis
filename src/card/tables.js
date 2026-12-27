@@ -132,8 +132,11 @@ class DynamisCardTables {
       if (!this._match(this._t("r_" + sensor), sensor, key === null ? "" : String(key))) continue;
       const v = own ? own[sensor] : unit ? this._val(sensor) : this._txt(sensor);
       if (v === undefined) continue;
-      const number = () =>
-        v === null ? "–" : unit === "pf" ? this._factor(v) : `${this._num(v * factor, dec)} ${unit}`;
+      const number = () => {
+        if (v === null) return "–";
+        if (unit === "pf") return this._factor(v);
+        return unit === "min" ? dynamisEsc(this._dur(v)) : `${this._num(v * factor, dec)} ${unit}`;
+      };
       const html = unit ? number() : dynamisEsc(this._state(v));
       const odd = sensor === "inverter_event" && v !== null && v !== "No Events";
       rows +=

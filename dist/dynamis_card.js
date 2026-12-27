@@ -40,7 +40,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.3.0";
+const DYNAMIS_VERSION = "0.4.0.1";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
@@ -151,9 +151,10 @@ const DYNAMIS_MPPT_KEYS = {
 };
 
 /**
- * Rows of the other tables: [sensor, API key, unit, decimals, factor]. Without a unit the value is text; the unit `pf`
- * is a power factor, see `_factor`. With a factor the value is multiplied by it. The label is the translation
- * `r_<sensor>`. A row with the key null is calculated by the card, see `_calculated`.
+ * Rows of the other tables: [sensor, API key, unit, decimals, factor]. Without a unit the value is text. The unit `pf`
+ * is a power factor, see `_factor`; the unit `min` is shown in hours and minutes. With a factor the value is multiplied
+ * by it. The label is the translation `r_<sensor>`. A row with the key null is calculated by the card, see
+ * `_calculated`.
  */
 const DYNAMIS_TABLES = {
   battery: [
@@ -163,8 +164,8 @@ const DYNAMIS_TABLES = {
     ["battery_soc_high_precision", 9405, "%", 1],
     ["battery_capacity", 142, "kWh", 2],
     ["master_battery_dod", 9001, "%", 0],
-    ["battery_remaining_charging_time", 11019, "min", 0],
-    ["battery_remaining_discharging_time", 11020, "min", 0],
+    ["battery_remaining_charging_time", 11019, "min"],
+    ["battery_remaining_discharging_time", 11020, "min"],
   ],
   energy: [
     ["battery_charging_daily_kwh", 6004, "kWh", 2],
@@ -225,7 +226,7 @@ const DYNAMIS_TABLES = {
   ],
   calculated: [
     ["battery_usable_energy_status", null],
-    ["battery_time_remaining_historical_data", null, "min", 0],
+    ["battery_time_remaining_historical_data", null, "min"],
     ["battery_completion_time", null],
     ["inverter_efficiency", null, "%", 1],
     ["conversion_loss", null, "W", 0],
@@ -1670,8 +1671,9 @@ class DynamisCardCalculate {
 
   /**
    * Minutes until the battery is full or at the reserve, with the power of this moment. The power is measured at the
-   * battery, after the loss of the inverter, so that loss must not count again. Without the values for that, the time
-   * that the battery reports; null when nothing is known.
+   * battery, after the loss of the inverter, so that loss must not count again. Without the values for that, the
+   * charging time that the battery reports. Its discharging time runs until 0 %, not until the reserve, so it is no
+   * replacement.
    */
   _minutes(m) {
     if (m.state === "standby") return null;
@@ -1681,7 +1683,7 @@ class DynamisCardCalculate {
       const kwh = charging ? Math.max(0, m.capacity - m.stored) : m.usable;
       return Math.round((kwh / watt) * 60000) || null;
     }
-    return this._val(charging ? "battery_remaining_charging_time" : "battery_remaining_discharging_time") || null;
+    return (charging && this._val("battery_remaining_charging_time")) || null;
   }
 
   /** The usable energy, or what is wrong when the charge is low. */
@@ -2368,8 +2370,11 @@ class DynamisCardTables {
       if (!this._match(this._t("r_" + sensor), sensor, key === null ? "" : String(key))) continue;
       const v = own ? own[sensor] : unit ? this._val(sensor) : this._txt(sensor);
       if (v === undefined) continue;
-      const number = () =>
-        v === null ? "–" : unit === "pf" ? this._factor(v) : `${this._num(v * factor, dec)} ${unit}`;
+      const number = () => {
+        if (v === null) return "–";
+        if (unit === "pf") return this._factor(v);
+        return unit === "min" ? dynamisEsc(this._dur(v)) : `${this._num(v * factor, dec)} ${unit}`;
+      };
       const html = unit ? number() : dynamisEsc(this._state(v));
       const odd = sensor === "inverter_event" && v !== null && v !== "No Events";
       rows +=

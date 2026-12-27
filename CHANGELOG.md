@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - feat(card): calm the time that remains [18153dd](https://github.com/homelab-alpha/dynamis/commit/18153ddda2533fa6721939a784be729d138ac278) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(card): add the display modes for a kiosk [b0e1894](https://github.com/homelab-alpha/dynamis/commit/b0e1894e692f96bee6a423e04331a730233d09fc) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(card): add own limits for orange values [b2c8845](https://github.com/homelab-alpha/dynamis/commit/b2c8845b58a7054d9933d9cb5b37e9f414bfac65) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ### Fixed
 

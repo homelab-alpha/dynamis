@@ -52,7 +52,7 @@ async function testStandard() {
   await withCard("standard", {}, {}, 1100, async (page) => {
     const sum = await text(page, "#sum");
     check("summary shows charge, energy, state, and time", sum.includes("55.4 % · 2.98 of 5.38 kWh"), sum);
-    check("summary shows the charging power and the end", /Charging 800 W Full at 14:30, in 3 h 45 min/.test(sum), sum);
+    check("summary shows the charging power and the end", /Charging 800 W Full at 13:45, in 3 h 0 min/.test(sum), sum);
     const flow = await links(page);
     const want = ["r Solar 400 W", "l From the grid 500 W", "r To the AC side 20 W"];
     check("standard mode draws the flow of a charging battery", flow.join() === want.join(), flow.join());
@@ -80,7 +80,7 @@ async function testDischarging() {
     const sum = await text(page, "#sum");
     check(
       "summary shows discharging and the reserve",
-      /Discharging 700 W At the reserve at 13:32, in 2 h 47 min/.test(sum),
+      /Discharging 700 W At the reserve at 14:14, in 3 h 29 min/.test(sum),
       sum,
     );
     const flow = await links(page);
@@ -298,8 +298,8 @@ async function testCalculated() {
   await withCard("calculated", { ...DATA, solar_power_1: 350, solar_power_3: 450 }, {}, 1100, async (page) => {
     same("the card calculates every value without template sensors", await calculated(page), {
       "Usable energy": "2.44 kWh",
-      "Time remaining": "225 min",
-      "End time": "14:30",
+      "Time remaining": "180 min",
+      "End time": "13:45",
       "System efficiency": "88.9 %",
       "Conversion loss": "80 W",
       "Round trip DC": "90.0 %",
@@ -351,9 +351,6 @@ async function testCalculated() {
       "9999 minutes is an en dash in the table",
       (await part(page, "battery_remaining_charging_time", "d")) === "–",
     );
-  });
-  await withCard("time_efficiency", { time_efficiency: 100 }, {}, 1100, async (page) => {
-    check("time_efficiency 100 gives the time without loss", /in 3 h 0 min/.test(await text(page, "#sum")));
   });
 }
 
@@ -484,8 +481,8 @@ async function testConfig() {
       { entity_prefix: "light.x_" },
       { entity_prefix: 'sensor."><img>' },
       { title: 5 },
-      { time_efficiency: 0 },
-      { time_efficiency: "80" },
+      { battery_cycles: 0 },
+      { solar_power_2: "350" },
       { battery_cycles: 10.5 },
       { solar_power_1: -1 },
       null,

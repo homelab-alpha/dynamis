@@ -257,8 +257,6 @@ fits your system:
   Without it, the card does not show the performance of the panels.
 - **Battery life in charge cycles:** for the life that the battery has left. The
   default is 8000, with one cycle a day.
-- **Efficiency for time remaining:** how much of the energy counts for the time
-  that remains. The default is 80%. Choose 100% for the time without loss.
 
 The card finds the battery packs by itself.
 
@@ -297,7 +295,6 @@ type: custom:dynamis-card
 | :----------------------- | :--------------------- | :-------------------------------------------------------------------- |
 | `entity_prefix`          | `sensor.indevolt_api_` | The first part of the entity IDs of the sensors                       |
 | `packs`                  | `auto`                 | `auto` shows the packs that report values; `0` to `5` sets the number |
-| `time_efficiency`        | `80`                   | Efficiency in % for the time that remains, `1` to `100`               |
 | `battery_cycles`         | `8000`                 | Charge cycles in the life of the battery                              |
 | `solar_power_1` to `_4`  | `0`                    | Installed solar power of each MPPT in W                               |
 | `show_header`            | `true`                 | The logo, the title, and the date                                     |
@@ -324,7 +321,7 @@ RESTful sensors, with the packs that are installed:
 | Value                             | Calculation                                                                   |
 | :-------------------------------- | :---------------------------------------------------------------------------- |
 | Usable energy                     | Capacity × (charge − reserve), or the state when the charge is low            |
-| Time remaining, end time          | Energy until full or until the reserve, `time_efficiency`, and the power now  |
+| Time remaining, end time          | Energy until full or until the reserve ÷ the power at the battery now         |
 | System efficiency                 | Charging: battery ÷ (solar + AC input); discharging: AC output ÷ what goes in |
 | Conversion loss                   | Solar + AC input + battery − AC output                                        |
 | Round trip DC, round trip AC      | Total discharged ÷ total charged; total AC output ÷ total AC input            |
@@ -332,8 +329,9 @@ RESTful sensors, with the packs that are installed:
 | Average and total of packs, cells | Charge, voltage, current, power, and temperatures                             |
 | Battery life left, end of life    | `battery_cycles` − charge cycles of the main unit, with one cycle a day       |
 
-When a value is missing for the time that remains, the card shows the time that
-the battery reports.
+The power for the time that remains is measured at the battery, so the loss of
+the inverter at that moment is already in it. When a value is missing, the card
+shows the time that the battery reports.
 
 ### Values That Stand Out
 
@@ -378,8 +376,10 @@ calculated values in your own dashboards and automations, or with a history.
 
 The 28 files in
 [`config/templates/indevolt-api/`](./config/templates/indevolt-api/) calculate
-the same values as the card. Each file holds one sensor. Copy them to
-`templates/indevolt-api/`, and load that folder in `configuration.yaml`:
+the same values as the card, except the time that remains: the sensor uses a
+fixed efficiency of 80%, so it is longer or shorter than the time on the card.
+Each file holds one sensor. Copy them to `templates/indevolt-api/`, and load
+that folder in `configuration.yaml`:
 
 ```yaml
 template: !include_dir_merge_list templates

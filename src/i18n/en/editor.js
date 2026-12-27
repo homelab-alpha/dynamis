@@ -4,7 +4,6 @@ const DYNAMIS_ED_EN = {
   label: {
     entity_prefix: "Entity prefix",
     packs: "Battery packs",
-    time_efficiency: "Efficiency for time remaining",
     battery_cycles: "Battery life in charge cycles",
     solar_power_1: "Solar power on MPPT 1",
     solar_power_2: "Solar power on MPPT 2",
@@ -27,7 +26,6 @@ const DYNAMIS_ED_EN = {
   hint: {
     entity_prefix: "The first part of the entity IDs of the sensors.",
     packs: "The packs next to the main unit. Automatic shows the packs that report values.",
-    time_efficiency: "How much of the energy counts for the time that remains. 100 is the time without loss.",
     battery_cycles: "For the life that is left, with one cycle a day.",
     solar_power_1: "Installed power of the panels. 0 is no panels. For the panel performance.",
     solar_power_2: "Installed power of the panels. 0 is no panels. For the panel performance.",

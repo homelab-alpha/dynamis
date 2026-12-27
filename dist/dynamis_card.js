@@ -19,7 +19,6 @@
  *     packs                    auto (default: the packs that report values) | 0 to 5: battery packs next to the main
  *                              unit.
  *   Installation
- *     time_efficiency          1 to 100 %: efficiency for the time that remains (default 80).
  *     battery_cycles           Charge cycles in the life of the battery (default 8000), one cycle a day.
  *     solar_power_1 to _4      Installed solar power of each MPPT in W (default 0), for the panel performance.
  *   Header
@@ -41,7 +40,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.3.0.1";
+const DYNAMIS_VERSION = "0.3.0.2";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
@@ -61,7 +60,6 @@ const DYNAMIS_IDLE_W = 5;
 const DYNAMIS_MIN_W = 10;
 /** Options with a number: lowest and highest value, and whether it must be a whole number. */
 const DYNAMIS_NUMBERS = {
-  time_efficiency: { min: 1, max: 100, int: false },
   battery_cycles: { min: 1, max: 100000, int: true },
   solar_power_1: { min: 0, max: 10000, int: false },
   solar_power_2: { min: 0, max: 10000, int: false },
@@ -78,7 +76,6 @@ const DYNAMIS_DEFAULTS = {
   entity_prefix: "sensor.indevolt_api_",
   packs: "auto",
   // Installation
-  time_efficiency: 80,
   battery_cycles: 8000,
   solar_power_1: 0,
   solar_power_2: 0,
@@ -1639,7 +1636,8 @@ class DynamisCardModel {
 // --- src/card/calculate.js ---
 
 // The values that the battery does not report: averages, efficiencies, and times. Mixed into DynamisCard (see
-// card/assemble.js). The sensors in `config/templates/` calculate the same, but the card does not need them.
+// card/assemble.js). The card does not need the sensors in `config/templates/`, which calculate the same, except for the
+// time that remains: they use a fixed efficiency.
 
 class DynamisCardCalculate {
   /** Average of the values that are known; null when none is known. */
@@ -1662,16 +1660,16 @@ class DynamisCardCalculate {
   }
 
   /**
-   * Minutes until the battery is full or at the reserve, with the power of this moment and the option
-   * `time_efficiency`. Without the values for that, the time that the battery reports; null when nothing is known.
+   * Minutes until the battery is full or at the reserve, with the power of this moment. The power is measured at the
+   * battery, after the loss of the inverter, so that loss must not count again. Without the values for that, the time
+   * that the battery reports; null when nothing is known.
    */
   _minutes(m) {
     if (m.state === "standby") return null;
-    const part = this._config.time_efficiency / 100;
     const charging = m.state === "charging";
     const watt = charging ? m.charge : m.discharge;
     if (m.stored !== null && watt >= DYNAMIS_MIN_W && (charging || m.usable !== null)) {
-      const kwh = charging ? Math.max(0, m.capacity - m.stored) / part : m.usable * part;
+      const kwh = charging ? Math.max(0, m.capacity - m.stored) : m.usable;
       return Math.round((kwh / watt) * 60000) || null;
     }
     return this._val(charging ? "battery_remaining_charging_time" : "battery_remaining_discharging_time") || null;
@@ -2442,7 +2440,6 @@ const DYNAMIS_ED_EN = {
   label: {
     entity_prefix: "Entity prefix",
     packs: "Battery packs",
-    time_efficiency: "Efficiency for time remaining",
     battery_cycles: "Battery life in charge cycles",
     solar_power_1: "Solar power on MPPT 1",
     solar_power_2: "Solar power on MPPT 2",
@@ -2465,7 +2462,6 @@ const DYNAMIS_ED_EN = {
   hint: {
     entity_prefix: "The first part of the entity IDs of the sensors.",
     packs: "The packs next to the main unit. Automatic shows the packs that report values.",
-    time_efficiency: "How much of the energy counts for the time that remains. 100 is the time without loss.",
     battery_cycles: "For the life that is left, with one cycle a day.",
     solar_power_1: "Installed power of the panels. 0 is no panels. For the panel performance.",
     solar_power_2: "Installed power of the panels. 0 is no panels. For the panel performance.",
@@ -2515,7 +2511,6 @@ const DYNAMIS_ED_NL = {
   label: {
     entity_prefix: "Entiteitvoorvoegsel",
     packs: "Accupacks",
-    time_efficiency: "Rendement voor resterende tijd",
     battery_cycles: "Levensduur in laadcycli",
     solar_power_1: "Zonvermogen op MPPT 1",
     solar_power_2: "Zonvermogen op MPPT 2",
@@ -2538,7 +2533,6 @@ const DYNAMIS_ED_NL = {
   hint: {
     entity_prefix: "Het eerste deel van de entiteit-ID's van de sensoren.",
     packs: "De packs naast de hoofdunit. Automatisch toont de packs die waarden geven.",
-    time_efficiency: "Hoeveel van de energie meetelt voor de resterende tijd. 100 is de tijd zonder verlies.",
     battery_cycles: "Voor de resterende levensduur, met één cyclus per dag.",
     solar_power_1: "Geïnstalleerd vermogen van de panelen. 0 is geen panelen. Voor de paneelprestatie.",
     solar_power_2: "Geïnstalleerd vermogen van de panelen. 0 is geen panelen. Voor de paneelprestatie.",
@@ -2621,7 +2615,6 @@ const DYNAMIS_FORM = [
   {
     title: "Installation",
     rows: [
-      { k: "time_efficiency", t: "num", u: "%" },
       { k: "battery_cycles", t: "num" },
       { k: "solar_power_1", t: "num", u: "W" },
       { k: "solar_power_2", t: "num", u: "W" },

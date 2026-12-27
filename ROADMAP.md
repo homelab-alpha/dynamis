@@ -90,8 +90,9 @@ the card are ready and tested with a real battery.
 - [x] The card calculates every value of the template sensors itself, so they
       are optional.
 - [x] The averages use the battery packs that are installed.
-- [x] Options for the installed solar power, the efficiency, and the life of the
-      battery.
+- [x] Options for the installed solar power and the life of the battery.
+- [x] The time that remains uses the real power at the battery, without a fixed
+      efficiency.
 - [ ] Own limits for the values that stand out in the data view.
 - [ ] Larger display modes for a wall display.
 

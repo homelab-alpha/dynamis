@@ -14,7 +14,6 @@
  *     packs                    auto (default: the packs that report values) | 0 to 5: battery packs next to the main
  *                              unit.
  *   Installation
- *     time_efficiency          1 to 100 %: efficiency for the time that remains (default 80).
  *     battery_cycles           Charge cycles in the life of the battery (default 8000), one cycle a day.
  *     solar_power_1 to _4      Installed solar power of each MPPT in W (default 0), for the panel performance.
  *   Header
@@ -36,7 +35,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.3.0.1";
+const DYNAMIS_VERSION = "0.3.0.2";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
@@ -56,7 +55,6 @@ const DYNAMIS_IDLE_W = 5;
 const DYNAMIS_MIN_W = 10;
 /** Options with a number: lowest and highest value, and whether it must be a whole number. */
 const DYNAMIS_NUMBERS = {
-  time_efficiency: { min: 1, max: 100, int: false },
   battery_cycles: { min: 1, max: 100000, int: true },
   solar_power_1: { min: 0, max: 10000, int: false },
   solar_power_2: { min: 0, max: 10000, int: false },

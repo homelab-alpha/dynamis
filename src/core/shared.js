@@ -5,7 +5,6 @@ const DYNAMIS_DEFAULTS = {
   entity_prefix: "sensor.indevolt_api_",
   packs: "auto",
   // Installation
-  time_efficiency: 80,
   battery_cycles: 8000,
   solar_power_1: 0,
   solar_power_2: 0,

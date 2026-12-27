@@ -4,7 +4,6 @@ const DYNAMIS_ED_NL = {
   label: {
     entity_prefix: "Entiteitvoorvoegsel",
     packs: "Accupacks",
-    time_efficiency: "Rendement voor resterende tijd",
     battery_cycles: "Levensduur in laadcycli",
     solar_power_1: "Zonvermogen op MPPT 1",
     solar_power_2: "Zonvermogen op MPPT 2",
@@ -27,7 +26,6 @@ const DYNAMIS_ED_NL = {
   hint: {
     entity_prefix: "Het eerste deel van de entiteit-ID's van de sensoren.",
     packs: "De packs naast de hoofdunit. Automatisch toont de packs die waarden geven.",
-    time_efficiency: "Hoeveel van de energie meetelt voor de resterende tijd. 100 is de tijd zonder verlies.",
     battery_cycles: "Voor de resterende levensduur, met één cyclus per dag.",
     solar_power_1: "Geïnstalleerd vermogen van de panelen. 0 is geen panelen. Voor de paneelprestatie.",
     solar_power_2: "Geïnstalleerd vermogen van de panelen. 0 is geen panelen. Voor de paneelprestatie.",

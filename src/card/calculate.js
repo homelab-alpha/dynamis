@@ -1,5 +1,6 @@
 // The values that the battery does not report: averages, efficiencies, and times. Mixed into DynamisCard (see
-// card/assemble.js). The sensors in `config/templates/` calculate the same, but the card does not need them.
+// card/assemble.js). The card does not need the sensors in `config/templates/`, which calculate the same, except for the
+// time that remains: they use a fixed efficiency.
 
 class DynamisCardCalculate {
   /** Average of the values that are known; null when none is known. */
@@ -22,16 +23,16 @@ class DynamisCardCalculate {
   }
 
   /**
-   * Minutes until the battery is full or at the reserve, with the power of this moment and the option
-   * `time_efficiency`. Without the values for that, the time that the battery reports; null when nothing is known.
+   * Minutes until the battery is full or at the reserve, with the power of this moment. The power is measured at the
+   * battery, after the loss of the inverter, so that loss must not count again. Without the values for that, the time
+   * that the battery reports; null when nothing is known.
    */
   _minutes(m) {
     if (m.state === "standby") return null;
-    const part = this._config.time_efficiency / 100;
     const charging = m.state === "charging";
     const watt = charging ? m.charge : m.discharge;
     if (m.stored !== null && watt >= DYNAMIS_MIN_W && (charging || m.usable !== null)) {
-      const kwh = charging ? Math.max(0, m.capacity - m.stored) / part : m.usable * part;
+      const kwh = charging ? Math.max(0, m.capacity - m.stored) : m.usable;
       return Math.round((kwh / watt) * 60000) || null;
     }
     return this._val(charging ? "battery_remaining_charging_time" : "battery_remaining_discharging_time") || null;

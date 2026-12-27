@@ -80,7 +80,8 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   release.
 - The card calculates every value of `config/templates/` itself
   (`src/card/calculate.js`) and never depends on a template sensor. Change a
-  calculation in both places.
+  calculation in both places. Only the time that remains differs: the card uses
+  the power at the battery, without the fixed efficiency of the sensor.
 - In the card, hide what an installation does not have, such as battery packs
   that are not installed. Serial numbers show only with `show_serials`.
 - The battery reports charging as a negative power.

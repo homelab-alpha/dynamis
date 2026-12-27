@@ -16,7 +16,6 @@ const DYNAMIS_FORM = [
   {
     title: "Installation",
     rows: [
-      { k: "time_efficiency", t: "num", u: "%" },
       { k: "battery_cycles", t: "num" },
       { k: "solar_power_1", t: "num", u: "W" },
       { k: "solar_power_2", t: "num", u: "W" },

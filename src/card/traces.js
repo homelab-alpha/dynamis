@@ -1,46 +1,58 @@
-// The traces: charts below each other with one cursor. Every chart has its own zoom. Mixed into DynamisCard (see
+// The traces: lanes below each other, each with its values next to its chart, with one cursor. Every chart has its own zoom. Mixed into DynamisCard (see
 // card/assemble.js).
 
 class DynamisCardTraces {
-  /** The style of the charts: `auto` takes bars as long as a bar is at least 3 pixels wide, as in Kairos. */
+  /** The width of a chart: a lane without its padding and, next to the chart, its values. */
+  _chartRoom() {
+    const side = this._el.root.dataset.mode === "compact" ? 0 : 176;
+    return Math.max(160, Math.floor(this._room - (28 + side) * this._k));
+  }
+
+  /** The style of the charts: `auto` takes bars as long as a bar is at least 3 pixels wide, and steps otherwise. */
   _chartStyle(count) {
     const style = this._ui.chart_style || this._config.chart_style;
     if (style !== "auto") return style;
-    return (this._room - 48 * this._k) / Math.max(1, count) >= 3 ? "bars" : "line";
+    return this._chartRoom() / Math.max(1, count) >= 3 ? "bars" : "steps";
   }
 
   _legendName(x) {
     return x.name || this._t(x.t);
   }
 
-  /** The key of a name in the legend: a block for a bar or an area, and a line with its dashes. */
+  /** The key of a name: a block for a bar or an area, and a line with its dashes. */
   _legendKey(x) {
     if (!x.c) return "";
     const mark = x.box
-      ? `<rect width="20" height="10" rx="2" style="fill:var(--${x.c})"${x.soft ? ` fill-opacity=".45"` : ""}/>`
+      ? `<rect width="20" height="10" rx="2" style="fill:var(--${x.c})"/>`
       : `<path d="M1 5H19" style="stroke:var(--${x.c})"${x.dash ? ` stroke-dasharray="${x.dash}"` : ""}/>`;
     return `<svg class="lk-i" viewBox="0 0 20 10" aria-hidden="true">${mark}</svg>`;
   }
 
-  /** The frame of the traces. `_drawTraces` fills it, so it changes only with the charts, the packs, and the language. */
+  /**
+   * The frame of the traces: one lane per chart, with its values next to it. `_drawTraces` fills it, so it changes only
+   * with the charts, the packs, and the language.
+   */
   _tracesHtml() {
     const d = this._trace || this._emptyTrace();
-    const charts = this._charts(d, this._chartStyle(d.count)).map((c) => {
-      const names = c.legend
+    const lanes = this._charts(d, this._chartStyle(d.count)).map((c) => {
+      const title = this._th(c.title);
+      const more = c.more
         .map((x) => `<span class="lg">${this._legendKey(x)}${dynamisEsc(this._legendName(x))} <b></b></span>`)
         .join("");
+      const peaks = c.peaks ? `<span class="pk"></span>` : "";
       return (
-        `<section class="tc"><header><h3 class="tt">${this._th(c.title)} <span class="tu">${c.unit}</span></h3>` +
-        `${this._config.show_legend ? `<div class="lgs">${names}</div>` : ""}</header>` +
-        `<div class="cv" data-chart="${c.id}" tabindex="0" role="group" aria-label="${this._th(c.title)}" ` +
-        `aria-describedby="thelp" data-keep></div>${this._zoomHtml(c.id, this._th(c.title))}</section>`
+        `<section class="tc" data-lane="${c.id}"><div class="lh"><h3 class="la-n"><i class="la-d"></i>` +
+        `<span class="la-t">${title}</span><span class="la-w"></span></h3>` +
+        `<p class="la-v"><b></b> <span>${c.unit}</span></p>` +
+        `${this._config.show_legend && (peaks || more) ? `<div class="la-x">${peaks}${more}</div>` : ""}</div>` +
+        `<div class="lc"><div class="cv" data-chart="${c.id}" tabindex="0" role="group" aria-label="${title}" ` +
+        `aria-describedby="thelp" data-keep></div>${this._zoomHtml(c.id, title)}</div></section>`
       );
     });
     return (
       `<div class="traces"><div class="tm"><span class="cap" id="when"></span><span class="note" id="tnote" ` +
       `role="status"></span></div><div class="plot" id="plot" role="group" ` +
-      `aria-label="${this._th("traces_name")}">${charts.join("")}` +
-      `<div class="callout" id="callout" aria-hidden="true" data-keep></div></div>` +
+      `aria-label="${this._th("traces_name")}">${lanes.join("")}</div>` +
       `<p class="sr" id="thelp">${this._th("traces_help")}</p><p class="sr" id="say" aria-live="polite"></p></div>`
     );
   }
@@ -70,6 +82,7 @@ class DynamisCardTraces {
     const most = dynamisClamp(Math.floor(height / (34 * this._k)), 2, 5) + 1;
     if (chart.fixed) return { ticks: height > 110 * this._k ? [0, 25, 50, 75, 100] : [0, 50, 100], dec: 0 };
     const all = [...chart.lines, ...chart.bars, ...chart.areas].map((x) => x.v);
+    if (chart.band) all.push(chart.band.low, chart.band.high);
     const seen = all.flatMap((v) => v.slice(i0, i1 + 1)).filter((v) => v !== null);
     let [lo, hi] = seen.length ? [Math.min(...seen), Math.max(...seen)] : chart.min || [0, chart.span];
     if (chart.min) {
@@ -180,77 +193,72 @@ class DynamisCardTraces {
     const k = this._k;
     const mode = this._el.root.dataset.mode;
     const charts = this._charts(d, this._chartStyle(d.count));
-    // Below each other, the first chart is the largest. On a kiosk all of them fit on a screen of 1080 pixels high.
-    const [big, small] = { compact: [140, 88], regular: [180, 106], large: [140, 80] }[mode] || [112, 76];
-    const sizes = charts.map((c, n) => (n ? small : big));
+    // The first chart is the largest. On a kiosk all of them fit on a screen of 1080 pixels high.
+    const [big, small] = { compact: [96, 56], regular: [112, 68], large: [104, 64] }[mode] || [78, 62];
+    const W = this._chartRoom();
+    const time = Date.now();
+    const sizes = charts.map((c, n) => (n ? small : big) * k);
     const axes = charts.map((c, n) => {
-      const { i0, i1 } = this._timeScale(d, c.id, 0, 1);
+      const { i0, i1 } = this._timeScale(d, c.id, 0, W);
       return this._axis(c, i0, i1, sizes[n]);
     });
-    const label = (a, t) => this._num(t, a.dec);
-    // All charts have the same left edge, so without zoom one moment is at the same place in every chart.
-    const longest = Math.max(...axes.flatMap((a) => a.ticks.map((t) => label(a, t).length)));
-    const ml = Math.ceil((longest * 7 + 10) * k);
-    // Half a label, so the last time stays under its line.
-    const mr = Math.ceil(22 * k);
-    const W = Math.max(200, Math.floor(this._room));
-    const pw = W - ml - mr;
-    const time = Date.now();
-    this._geo = { W, ml, pw, charts: [] };
+    // The values of the axis have their own room, the same in all charts, so without zoom one moment is at one place.
+    const longest = Math.max(...axes.flatMap((a) => a.ticks.map((t) => this._num(t, a.dec).length)));
+    const pw = W - Math.ceil((longest * 7 + 6) * k);
+    this._geo = { W, ml: 0, pw, charts: [] };
     charts.forEach((c, n) => {
       const h = sizes[n];
-      const scale = this._timeScale(d, c.id, ml, pw);
+      const scale = this._timeScale(d, c.id, 0, pw);
       const { at, x, v0, v1 } = scale;
+      const axis = axes[n];
       const marks = this._timeMarks(d, v0, v1, pw);
       const now = cfg.show_now_marker && d.span.current && time >= v0 && time <= v1 ? at(time) : null;
-      const top = Math.ceil((n === 0 && cfg.show_now_marker ? 30 : 8) * k);
+      // Room for the highest label of the vertical axis, which stands on its line.
+      const top = Math.ceil(16 * k);
       const bottom = top + h;
       // Every chart has its own times. On a kiosk, that would not fit, so there only the last or a zoomed one has them.
       const timed = mode !== "kiosk" || n === charts.length - 1 || !!this._zooms[c.id];
-      const H = bottom + Math.ceil((timed ? 26 : 7) * k);
-      const { ticks } = axes[n];
+      const H = Math.ceil(bottom + (timed ? 22 : 2) * k);
+      const { ticks } = axis;
       const [lo, hi] = [ticks[0], ticks[ticks.length - 1]];
       const y = (v) => bottom - ((v - lo) / (hi - lo)) * h;
-      this._geo.charts.push({ x, y, top, v0, v1 });
       const zero = y(dynamisClamp(0, lo, hi));
-      const all = { ...scale, y, zero, top, bottom, H, k, now };
-      const grid = ticks
+      const all = { ...scale, y, zero, top, bottom, H, k };
+      const ends = this._extremes(c.main, ...this._inView(scale));
+      this._geo.charts.push({ ...all, ends });
+      const grid = ticks.map((t) => `<path class="grid" d="M0 ${y(t).toFixed(1)}H${W}"/>`).join("");
+      const values = ticks
         .map(
           (t) =>
-            `<path class="grid" d="M${ml} ${y(t).toFixed(1)}H${ml + pw}"/>` +
-            `<text class="ax" x="${ml - 6 * k}" y="${y(t).toFixed(1)}" dy=".34em" text-anchor="end">` +
-            `${label(axes[n], t)}</text>`,
+            `<text class="ax" x="${W}" y="${(y(t) - 4 * k).toFixed(1)}" text-anchor="end">` +
+            `${this._num(t, axis.dec)}</text>`,
         )
         .join("");
       // The line of a day that starts before the part that shows is outside the chart.
       const rules = cfg.show_hour_grid
         ? marks
             .filter((m) => m.t >= v0 && m.t <= v1)
-            .map((m) => `<path class="grid v" d="M${at(m.t).toFixed(1)} ${top}V${bottom}"/>`)
+            .map((m) => `<path class="grid v" d="M${at(m.t).toFixed(1)} ${top}V${bottom.toFixed(1)}"/>`)
             .join("")
         : "";
-      const names = timed
-        ? marks
-            .map((m) => ({ ...m, x: at(m.at === undefined ? m.t : m.at), w: (m.text.length * 7 * k) / 2 }))
-            .map(
-              (m) =>
-                `<path class="axis" d="M${m.x.toFixed(1)} ${bottom}v${(m.text ? 4 : 3) * k}"/>` +
-                (m.text
-                  ? `<text class="ax" x="${dynamisClamp(m.x, m.w, W - m.w).toFixed(1)}" y="${bottom + 18 * k}" ` +
-                    `text-anchor="middle">${dynamisEsc(m.text)}</text>`
-                  : ""),
-            )
-            .join("")
-        : "";
+      const names = marks
+        .filter((m) => m.text && timed)
+        .map((m) => ({ ...m, x: at(m.at === undefined ? m.t : m.at), w: (m.text.length * 7 * k) / 2 }))
+        .map(
+          (m) =>
+            `<text class="ax" x="${dynamisClamp(m.x, m.w, W - m.w).toFixed(1)}" y="${(bottom + 17 * k).toFixed(1)}" ` +
+            `text-anchor="middle">${dynamisEsc(m.text)}</text>`,
+        )
+        .join("");
       const { defs, html } = this._marks(c, all, `k${n}`);
       const dots = this._dots(c).map((_, i) => `<circle class="dot" r="${4.5 * k}" data-i="${i}"/>`);
       const svg =
         `<svg class="c" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>${defs}</defs>` +
         `${grid}${rules}${html}${this._averageLine(c, all)}` +
-        `${lo < 0 ? `<path class="zero" d="M${ml} ${zero.toFixed(1)}H${ml + pw}"/>` : ""}` +
-        `<path class="axis" d="M${ml} ${bottom}H${ml + pw}"/>${names}${this._nowMark(all, n === 0)}` +
-        `${this._extremeLabels(c, all)}<rect class="sel" x="0" y="${top}" width="0" height="${h}"/>` +
-        `<g class="cur"><path class="ru" d="M0 ${top}V${bottom}"/></g><g class="ds">${dots.join("")}</g></svg>`;
+        `${lo < 0 ? `<path class="zero" d="M0 ${zero.toFixed(1)}H${W}"/>` : ""}` +
+        `${now === null ? "" : `<path class="nowline" d="M${now.toFixed(1)} ${top}V${bottom.toFixed(1)}"/>`}` +
+        `<rect class="cur" y="${top}" height="${h.toFixed(1)}"/>${values}${names}${this._extremeLabels(c, ends, all)}` +
+        `<rect class="sel" x="0" y="${top}" width="0" height="${h.toFixed(1)}"/><g class="ds">${dots.join("")}</g></svg>`;
       if (this._html[`c_${n}`] === svg) return;
       this._html[`c_${n}`] = svg;
       dynamisPatch(plot.querySelector(`[data-chart="${c.id}"]`), svg);
@@ -282,17 +290,28 @@ class DynamisCardTraces {
     return d.span.days === 1 ? time : `${day(p)}, ${time}`;
   }
 
-  /** The series that get a dot at the chosen moment. */
-  _dots(c) {
-    return [...c.areas, ...c.bars, ...c.lines];
+  /** The start of a step in a few letters, for the name of a lane. */
+  _stepShort(i) {
+    const d = this._drawn;
+    const from = new Date(d.starts[i]);
+    const p = this._ymd(from);
+    if (d.res === "month") return this._dayText("ms", { month: "short" }, p);
+    if (d.energy) return this._dayText("md", { month: "short", day: "numeric" }, p);
+    return d.span.days === 1 ? this._time(from) : `${this._dayText("wd", { weekday: "short" }, p)} ${this._time(from)}`;
   }
 
-  /** The value of a name in the legend at a step, as text. */
-  _legendValue(c, x, i) {
+  /** The series that get a dot at the chosen moment: only lines, because a bar or a step has its own width. */
+  _dots(c) {
+    const smooth = !c.steps && !c.bars.length && !(c.band && !c.band.edge);
+    return smooth ? [...c.areas, ...c.lines] : [];
+  }
+
+  /** The number of a value in a lane, as text. */
+  _laneValue(c, x, i) {
     return this._num(i < 0 ? null : x.get(i), x.dec === undefined ? c.dec : x.dec);
   }
 
-  /** Shows the values of the chosen moment in the legends, or the latest values when no moment is chosen. */
+  /** Shows the values of the chosen moment in the lanes, or the latest values when no moment is chosen. */
   _showAt() {
     const d = this._drawn;
     const g = this._geo;
@@ -303,64 +322,52 @@ class DynamisCardTraces {
     const when = main.querySelector("#when");
     const name = this._spanText(d.span);
     when.textContent = i < 0 ? name : `${name} · ${chosen ? "" : `${this._t("latest")} `}${this._stepText(i)}`;
-    // The moment can be outside the part that a zoomed chart shows.
-    const places = g.charts.map((c) => {
-      const px = chosen ? c.x(i) : -1;
-      return px >= g.ml - 0.5 && px <= g.ml + g.pw + 0.5 ? px : null;
-    });
     main.querySelectorAll(".tc").forEach((el, n) => {
       const c = this._series[n];
+      const scale = g.charts[n];
+      const lead = c.lead(i);
+      el.querySelector(".la-t").textContent = this._t(lead.t);
+      el.querySelector(".la-d").style.background = `var(--${lead.c})`;
+      // The time stands in every lane, because the top of the card can be out of view.
+      el.querySelector(".la-w").textContent = chosen ? this._stepShort(i) : "";
+      el.querySelector(".la-v b").textContent = this._num(i < 0 ? null : lead.v, c.dec);
       el.querySelectorAll(".lg b").forEach((b, j) => {
-        b.textContent = this._legendValue(c, c.legend[j], i);
+        b.textContent = this._laneValue(c, c.more[j], i);
       });
+      const peaks = el.querySelector(".pk");
+      if (peaks) dynamisPatch(peaks, scale.ends.hi ? this._peaksHtml(c, scale.ends) : "");
+      // The moment can be outside the part that a zoomed chart shows.
       const svg = el.querySelector("svg.c");
-      const px = places[n];
-      svg.classList.toggle("on", px !== null);
-      if (px === null) return;
-      svg.querySelector(".cur").setAttribute("transform", `translate(${px.toFixed(1)} 0)`);
+      const px = chosen ? scale.x(i) : -1;
+      const on = px >= -0.5 && px <= g.pw + 0.5;
+      svg.classList.toggle("on", on);
+      if (!on) return;
+      const least = 3 * this._k;
+      const w = Math.max(least, scale.x1(i) - scale.x0(i));
+      const cur = svg.querySelector(".cur");
+      cur.setAttribute("x", dynamisClamp(px - w / 2, 0, g.pw - w).toFixed(1));
+      cur.setAttribute("width", w.toFixed(1));
       const dots = this._dots(c);
       svg.querySelectorAll(".dot").forEach((dot, j) => {
         const v = dots[j].v[i];
         dot.style.display = v === null ? "none" : "";
         if (v === null) return;
         dot.setAttribute("cx", px.toFixed(1));
-        dot.setAttribute("cy", g.charts[n].y(v).toFixed(1));
+        dot.setAttribute("cy", scale.y(v).toFixed(1));
         dot.style.fill = `var(--${v < 0 && dots[j].down ? dots[j].down : dots[j].c})`;
       });
     });
-    const n = Math.min(this._over ? this._over.n : 0, places.length - 1);
-    this._showCallout(places[n] === null ? -1 : i, n, places[n]);
   }
 
-  /** The values of the chart under the pointer, next to it; above a finger, because that hides what is below it. */
-  _showCallout(i, n, px) {
-    const el = this._el.main.querySelector("#callout");
-    el.classList.toggle("on", i >= 0);
-    if (i < 0) return;
-    const c = this._series[n];
-    const rows = c.legend.map((x) => [x, this._legendValue(c, x, i)]);
-    const value =
-      rows.length === 1
-        ? `<div class="cl-p">${rows[0][1]} <span>${c.unit}</span></div>`
-        : rows
-            .map(
-              ([x, v]) =>
-                `<div class="cl-l">${this._legendKey(x)}${dynamisEsc(this._legendName(x))}<b>${v} ${c.unit}</b></div>`,
-            )
-            .join("");
-    dynamisPatch(el, `<div class="cl-t">${dynamisEsc(this._stepText(i))}</div>${value}`);
-    const plot = el.parentElement;
-    const [w, h] = [el.offsetWidth, el.offsetHeight];
-    const section = plot.querySelectorAll(".tc .cv")[n];
-    const top = section.offsetTop + this._geo.charts[n].top;
-    const touch = this._over && this._over.touch;
-    const y = this._over && this._over.y !== undefined ? this._over.y : top + h / 2;
-    const above = touch && y - h - 28 >= 0;
-    // Next to the line, on the other side when there is no room.
-    const side = px + 14 + w <= this._geo.W ? px + 14 : px - 14 - w;
-    const left = above ? dynamisClamp(px - w / 2, 0, this._geo.W - w) : Math.max(0, side);
-    const down = above ? y - h - 28 : dynamisClamp(y - h / 2, 0, Math.max(0, plot.clientHeight - h));
-    el.style.transform = `translate(${left.toFixed(1)}px,${down.toFixed(1)}px)`;
+  /** The highest and the lowest value of the part that shows, with arrows that have a name for a screen reader. */
+  _peaksHtml(c, ends) {
+    return c
+      .peaks(ends)
+      .map(
+        ([arrow, key, v]) =>
+          `<span><i aria-hidden="true">${arrow}</i><span class="sr">${this._th(key)}</span> ${this._num(v, c.dec)}</span>`,
+      )
+      .join("");
   }
 
   /** Chooses a moment; `pin` keeps it when the pointer leaves, and `say` reads it out. */
@@ -369,9 +376,13 @@ class DynamisCardTraces {
     this._pin = pin ? i : null;
     this._showAt();
     if (!say) return;
-    const parts = this._series.map((c) =>
-      c.legend.map((x) => `${this._legendName(x)} ${this._legendValue(c, x, i)} ${c.unit}`).join(", "),
-    );
+    const parts = this._series.map((c) => {
+      const lead = c.lead(i);
+      return [
+        `${this._t(lead.t)} ${this._num(lead.v, c.dec)} ${c.unit}`,
+        ...c.more.map((x) => `${this._legendName(x)} ${this._laneValue(c, x, i)} ${x.unit || c.unit}`),
+      ].join(", ");
+    });
     this._el.main.querySelector("#say").textContent = `${this._stepText(i)}: ${parts.join(". ")}`;
   }
 }

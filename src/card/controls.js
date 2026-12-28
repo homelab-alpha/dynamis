@@ -65,6 +65,7 @@ class DynamisCardControls {
     const type = c.show_chart_type_button
       ? seg("chart_style", "g_style", [
           ["bars", dynamisIcon("bars"), this._th("n_bars")],
+          ["steps", dynamisIcon("steps"), this._th("n_steps")],
           ["line", dynamisIcon("lines"), this._th("n_line")],
         ])
       : "";

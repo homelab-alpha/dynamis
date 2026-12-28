@@ -31,19 +31,13 @@ class DynamisCardGestures {
     return n < 0 ? all.length - 1 : n;
   }
 
-  /** Remembers the chart and the height of the pointer, for the callout. A gesture stays with the chart it began on. */
-  _hover(e, n = this._chartAt(e)) {
-    const plot = this._el.main.querySelector("#plot").getBoundingClientRect();
-    this._over = { n, id: this._series[n].id, y: e.clientY - plot.top, touch: e.pointerType !== "mouse" };
-    return this._over;
-  }
-
   _onDown(e) {
     if (this._barDown(e)) return;
     const plot = e.target.closest(".plot");
     if (!this._onPlot(e) || !this._geo || (e.pointerType === "mouse" && (e.button !== 0 || e.ctrlKey))) return;
-    if (e.pointerType === "mouse" || !this._touch.size) this._hover(e);
-    const { n, id } = this._over;
+    // A second finger can touch another chart; the gesture stays with the chart it began on.
+    const n = this._tap && e.pointerType !== "mouse" ? this._tap.n : this._chartAt(e);
+    const { id } = this._series[n];
     try {
       plot.setPointerCapture(e.pointerId);
     } catch (err) {
@@ -105,7 +99,7 @@ class DynamisCardGestures {
       }
       if (g) this._endDrag();
       if (this._pin !== null) return;
-      const i = this._stepAt(this._hover(e).n, e.clientX);
+      const i = this._stepAt(this._chartAt(e), e.clientX);
       if (i !== null || this._at !== null) this._choose(i, false);
       return;
     }
@@ -118,7 +112,6 @@ class DynamisCardGestures {
     const t = this._tap;
     if (!t || t.id !== e.pointerId) return;
     if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 6) t.moved = true;
-    this._hover(e, t.n);
     const i = this._stepAt(t.n, e.clientX, true);
     if (i !== null) this._choose(i, false);
   }
@@ -249,7 +242,6 @@ class DynamisCardGestures {
     e.preventDefault();
     // The first key shows the latest moment, so nothing is skipped.
     const i = this._at === null && e.key.startsWith("Arrow") ? from : dynamisClamp(to, 0, d.last);
-    this._over = { n: this._series.findIndex((c) => c.id === id), id };
     this._reveal(id, i);
     this._choose(i, true, true);
   }

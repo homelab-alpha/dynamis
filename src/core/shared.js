@@ -23,7 +23,7 @@ const DYNAMIS_DEFAULTS = {
   // Traces
   period: "day",
   resolution: "15min",
-  chart_style: "auto",
+  chart_style: "line",
   calendar_value: "discharged",
   show_mppt: false,
   // Chart elements
@@ -39,7 +39,7 @@ const DYNAMIS_DEFAULTS = {
   show_view_button: true,
   show_period_button: true,
   show_resolution_button: true,
-  show_chart_type_button: true,
+  show_chart_type_button: false,
   // Opacity
   bar_opacity: 100,
   line_opacity: 60,

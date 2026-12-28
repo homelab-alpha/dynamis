@@ -28,7 +28,7 @@
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
  *     resolution               5min | 15min (default) | hour: the steps of a day.
- *     chart_style              auto (default) | bars | steps | line. Auto shows bars, and steps when bars are too thin.
+ *     chart_style              line (default) | bars | steps | auto. Auto shows bars, and steps when bars are too thin.
  *     calendar_value           discharged (default) | charged | solar: the energy of each day in the calendar.
  *     show_mppt                Every solar input (MPPT) that gave power, next to the total (false by default).
  *   Chart elements
@@ -37,14 +37,14 @@
  *     show_extremes            Labels at the highest and the lowest value (false by default).
  *     show_average_line        The average as a dashed line (false by default).
  *     average_line_size        small | medium (default) | large.
- *     show_legend              The small values in a lane: the highest, the lowest, and the packs (true by default).
+ *     show_legend              The names and values above each chart (true by default).
  *   Controls
  *     show_controls            All buttons of the card (true by default). The options below hide one group.
  *     show_mode_button         The Standard and Advanced buttons.
  *     show_view_button         The Schematic, Data, and Traces buttons.
  *     show_period_button       The arrows and the calendar.
  *     show_resolution_button   The steps: 5 or 15 minutes, 1 hour, day, week, or month.
- *     show_chart_type_button   Bars, steps, or a line.
+ *     show_chart_type_button   A line, bars, or steps (false by default).
  *   Opacity
  *     bar_opacity              % of the bars (default 100); 0 shows only their outline.
  *     line_opacity             % of the area below steps or a line (default 60); 0 shows only the line.
@@ -72,13 +72,13 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.0.7";
+const DYNAMIS_VERSION = "0.5.0.8";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
 /** The steps in which a day can start; a longer period has its own steps. */
 const DYNAMIS_RESOLUTIONS = ["5min", "15min", "hour"];
-const DYNAMIS_CHART_STYLES = ["auto", "bars", "steps", "line"];
+const DYNAMIS_CHART_STYLES = ["line", "bars", "steps", "auto"];
 const DYNAMIS_LINE_SIZES = ["small", "medium", "large"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular", "large", "kiosk"];
 /** Modes for desktop, laptop, tablet, and smartphone; large and kiosk are only for a kiosk. */

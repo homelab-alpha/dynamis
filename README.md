@@ -330,36 +330,36 @@ calculates it itself.
 
 ### Traces
 
-The traces show the past in lanes below each other. A lane has its values on the
-left and its chart on the right; on a smartphone the values stand above the
-chart.
+The traces show the past in five charts below each other, on one time axis. The
+values stand above each chart: the latest ones, or those of the moment that you
+choose.
 
-| Lane                  | Shows                                                                                                                               |
-| :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
-| Charging, Discharging | The power of the battery: charging above zero, discharging below zero                                                               |
-| Solar                 | The total solar power. With `show_mppt` also every input (MPPT) that gave power                                                     |
-| Charge                | The charge of the battery, with the reserve as a dashed line                                                                        |
-| Cell spread           | The difference between the highest and the lowest cell of all packs. The band in the chart goes from the lowest to the highest cell |
-| Temperature           | The main unit and every pack                                                                                                        |
+| Chart        | Shows                                                                             |
+| :----------- | :-------------------------------------------------------------------------------- |
+| Power        | The power of the battery: charging above zero, discharging below zero             |
+| Solar        | The total solar power. With `show_mppt` also every input (MPPT) that gave power   |
+| Charge       | The charge of the battery, with the reserve as a dashed line                      |
+| Cell voltage | The highest and the lowest cell of all packs. The area between them is the spread |
+| Temperature  | The main unit and every pack                                                      |
 
-The arrows ↑ and ↓ show the highest and the lowest value of the part that is
-visible. A blue line marks the present moment.
+A blue line marks the present moment.
 
-**Bars, steps, or a line.** The buttons at the top and the option `chart_style`
-choose the type:
+**A line, bars, or steps.** The charts are smooth lines with a soft area. The
+option `chart_style` chooses another type, and `show_chart_type_button` shows
+buttons for it at the top:
 
+- **Line** (the default): a smooth line.
 - **Bars:** one bar for every step. A higher bar has more color.
-- **Steps:** a filled area with a flat top for every step. It also stays clear
-  with steps of 5 minutes on a smartphone.
-- **Line:** a smooth line.
+- **Steps:** a filled area with a flat top for every step.
+- **Automatic:** bars, and steps when the bars are too thin.
 
-Automatic (the default) shows bars, and steps when the bars are too thin. The
-temperature is always a line.
+The temperature is always a line.
 
-**One moment.** Point at a chart, or put a finger on it, to see the values of
-that moment in every lane, with its time. A click or a tap keeps the moment; do
-it again to let it go. With the keyboard, the arrow keys, Page Up, Page Down,
-Home, and End choose a moment, and Escape lets it go.
+**One moment.** Point at a chart, or put a finger on it. A line goes through all
+charts, the time stands above it, and the values above the charts change with
+it. A click or a tap keeps the moment; do it again to let it go. With the
+keyboard, the arrow keys, Page Up, Page Down, Home, and End choose a moment, and
+Escape lets it go.
 
 **Calendar.** The calendar works as in
 [Kairos](https://github.com/homelab-alpha/kairos). Choose today, this week, this
@@ -368,17 +368,17 @@ period. The same day twice shows one day. Every day shows its energy in kWh:
 discharged, charged, or solar (`calendar_value`). The arrows go one period back
 or forward, and **Today** goes back to now.
 
-**Zoom.** Every chart has its own zoom. It works as in the history of Home
+**Zoom.** All charts zoom at the same time. It works as in the history of Home
 Assistant:
 
 - Drag over a chart with the mouse to zoom to that part.
 - Double-click or double-tap to zoom in, and again to see everything.
 - Use Ctrl or Cmd with the wheel, or pinch with two fingers. The wheel alone
   scrolls the page.
-- With the keyboard, choose a chart with Tab. The keys + and - zoom that chart,
-  and 0 shows everything again.
-- While a chart is zoomed, a bar below it shows the part that is visible. Drag
-  the bar or its ends, or select the button next to it to reset the zoom.
+- With the keyboard, the keys + and - zoom, and 0 shows everything again.
+- While the charts are zoomed, a bar at the bottom shows the part that is
+  visible. Drag the bar or its ends, or select the button next to it to reset
+  the zoom.
 
 **Data.** The card reads the statistics that Home Assistant keeps, so it needs
 no other sensors and no other settings. The buttons at the top choose the step,
@@ -434,7 +434,7 @@ type: custom:dynamis-card
 | `show_serials`           | `false`                | The serial numbers in the data view                                                    |
 | `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                |
 | `resolution`             | `15min`                | The step in which a day starts: `5min`, `15min`, or `hour`                             |
-| `chart_style`            | `auto`                 | `bars`, `steps`, `line`, or `auto`: bars, and steps when the bars are too thin         |
+| `chart_style`            | `line`                 | `line`, `bars`, `steps`, or `auto`: bars, and steps when the bars are too thin         |
 | `calendar_value`         | `discharged`           | The energy of each day in the calendar: `discharged`, `charged`, or `solar`            |
 | `show_mppt`              | `false`                | Every solar input (MPPT) that gave power, next to the total                            |
 | `show_hour_grid`         | `false`                | Vertical lines at the hours or days in the charts                                      |
@@ -442,13 +442,13 @@ type: custom:dynamis-card
 | `show_extremes`          | `false`                | Labels at the highest and the lowest value of every chart                              |
 | `show_average_line`      | `false`                | The average of the period as a dashed line                                             |
 | `average_line_size`      | `medium`               | The thickness of that line: `small`, `medium`, or `large`                              |
-| `show_legend`            | `true`                 | The small values in a lane: the highest, the lowest, the packs, and the inputs         |
+| `show_legend`            | `true`                 | The names and values above each chart                                                  |
 | `show_controls`          | `true`                 | All buttons of the card; the next five options hide one group                          |
 | `show_mode_button`       | `true`                 | The buttons Standard and Advanced                                                      |
 | `show_view_button`       | `true`                 | The buttons Schematic, Data, and Traces                                                |
 | `show_period_button`     | `true`                 | The arrows and the calendar of the traces                                              |
 | `show_resolution_button` | `true`                 | The buttons for the step of the traces                                                 |
-| `show_chart_type_button` | `true`                 | The buttons for bars, steps, or a line                                                 |
+| `show_chart_type_button` | `false`                | The buttons for bars, steps, or a line                                                 |
 | `bar_opacity`            | `100`                  | The opacity of the bars in %; `0` shows only their outline                             |
 | `line_opacity`           | `60`                   | The opacity of the area below steps or a line in %; `0` shows only the line            |
 | `limit_cell_spread`      | `0.03`                 | Orange: a cell this many volts or more from the median of all cells                    |

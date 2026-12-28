@@ -113,8 +113,8 @@ the card are ready and tested with a real battery.
 - [x] Periods from hours to a year.
 - [x] Calendar as in Kairos, and zoom as in Home Assistant.
 - [x] Options for the charts as in Kairos.
-- [x] Steps of 5 minutes, and zoom for every chart on its own.
-- [x] A lane for every chart, with bars, steps, or a line.
+- [x] Steps of 5 minutes.
+- [x] Calm lines, with bars and steps as options, and one zoom for all charts.
 
 ### v1.0.0 — First Stable Release
 

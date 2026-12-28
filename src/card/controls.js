@@ -64,9 +64,9 @@ class DynamisCardControls {
         : "";
     const type = c.show_chart_type_button
       ? seg("chart_style", "g_style", [
+          ["line", dynamisIcon("lines"), this._th("n_line")],
           ["bars", dynamisIcon("bars"), this._th("n_bars")],
           ["steps", dynamisIcon("steps"), this._th("n_steps")],
-          ["line", dynamisIcon("lines"), this._th("n_line")],
         ])
       : "";
     return date || res || type ? `<div class="when">${date}<div class="tools">${res}${type}</div></div>` : "";

@@ -50,17 +50,20 @@ every line has a direction and a text for screen readers.
 
 ## Traces
 
-- The charts stand in lanes below each other. A lane has its values on the left,
-  and above the chart in the compact mode. The charts have the same left edge,
-  so without zoom one moment is at the same place in all of them.
+- The charts are calm: one smooth line with a soft area, thin horizontal lines,
+  and nothing else. They stand below each other without tiles, with the same
+  left and right edge, so one moment is at the same place in all of them.
+- The title stands above the chart on the left, the values on the right. Every
+  value has its name and a key, and the unit shows once.
 - One chart has one unit. Two units are two charts, never two axes. The values
   of the axis stand on the right, next to the data and never on it.
-- The values of a chosen moment show in the lanes, with their time. There is no
-  callout, because a finger hides it, and it hides the chart. A light column
-  marks the moment.
-- A chart is made of bars, steps, or a line. A bar is at least 3 pixels wide;
-  below that, automatic shows steps. A higher bar has more color, but the height
-  carries the value, so the palest bar still has 60% of its color.
+- A thin line marks the chosen moment in every chart. Its time stands above the
+  charts, over that line, and the values change above each chart. There is no
+  callout, because a finger hides it, and it hides the chart.
+- A line ends with a dot at the latest value.
+- Bars and steps are options. A bar is at least 3 pixels wide; below that,
+  automatic shows steps. A higher bar has more color, but the height carries the
+  value, so the palest bar still has 60% of its color.
 - A bar starts at zero. The cells are a band from the lowest to the highest
   cell, because their difference is small. Temperatures are always lines,
   because the bars of several packs would be too thin.
@@ -80,11 +83,12 @@ every line has a direction and a text for screen readers.
 - The calendar is the same as in Kairos. The bar below a day has one color, from
   light to full with more energy: `home`, `green`, or `solar`.
 - A test with one large chart and buttons did not stay.
-- Zoom works as in the history of Home Assistant 2026.12, but for every chart on
-  its own: the same gestures, and a bar below the chart that shows only while
-  that chart is zoomed. Every chart has its own times. A chosen moment shows in
-  every chart that has it in view. The wheel alone always scrolls the page.
-  There are no options for zoom.
+- Tiles with the values next to each chart, and a zoom for every chart on its
+  own, did not stay either.
+- Zoom works as in the history of Home Assistant 2026.12: the same gestures, and
+  a bar below the charts that shows only while they are zoomed. All charts zoom
+  together. The wheel alone always scrolls the page. There are no options for
+  zoom.
 
 ## Display Modes
 

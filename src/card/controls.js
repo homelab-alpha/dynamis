@@ -42,7 +42,6 @@ class DynamisCardControls {
       const span = this._span();
       cur.res = this._step(span);
       cur.chart_style = this._chartStyle(this._starts(span, cur.res).length - 1);
-      cur.chart = this._chart();
     }
     this._el.ctl.querySelectorAll(".seg").forEach((el) => {
       const btns = [...el.querySelectorAll("button")];
@@ -54,7 +53,7 @@ class DynamisCardControls {
     this._syncPeriod();
   }
 
-  /** The controls of the traces: the date, the steps, and the chart type; with one large chart also which chart. */
+  /** The controls of the traces: the date, the steps, and the chart type. */
   _traceControls(seg) {
     const c = this._config;
     const date = c.show_period_button ? this._periodHtml() : "";
@@ -63,19 +62,12 @@ class DynamisCardControls {
       c.show_resolution_button && steps.length > 1
         ? seg("res", "g_res", steps.map((r) => [r, this._th(`res_${r}`)])) // prettier-ignore
         : "";
-    // The temperature is always a line.
-    const fixed = c.single_chart && this._chart() === "temperature";
-    const type =
-      c.show_chart_type_button && !fixed
-        ? seg("chart_style", "g_style", [
-            ["bars", dynamisIcon("bars"), this._th("n_bars")],
-            ["line", dynamisIcon("lines"), this._th("n_line")],
-          ])
-        : "";
-    const which = c.single_chart ? seg("chart", "g_chart", DYNAMIS_CHARTS.map((x) => [x, this._th(`b_${x}`)])) : ""; // prettier-ignore
-    return (
-      (date || res || type ? `<div class="when">${date}<div class="tools">${res}${type}</div></div>` : "") +
-      (which ? `<div class="when which">${which}</div>` : "")
-    );
+    const type = c.show_chart_type_button
+      ? seg("chart_style", "g_style", [
+          ["bars", dynamisIcon("bars"), this._th("n_bars")],
+          ["line", dynamisIcon("lines"), this._th("n_line")],
+        ])
+      : "";
+    return date || res || type ? `<div class="when">${date}<div class="tools">${res}${type}</div></div>` : "";
   }
 }

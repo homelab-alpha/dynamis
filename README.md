@@ -128,10 +128,6 @@ Advanced mode, traces:
 
 ![Traces on desktop](./docs/images/screenshot_desktop_traces.png)
 
-Advanced mode, one large chart (experimental):
-
-![One large chart on desktop](./docs/images/screenshot_desktop_single_chart.png)
-
 Advanced mode, traces with the calendar:
 
 ![Calendar on desktop](./docs/images/screenshot_desktop_calendar.png)
@@ -200,8 +196,6 @@ Advanced mode, traces:
 ![Editor: opacity and values that stand out](./docs/images/screenshot_editor_5_opacity_values_that_stand_out.png)
 
 ![Editor: formatting and appearance](./docs/images/screenshot_editor_6_formatting_appearance.png)
-
-![Editor: experimental](./docs/images/screenshot_editor_7_experimental.png)
 
 </details>
 
@@ -355,37 +349,35 @@ legends show the values of all charts at that moment. A click or a tap keeps the
 moment; do it again to let it go. With the keyboard, the arrow keys, Page Up,
 Page Down, Home, and End choose a moment, and Escape lets it go.
 
-**One large chart (experimental).** With `single_chart` the card shows one large
-chart in place of all charts below each other. Buttons choose the chart, and the
-tiles below it belong to that chart and its period, such as the highest and the
-lowest value. This option can change or go away.
-
 **Calendar.** The calendar works as in Kairos. Choose today, this week, this
 month, this year, or a quarter, or select a first and a last day for an own
 period. The same day twice shows one day. Every day shows its energy in kWh:
 discharged, charged, or solar (`calendar_value`). The arrows go one period back
 or forward, and **Today** goes back to now.
 
-**Zoom.** Zoom works as in the history of Home Assistant:
+**Zoom.** Every chart has its own zoom. It works as in the history of Home
+Assistant:
 
 - Drag over a chart with the mouse to zoom to that part.
 - Double-click or double-tap to zoom in, and again to see everything.
 - Use Ctrl or Cmd with the wheel, or pinch with two fingers. The wheel alone
   scrolls the page.
-- While the charts are zoomed, a bar below them shows the part that is visible.
-  Drag the bar or its ends, or select the button next to it to reset the zoom.
+- With the keyboard, choose a chart with Tab. The keys + and - zoom that chart,
+  and 0 shows everything again.
+- While a chart is zoomed, a bar below it shows the part that is visible. Drag
+  the bar or its ends, or select the button next to it to reset the zoom.
 
 **Data.** The card reads the statistics that Home Assistant keeps, so it needs
 no other sensors and no other settings. The buttons at the top choose the step,
 as in Kairos:
 
-| Period                 | Steps, the first one is the default | Power and solar                              |
-| :--------------------- | :---------------------------------- | :------------------------------------------- |
-| One day                | 15 minutes or 1 hour                | Average power in W                           |
-| A week, up to 14 days  | 1 hour or a day                     | Average power in W, or energy in kWh per day |
-| A month, up to 92 days | A day or a week                     | Energy in kWh                                |
-| A quarter              | A week, a day, or a month           | Energy in kWh                                |
-| Longer, a year         | A week or a month                   | Energy in kWh                                |
+| Period                 | Steps, the first one is the default for a longer period | Power and solar                              |
+| :--------------------- | :------------------------------------------------------ | :------------------------------------------- |
+| One day                | 5 minutes, 15 minutes (default), or 1 hour              | Average power in W                           |
+| A week, up to 14 days  | 1 hour or a day                                         | Average power in W, or energy in kWh per day |
+| A month, up to 92 days | A day or a week                                         | Energy in kWh                                |
+| A quarter              | A week, a day, or a month                               | Energy in kWh                                |
+| Longer, a year         | A week or a month                                       | Energy in kWh                                |
 
 A day that is more than about 10 days ago has only steps of an hour, because
 Home Assistant does not keep shorter ones. In steps of an hour, the present hour
@@ -428,7 +420,7 @@ type: custom:dynamis-card
 | `show_stats`             | `true`                 | The tiles below the diagram                                                            |
 | `show_serials`           | `false`                | The serial numbers in the data view                                                    |
 | `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                |
-| `resolution`             | `15min`                | The step in which a day starts: `15min` or `hour`                                      |
+| `resolution`             | `15min`                | The step in which a day starts: `5min`, `15min`, or `hour`                             |
 | `chart_style`            | `bars`                 | `bars`, `line`, or `auto`: bars as long as they are wide enough                        |
 | `calendar_value`         | `discharged`           | The energy of each day in the calendar: `discharged`, `charged`, or `solar`            |
 | `show_mppt`              | `false`                | Every solar input (MPPT) that gave power, next to the total                            |
@@ -462,8 +454,6 @@ type: custom:dynamis-card
 | `display_mode_kiosk`     | `auto`                 | `auto`, `compact`, `regular`, `large`, or `kiosk`. Auto picks by the width of the card |
 | `pixel_shift`            | `false`                | Moves the card slightly to prevent burn-in on wall displays                            |
 | `editor_expand_sections` | `true`                 | Every section of the visual editor starts open                                         |
-| `single_chart`           | `false`                | Experimental: one large chart, with buttons to choose it                               |
-| `chart`                  | `power`                | The chart in which it starts: `power`, `solar`, `charge`, `cells`, or `temperature`    |
 
 When a sensor misses one request, the card keeps its last value for one minute.
 

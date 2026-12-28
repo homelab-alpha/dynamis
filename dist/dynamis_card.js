@@ -32,7 +32,7 @@
  *     show_serials             Serial numbers in the data view (false by default).
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
- *     resolution               15min (default) | hour: the steps of a day.
+ *     resolution               5min | 15min (default) | hour: the steps of a day.
  *     chart_style              bars (default) | line | auto: bars as long as they are at least 3 px wide.
  *     calendar_value           discharged (default) | charged | solar: the energy of each day in the calendar.
  *     show_mppt                Every solar input (MPPT) that gave power, next to the total (false by default).
@@ -48,7 +48,7 @@
  *     show_mode_button         The Standard and Advanced buttons.
  *     show_view_button         The Schematic, Data, and Traces buttons.
  *     show_period_button       The arrows and the calendar.
- *     show_resolution_button   The steps: 15 minutes, 1 hour, day, week, or month.
+ *     show_resolution_button   The steps: 5 or 15 minutes, 1 hour, day, week, or month.
  *     show_chart_type_button   Bars or a line.
  *   Opacity
  *     bar_opacity              % of the bars (default 75); 0 shows only their outline.
@@ -75,20 +75,16 @@
  *                              card width: compact below 720 px, regular to 1024, large to 1600, kiosk above.
  *     pixel_shift              Moves the card slightly in the large and kiosk modes, against burn-in.
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
- *   Experimental (can change or go away)
- *     single_chart             One large chart, with buttons to choose it, in place of all charts (false by default).
- *     chart                    power (default) | solar | charge | cells | temperature: the chart in which it starts.
  */
 
-const DYNAMIS_VERSION = "0.5.0.5";
+const DYNAMIS_VERSION = "0.5.0.6";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
 /** The steps in which a day can start; a longer period has its own steps. */
-const DYNAMIS_RESOLUTIONS = ["15min", "hour"];
+const DYNAMIS_RESOLUTIONS = ["5min", "15min", "hour"];
 const DYNAMIS_CHART_STYLES = ["auto", "bars", "line"];
 const DYNAMIS_LINE_SIZES = ["small", "medium", "large"];
-const DYNAMIS_CHARTS = ["power", "solar", "charge", "cells", "temperature"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular", "large", "kiosk"];
 /** Modes for desktop, laptop, tablet, and smartphone; large and kiosk are only for a kiosk. */
 const DYNAMIS_DISPLAY_SMALL = ["auto", "compact", "regular"];
@@ -205,9 +201,6 @@ const DYNAMIS_DEFAULTS = {
   display_mode_kiosk: "auto",
   pixel_shift: false,
   editor_expand_sections: true,
-  // Experimental
-  single_chart: false,
-  chart: "power",
 };
 
 /** Text for a low charge: the highest charge in % and the translation. The first match counts. */
@@ -616,19 +609,14 @@ const DYNAMIS_I18N_EN = {
   g_date: "Date",
   g_res: "Time step",
   g_style: "Chart type",
-  g_chart: "Chart",
   n_bars: "Bar chart",
   n_line: "Line chart",
+  res_5min: "5 min",
   res_15min: "15 min",
   res_hour: "1 h",
   res_day: "Day",
   res_week: "Week",
   res_month: "Month",
-  b_power: "Power",
-  b_solar: "Solar",
-  b_charge: "Charge",
-  b_cells: "Cells",
-  b_temperature: "Temp.",
   yesterday: "Yesterday",
   this_week: "This week",
   this_month: "This month",
@@ -674,11 +662,6 @@ const DYNAMIS_I18N_EN = {
   charge: "Charge",
   highest: "Highest",
   lowest: "Lowest",
-  average: "Average",
-  most_charged: "Most charging",
-  most_discharged: "Most discharging",
-  most_spread: "Largest spread",
-  with_sun: "with sun",
   tr_none: "No data for this period.",
   tr_failed: "The history could not be read. The card tries again.",
   solar: "Solar",
@@ -905,19 +888,14 @@ const DYNAMIS_I18N_NL = {
   g_date: "Datum",
   g_res: "Tijdstap",
   g_style: "Grafiektype",
-  g_chart: "Grafiek",
   n_bars: "Staafgrafiek",
   n_line: "Lijngrafiek",
+  res_5min: "5 min",
   res_15min: "15 min",
   res_hour: "1 u",
   res_day: "Dag",
   res_week: "Week",
   res_month: "Maand",
-  b_power: "Vermogen",
-  b_solar: "Zon",
-  b_charge: "Lading",
-  b_cells: "Cellen",
-  b_temperature: "Temp.",
   yesterday: "Gisteren",
   this_week: "Deze week",
   this_month: "Deze maand",
@@ -963,11 +941,6 @@ const DYNAMIS_I18N_NL = {
   charge: "Lading",
   highest: "Hoogste",
   lowest: "Laagste",
-  average: "Gemiddeld",
-  most_charged: "Meest laden",
-  most_discharged: "Meest ontladen",
-  most_spread: "Grootste verschil",
-  with_sun: "met zon",
   tr_none: "Geen gegevens voor deze periode.",
   tr_failed: "De geschiedenis kan niet worden gelezen. De kaart probeert het opnieuw.",
   solar: "Zon",
@@ -1393,8 +1366,6 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 .sx{display:block;margin-top:2px;font-size:var(--t-c1);line-height:1.35;color:var(--label2)}
 .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .dynamis:not([data-mode="compact"]) .sgrid.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.dynamis:not([data-mode="compact"]) .sgrid.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
-[data-mode="compact"] .sgrid.n3>:last-child,[data-side="true"] .sgrid.n3>:last-child{grid-column:1/-1}
 .dynamis:not([data-mode="compact"]) .sgrid.n6{grid-template-columns:repeat(3,minmax(0,1fr))}
 .dynamis[data-flow="wide"]:not([data-mode="compact"]) .sgrid.n6{grid-template-columns:repeat(6,minmax(0,1fr))}
 .sgrid.n6 .sv{font-size:var(--t-t2)}
@@ -1566,8 +1537,6 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 [data-mode="compact"] .pop{width:100%}
 [data-mode="compact"] .when>.tools{display:grid;grid-auto-columns:auto;grid-template-columns:minmax(0,1fr)}
 [data-mode="compact"] .when>.tools>.seg+.seg{grid-row:1;grid-column:2}
-[data-mode="compact"] .which .seg{width:100%}
-[data-mode="compact"] .which .seg button{min-width:0;padding:0 2px}
 .tm{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin-bottom:12px}
 .tm .note{font-size:var(--t-foot);color:var(--label2)}
 .plot{direction:ltr;position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(14px * var(--s));touch-action:pan-y;border-radius:12px;
@@ -1609,9 +1578,8 @@ svg.c:not(.on) .cur,svg.c:not(.on) .ds{display:none}
 .cl-l b{margin-inline-start:auto;padding-inline-start:10px;color:var(--label)}
 .sel{fill:var(--accent);opacity:.18}
 /* The zoom bar, shaped like the one of Home Assistant. It stays in view while the charts scroll. */
-.zb{direction:ltr;position:sticky;bottom:8px;z-index:3;display:flex;align-items:center;gap:8px;margin-top:12px;padding:6px 12px 6px 6px;
-  border-radius:16px;background:var(--surface);box-shadow:0 0 0 var(--hair) var(--sep),0 6px 20px rgba(0,0,0,.28)}
-.zb.off{position:absolute;bottom:0;inset-inline:0;clip-path:inset(50%);pointer-events:none}
+.zb{direction:ltr;display:flex;align-items:center;gap:4px;margin-top:4px}
+.zb.off{display:none}
 .zx{flex:none;display:flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:0;
   border-radius:10px;background:none;color:var(--accent);cursor:pointer}
 .zx:disabled{opacity:.3}
@@ -1667,7 +1635,7 @@ class DynamisCard extends HTMLElement {
     // The days that Home Assistant has only in steps of an hour.
     this._coarseDays = new Set();
     this._cal = null;
-    this._zoom = null;
+    this._zooms = {};
     this._zoomRaf = 0;
     // The chosen step of the traces, and whether it stays; the fingers on the charts.
     this._at = this._pin = null;
@@ -1723,7 +1691,6 @@ class DynamisCard extends HTMLElement {
     oneOf("resolution", DYNAMIS_RESOLUTIONS);
     oneOf("chart_style", DYNAMIS_CHART_STYLES);
     oneOf("average_line_size", DYNAMIS_LINE_SIZES);
-    oneOf("chart", DYNAMIS_CHARTS);
     oneOf("calendar_value", Object.keys(DYNAMIS_CALENDAR));
     oneOf("packs", DYNAMIS_PACKS);
     oneOf("time_format", ["auto", "12", "24"]);
@@ -1747,10 +1714,7 @@ class DynamisCard extends HTMLElement {
     const old = this._config;
     this._config = { ...DYNAMIS_DEFAULTS, ...config };
     if (!this._config.entity_prefix) this._config.entity_prefix = DYNAMIS_DEFAULTS.entity_prefix;
-    if (
-      !old ||
-      ["mode", "view", "period", "resolution", "chart_style", "chart"].some((k) => old[k] !== this._config[k])
-    )
+    if (!old || ["mode", "view", "period", "resolution", "chart_style"].some((k) => old[k] !== this._config[k]))
       this._ui = {};
     this._trace = null;
     this._asked = "";
@@ -2567,7 +2531,6 @@ class DynamisCardControls {
       const span = this._span();
       cur.res = this._step(span);
       cur.chart_style = this._chartStyle(this._starts(span, cur.res).length - 1);
-      cur.chart = this._chart();
     }
     this._el.ctl.querySelectorAll(".seg").forEach((el) => {
       const btns = [...el.querySelectorAll("button")];
@@ -2579,7 +2542,7 @@ class DynamisCardControls {
     this._syncPeriod();
   }
 
-  /** The controls of the traces: the date, the steps, and the chart type; with one large chart also which chart. */
+  /** The controls of the traces: the date, the steps, and the chart type. */
   _traceControls(seg) {
     const c = this._config;
     const date = c.show_period_button ? this._periodHtml() : "";
@@ -2588,20 +2551,13 @@ class DynamisCardControls {
       c.show_resolution_button && steps.length > 1
         ? seg("res", "g_res", steps.map((r) => [r, this._th(`res_${r}`)])) // prettier-ignore
         : "";
-    // The temperature is always a line.
-    const fixed = c.single_chart && this._chart() === "temperature";
-    const type =
-      c.show_chart_type_button && !fixed
-        ? seg("chart_style", "g_style", [
-            ["bars", dynamisIcon("bars"), this._th("n_bars")],
-            ["line", dynamisIcon("lines"), this._th("n_line")],
-          ])
-        : "";
-    const which = c.single_chart ? seg("chart", "g_chart", DYNAMIS_CHARTS.map((x) => [x, this._th(`b_${x}`)])) : ""; // prettier-ignore
-    return (
-      (date || res || type ? `<div class="when">${date}<div class="tools">${res}${type}</div></div>` : "") +
-      (which ? `<div class="when which">${which}</div>` : "")
-    );
+    const type = c.show_chart_type_button
+      ? seg("chart_style", "g_style", [
+          ["bars", dynamisIcon("bars"), this._th("n_bars")],
+          ["line", dynamisIcon("lines"), this._th("n_line")],
+        ])
+      : "";
+    return date || res || type ? `<div class="when">${date}<div class="tools">${res}${type}</div></div>` : "";
   }
 }
 
@@ -2661,9 +2617,7 @@ class DynamisCardRender {
     // New charts have to be drawn again, also when they are the same as before.
     if (this._put("main", main)) [0, 1, 2, 3, 4].forEach((n) => delete this._html[`c_${n}`]);
     if (traces) this._drawTraces();
-    const own = traces && c.single_chart;
-    const tiles = own ? this._traceTiles(this._drawn) : this._statsHtml(m, advanced);
-    this._put("stats", c.show_stats && !data ? tiles : "");
+    this._put("stats", c.show_stats && !data ? this._statsHtml(m, advanced) : "");
     const at = this._updated();
     this._put("foot", at ? `<span>${this._th("updated", { t: this._time(at) })}</span>` : "");
     this._scheduleHold();
@@ -3662,7 +3616,7 @@ class DynamisCardHistory {
 
   /** The steps that fit a period, the first one by default (a year and a quarter start with weeks), as in Kairos. */
   _steps({ period, days, t0 }) {
-    if (days === 1) return this._coarseDays.has(t0) ? ["hour"] : ["15min", "hour"];
+    if (days === 1) return this._coarseDays.has(t0) ? ["hour"] : ["5min", "15min", "hour"];
     if (period === "week") return ["hour", "day"];
     if (period === "month") return ["day", "week"];
     if (period === "year") return ["week", "month"];
@@ -3679,8 +3633,8 @@ class DynamisCardHistory {
   /** The start of every step of the period, and the end of the last one, in milliseconds. */
   _starts(span, res) {
     const list = [];
-    if (res === "15min" || res === "hour") {
-      const size = res === "hour" ? DYNAMIS_HOUR_MS : DYNAMIS_HOUR_MS / 4;
+    const size = { "5min": DYNAMIS_HOUR_MS / 12, "15min": DYNAMIS_HOUR_MS / 4, hour: DYNAMIS_HOUR_MS }[res];
+    if (size) {
       for (let t = span.t0; t <= span.t1; t += size) list.push(t);
       return list;
     }
@@ -3836,19 +3790,13 @@ class DynamisCardCharts {
    */
   _charts(d, style) {
     const bar = style === "bars";
-    const list = [
+    return [
       d.energy ? this._energyChart(d, bar) : this._powerChart(d, bar),
       this._solarChart(d, bar),
       this._chargeChart(d, bar),
       this._cellsChart(d, bar),
       this._temperatureChart(d),
     ];
-    return this._config.single_chart ? list.filter((c) => c.id === this._chart()) : list;
-  }
-
-  /** The chart that shows with `single_chart`. */
-  _chart() {
-    return this._ui.chart || this._config.chart;
   }
 
   _powerChart({ s }, bar) {
@@ -4020,91 +3968,6 @@ class DynamisCardCharts {
   _meanOf(lists) {
     const all = lists.flat().filter((v) => v !== null);
     return all.length ? all.reduce((a, b) => a + b, 0) / all.length : null;
-  }
-
-  /** The tiles below the one large chart: they belong to that chart and to the period that shows. */
-  _traceTiles(d) {
-    const { s, energy, packs } = d;
-    const id = this._chart();
-    const sum = (v) => (v.some((x) => x !== null) ? v.reduce((a, b) => a + (b || 0), 0) : null);
-    const when = (x) => (x ? dynamisEsc(this._stepText(x.i, d)) : "–");
-    const period = dynamisEsc(this._spanText(d.span));
-    const tile = (icon, tone, name, value, unit, dec, note, entity) =>
-      this._tile({ icon, tone, name, value: this._num(value, dec), unit, note, entity });
-    const val = (x) => (x ? x.v : null);
-    let tiles;
-    if (id === "power") {
-      const up = this._extremes([energy ? s.charged : s.power]).hi;
-      const down = energy ? this._extremes([s.discharged]).hi : this._extremes([s.power]).lo;
-      const [unit, dec] = energy ? ["kWh", 2] : ["W", 0];
-      const most = (x) => (x ? Math.max(0, energy ? x.v : x === down ? -x.v : x.v) : null);
-      tiles = [
-        tile("arrowUp", "green", "most_charged", most(up), unit, dec, most(up) ? when(up) : "–", "battery_power"),
-        tile(
-          "arrowDown",
-          "home",
-          "most_discharged",
-          most(down),
-          unit,
-          dec,
-          most(down) ? when(down) : "–",
-          "battery_power",
-        ),
-        tile("battery", "green", "charged", sum(s.charged), "kWh", 2, period, "battery_charging_total_kwh"),
-        tile("battery", "home", "discharged", sum(s.discharged), "kWh", 2, period, "battery_discharging_total_kwh"),
-      ];
-    } else if (id === "solar") {
-      const list = energy ? s.solar_kwh : s.solar;
-      const { hi } = this._extremes([list]);
-      const [unit, dec] = energy ? ["kWh", 2] : ["W", 0];
-      const sunny = list.filter((v) => v !== null && v > (energy ? 0 : 1));
-      tiles = [
-        tile("arrowUp", "solar", "highest", val(hi), unit, dec, hi && hi.v > 0 ? when(hi) : "–", "pv_output"),
-        tile("flat", "mute", "average", this._meanOf([sunny]), unit, dec, this._th("with_sun"), "pv_output"),
-        tile("sun", "solar", "total", sum(s.solar_kwh), "kWh", 2, period, "pv_generation_total_kwh"),
-      ];
-    } else if (id === "charge") {
-      const { hi, lo } = this._extremes([s.soc]);
-      const e = "battery_soc_high_precision";
-      tiles = [
-        tile("arrowUp", "green", "highest", val(hi), "%", 1, when(hi), e),
-        tile("arrowDown", "home", "lowest", val(lo), "%", 1, when(lo), e),
-        tile("flat", "mute", "average", this._meanOf([s.soc]), "%", 1, period, e),
-        tile(
-          "battery",
-          "mute",
-          "reserve",
-          this._val("backup_reserve_soc"),
-          "%",
-          0,
-          this._th("now"),
-          "backup_reserve_soc",
-        ),
-      ];
-    } else if (id === "cells") {
-      const { hi } = this._extremes([s.cell_high]);
-      const { lo } = this._extremes([s.cell_low]);
-      const spread = s.cell_high.map((v, i) => (v === null ? null : v - s.cell_low[i]));
-      const wide = this._extremes([spread]).hi;
-      const e = "master_battery_cell_1_voltage";
-      tiles = [
-        tile("arrowUp", "green", "highest", val(hi), "V", 3, when(hi), e),
-        tile("arrowDown", "home", "lowest", val(lo), "V", 3, when(lo), e),
-        tile("loop", "mute", "most_spread", val(wide), "V", 3, when(wide), e),
-        tile("flat", "mute", "average", this._meanOf([s.cell_high, s.cell_low]), "V", 3, period, e),
-      ];
-    } else {
-      const lists = packs.map((i) => s[`temp_${i}`]);
-      const { hi, lo } = this._extremes(lists);
-      const who = (x) => (x ? `${dynamisEsc(this._packTitle(packs[x.n]))} · ${when(x)}` : "–");
-      const e = (x) => this._packName(x ? packs[x.n] : 0, "temperature");
-      tiles = [
-        tile("arrowUp", "solar", "highest", val(hi), "°C", 1, who(hi), e(hi)),
-        tile("arrowDown", "home", "lowest", val(lo), "°C", 1, who(lo), e(lo)),
-        tile("flat", "mute", "average", this._meanOf(lists), "°C", 1, period, e(null)),
-      ];
-    }
-    return `<div class="sgrid n${tiles.length}">${tiles.join("")}</div>`;
   }
 }
 
@@ -4285,7 +4148,7 @@ class DynamisCardMarks {
 
 // --- src/card/traces.js ---
 
-// The traces: charts below each other on one time axis, with one cursor. Mixed into DynamisCard (see
+// The traces: charts below each other with one cursor. Every chart has its own zoom. Mixed into DynamisCard (see
 // card/assemble.js).
 
 class DynamisCardTraces {
@@ -4319,14 +4182,15 @@ class DynamisCardTraces {
       return (
         `<section class="tc"><header><h3 class="tt">${this._th(c.title)} <span class="tu">${c.unit}</span></h3>` +
         `${this._config.show_legend ? `<div class="lgs">${names}</div>` : ""}</header>` +
-        `<div class="cv" data-chart="${c.id}" data-keep></div></section>`
+        `<div class="cv" data-chart="${c.id}" tabindex="0" role="group" aria-label="${this._th(c.title)}" ` +
+        `aria-describedby="thelp" data-keep></div>${this._zoomHtml(c.id, this._th(c.title))}</section>`
       );
     });
     return (
       `<div class="traces"><div class="tm"><span class="cap" id="when"></span><span class="note" id="tnote" ` +
-      `role="status"></span></div><div class="plot" id="plot" tabindex="0" role="group" ` +
-      `aria-label="${this._th("traces_name")}" aria-describedby="thelp">${charts.join("")}` +
-      `<div class="callout" id="callout" aria-hidden="true" data-keep></div></div>${this._zoomHtml()}` +
+      `role="status"></span></div><div class="plot" id="plot" role="group" ` +
+      `aria-label="${this._th("traces_name")}">${charts.join("")}` +
+      `<div class="callout" id="callout" aria-hidden="true" data-keep></div></div>` +
       `<p class="sr" id="thelp">${this._th("traces_help")}</p><p class="sr" id="say" aria-live="polite"></p></div>`
     );
   }
@@ -4427,11 +4291,11 @@ class DynamisCardTraces {
     return marks.filter((x) => x.at >= v0 && x.at <= v1);
   }
 
-  /** The scales of the time axis for the part that shows. */
-  _timeScale(d, ml, pw) {
+  /** The scales of the time axis for the part of the period that a chart shows. */
+  _timeScale(d, id, ml, pw) {
     const { starts, count } = d;
     const [t0, t1] = [starts[0], starts[count]];
-    const z = this._zoom || { a: 0, b: 1 };
+    const z = this._zoomOf(id);
     const [v0, v1] = [t0 + z.a * (t1 - t0), t0 + z.b * (t1 - t0)];
     const at = (t) => ml + ((t - v0) / (v1 - v0)) * pw;
     return {
@@ -4458,7 +4322,7 @@ class DynamisCardTraces {
     const prev = this._drawn;
     if (prev && prev.key !== d.key) {
       // Another period starts without zoom and without a chosen moment; other steps keep the zoom.
-      if (prev.span.t0 !== d.span.t0 || prev.span.t1 !== d.span.t1) this._zoom = null;
+      if (prev.span.t0 !== d.span.t0 || prev.span.t1 !== d.span.t1) this._zooms = {};
       this._pin = this._at = null;
     }
     this._drawn = d;
@@ -4468,35 +4332,36 @@ class DynamisCardTraces {
     const charts = this._charts(d, this._chartStyle(d.count));
     // Below each other, the first chart is the largest. On a kiosk all of them fit on a screen of 1080 pixels high.
     const [big, small] = { compact: [140, 88], regular: [180, 106], large: [140, 80] }[mode] || [112, 76];
-    const one = { compact: 220, regular: 300, large: 340 }[mode] || 420;
-    const sizes = charts.map((c, n) => (cfg.single_chart ? one : n ? small : big));
-    const range = this._timeScale(d, 0, 1);
-    const axes = charts.map((c, n) => this._axis(c, range.i0, range.i1, sizes[n]));
+    const sizes = charts.map((c, n) => (n ? small : big));
+    const axes = charts.map((c, n) => {
+      const { i0, i1 } = this._timeScale(d, c.id, 0, 1);
+      return this._axis(c, i0, i1, sizes[n]);
+    });
     const label = (a, t) => this._num(t, a.dec);
-    // All charts have the same left edge, so one moment is at the same place in every chart.
+    // All charts have the same left edge, so without zoom one moment is at the same place in every chart.
     const longest = Math.max(...axes.flatMap((a) => a.ticks.map((t) => label(a, t).length)));
     const ml = Math.ceil((longest * 7 + 10) * k);
     // Half a label, so the last time stays under its line.
     const mr = Math.ceil(22 * k);
     const W = Math.max(200, Math.floor(this._room));
     const pw = W - ml - mr;
-    const scale = this._timeScale(d, ml, pw);
-    const { at, x, v0, v1 } = scale;
-    const marks = this._timeMarks(d, v0, v1, pw);
     const time = Date.now();
-    const now = cfg.show_now_marker && d.span.current && time >= v0 && time <= v1 ? at(time) : null;
-    this._geo = { W, ml, pw, x, y: [], v0, v1, top: [] };
+    this._geo = { W, ml, pw, charts: [] };
     charts.forEach((c, n) => {
       const h = sizes[n];
+      const scale = this._timeScale(d, c.id, ml, pw);
+      const { at, x, v0, v1 } = scale;
+      const marks = this._timeMarks(d, v0, v1, pw);
+      const now = cfg.show_now_marker && d.span.current && time >= v0 && time <= v1 ? at(time) : null;
       const top = Math.ceil((n === 0 && cfg.show_now_marker ? 30 : 8) * k);
       const bottom = top + h;
-      const last = n === charts.length - 1;
-      const H = bottom + Math.ceil((last ? 26 : 7) * k);
+      // Every chart has its own times. On a kiosk, that would not fit, so there only the last or a zoomed one has them.
+      const timed = mode !== "kiosk" || n === charts.length - 1 || !!this._zooms[c.id];
+      const H = bottom + Math.ceil((timed ? 26 : 7) * k);
       const { ticks } = axes[n];
       const [lo, hi] = [ticks[0], ticks[ticks.length - 1]];
       const y = (v) => bottom - ((v - lo) / (hi - lo)) * h;
-      this._geo.y.push(y);
-      this._geo.top.push(top);
+      this._geo.charts.push({ x, y, top, v0, v1 });
       const zero = y(dynamisClamp(0, lo, hi));
       const all = { ...scale, y, zero, top, bottom, H, k, now };
       const grid = ticks
@@ -4514,7 +4379,7 @@ class DynamisCardTraces {
             .map((m) => `<path class="grid v" d="M${at(m.t).toFixed(1)} ${top}V${bottom}"/>`)
             .join("")
         : "";
-      const names = last
+      const names = timed
         ? marks
             .map((m) => ({ ...m, x: at(m.at === undefined ? m.t : m.at), w: (m.text.length * 7 * k) / 2 }))
             .map(
@@ -4588,16 +4453,20 @@ class DynamisCardTraces {
     const when = main.querySelector("#when");
     const name = this._spanText(d.span);
     when.textContent = i < 0 ? name : `${name} · ${chosen ? "" : `${this._t("latest")} `}${this._stepText(i)}`;
-    const px = chosen ? g.x(i) : -1;
-    const on = px >= g.ml - 0.5 && px <= g.ml + g.pw + 0.5;
+    // The moment can be outside the part that a zoomed chart shows.
+    const places = g.charts.map((c) => {
+      const px = chosen ? c.x(i) : -1;
+      return px >= g.ml - 0.5 && px <= g.ml + g.pw + 0.5 ? px : null;
+    });
     main.querySelectorAll(".tc").forEach((el, n) => {
       const c = this._series[n];
       el.querySelectorAll(".lg b").forEach((b, j) => {
         b.textContent = this._legendValue(c, c.legend[j], i);
       });
       const svg = el.querySelector("svg.c");
-      svg.classList.toggle("on", on);
-      if (!on) return;
+      const px = places[n];
+      svg.classList.toggle("on", px !== null);
+      if (px === null) return;
       svg.querySelector(".cur").setAttribute("transform", `translate(${px.toFixed(1)} 0)`);
       const dots = this._dots(c);
       svg.querySelectorAll(".dot").forEach((dot, j) => {
@@ -4605,19 +4474,19 @@ class DynamisCardTraces {
         dot.style.display = v === null ? "none" : "";
         if (v === null) return;
         dot.setAttribute("cx", px.toFixed(1));
-        dot.setAttribute("cy", g.y[n](v).toFixed(1));
+        dot.setAttribute("cy", g.charts[n].y(v).toFixed(1));
         dot.style.fill = `var(--${v < 0 && dots[j].down ? dots[j].down : dots[j].c})`;
       });
     });
-    this._showCallout(on ? i : -1, px);
+    const n = Math.min(this._over ? this._over.n : 0, places.length - 1);
+    this._showCallout(places[n] === null ? -1 : i, n, places[n]);
   }
 
   /** The values of the chart under the pointer, next to it; above a finger, because that hides what is below it. */
-  _showCallout(i, px) {
+  _showCallout(i, n, px) {
     const el = this._el.main.querySelector("#callout");
     el.classList.toggle("on", i >= 0);
     if (i < 0) return;
-    const n = Math.min(this._over ? this._over.n : 0, this._series.length - 1);
     const c = this._series[n];
     const rows = c.legend.map((x) => [x, this._legendValue(c, x, i)]);
     const value =
@@ -4633,9 +4502,9 @@ class DynamisCardTraces {
     const plot = el.parentElement;
     const [w, h] = [el.offsetWidth, el.offsetHeight];
     const section = plot.querySelectorAll(".tc .cv")[n];
-    const top = section.offsetTop + this._geo.top[n];
+    const top = section.offsetTop + this._geo.charts[n].top;
     const touch = this._over && this._over.touch;
-    const y = this._over ? this._over.y : top + h / 2;
+    const y = this._over && this._over.y !== undefined ? this._over.y : top + h / 2;
     const above = touch && y - h - 28 >= 0;
     // Next to the line, on the other side when there is no room.
     const side = px + 14 + w <= this._geo.W ? px + 14 : px - 14 - w;
@@ -4659,7 +4528,7 @@ class DynamisCardTraces {
 
 // --- src/card/zoom.js ---
 
-// Zoom of the time axis of the traces, for all charts together. The gestures and the bar are the same as in the history
+// Zoom of the time axis of the traces, for every chart on its own. The gestures and the bar are the same as in the history
 // of Home Assistant: `ha-chart-zoom-slider`. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardZoom {
@@ -4668,11 +4537,17 @@ class DynamisCardZoom {
     return Math.min(1, 6 / Math.max(1, this._drawn ? this._drawn.count : 1));
   }
 
-  /** Sets the window from its start and its width, both as a part of the period. The full width ends the zoom. */
-  _applyZoom(a, w) {
+  /** The part of the period that a chart shows. */
+  _zoomOf(id) {
+    return this._zooms[id] || { a: 0, b: 1 };
+  }
+
+  /** Sets the window of a chart from its start and its width, as parts of the period. The full width ends the zoom. */
+  _applyZoom(id, a, w) {
     const nw = dynamisClamp(w, this._minZoom(), 1);
     const na = dynamisClamp(a, 0, 1 - nw);
-    this._zoom = nw >= 0.9999 ? null : { a: na, b: na + nw };
+    if (nw >= 0.9999) delete this._zooms[id];
+    else this._zooms[id] = { a: na, b: na + nw };
     if (this._zoomRaf) return;
     this._zoomRaf = requestAnimationFrame(() => {
       this._zoomRaf = 0;
@@ -4681,28 +4556,28 @@ class DynamisCardZoom {
   }
 
   /** Zooms by a factor, below 1 zooms in, around a point of the window from 0 to 1. */
-  _zoomBy(factor, focus = 0.5) {
-    const z = this._zoom || { a: 0, b: 1 };
+  _zoomBy(id, factor, focus = 0.5) {
+    const z = this._zoomOf(id);
     const w = z.b - z.a;
     const nw = dynamisClamp(w * factor, this._minZoom(), 1);
-    this._applyZoom(z.a + focus * (w - nw), nw);
+    this._applyZoom(id, z.a + focus * (w - nw), nw);
   }
 
   /** Zooms with a key. A chosen moment comes to the middle, so the zoom reaches every moment. */
-  _zoomStep(factor) {
+  _zoomStep(id, factor) {
     if (this._at === null || !this._drawn) {
-      this._zoomBy(factor);
+      this._zoomBy(id, factor);
       return;
     }
-    const z = this._zoom || { a: 0, b: 1 };
+    const z = this._zoomOf(id);
     const nw = dynamisClamp((z.b - z.a) * factor, this._minZoom(), 1);
-    this._applyZoom(this._stepPlace(this._at) - nw / 2, nw);
+    this._applyZoom(id, this._stepPlace(this._at) - nw / 2, nw);
   }
 
   /** A double click or a double tap: 30% of the period around that point, and all of it the next time. */
-  _zoomToggle(clientX) {
-    if (this._zoom) this._applyZoom(0, 1);
-    else this._applyZoom(dynamisClamp(this._fraction(clientX), 0, 1) - 0.15, 0.3);
+  _zoomToggle(id, clientX) {
+    if (this._zooms[id]) this._applyZoom(id, 0, 1);
+    else this._applyZoom(id, dynamisClamp(this._fraction(clientX), 0, 1) - 0.15, 0.3);
   }
 
   /** The middle of a step as a part of the period. */
@@ -4712,87 +4587,94 @@ class DynamisCardZoom {
   }
 
   /** Moves the window when the step `i` is outside it. */
-  _reveal(i) {
-    const z = this._zoom;
+  _reveal(id, i) {
+    const z = this._zooms[id];
     if (!z) return;
     const f = this._stepPlace(i);
-    if (f < z.a || f > z.b) this._applyZoom(f - (z.b - z.a) / 2, z.b - z.a);
+    if (f < z.a || f > z.b) this._applyZoom(id, f - (z.b - z.a) / 2, z.b - z.a);
   }
 
-  /** The bar below the charts: the part that shows, with a handle at each end. */
-  _zoomHtml() {
-    const part = (id, name) =>
-      `<div class="${id === "range" ? "zr" : "zh"}" data-zoom="${id}" role="slider" tabindex="0" ` +
-      `aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-label="${this._th(name)}">` +
-      `${id === "range" ? "" : dynamisIcon("grip")}</div>`;
+  /** The bar below a chart: the part that shows, with a handle at each end. */
+  _zoomHtml(id, title) {
+    const part = (name, text) =>
+      `<div class="${name === "range" ? "zr" : "zh"}" data-zoom="${name}" role="slider" tabindex="0" ` +
+      `aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-label="${title}: ${this._th(text)}">` +
+      `${name === "range" ? "" : dynamisIcon("grip")}</div>`;
+    const reset = this._th("zoom_reset");
     return (
-      `<div class="zb off"><button type="button" class="zx" data-act="unzoom" aria-label="${this._th("zoom_reset")}" ` +
-      `title="${this._th("zoom_reset")}">${dynamisIcon("restore")}</button><div class="zt">` +
+      `<div class="zb off" data-bar="${id}"><button type="button" class="zx" data-act="unzoom" ` +
+      `aria-label="${title}: ${reset}" title="${reset}">${dynamisIcon("restore")}</button><div class="zt">` +
       `${part("range", "zoom_range")}${part("start", "zoom_start")}${part("end", "zoom_end")}</div></div>`
     );
   }
 
-  /** The bar shows only while the charts are zoomed, or while it is in use. The keys always reach it. */
+  /** The bar of a chart shows only while that chart is zoomed, or while the bar is in use. */
   _syncZoom() {
-    const bar = this._el.main.querySelector(".zb");
-    if (!bar) return;
-    const z = this._zoom || { a: 0, b: 1 };
+    for (const bar of this._el.main.querySelectorAll(".zb")) this._syncBar(bar);
+  }
+
+  _syncBar(bar) {
+    const id = bar.dataset.bar;
+    const z = this._zoomOf(id);
+    const zoomed = !!this._zooms[id];
     const active = this.shadowRoot.activeElement;
-    const held = this._grip || (active && bar.contains(active) && active.matches(":focus-visible"));
-    bar.classList.toggle("off", !this._zoom && !held);
-    bar.querySelector(".zx").disabled = !this._zoom;
+    const held =
+      (this._grip && this._grip.id === id) || (active && bar.contains(active) && active.matches(":focus-visible"));
+    bar.classList.toggle("off", !zoomed && !held);
+    bar.querySelector(".zx").disabled = !zoomed;
     const room = `(100% - ${DYNAMIS_ZOOM_PX}px)`;
     const percent = (v) => `${this._num(v * 100, (v * 100) % 1 ? 1 : 0)} %`;
     const both = `${percent(z.a)} – ${percent(z.b)}`;
-    for (const [id, left, now, text] of [
+    for (const [part, left, now, text] of [
       ["range", `calc(${room} * ${z.a})`, z.a, both],
       ["start", `calc(${room} * ${z.a})`, z.a, percent(z.a)],
       ["end", `calc(${room} * ${z.b} + ${DYNAMIS_ZOOM_PX - 24}px)`, z.b, percent(z.b)],
     ]) {
-      const el = bar.querySelector(`[data-zoom="${id}"]`);
+      const el = bar.querySelector(`[data-zoom="${part}"]`);
       el.style.left = left;
-      if (id === "range") el.style.width = `calc(${room} * ${z.b - z.a} + ${DYNAMIS_ZOOM_PX}px)`;
+      if (part === "range") el.style.width = `calc(${room} * ${z.b - z.a} + ${DYNAMIS_ZOOM_PX}px)`;
       el.setAttribute("aria-valuenow", Math.round(now * 100));
       el.setAttribute("aria-valuetext", text);
     }
   }
 
   /** Moves the part that shows, or one end of it, by a part of the period. */
-  _moveZoom(id, { a, b }, by) {
+  _moveZoom(id, part, { a, b }, by) {
     const least = this._minZoom();
-    if (id === "range") this._applyZoom(a + dynamisClamp(by, -a, 1 - b), b - a);
-    else if (id === "start") {
+    if (part === "range") this._applyZoom(id, a + dynamisClamp(by, -a, 1 - b), b - a);
+    else if (part === "start") {
       const next = dynamisClamp(a + by, 0, Math.max(0, b - least));
-      this._applyZoom(next, b - next);
+      this._applyZoom(id, next, b - next);
     } else {
-      this._applyZoom(a, dynamisClamp(b + by, Math.min(1, a + least), 1) - a);
+      this._applyZoom(id, a, dynamisClamp(b + by, Math.min(1, a + least), 1) - a);
     }
   }
 
   /** The room of the bar in which its middle can move, in pixels. */
-  _barRoom() {
-    return Math.max(1, this._el.main.querySelector(".zt").getBoundingClientRect().width - DYNAMIS_ZOOM_PX);
+  _barRoom(track) {
+    return Math.max(1, track.getBoundingClientRect().width - DYNAMIS_ZOOM_PX);
   }
 
   /** A press on the bar: drag a handle or the part between them. Next to it, the part comes to that place. */
   _barDown(e) {
     const track = e.target.closest(".zt");
     if (!track || e.button !== 0 || !e.isPrimary) return false;
+    const id = track.closest(".zb").dataset.bar;
     const part = e.target.closest("[data-zoom]");
     const last = this._barTap;
     this._barTap = null;
-    if (last && e.timeStamp - last.time < 300 && Math.abs(e.clientX - last.x) < 24) {
+    if (last && last.id === id && e.timeStamp - last.time < 300 && Math.abs(e.clientX - last.x) < 24) {
       // A double tap on the bar shows the full period again.
       this._grip = null;
-      this._applyZoom(0, 1);
+      this._applyZoom(id, 0, 1);
       return true;
     }
-    const now = this._zoom || { a: 0, b: 1 };
-    this._grip = { id: part ? part.dataset.zoom : "range", x: e.clientX, from: now, moved: false };
+    const now = this._zoomOf(id);
+    this._grip = { id, track, part: part ? part.dataset.zoom : "range", x: e.clientX, from: now, moved: false };
     if (!part) {
-      const x = (e.clientX - track.getBoundingClientRect().left - DYNAMIS_ZOOM_PX / 2) / this._barRoom();
-      this._moveZoom("range", now, x - (now.a + now.b) / 2);
-      this._grip.from = this._zoom || now;
+      const x = (e.clientX - track.getBoundingClientRect().left - DYNAMIS_ZOOM_PX / 2) / this._barRoom(track);
+      this._moveZoom(id, "range", now, x - (now.a + now.b) / 2);
+      this._grip.from = this._zooms[id] || now;
     }
     try {
       track.setPointerCapture(e.pointerId);
@@ -4810,13 +4692,13 @@ class DynamisCardZoom {
       return true;
     }
     if (Math.abs(e.clientX - g.x) > 4) g.moved = true;
-    if (g.moved) this._moveZoom(g.id, g.from, (e.clientX - g.x) / this._barRoom());
+    if (g.moved) this._moveZoom(g.id, g.part, g.from, (e.clientX - g.x) / this._barRoom(g.track));
     return true;
   }
 
   _barUp(e, cancelled) {
     if (!this._grip) return false;
-    if (!cancelled && !this._grip.moved) this._barTap = { time: e.timeStamp, x: e.clientX };
+    if (!cancelled && !this._grip.moved) this._barTap = { id: this._grip.id, time: e.timeStamp, x: e.clientX };
     this._grip = null;
     this._syncZoom();
     return true;
@@ -4826,16 +4708,17 @@ class DynamisCardZoom {
   _barKey(e) {
     const el = e.target.closest("[data-zoom]");
     if (!el) return false;
-    const z = this._zoom || { a: 0, b: 1 };
+    const id = el.closest(".zb").dataset.bar;
+    const z = this._zoomOf(id);
     const w = z.b - z.a;
-    const id = el.dataset.zoom;
+    const part = el.dataset.zoom;
     const back = e.key === "ArrowLeft" || e.key === "ArrowDown";
     // A ninth of a part that shrank undoes a tenth of the part before.
-    const step = id !== "range" && (id === "start") === back ? w / 9 : w / 10;
+    const step = part !== "range" && (part === "start") === back ? w / 9 : w / 10;
     const by = { ArrowLeft: -step, ArrowDown: -step, ArrowRight: step, ArrowUp: step, Home: -1, End: 1 }[e.key];
     if (by === undefined) return false;
     e.preventDefault();
-    this._moveZoom(id, z, by);
+    this._moveZoom(id, part, z, by);
     return true;
   }
 }
@@ -4853,36 +4736,48 @@ class DynamisCardGestures {
     return ((clientX - r.left) * (this._geo.W / (r.width || 1)) - this._geo.ml) / this._geo.pw;
   }
 
-  /** The step under the pointer, or null outside the charts and where there is no data yet. */
-  _stepAt(clientX, clamp) {
+  /** The pointer is on the charts, and not on a zoom bar. */
+  _onPlot(e) {
+    return !!e.target.closest(".plot") && !e.target.closest(".zb");
+  }
+
+  /** The step of a chart under the pointer, or null outside the charts and where there is no data yet. */
+  _stepAt(n, clientX, clamp) {
     const d = this._drawn;
     let f = this._fraction(clientX);
     if (!clamp && (f < -0.01 || f > 1.01)) return null;
     f = dynamisClamp(f, 0, 1);
-    const { v0, v1 } = this._geo;
+    const { v0, v1 } = this._geo.charts[n];
     return d.last < 0 ? null : dynamisClamp(this._stepOf(d.starts, v0 + f * (v1 - v0)), 0, d.last);
   }
 
-  /** Remembers the chart and the height of the pointer, for the callout. */
-  _hover(e) {
-    const plot = this._el.main.querySelector("#plot").getBoundingClientRect();
+  /** The chart at the height of the pointer: its number. */
+  _chartAt(e) {
     const all = [...this._el.main.querySelectorAll(".tc")];
     const n = all.findIndex((el) => e.clientY <= el.getBoundingClientRect().bottom);
-    this._over = { n: n < 0 ? all.length - 1 : n, y: e.clientY - plot.top, touch: e.pointerType !== "mouse" };
+    return n < 0 ? all.length - 1 : n;
+  }
+
+  /** Remembers the chart and the height of the pointer, for the callout. A gesture stays with the chart it began on. */
+  _hover(e, n = this._chartAt(e)) {
+    const plot = this._el.main.querySelector("#plot").getBoundingClientRect();
+    this._over = { n, id: this._series[n].id, y: e.clientY - plot.top, touch: e.pointerType !== "mouse" };
+    return this._over;
   }
 
   _onDown(e) {
     if (this._barDown(e)) return;
     const plot = e.target.closest(".plot");
-    if (!plot || !this._geo || (e.pointerType === "mouse" && (e.button !== 0 || e.ctrlKey))) return;
-    this._hover(e);
+    if (!this._onPlot(e) || !this._geo || (e.pointerType === "mouse" && (e.button !== 0 || e.ctrlKey))) return;
+    if (e.pointerType === "mouse" || !this._touch.size) this._hover(e);
+    const { n, id } = this._over;
     try {
       plot.setPointerCapture(e.pointerId);
     } catch (err) {
       // The pointer is already gone.
     }
     if (e.pointerType === "mouse") {
-      this._drag = { x: e.clientX, f: dynamisClamp(this._fraction(e.clientX), 0, 1), moved: false };
+      this._drag = { n, id, x: e.clientX, f: dynamisClamp(this._fraction(e.clientX), 0, 1), moved: false };
       return;
     }
     this._touch.set(e.pointerId, e.clientX);
@@ -4890,10 +4785,10 @@ class DynamisCardGestures {
       // Two fingers: the moments under them stay under them.
       this._tap = null;
       this._choose(null);
-      this._pinch = this._fingers().map((x) => this._place(x));
+      this._pinch = { id, at: this._fingers().map((x) => this._place(id, x)) };
     } else if (this._touch.size === 1) {
-      const i = this._stepAt(e.clientX);
-      this._tap = { id: e.pointerId, x: e.clientX, y: e.clientY, i, was: this._pin, moved: false };
+      const i = this._stepAt(n, e.clientX);
+      this._tap = { id: e.pointerId, n, x: e.clientX, y: e.clientY, i, was: this._pin, moved: false };
       if (i !== null) this._choose(i, false);
     }
   }
@@ -4904,23 +4799,24 @@ class DynamisCardGestures {
   }
 
   /** A place of the pointer as a part of the whole period. */
-  _place(clientX) {
-    const z = this._zoom || { a: 0, b: 1 };
+  _place(id, clientX) {
+    const z = this._zoomOf(id);
     return z.a + this._fraction(clientX) * (z.b - z.a);
   }
 
   _pinchTo() {
     const [f, g] = this._fingers().map((x) => this._fraction(x));
-    const [a, b] = this._pinch;
+    const { id } = this._pinch;
+    const [a, b] = this._pinch.at;
     if (g - f < 0.02 || b - a <= 0) return;
     const w = dynamisClamp((b - a) / (g - f), this._minZoom(), 1);
-    this._applyZoom((a + b) / 2 - ((f + g) / 2) * w, w);
+    this._applyZoom(id, (a + b) / 2 - ((f + g) / 2) * w, w);
   }
 
   _onMove(e) {
     if (this._barMove(e)) return;
     if (!this._geo) return;
-    if (!e.target.closest(".plot")) {
+    if (!this._onPlot(e)) {
       this._onLeave(e);
       return;
     }
@@ -4936,8 +4832,7 @@ class DynamisCardGestures {
       }
       if (g) this._endDrag();
       if (this._pin !== null) return;
-      this._hover(e);
-      const i = this._stepAt(e.clientX);
+      const i = this._stepAt(this._hover(e).n, e.clientX);
       if (i !== null || this._at !== null) this._choose(i, false);
       return;
     }
@@ -4950,16 +4845,16 @@ class DynamisCardGestures {
     const t = this._tap;
     if (!t || t.id !== e.pointerId) return;
     if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 6) t.moved = true;
-    this._hover(e);
-    const i = this._stepAt(e.clientX, true);
+    this._hover(e, t.n);
+    const i = this._stepAt(t.n, e.clientX, true);
     if (i !== null) this._choose(i, false);
   }
 
-  /** The part that the mouse selects, in every chart; without `g` it goes away. */
+  /** The part that the mouse selects in a chart; without `g` it goes away. */
   _showSelection(g) {
     const { ml, pw } = this._geo;
-    this._el.main.querySelectorAll("svg.c .sel").forEach((el) => {
-      const [a, b] = g ? [g.f, g.to].sort((x, y) => x - y) : [0, 0];
+    this._el.main.querySelectorAll("svg.c .sel").forEach((el, n) => {
+      const [a, b] = g && g.n === n ? [g.f, g.to].sort((x, y) => x - y) : [0, 0];
       el.setAttribute("x", (ml + a * pw).toFixed(1));
       el.setAttribute("width", ((b - a) * pw).toFixed(1));
     });
@@ -4982,12 +4877,14 @@ class DynamisCardGestures {
       this._endDrag();
       if (cancelled) return;
       if (g.moved) {
-        const z = this._zoom || { a: 0, b: 1 };
+        const z = this._zoomOf(g.id);
         const [a, b] = [g.f, g.to].sort((x, y) => x - y);
-        if ((b - a) * this._geo.pw >= DYNAMIS_DRAG_PX) this._applyZoom(z.a + a * (z.b - z.a), (b - a) * (z.b - z.a));
+        if ((b - a) * this._geo.pw >= DYNAMIS_DRAG_PX) {
+          this._applyZoom(g.id, z.a + a * (z.b - z.a), (b - a) * (z.b - z.a));
+        }
         return;
       }
-      const i = this._stepAt(e.clientX);
+      const i = this._stepAt(g.n, e.clientX);
       if (i !== null) this._choose(this._pin === i ? null : i, this._pin !== i);
       return;
     }
@@ -5003,12 +4900,12 @@ class DynamisCardGestures {
     this._lastTap = null;
     if (!cancelled && !t.moved) {
       const now = e.timeStamp;
-      if (last && now - last.now < 350 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 32) {
+      if (last && last.n === t.n && now - last.now < 350 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 32) {
         this._choose(null);
-        this._zoomToggle(e.clientX);
+        this._zoomToggle(this._series[t.n].id, e.clientX);
         return;
       }
-      this._lastTap = { now, x: e.clientX, y: e.clientY };
+      this._lastTap = { now, n: t.n, x: e.clientX, y: e.clientY };
     }
     if (cancelled || t.moved || t.i === null || t.was === t.i) this._choose(null);
     else this._choose(t.i, true);
@@ -5020,9 +4917,9 @@ class DynamisCardGestures {
 
   _onDouble(e) {
     // Touch has its own double tap, because not every browser sends this event.
-    if (!this._geo || !e.target.closest(".plot") || this._coarse()) return;
+    if (!this._geo || !this._onPlot(e) || this._coarse()) return;
     this._choose(null);
-    this._zoomToggle(e.clientX);
+    this._zoomToggle(this._series[this._chartAt(e)].id, e.clientX);
   }
 
   /**
@@ -5030,30 +4927,32 @@ class DynamisCardGestures {
    * Everything else scrolls the page.
    */
   _onWheel(e) {
-    if (!this._geo || !e.target.closest(".plot")) return;
+    if (!this._geo || !this._onPlot(e)) return;
+    const { id } = this._series[this._chartAt(e)];
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
-    const z = this._zoom;
+    const z = this._zooms[id];
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault();
       // A pinch on a trackpad sends small steps, a wheel large ones.
       const dy = dynamisClamp(e.deltaY * unit, -60, 60);
-      this._zoomBy(Math.exp(dy * 0.008), dynamisClamp(this._fraction(e.clientX), 0, 1));
+      this._zoomBy(id, Math.exp(dy * 0.008), dynamisClamp(this._fraction(e.clientX), 0, 1));
       return;
     }
     const by = (e.shiftKey ? e.deltaX || e.deltaY : e.deltaX) * unit;
     if (!z || !by || (!e.shiftKey && Math.abs(e.deltaX) < Math.abs(e.deltaY))) return;
     e.preventDefault();
-    this._applyZoom(z.a + (by / this._geo.pw) * (z.b - z.a), z.b - z.a);
+    this._applyZoom(id, z.a + (by / this._geo.pw) * (z.b - z.a), z.b - z.a);
   }
 
-  /** The keys on the charts: arrows, Page, Home, and End choose a moment; + - 0 zoom. */
+  /** The keys on a chart: arrows, Page, Home, and End choose a moment; + - 0 zoom that chart. */
   _plotKey(e) {
     const d = this._drawn;
-    if (e.target.id !== "plot" || !d || e.ctrlKey || e.metaKey || e.altKey) return;
+    const id = e.target.dataset.chart;
+    if (!id || !d || e.ctrlKey || e.metaKey || e.altKey) return;
     if (["+", "=", "-", "_", "0"].includes(e.key)) {
       e.preventDefault();
-      if (e.key === "0") this._applyZoom(0, 1);
-      else this._zoomStep(e.key === "+" || e.key === "=" ? 0.5 : 2);
+      if (e.key === "0") this._applyZoom(id, 0, 1);
+      else this._zoomStep(id, e.key === "+" || e.key === "=" ? 0.5 : 2);
       return;
     }
     if (e.key === "Escape") {
@@ -5062,7 +4961,7 @@ class DynamisCardGestures {
     }
     if (d.last < 0) return;
     const from = this._at === null ? d.last : this._at;
-    const page = { "15min": 4, hour: d.span.days === 1 ? 6 : 24, day: 7, week: 4, month: 3 }[d.res];
+    const page = { "5min": 12, "15min": 4, hour: d.span.days === 1 ? 6 : 24, day: 7, week: 4, month: 3 }[d.res];
     const to = {
       ArrowRight: from + 1,
       ArrowUp: from + 1,
@@ -5077,7 +4976,8 @@ class DynamisCardGestures {
     e.preventDefault();
     // The first key shows the latest moment, so nothing is skipped.
     const i = this._at === null && e.key.startsWith("Arrow") ? from : dynamisClamp(to, 0, d.last);
-    this._reveal(i);
+    this._over = { n: this._series.findIndex((c) => c.id === id), id };
+    this._reveal(id, i);
     this._choose(i, true, true);
   }
 }
@@ -5094,7 +4994,7 @@ class DynamisCardInput {
       this._ui[b.dataset.k] = b.dataset.v;
       this._update();
     } else if (b.dataset.act) {
-      this._act(b.dataset.act);
+      this._act(b.dataset.act, b);
     } else if (b.dataset.period) {
       this._closeCalendar(true);
       this._choosePeriod(b.dataset.period);
@@ -5111,13 +5011,14 @@ class DynamisCardInput {
   }
 
   /** The buttons of the traces. */
-  _act(name) {
+  _act(name, el) {
     if (name === "now") this._choosePeriod("day");
     else if (name === "back" || name === "forward") this._stepPeriod(name === "back" ? -1 : 1);
     else if (name === "unzoom") {
-      this._applyZoom(0, 1);
-      // The bar hides, so the focus goes to the charts.
-      this._el.main.querySelector("#plot").focus({ preventScroll: true });
+      const { bar } = el.closest(".zb").dataset;
+      this._applyZoom(bar, 0, 1);
+      // The bar hides, so the focus goes to its chart.
+      this._el.main.querySelector(`[data-chart="${bar}"]`).focus({ preventScroll: true });
     } else if (this._cal) this._closeCalendar(true);
     else this._openCalendar();
   }
@@ -5227,8 +5128,6 @@ const DYNAMIS_ED_EN = {
     display_mode_kiosk: "Display mode on kiosk",
     pixel_shift: "Pixel shift",
     editor_expand_sections: "Open all sections",
-    single_chart: "One large chart",
-    chart: "Start chart",
   },
   hint: {
     entity_prefix: "The first part of the entity IDs of the sensors.",
@@ -5260,7 +5159,7 @@ const DYNAMIS_ED_EN = {
     show_mode_button: "Switch between Standard and Advanced on the card.",
     show_view_button: "Switch between Schematic, Data, and Traces on the card.",
     show_period_button: "The arrows and the calendar.",
-    show_resolution_button: "Switch between 15 minutes, an hour, days, weeks, and months.",
+    show_resolution_button: "Switch between 5 or 15 minutes, an hour, days, weeks, and months.",
     show_chart_type_button: "Switch between bars and a line.",
     bar_opacity: "0 shows only the outline of the bars.",
     line_opacity: "The area below a line. 0 shows only the line.",
@@ -5280,8 +5179,6 @@ const DYNAMIS_ED_EN = {
     display_mode_kiosk: "Automatic picks the mode from the width of the card.",
     pixel_shift: "Moves the card slightly to prevent burn-in on wall displays.",
     editor_expand_sections: "Every section of this editor starts open.",
-    single_chart: "Experimental: one chart with buttons and its own tiles, in place of all charts below each other.",
-    chart: "The chart in which the traces start.",
   },
   opt: {
     auto: "Automatic",
@@ -5297,16 +5194,13 @@ const DYNAMIS_ED_EN = {
     discharged: "Discharged",
     charged: "Charged",
     solar: "Solar",
+    "5min": "5 min",
     "15min": "15 min",
     hour: "1 h",
     bars: "Bars",
     line: "Line",
     small: "Small",
     medium: "Medium",
-    power: "Power",
-    charge: "Charge",
-    cells: "Cell voltage",
-    temperature: "Temperature",
     compact: "Compact",
     regular: "Regular",
     large: "Large",
@@ -5380,8 +5274,6 @@ const DYNAMIS_ED_NL = {
     display_mode_kiosk: "Weergavemodus op kiosk",
     pixel_shift: "Pixelverschuiving",
     editor_expand_sections: "Alle secties open",
-    single_chart: "Eén grote grafiek",
-    chart: "Startgrafiek",
   },
   hint: {
     entity_prefix: "Het eerste deel van de entiteit-ID's van de sensoren.",
@@ -5413,7 +5305,7 @@ const DYNAMIS_ED_NL = {
     show_mode_button: "Wissel op de kaart tussen Standaard en Geavanceerd.",
     show_view_button: "Wissel op de kaart tussen Schema, Gegevens en Verloop.",
     show_period_button: "De pijlen en de kalender.",
-    show_resolution_button: "Wissel tussen 15 minuten, een uur, dagen, weken en maanden.",
+    show_resolution_button: "Wissel tussen 5 of 15 minuten, een uur, dagen, weken en maanden.",
     show_chart_type_button: "Wissel tussen balken en een lijn.",
     bar_opacity: "0 toont alleen de omtrek van de balken.",
     line_opacity: "Het vlak onder een lijn. 0 toont alleen de lijn.",
@@ -5433,8 +5325,6 @@ const DYNAMIS_ED_NL = {
     display_mode_kiosk: "Automatisch kiest de modus op basis van de breedte van de kaart.",
     pixel_shift: "Verschuift de kaart een beetje om inbranden op wandschermen te voorkomen.",
     editor_expand_sections: "Elke sectie van deze editor start open.",
-    single_chart: "Experimenteel: één grafiek met knoppen en eigen tegels, in plaats van alle grafieken onder elkaar.",
-    chart: "De grafiek waarmee het verloop start.",
   },
   opt: {
     auto: "Automatisch",
@@ -5450,16 +5340,13 @@ const DYNAMIS_ED_NL = {
     discharged: "Ontladen",
     charged: "Geladen",
     solar: "Zon",
+    "5min": "5 min",
     "15min": "15 min",
     hour: "1 uur",
     bars: "Balken",
     line: "Lijn",
     small: "Klein",
     medium: "Middel",
-    power: "Vermogen",
-    charge: "Lading",
-    cells: "Celspanning",
-    temperature: "Temperatuur",
     compact: "Compact",
     regular: "Normaal",
     large: "Groot",
@@ -5483,7 +5370,6 @@ const DYNAMIS_ED_NL = {
     "Values that stand out": "Waarden die opvallen",
     Formatting: "Notatie",
     Appearance: "Uiterlijk",
-    Experimental: "Experimenteel",
   },
   ui: {
     bad_prefix: "Vul het begin van een sensor-ID in, zoals sensor.indevolt_api_",
@@ -5623,13 +5509,6 @@ const DYNAMIS_FORM = [
       { k: "display_mode_kiosk", t: "select", o: DYNAMIS_DISPLAY, dep: "kiosk" },
       { k: "pixel_shift", t: "bool" },
       { k: "editor_expand_sections", t: "bool" },
-    ],
-  },
-  {
-    title: "Experimental",
-    rows: [
-      { k: "single_chart", t: "bool" },
-      { k: "chart", t: "select", o: DYNAMIS_CHARTS, dep: "single_chart" },
     ],
   },
 ];

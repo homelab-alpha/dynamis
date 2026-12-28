@@ -72,16 +72,18 @@ every line has a direction and a text for screen readers.
   in bars, without dashes, so every two of them differ for color blindness.
 - A line stops where there is no data. It never bridges a gap.
 - While another period loads, the previous one stays, dimmed.
-- The steps are those of Kairos: 15 minutes to a month, by the length of the
-  period. Steps of a day or longer show energy, because the average power of a
-  whole day says little.
+- The steps are those of Kairos, with 5 minutes added: up to a month, by the
+  length of the period. Steps of a day or longer show energy, because the
+  average power of a whole day says little.
 - The calendar is the same as in Kairos. The bar below a day has one color, from
   light to full with more energy: `home`, `green`, or `solar`.
-- One large chart (`single_chart`) is an experiment next to the charts below
-  each other. Its tiles belong to that chart. Keep both the same in style.
-- Zoom works as in the history of Home Assistant 2026.12, for all charts
-  together: the same gestures, and a bar that shows only while zoomed. The wheel
-  alone always scrolls the page. There are no options for zoom.
+- The charts always stand below each other. A test with one large chart and
+  buttons did not stay.
+- Zoom works as in the history of Home Assistant 2026.12, but for every chart on
+  its own: the same gestures, and a bar below the chart that shows only while
+  that chart is zoomed. Every chart has its own times. A chosen moment shows in
+  every chart that has it in view. The wheel alone always scrolls the page.
+  There are no options for zoom.
 
 ## Display Modes
 

@@ -13,19 +13,13 @@ class DynamisCardCharts {
    */
   _charts(d, style) {
     const bar = style === "bars";
-    const list = [
+    return [
       d.energy ? this._energyChart(d, bar) : this._powerChart(d, bar),
       this._solarChart(d, bar),
       this._chargeChart(d, bar),
       this._cellsChart(d, bar),
       this._temperatureChart(d),
     ];
-    return this._config.single_chart ? list.filter((c) => c.id === this._chart()) : list;
-  }
-
-  /** The chart that shows with `single_chart`. */
-  _chart() {
-    return this._ui.chart || this._config.chart;
   }
 
   _powerChart({ s }, bar) {
@@ -197,90 +191,5 @@ class DynamisCardCharts {
   _meanOf(lists) {
     const all = lists.flat().filter((v) => v !== null);
     return all.length ? all.reduce((a, b) => a + b, 0) / all.length : null;
-  }
-
-  /** The tiles below the one large chart: they belong to that chart and to the period that shows. */
-  _traceTiles(d) {
-    const { s, energy, packs } = d;
-    const id = this._chart();
-    const sum = (v) => (v.some((x) => x !== null) ? v.reduce((a, b) => a + (b || 0), 0) : null);
-    const when = (x) => (x ? dynamisEsc(this._stepText(x.i, d)) : "–");
-    const period = dynamisEsc(this._spanText(d.span));
-    const tile = (icon, tone, name, value, unit, dec, note, entity) =>
-      this._tile({ icon, tone, name, value: this._num(value, dec), unit, note, entity });
-    const val = (x) => (x ? x.v : null);
-    let tiles;
-    if (id === "power") {
-      const up = this._extremes([energy ? s.charged : s.power]).hi;
-      const down = energy ? this._extremes([s.discharged]).hi : this._extremes([s.power]).lo;
-      const [unit, dec] = energy ? ["kWh", 2] : ["W", 0];
-      const most = (x) => (x ? Math.max(0, energy ? x.v : x === down ? -x.v : x.v) : null);
-      tiles = [
-        tile("arrowUp", "green", "most_charged", most(up), unit, dec, most(up) ? when(up) : "–", "battery_power"),
-        tile(
-          "arrowDown",
-          "home",
-          "most_discharged",
-          most(down),
-          unit,
-          dec,
-          most(down) ? when(down) : "–",
-          "battery_power",
-        ),
-        tile("battery", "green", "charged", sum(s.charged), "kWh", 2, period, "battery_charging_total_kwh"),
-        tile("battery", "home", "discharged", sum(s.discharged), "kWh", 2, period, "battery_discharging_total_kwh"),
-      ];
-    } else if (id === "solar") {
-      const list = energy ? s.solar_kwh : s.solar;
-      const { hi } = this._extremes([list]);
-      const [unit, dec] = energy ? ["kWh", 2] : ["W", 0];
-      const sunny = list.filter((v) => v !== null && v > (energy ? 0 : 1));
-      tiles = [
-        tile("arrowUp", "solar", "highest", val(hi), unit, dec, hi && hi.v > 0 ? when(hi) : "–", "pv_output"),
-        tile("flat", "mute", "average", this._meanOf([sunny]), unit, dec, this._th("with_sun"), "pv_output"),
-        tile("sun", "solar", "total", sum(s.solar_kwh), "kWh", 2, period, "pv_generation_total_kwh"),
-      ];
-    } else if (id === "charge") {
-      const { hi, lo } = this._extremes([s.soc]);
-      const e = "battery_soc_high_precision";
-      tiles = [
-        tile("arrowUp", "green", "highest", val(hi), "%", 1, when(hi), e),
-        tile("arrowDown", "home", "lowest", val(lo), "%", 1, when(lo), e),
-        tile("flat", "mute", "average", this._meanOf([s.soc]), "%", 1, period, e),
-        tile(
-          "battery",
-          "mute",
-          "reserve",
-          this._val("backup_reserve_soc"),
-          "%",
-          0,
-          this._th("now"),
-          "backup_reserve_soc",
-        ),
-      ];
-    } else if (id === "cells") {
-      const { hi } = this._extremes([s.cell_high]);
-      const { lo } = this._extremes([s.cell_low]);
-      const spread = s.cell_high.map((v, i) => (v === null ? null : v - s.cell_low[i]));
-      const wide = this._extremes([spread]).hi;
-      const e = "master_battery_cell_1_voltage";
-      tiles = [
-        tile("arrowUp", "green", "highest", val(hi), "V", 3, when(hi), e),
-        tile("arrowDown", "home", "lowest", val(lo), "V", 3, when(lo), e),
-        tile("loop", "mute", "most_spread", val(wide), "V", 3, when(wide), e),
-        tile("flat", "mute", "average", this._meanOf([s.cell_high, s.cell_low]), "V", 3, period, e),
-      ];
-    } else {
-      const lists = packs.map((i) => s[`temp_${i}`]);
-      const { hi, lo } = this._extremes(lists);
-      const who = (x) => (x ? `${dynamisEsc(this._packTitle(packs[x.n]))} · ${when(x)}` : "–");
-      const e = (x) => this._packName(x ? packs[x.n] : 0, "temperature");
-      tiles = [
-        tile("arrowUp", "solar", "highest", val(hi), "°C", 1, who(hi), e(hi)),
-        tile("arrowDown", "home", "lowest", val(lo), "°C", 1, who(lo), e(lo)),
-        tile("flat", "mute", "average", this._meanOf(lists), "°C", 1, period, e(null)),
-      ];
-    }
-    return `<div class="sgrid n${tiles.length}">${tiles.join("")}</div>`;
   }
 }

@@ -45,7 +45,7 @@ class DynamisCardHistory {
 
   /** The steps that fit a period, the first one by default (a year and a quarter start with weeks), as in Kairos. */
   _steps({ period, days, t0 }) {
-    if (days === 1) return this._coarseDays.has(t0) ? ["hour"] : ["15min", "hour"];
+    if (days === 1) return this._coarseDays.has(t0) ? ["hour"] : ["5min", "15min", "hour"];
     if (period === "week") return ["hour", "day"];
     if (period === "month") return ["day", "week"];
     if (period === "year") return ["week", "month"];
@@ -62,8 +62,8 @@ class DynamisCardHistory {
   /** The start of every step of the period, and the end of the last one, in milliseconds. */
   _starts(span, res) {
     const list = [];
-    if (res === "15min" || res === "hour") {
-      const size = res === "hour" ? DYNAMIS_HOUR_MS : DYNAMIS_HOUR_MS / 4;
+    const size = { "5min": DYNAMIS_HOUR_MS / 12, "15min": DYNAMIS_HOUR_MS / 4, hour: DYNAMIS_HOUR_MS }[res];
+    if (size) {
       for (let t = span.t0; t <= span.t1; t += size) list.push(t);
       return list;
     }

@@ -79,6 +79,7 @@ class DynamisCardReference {
     const { own, docs } = this._apiSets || this._apiCompare();
     const n = String(number);
     if (!own.has(n)) return "extra";
+    if (DYNAMIS_API_CONFIRMED.some(([, keys]) => keys.includes(Number(n)))) return "same";
     if (!docs.has(n)) return "absent";
     if (DYNAMIS_API_WRONG.includes(Number(n))) return "wrong";
     return DYNAMIS_API_SECOND[n] ? "several" : "same";

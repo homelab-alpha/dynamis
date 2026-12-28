@@ -262,21 +262,22 @@ async function testReference() {
         [...r.querySelectorAll(".cps button")].map((b) => `${b.dataset.v} ${b.lastChild.textContent}`).join(),
       );
     const counts = await buttons();
-    check("the buttons count the keys", counts === "all 213,same 163,several 4,wrong 0,absent 12,extra 34", counts);
+    check("the buttons count the keys", counts === "all 213,same 174,several 0,wrong 0,absent 5,extra 34", counts);
     const off = await root(page, (r) => [...r.querySelectorAll(".cps button:disabled")].map((b) => b.dataset.v).join());
-    check("a state without keys has no active button", off === "wrong", off);
+    check("a state without keys has no active button", off === "several,wrong", off);
     const marks = (state) =>
       root(page, (r, s) => [...r.querySelectorAll(`#api td .k-${s}`)].map((m) => m.firstChild.nodeValue), state);
     const extra = new Set(await marks("extra"));
     const missing = sensorKeys().filter((key) => !all.has(key) || extra.has(key));
     check("every sensor in config/ has a key that is not only in the docs", missing.length === 0, missing.join());
     check("no other key counts as tested", sensorKeys().length === all.size - extra.size, String(sensorKeys().length));
-    const other = await root(page, (r) => [...r.querySelectorAll("#api td .k-several")].map((m) => m.title).join());
-    check("a key with a second key names it", other.includes("The docs also have 2278"), other);
+    const colored = [...(await marks("several")), ...(await marks("absent"))];
+    const confirmed = ["19177", "2107", "2108", "11005", "1501", "11042", "9085", "9101", "9117", "9133", "9270"];
+    check("a confirmed key has no color", !confirmed.some((n) => colored.includes(n)) && colored.length === 5);
     await act(page, '[data-v="absent"]');
     const absent = await numbers(page);
-    check("a button shows only its keys", absent.length === 12 && absent.includes("9001"), absent.join());
-    await root(page, (r) => r.querySelector('[data-v="several"]').focus());
+    check("a button shows only its keys", absent.length === 5 && absent.includes("9001"), absent.join());
+    await root(page, (r) => r.querySelector('[data-v="same"]').focus());
     await page.keyboard.press("ArrowRight");
     const next = await root(page, (r) => r.activeElement.dataset.v);
     check("the arrow keys skip a button that is off", next === "absent", next);
@@ -382,12 +383,19 @@ async function testHelp() {
   await withCard("Help", ADVANCED, {}, 1100, async (page) => {
     await open(page);
     const all = await words(page);
-    check("Help explains 40 words", all.length === 40 && all.includes("MOSFET"), String(all.length));
+    check("Help explains 46 words", all.length === 46 && all.includes("MOSFET"), String(all.length));
     check("a word has no unit", !all.some((w) => /, (%|°C|A|V)$/.test(w)), all.join());
     const colors = await root(page, (r) => [...r.querySelectorAll("#help .mk")].map((m) => m.className).join());
-    check("Help shows the colors", colors === "mk k-same,mk k-several,mk k-wrong,mk k-absent,mk k-extra", colors);
+    check(
+      "Help shows the colors",
+      colors.startsWith("mk k-same,mk k-several,mk k-wrong,mk k-absent,mk k-extra,"),
+      colors,
+    );
     check("Help has no tiles and no last change", (await text(page, "#stats")) + (await text(page, "#foot")) === "");
-    check("the filter finds a word", (await find(page, "mosfet")) === "MOSFET", await find(page, "mosfet"));
+    check("the filter finds a word", (await find(page, "mosfet")) === "MOSFET,MOSFET", await find(page, "mosfet"));
+    check("the filter finds a confirmed key", (await find(page, "11042")) === "MOSFET", await find(page, "11042"));
+    const second = (await find(page, "2278")) + (await text(page, "#help"));
+    check("a confirmed key names its second key", second.includes("2108 The docs also have 2278."), second);
     check("the filter finds an explanation", (await find(page, "guards")) === "BMS", await find(page, "guards"));
     await find(page, "xyz");
     check("no word says so", (await text(page, "#help")).endsWith("Nothing matches this filter."));

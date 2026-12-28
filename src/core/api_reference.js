@@ -289,6 +289,19 @@ const DYNAMIS_API = {
 /** Tested keys for which the documentation has a second key with the same value: the tested key, and the other one. */
 const DYNAMIS_API_SECOND = { 1501: 8500, 2107: 11007, 2108: 2278, 19177: 9267 };
 
+/**
+ * Tested keys that the maintainer confirmed as correct, although the documentation has a second key or does not have
+ * them. They have no color, and the view Help lists them: the translation, and the keys.
+ */
+const DYNAMIS_API_CONFIRMED = [
+  ["p_temperature_mos", [11042, 9085, 9101, 9117, 9133, 9270]],
+  ["r_transformer_temperature", [11005]],
+  ["a_t_solar", [1501]],
+  ["r_ac_output", [2108]],
+  ["r_ac_input_total_kwh", [2107]],
+  ["x_n_pack_5", [19177]],
+];
+
 /** Tested keys that mean something else in the documentation. None was found on December 28, 2026. */
 const DYNAMIS_API_WRONG = [];
 

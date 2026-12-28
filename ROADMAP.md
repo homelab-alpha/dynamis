@@ -169,6 +169,8 @@ New in v0.6.0:
 - [x] A view **API** with the API reference, which was below the data view.
 - [x] A view **Help** that explains the words and the colors of the card, in
       English and Dutch, with a filter.
+- [x] No color for eleven keys that are confirmed as correct, with a note in
+      **Help**.
 - [ ] Tested with a real battery.
 
 ### No Version Yet — Card: Wall Display

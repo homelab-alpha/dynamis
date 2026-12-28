@@ -80,7 +80,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.7.0.1";
+const DYNAMIS_VERSION = "0.7.0.2";
 const DYNAMIS_MODES = ["standard", "advanced"];
 /** The views of the advanced mode in which the card can start. */
 const DYNAMIS_START_VIEWS = ["schematic", "data", "traces"];
@@ -746,6 +746,19 @@ const DYNAMIS_API = {
 /** Tested keys for which the documentation has a second key with the same value: the tested key, and the other one. */
 const DYNAMIS_API_SECOND = { 1501: 8500, 2107: 11007, 2108: 2278, 19177: 9267 };
 
+/**
+ * Tested keys that the maintainer confirmed as correct, although the documentation has a second key or does not have
+ * them. They have no color, and the view Help lists them: the translation, and the keys.
+ */
+const DYNAMIS_API_CONFIRMED = [
+  ["p_temperature_mos", [11042, 9085, 9101, 9117, 9133, 9270]],
+  ["r_transformer_temperature", [11005]],
+  ["a_t_solar", [1501]],
+  ["r_ac_output", [2108]],
+  ["r_ac_input_total_kwh", [2107]],
+  ["x_n_pack_5", [19177]],
+];
+
 /** Tested keys that mean something else in the documentation. None was found on December 28, 2026. */
 const DYNAMIS_API_WRONG = [];
 
@@ -1315,7 +1328,7 @@ const DYNAMIS_I18N_EN = {
   g_keys: "Keys",
   g_compare: "Compared with the docs",
   a_k_all: "All",
-  a_k_same: "Same as the docs",
+  a_k_same: "Correct",
   a_k_several: "Several keys",
   a_k_wrong: "Different from the docs",
   a_k_absent: "Not in the docs",
@@ -1414,6 +1427,8 @@ const DYNAMIS_I18N_EN = {
   x_t_keys: "Keys",
   x_t_api: "Colors in API",
   x_t_data: "Colors in Data",
+  x_t_confirmed: "Confirmed keys",
+  x_n_pack_5: "Current, pack 5",
   x_n_cells: "Cell 1, Cell 2",
   x_n_mppt: "MPPT",
   x_n_bms: "BMS",
@@ -1461,11 +1476,12 @@ const DYNAMIS_I18N_EN = {
   x_other: "Other ways to read the battery. The sensors do not use them.",
   x_tested: "The keys that the sensors use.",
   x_docs: "The keys in the documentation of Indevolt.",
-  x_same: "The docs have the same key.",
+  x_same: "The key is the same in the docs, or it is confirmed. See Confirmed keys below.",
   x_several: "The docs have a second key for the same value.",
   x_wrong: "The key means something else in the docs.",
   x_absent: "The sensors use the key, but the docs do not have it.",
   x_extra: "The key has no sensor and is not tested.",
+  x_confirmed: "These keys are correct, although the docs differ. That is why they have no color.",
   x_odd: "A value that stands out, such as a high temperature. You choose the limits in the card editor.",
 };
 
@@ -1788,7 +1804,7 @@ const DYNAMIS_I18N_NL = {
   g_keys: "Sleutels",
   g_compare: "Vergeleken met de docs",
   a_k_all: "Alles",
-  a_k_same: "Gelijk aan de docs",
+  a_k_same: "Correct",
   a_k_several: "Meerdere sleutels",
   a_k_wrong: "Anders dan de docs",
   a_k_absent: "Niet in de docs",
@@ -1887,6 +1903,8 @@ const DYNAMIS_I18N_NL = {
   x_t_keys: "Sleutels",
   x_t_api: "Kleuren in API",
   x_t_data: "Kleuren in Gegevens",
+  x_t_confirmed: "Bevestigde sleutels",
+  x_n_pack_5: "Stroom, pack 5",
   x_n_cells: "Cel 1, cel 2",
   x_n_mppt: "MPPT",
   x_n_bms: "BMS",
@@ -1935,11 +1953,12 @@ const DYNAMIS_I18N_NL = {
   x_other: "Andere manieren om de accu uit te lezen. De sensoren gebruiken ze niet.",
   x_tested: "De sleutels die de sensoren gebruiken.",
   x_docs: "De sleutels in de documentatie van Indevolt.",
-  x_same: "De docs hebben dezelfde sleutel.",
+  x_same: "De sleutel is gelijk in de docs, of hij is bevestigd. Zie Bevestigde sleutels hieronder.",
   x_several: "De docs hebben een tweede sleutel voor dezelfde waarde.",
   x_wrong: "De sleutel betekent iets anders in de docs.",
   x_absent: "De sensoren gebruiken de sleutel, maar de docs hebben hem niet.",
   x_extra: "De sleutel heeft geen sensor en is niet getest.",
+  x_confirmed: "Deze sleutels zijn correct, ook al wijken de docs af. Daarom hebben ze geen kleur.",
   x_odd: "Een waarde die opvalt, zoals een hoge temperatuur. De grenzen kies je in de editor van de kaart.",
 };
 
@@ -2417,7 +2436,7 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 [data-mode="compact"] .mx table{font-size:11px}[data-mode="compact"] .mx th,[data-mode="compact"] .mx td{padding-inline:3px}
 [data-mode="compact"] .mx tbody th{min-width:0}[data-mode="compact"] .mx tr>:first-child{padding-inline-start:10px}
 [data-mode="compact"] .mx tr>:last-child{padding-inline-end:10px}
-.help .an{margin-top:0}
+.help .an{margin-top:0}.help .tbl .an{margin-bottom:8px}
 .help .tbl.tbl{order:0}
 .help tbody tr:first-child>*{border-top:0}
 .help .tbl th{width:33%;min-width:0;padding-block:8px;color:var(--label);font-weight:600;vertical-align:top;
@@ -4164,6 +4183,7 @@ class DynamisCardReference {
     const { own, docs } = this._apiSets || this._apiCompare();
     const n = String(number);
     if (!own.has(n)) return "extra";
+    if (DYNAMIS_API_CONFIRMED.some(([, keys]) => keys.includes(Number(n)))) return "same";
     if (!docs.has(n)) return "absent";
     if (DYNAMIS_API_WRONG.includes(Number(n))) return "wrong";
     return DYNAMIS_API_SECOND[n] ? "several" : "same";
@@ -4316,27 +4336,44 @@ class DynamisCardHelp {
   /** The tables of the tab, or the text that nothing matches the filter. */
   _helpHtml() {
     const body = DYNAMIS_HELP.map((column) => column.map(([title, rows]) => this._helpTable(title, rows)).join(""));
-    return (
-      `<div class="help" id="help"><p class="an">${this._th("x_note")}</p>` +
-      `${this._columns(body)}</div>`
-    );
+    body[1] += this._helpConfirmed();
+    return `<div class="help" id="help"><p class="an">${this._th("x_note")}</p>` + `${this._columns(body)}</div>`;
+  }
+
+  /** The keys that are correct, although the documentation has a second key or does not have them. */
+  _helpConfirmed() {
+    const rows = DYNAMIS_API_CONFIRMED.map(([word, keys]) => {
+      const second = keys.map((key) => DYNAMIS_API_SECOND[key]).filter(Boolean);
+      const text = second.length ? this._t("a_also", { n: second.join(", ") }) : this._t("a_k_absent");
+      return this._helpRow(this._helpWord(word), `${text}.`, keys.join(", "));
+    }).join("");
+    return this._helpSection("x_t_confirmed", rows, this._th("x_confirmed"));
+  }
+
+  /** A word without its unit; the unit belongs to the tables, not to an explanation. */
+  _helpWord(key) {
+    return this._t(key).replace(/, (%|°C|A|V|W)$/, "");
+  }
+
+  /** A row, or nothing when it does not match the filter. `label` stands above the text, in the color of `state`. */
+  _helpRow(name, text, label = "", state = "same") {
+    if (!this._match(name, text, label)) return "";
+    const mark = label ? `<span class="mk k-${state}">${dynamisEsc(label)}</span>` : "";
+    return `<tr><th scope="row">${dynamisEsc(name)}</th><td>${mark}<span>${dynamisEsc(text)}</span></td></tr>`;
+  }
+
+  _helpSection(title, rows, note = "") {
+    if (!rows) return "";
+    const table = `<div class="tw"><table aria-label="${this._th(title)}"><tbody>${rows}</tbody></table></div>`;
+    return this._section(title, "", `${note ? `<p class="an">${note}</p>` : ""}${table}`);
   }
 
   /** A table without a head: the word is the first column, and its explanation the second. */
   _helpTable(title, rows) {
-    const html = rows
-      .map(([word, text, state]) => {
-        // The unit of a value belongs to the tables, not to its explanation.
-        const name = this._t(word).replace(/, (%|°C|A|V|W)$/, "");
-        const label = state ? this._t(`a_k_${state}`) : "";
-        if (!this._match(name, this._t(text), label)) return "";
-        const mark = state ? `<span class="mk k-${state}">${dynamisEsc(label)}</span>` : "";
-        return `<tr><th scope="row">${dynamisEsc(name)}</th><td>${mark}<span>${this._th(text)}</span></td></tr>`;
-      })
-      .join("");
-    if (!html) return "";
-    const table = `<div class="tw"><table aria-label="${this._th(title)}"><tbody>${html}</tbody></table></div>`;
-    return this._section(title, "", table);
+    const html = rows.map(([word, text, state]) =>
+      this._helpRow(this._helpWord(word), this._t(text), state ? this._t(`a_k_${state}`) : "", state),
+    );
+    return this._helpSection(title, html.join(""));
   }
 }
 

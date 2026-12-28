@@ -141,9 +141,10 @@ one row next to the title, and the charts have the full width.
 - The view **API** has the numbers of the interfaces. Its first list,
   **Tested**, compares the keys of the sensors with the documentation of
   Indevolt, which is leading. A key stands in a small capsule in the color of
-  its state: `several`, `wrong`, `absent`, or `extra`. A key that is the same
-  has no capsule. The colors were tested for color blindness; keep them. Every
-  state also has a button with its name, and a text for screen readers.
+  its state: `several`, `wrong`, `absent`, or `extra`. A key that is the same,
+  or that is confirmed (`DYNAMIS_API_CONFIRMED`), has no capsule. The colors
+  were tested for color blindness; keep them. Every state also has a button with
+  its name, and a text for screen readers.
 - A table with a column for every pack fits on a smartphone, with smaller text.
 - The view **Help** has a table with a word and its explanation in each row, and
   no head. A word is the same translation that the other views show. Explain a

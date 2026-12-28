@@ -375,16 +375,17 @@ your own sensor or script.
 In **Tested**, the documentation is leading. The color of a key tells how it
 compares, and the buttons above the tables show only the keys of one color:
 
-| Color  | Button                  | Keys | Meaning                                                  |
-| :----- | :---------------------- | ---: | :------------------------------------------------------- |
-| None   | Same as the docs        |  163 | The documentation has the same key                       |
-| Orange | Several keys            |    4 | The documentation has a second key for the same value    |
-| Red    | Different from the docs |    0 | The key means something else in the documentation        |
-| Purple | Not in the docs         |   12 | Only Dynamis has this key                                |
-| Blue   | Only in the docs        |   34 | Dynamis has no sensor for this key, and it is not tested |
+| Color  | Button                  | Keys | Meaning                                                     |
+| :----- | :---------------------- | ---: | :---------------------------------------------------------- |
+| None   | Correct                 |  174 | The documentation has the same key, or the key is confirmed |
+| Orange | Several keys            |    0 | The documentation has a second key for the same value       |
+| Red    | Different from the docs |    0 | The key means something else in the documentation           |
+| Purple | Not in the docs         |    5 | Only Dynamis has this key                                   |
+| Blue   | Only in the docs        |   34 | Dynamis has no sensor for this key, and it is not tested    |
 
-Point at an orange key to see the second key. A range, such as 26000–26047,
-counts as one key. Keys that only write are not in **Tested**.
+Eleven keys are confirmed as correct, although the documentation has a second
+key for them or does not have them. **Help** lists them. A range, such as
+26000–26047, counts as one key. Keys that only write are not in **Tested**.
 
 The filter finds a name or a number. A number also finds the range that holds
 it, such as 26010 in 26000–26047. A wall display in the mode `kiosk` has no

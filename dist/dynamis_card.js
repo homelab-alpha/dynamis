@@ -61,7 +61,7 @@
  *     limit_health_low         %: a pack with a health below this (default 80).
  *     limit_temperature_low    °C: a pack at or below this temperature (default 5).
  *     limit_temperature_high   °C: a pack at or above this temperature (default 45).
- *     limit_electronics_high   °C: the electronics of a pack at or above this temperature (default 60).
+ *     limit_electronics_high   °C: the MOSFETs of a pack at or above this temperature (default 60).
  *   Formatting
  *     time_format              auto (Home Assistant profile) | 12 | 24 hour clock.
  *     axis_am_pm               AM and PM below the charts, with a 12 hour clock (false by default).
@@ -79,7 +79,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.6.0.1";
+const DYNAMIS_VERSION = "0.6.0.2";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
@@ -1105,7 +1105,7 @@ const DYNAMIS_I18N_EN = {
   p_cell_1_voltage: "Cell 1, V",
   p_cell_2_voltage: "Cell 2, V",
   p_temperature: "Temperature, °C",
-  p_temperature_mos: "Electronics, °C",
+  p_temperature_mos: "MOSFET, °C",
   p_charge_cycle: "Charge cycles",
   p_electric_heating_state: "Heating",
   p_electric_heating_power: "Heating power, W",
@@ -1172,7 +1172,7 @@ const DYNAMIS_I18N_EN = {
   r_battery_packs_current_average: "Average pack current",
   r_battery_cells_voltage_average: "Average cell voltage",
   r_battery_packs_temperature_average: "Average pack temperature",
-  r_battery_packs_temperature_mos_average: "Average electronics temperature",
+  r_battery_packs_temperature_mos_average: "Average MOSFET temperature",
   r_mppt_temperature_average: "Average solar input temperature",
   r_solar_panels_performance: "Solar panel performance",
   r_inverter_efficiency: "System efficiency",
@@ -1487,7 +1487,7 @@ const DYNAMIS_I18N_NL = {
   p_cell_1_voltage: "Cel 1, V",
   p_cell_2_voltage: "Cel 2, V",
   p_temperature: "Temperatuur, °C",
-  p_temperature_mos: "Elektronica, °C",
+  p_temperature_mos: "MOSFET, °C",
   p_charge_cycle: "Laadcycli",
   p_electric_heating_state: "Verwarming",
   p_electric_heating_power: "Verwarming, W",
@@ -1554,7 +1554,7 @@ const DYNAMIS_I18N_NL = {
   r_battery_packs_current_average: "Gemiddelde packstroom",
   r_battery_cells_voltage_average: "Gemiddelde celspanning",
   r_battery_packs_temperature_average: "Gemiddelde packtemperatuur",
-  r_battery_packs_temperature_mos_average: "Gemiddelde temperatuur elektronica",
+  r_battery_packs_temperature_mos_average: "Gemiddelde temperatuur MOSFET",
   r_mppt_temperature_average: "Gemiddelde temperatuur zonne-ingangen",
   r_solar_panels_performance: "Prestatie zonnepanelen",
   r_inverter_efficiency: "Systeemrendement",
@@ -6176,7 +6176,7 @@ const DYNAMIS_ED_EN = {
     limit_health_low: "Health, below",
     limit_temperature_low: "Temperature, low",
     limit_temperature_high: "Temperature, high",
-    limit_electronics_high: "Electronics, high",
+    limit_electronics_high: "MOSFET, high",
     time_format: "Time format",
     axis_am_pm: "AM/PM on the axis",
     axis_minutes: "Minutes on the axis",
@@ -6229,7 +6229,7 @@ const DYNAMIS_ED_EN = {
     limit_health_low: "A pack with less health than this.",
     limit_temperature_low: "A pack at this temperature or colder.",
     limit_temperature_high: "A pack at this temperature or warmer.",
-    limit_electronics_high: "The electronics of a pack at this temperature or warmer.",
+    limit_electronics_high: "The MOSFETs (power switches) of a pack at this temperature or warmer.",
     time_format: "Automatic follows your Home Assistant profile.",
     axis_am_pm: "Only with the 12-hour clock.",
     axis_minutes: "Show 00:00 in place of 00.",
@@ -6325,7 +6325,7 @@ const DYNAMIS_ED_NL = {
     limit_health_low: "Gezondheid, onder",
     limit_temperature_low: "Temperatuur, laag",
     limit_temperature_high: "Temperatuur, hoog",
-    limit_electronics_high: "Elektronica, hoog",
+    limit_electronics_high: "MOSFET, hoog",
     time_format: "Tijdnotatie",
     axis_am_pm: "AM/PM op de as",
     axis_minutes: "Minuten op de as",
@@ -6378,7 +6378,7 @@ const DYNAMIS_ED_NL = {
     limit_health_low: "Een pack met minder gezondheid dan dit.",
     limit_temperature_low: "Een pack met deze temperatuur of kouder.",
     limit_temperature_high: "Een pack met deze temperatuur of warmer.",
-    limit_electronics_high: "De elektronica van een pack met deze temperatuur of warmer.",
+    limit_electronics_high: "De MOSFET's (vermogensschakelaars) van een pack met deze temperatuur of warmer.",
     time_format: "Automatisch volgt je profiel in Home Assistant.",
     axis_am_pm: "Alleen bij de 12-uursnotatie.",
     axis_minutes: "Toon 00:00 in plaats van 00.",

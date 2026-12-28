@@ -502,7 +502,7 @@ async function testCalculated() {
       "All pack currents together": "-119.30 A",
       "Average cell power": "-133 W",
       "Average pack temperature": "22.7 °C",
-      "Average electronics temperature": "29.0 °C",
+      "Average MOSFET temperature": "29.0 °C",
       "Average heating element temperature": "21.0 °C",
       "Average solar input temperature": "31.5 °C",
       "Battery life left": "21 y 6 mo 27 d",

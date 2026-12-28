@@ -344,6 +344,9 @@ choose.
 
 A blue line marks the present moment.
 
+The charts grow in height with the width of the card. With the option `kiosk`
+the height is fixed, because a wall display does not scroll.
+
 **A line, bars, or steps.** The charts are smooth lines with a soft area. The
 option `chart_style` chooses another type, and `show_chart_type_button` shows
 buttons for it at the top:

@@ -53,6 +53,9 @@ every line has a direction and a text for screen readers.
 - The charts are calm: one smooth line with a soft area, thin horizontal lines,
   and nothing else. They stand below each other without tiles, with the same
   left and right edge, so one moment is at the same place in all of them.
+- A chart grows in height with the width of the card, so a wide card has no flat
+  charts. The first chart is the highest. Only a wall display has fixed heights,
+  because it does not scroll.
 - The title stands above the chart on the left, the values on the right. Every
   value has its name and a key, and the unit shows once.
 - One chart has one unit. Two units are two charts, never two axes. The values

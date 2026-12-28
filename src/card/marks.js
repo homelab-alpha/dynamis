@@ -130,18 +130,13 @@ class DynamisCardMarks {
     return { defs, html: `<g clip-path="url(#${id})">${html}</g>` };
   }
 
-  /** The average as a dashed line; energy has one for each direction. */
+  /** The average as a dashed line, in the charts that have `main`. */
   _averageLine(chart, { ml, pw, y }) {
     if (!this._config.show_average_line) return "";
+    const mean = this._meanOf(chart.main);
+    if (mean === null) return "";
     const width = { small: 1.25, medium: 2.5, large: 4 }[this._config.average_line_size];
-    return (chart.average || [chart.main])
-      .map((lists) => this._meanOf(lists))
-      .filter((v) => v !== null)
-      .map((v) => {
-        const at = y(v).toFixed(1);
-        return `<path class="ref" d="M${ml} ${at}H${ml + pw}" style="stroke-width:${width}"/>`;
-      })
-      .join("");
+    return `<path class="ref" d="M${ml} ${y(mean).toFixed(1)}H${ml + pw}" style="stroke-width:${width}"/>`;
   }
 
   /** The first and the last step with their middle in the part that shows. */
@@ -154,7 +149,7 @@ class DynamisCardMarks {
     return [a, b];
   }
 
-  /** A dot and a label at the highest and the lowest value of the part that shows. */
+  /** A dot and a label at the highest and the lowest value of the part that shows, in the charts that have `main`. */
   _extremeLabels(chart, { hi, lo }, { ml, pw, x, y, k, top }) {
     if (!this._config.show_extremes || !hi || hi.v === lo.v) return "";
     return [hi, lo]

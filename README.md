@@ -444,8 +444,8 @@ type: custom:dynamis-card
 | `show_mppt`              | `false`                | Every solar input (MPPT) that gave power, next to the total                            |
 | `show_hour_grid`         | `false`                | Vertical lines at the hours or days in the charts                                      |
 | `show_now_marker`        | `true`                 | The line at the present moment, with its label                                         |
-| `show_extremes`          | `false`                | Labels at the highest and the lowest value of every chart                              |
-| `show_average_line`      | `false`                | The average of the period as a dashed line                                             |
+| `show_extremes`          | `false`                | Labels at the highest and the lowest cell voltage and temperature                      |
+| `show_average_line`      | `false`                | The average cell voltage and temperature of the period as a dashed line                |
 | `average_line_size`      | `medium`               | The thickness of that line: `small`, `medium`, or `large`                              |
 | `show_legend`            | `true`                 | The names and values above each chart                                                  |
 | `show_controls`          | `true`                 | All buttons of the card; the next five options hide one group                          |

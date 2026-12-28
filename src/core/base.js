@@ -34,8 +34,9 @@
  *   Chart elements
  *     show_hour_grid           Vertical lines at the hours or days (false by default).
  *     show_now_marker          The line of this moment, with its label (true by default).
- *     show_extremes            Labels at the highest and the lowest value (false by default).
- *     show_average_line        The average as a dashed line (false by default).
+ *     show_extremes            Labels at the highest and the lowest cell voltage and temperature (false by
+ *                              default).
+ *     show_average_line        The average cell voltage and temperature as a dashed line (false by default).
  *     average_line_size        small | medium (default) | large.
  *     show_legend              The names and values above each chart (true by default).
  *   Controls
@@ -72,7 +73,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.0.13";
+const DYNAMIS_VERSION = "0.5.0.14";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];

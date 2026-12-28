@@ -46,17 +46,17 @@ sensors read the local API of the battery without overloading it.
 **Phase:** Early development. The sensors, the brand, and the card are ready and
 tested with a real battery. The wall display gets a new design.
 
-| Area                   | Status      |
-| :--------------------- | :---------- |
-| Repository and CI      | ✅ Complete |
-| Brand                  | ✅ Complete |
-| Sensors                | ✅ Complete |
-| Card: diagrams         | ✅ Complete |
-| Card: traces           | ✅ Complete |
-| Card: better data view | ⏳ Planned  |
-| Card: wall display     | ⏳ Redesign |
-| Visual editor          | 🚧 Testing  |
-| First stable release   | ⏳ Planned  |
+| Area                   | Status         |
+| :--------------------- | :------------- |
+| Repository and CI      | ✅ Complete    |
+| Brand                  | ✅ Complete    |
+| Sensors                | ✅ Complete    |
+| Card: diagrams         | ✅ Complete    |
+| Card: traces           | ✅ Complete    |
+| Card: better data view | 🚧 In progress |
+| Card: wall display     | ⏳ Redesign    |
+| Visual editor          | 🚧 Testing     |
+| First stable release   | ⏳ Planned     |
 
 ## Milestones
 

@@ -295,8 +295,9 @@ both contexts.
 - Do not rely on features that require Bash 4+ (for example, `mapfile`,
   associative arrays) in contributor-facing scripts, because macOS still ships
   Bash 3.2 by default. Workflows running on Ubuntu runners may use Bash 4+
-  features freely. The exception is `.github/scripts/lint.sh` (`npm run lint`):
-  it needs Bash 4 or higher, and it stops with a message when Bash is older.
+  features freely. There are two exceptions. `.github/scripts/lint.sh`
+  (`npm run lint`) needs Bash 4 or higher, and it stops with a message when Bash
+  is older. `scripts/indevolt_register_scanner.sh` needs Bash 4.3 or higher.
 
 ### GitHub Actions Workflows
 

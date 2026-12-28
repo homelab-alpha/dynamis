@@ -79,7 +79,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.1.3";
+const DYNAMIS_VERSION = "0.5.1.4";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
@@ -243,7 +243,7 @@ const DYNAMIS_PACK_KEYS = {
   temperature_mos: [11042, 9085, 9101, 9117, 9133, 9270],
   charge_cycle: [9003, 9019, 9038, 9057, 9152, 9205],
   electric_heating_state: [9080, 9096, 9112, 9128, 9144, 9279],
-  electric_heating_power: [9082, 9098, 9114, 9130, 9146, null],
+  electric_heating_power: [9082, 9098, 9114, 9130, 9146, 9281],
   electric_heating_temperature: [9081, 9097, 9113, 9129, 9145, 9280],
   bms_firmware_version: [1109, 1137, 1139, 1141, 1143, 1099],
   dc_dc_firmware_version: [1120, 1136, 1138, 1140, 1142, 1098],
@@ -258,6 +258,10 @@ const DYNAMIS_MPPT_KEYS = {
   temperature: [7636, 7637, 7640, 7641],
   event: [8138, 8102, 8132, 8133],
 };
+
+/** API keys of the operating mode of MPPT 1 to 4, and the keys of older firmware. Only sensors, not in the tables. */
+const DYNAMIS_MODE_KEYS = [26910, 26911, 26912, 26913];
+const DYNAMIS_OLD_MODE_KEYS = [7119, 7124, 7126, 7127];
 
 /** API key of the total solar power. The data view shows it above the solar inputs. */
 const DYNAMIS_SOLAR_KEY = 1501;
@@ -474,7 +478,7 @@ const DYNAMIS_API = {
       ["p_current", [1632, 1633, 1634, 1635], "DCA"],
       ["p_power", [1664, 1665, 1666, 1667], "DCW"],
       ["r_battery_operating_state", [26910, 26911, 26912, 26913], "DCSt"],
-      ["a_state_old_key", [7124, 7119, 7126, 7127], "DCSt"],
+      ["a_state_old_key", [7119, 7124, 7126, 7127], "DCSt"],
       ["h_event", [8138, 8102, 8132, 8133], "DCEvt"],
     ],
     lists: {
@@ -1197,7 +1201,8 @@ const DYNAMIS_I18N_EN = {
   a_mqtt: "MQTT",
   a_tested: "Tested",
   a_docs: "Indevolt docs",
-  a_note_tested: "The keys that this card uses, tested with a real battery.",
+  a_note_tested:
+    "The keys of the Dynamis sensors. Those of packs 3 to 5 and the state of the solar inputs are not tested with a real battery.",
   a_note_docs:
     "All keys in the documentation of Indevolt. The card uses a part of them, see Tested. The others are not tested.",
   a_note_modbus:
@@ -1601,7 +1606,8 @@ const DYNAMIS_I18N_NL = {
   a_mqtt: "MQTT",
   a_tested: "Getest",
   a_docs: "Indevolt-docs",
-  a_note_tested: "De sleutels die deze kaart gebruikt, getest met een echte accu.",
+  a_note_tested:
+    "De sleutels van de sensoren van Dynamis. Die van pack 3 tot en met 5 en de status van de zonne-ingangen zijn niet getest met een echte accu.",
   a_note_docs:
     "Alle sleutels in de documentatie van Indevolt. De kaart gebruikt een deel ervan, zie Getest. De andere zijn niet getest.",
   a_note_modbus:
@@ -3856,6 +3862,7 @@ class DynamisCardReference {
     const units = { voltage: "p_voltage", current: "p_current", power: "p_power", temperature: "p_temperature" };
     const packs = Object.entries(DYNAMIS_PACK_KEYS).map(([field, list]) => [`p_${field}`, list]);
     const inputs = Object.entries(DYNAMIS_MPPT_KEYS).map(([field, list]) => [units[field] || "h_event", list]);
+    inputs.push(["r_battery_operating_state", DYNAMIS_MODE_KEYS], ["a_state_old_key", DYNAMIS_OLD_MODE_KEYS]);
     const list = (name) =>
       this._apiList(
         `t_${name}`,

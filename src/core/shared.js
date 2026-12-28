@@ -97,7 +97,7 @@ const DYNAMIS_PACK_KEYS = {
   temperature_mos: [11042, 9085, 9101, 9117, 9133, 9270],
   charge_cycle: [9003, 9019, 9038, 9057, 9152, 9205],
   electric_heating_state: [9080, 9096, 9112, 9128, 9144, 9279],
-  electric_heating_power: [9082, 9098, 9114, 9130, 9146, null],
+  electric_heating_power: [9082, 9098, 9114, 9130, 9146, 9281],
   electric_heating_temperature: [9081, 9097, 9113, 9129, 9145, 9280],
   bms_firmware_version: [1109, 1137, 1139, 1141, 1143, 1099],
   dc_dc_firmware_version: [1120, 1136, 1138, 1140, 1142, 1098],
@@ -112,6 +112,10 @@ const DYNAMIS_MPPT_KEYS = {
   temperature: [7636, 7637, 7640, 7641],
   event: [8138, 8102, 8132, 8133],
 };
+
+/** API keys of the operating mode of MPPT 1 to 4, and the keys of older firmware. Only sensors, not in the tables. */
+const DYNAMIS_MODE_KEYS = [26910, 26911, 26912, 26913];
+const DYNAMIS_OLD_MODE_KEYS = [7119, 7124, 7126, 7127];
 
 /** API key of the total solar power. The data view shows it above the solar inputs. */
 const DYNAMIS_SOLAR_KEY = 1501;

@@ -5,11 +5,11 @@
     connection: "close"
     user-agent: "Home Assistant RESTful integration"
   params:
-    config: '{"t":[1501,1600,1601,1602,1603,1632,1633,1634,1635,1664,1665,1666,1667,7119,7124,7126,7127,7636,7637,7640,7641,8102,8132,8133,8138]}'
+    config: '{"t":[1501,1600,1601,1602,1603,1632,1633,1634,1635,1664,1665,1666,1667,7119,7124,7126,7127,7636,7637,7640,7641,8102,8132,8133,8138,26910,26911,26912,26913]}'
   verify_ssl: false
   scan_interval: 10
   timeout: 2
-  # keys: 25 (the API accepts at most 60 in one request)
+  # keys: 29 (the API accepts at most 60 in one request)
 
   sensor:
     # MPPT Operating Parameters
@@ -55,28 +55,35 @@
       unit_of_measurement: "°C"
       icon: mdi:solar-power-variant
 
-    # Note: Indevolt API - MPPT 1 Operating Mode is currently
-    # disabled/commented out. The corresponding API source key is
-    # unverified. The sensor is therefore intentionally omitted until the correct
-    # source key is confirmed.
-    #
-    # - name: "Indevolt API - MPPT 1 Operating Mode"
-    #   unique_id: "indevolt_api_mppt_1_operating_mode"
-    #   value_template: >-
-    #     {% set modes = {
-    #       1: 'Powered Off',
-    #       2: 'Sleep',
-    #       3: 'Starting',
-    #       4: 'Running',
-    #       5: 'Power-Limited Operation',
-    #       6: 'Shutting Down',
-    #       7: 'Fault',
-    #       8: 'Standby',
-    #       9: 'Test Mode'
-    #     } %}
-    #     {{ modes.get(value_json['7119'] | int, 'Unknown') }}
-    #   availability: "{{ value_json['7119'] is defined }}"
-    #   icon: mdi:state-machine
+    # Key 26910 replaces key 7119 from firmware V0D.00.23. The sensor reads both, so it also works with older firmware.
+    - name: "Indevolt API - MPPT 1 Operating Mode"
+      unique_id: "indevolt_api_mppt_1_operating_mode"
+      value_template: >-
+        {% set modes = {
+          1000: 'Connected',
+          1001: 'Disconnected',
+          1003: 'Powered Off',
+          1004: 'Sleep',
+          1005: 'Starting',
+          1006: 'Running',
+          1007: 'Power-Limited Operation',
+          1008: 'Shutting Down',
+          1009: 'Fault',
+          1010: 'Standby',
+          1011: 'Test Mode'
+        } %} {% set old = {
+          1: 'Powered Off',
+          2: 'Sleep',
+          3: 'Starting',
+          4: 'Running',
+          5: 'Power-Limited Operation',
+          6: 'Shutting Down',
+          7: 'Fault',
+          8: 'Standby',
+          9: 'Test Mode'
+        } %} {{ modes.get(value_json.get('26910') | int(-1)) or old.get(value_json.get('7119') | int(-1), 'Unknown') }}
+      availability: "{{ value_json.get('26910') is not none or value_json.get('7119') is not none }}"
+      icon: mdi:state-machine
 
     - name: "Indevolt API - MPPT 1 Event"
       unique_id: "indevolt_api_mppt_1_event"
@@ -130,28 +137,35 @@
       unit_of_measurement: "°C"
       icon: mdi:solar-power-variant
 
-    # Note: Indevolt API - MPPT 2 Operating Mode is currently
-    # disabled/commented out. The corresponding API source key is
-    # unverified. The sensor is therefore intentionally omitted until the correct
-    # source key is confirmed.
-    #
-    # - name: "Indevolt API - MPPT 2 Operating Mode"
-    #   unique_id: "indevolt_api_mppt_2_operating_mode"
-    #   value_template: >-
-    #     {% set modes = {
-    #       1: 'Powered Off',
-    #       2: 'Sleep',
-    #       3: 'Starting',
-    #       4: 'Running',
-    #       5: 'Power-Limited Operation',
-    #       6: 'Shutting Down',
-    #       7: 'Fault',
-    #       8: 'Standby',
-    #       9: 'Test Mode'
-    #     } %}
-    #     {{ modes.get(value_json['7124'] | int, 'Unknown') }}
-    #   availability: "{{ value_json['7124'] is defined }}"
-    #   icon: mdi:state-machine
+    # Key 26911 replaces key 7124 from firmware V0D.00.23. The sensor reads both, so it also works with older firmware.
+    - name: "Indevolt API - MPPT 2 Operating Mode"
+      unique_id: "indevolt_api_mppt_2_operating_mode"
+      value_template: >-
+        {% set modes = {
+          1000: 'Connected',
+          1001: 'Disconnected',
+          1003: 'Powered Off',
+          1004: 'Sleep',
+          1005: 'Starting',
+          1006: 'Running',
+          1007: 'Power-Limited Operation',
+          1008: 'Shutting Down',
+          1009: 'Fault',
+          1010: 'Standby',
+          1011: 'Test Mode'
+        } %} {% set old = {
+          1: 'Powered Off',
+          2: 'Sleep',
+          3: 'Starting',
+          4: 'Running',
+          5: 'Power-Limited Operation',
+          6: 'Shutting Down',
+          7: 'Fault',
+          8: 'Standby',
+          9: 'Test Mode'
+        } %} {{ modes.get(value_json.get('26911') | int(-1)) or old.get(value_json.get('7124') | int(-1), 'Unknown') }}
+      availability: "{{ value_json.get('26911') is not none or value_json.get('7124') is not none }}"
+      icon: mdi:state-machine
 
     - name: "Indevolt API - MPPT 2 Event"
       unique_id: "indevolt_api_mppt_2_event"
@@ -205,28 +219,35 @@
       unit_of_measurement: "°C"
       icon: mdi:solar-power-variant
 
-    # Note: Indevolt API - MPPT 3 Operating Mode is currently
-    # disabled/commented out. The corresponding API source key is
-    # unverified. The sensor is therefore intentionally omitted until the correct
-    # source key is confirmed.
-    #
-    # - name: "Indevolt API - MPPT 3 Operating Mode"
-    #   unique_id: "indevolt_api_mppt_3_operating_mode"
-    #   value_template: >-
-    #     {% set modes = {
-    #       1: 'Powered Off',
-    #       2: 'Sleep',
-    #       3: 'Starting',
-    #       4: 'Running',
-    #       5: 'Power-Limited Operation',
-    #       6: 'Shutting Down',
-    #       7: 'Fault',
-    #       8: 'Standby',
-    #       9: 'Test Mode'
-    #     } %}
-    #     {{ modes.get(value_json['7126'] | int, 'Unknown') }}
-    #   availability: "{{ value_json['7126'] is defined }}"
-    #   icon: mdi:state-machine
+    # Key 26912 replaces key 7126 from firmware V0D.00.23. The sensor reads both, so it also works with older firmware.
+    - name: "Indevolt API - MPPT 3 Operating Mode"
+      unique_id: "indevolt_api_mppt_3_operating_mode"
+      value_template: >-
+        {% set modes = {
+          1000: 'Connected',
+          1001: 'Disconnected',
+          1003: 'Powered Off',
+          1004: 'Sleep',
+          1005: 'Starting',
+          1006: 'Running',
+          1007: 'Power-Limited Operation',
+          1008: 'Shutting Down',
+          1009: 'Fault',
+          1010: 'Standby',
+          1011: 'Test Mode'
+        } %} {% set old = {
+          1: 'Powered Off',
+          2: 'Sleep',
+          3: 'Starting',
+          4: 'Running',
+          5: 'Power-Limited Operation',
+          6: 'Shutting Down',
+          7: 'Fault',
+          8: 'Standby',
+          9: 'Test Mode'
+        } %} {{ modes.get(value_json.get('26912') | int(-1)) or old.get(value_json.get('7126') | int(-1), 'Unknown') }}
+      availability: "{{ value_json.get('26912') is not none or value_json.get('7126') is not none }}"
+      icon: mdi:state-machine
 
     - name: "Indevolt API - MPPT 3 Event"
       unique_id: "indevolt_api_mppt_3_event"
@@ -280,28 +301,35 @@
       unit_of_measurement: "°C"
       icon: mdi:solar-power-variant
 
-    # Note: Indevolt API - MPPT 4 Operating Mode is currently
-    # disabled/commented out. The corresponding API source key is
-    # unverified. The sensor is therefore intentionally omitted until the correct
-    # source key is confirmed.
-    #
-    # - name: "Indevolt API - MPPT 4 Operating Mode"
-    #   unique_id: "indevolt_api_mppt_4_operating_mode"
-    #   value_template: >-
-    #     {% set modes = {
-    #       1: 'Powered Off',
-    #       2: 'Sleep',
-    #       3: 'Starting',
-    #       4: 'Running',
-    #       5: 'Power-Limited Operation',
-    #       6: 'Shutting Down',
-    #       7: 'Fault',
-    #       8: 'Standby',
-    #       9: 'Test Mode'
-    #     } %}
-    #     {{ modes.get(value_json['7127'] | int, 'Unknown') }}
-    #   availability: "{{ value_json['7127'] is defined }}"
-    #   icon: mdi:state-machine
+    # Key 26913 replaces key 7127 from firmware V0D.00.23. The sensor reads both, so it also works with older firmware.
+    - name: "Indevolt API - MPPT 4 Operating Mode"
+      unique_id: "indevolt_api_mppt_4_operating_mode"
+      value_template: >-
+        {% set modes = {
+          1000: 'Connected',
+          1001: 'Disconnected',
+          1003: 'Powered Off',
+          1004: 'Sleep',
+          1005: 'Starting',
+          1006: 'Running',
+          1007: 'Power-Limited Operation',
+          1008: 'Shutting Down',
+          1009: 'Fault',
+          1010: 'Standby',
+          1011: 'Test Mode'
+        } %} {% set old = {
+          1: 'Powered Off',
+          2: 'Sleep',
+          3: 'Starting',
+          4: 'Running',
+          5: 'Power-Limited Operation',
+          6: 'Shutting Down',
+          7: 'Fault',
+          8: 'Standby',
+          9: 'Test Mode'
+        } %} {{ modes.get(value_json.get('26913') | int(-1)) or old.get(value_json.get('7127') | int(-1), 'Unknown') }}
+      availability: "{{ value_json.get('26913') is not none or value_json.get('7127') is not none }}"
+      icon: mdi:state-machine
 
     - name: "Indevolt API - MPPT 4 Event"
       unique_id: "indevolt_api_mppt_4_event"

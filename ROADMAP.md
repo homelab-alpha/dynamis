@@ -136,6 +136,8 @@ tested with a real battery. The wall display gets a new design.
 - [x] The battery life left in years, months, and days.
 - [x] An API reference with the tested keys, and with the HTTP API, Modbus, and
       MQTT from the documentation of Indevolt.
+- [x] The operating mode of the solar inputs, and the heating power of pack 5,
+      as sensors.
 
 ### No Version Yet — Card: Wall Display
 
@@ -164,7 +166,7 @@ milestone. Community feedback on priority is welcome via
 
 - Control the battery from the card, such as the LED indicator and the bypass
   socket.
-- Find the missing keys of the sensors that are commented out.
+- Find the missing keys of the two sensors that are commented out.
 
 ## Out of Scope
 

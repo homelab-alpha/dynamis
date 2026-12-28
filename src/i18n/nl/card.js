@@ -317,7 +317,8 @@ const DYNAMIS_I18N_NL = {
   a_mqtt: "MQTT",
   a_tested: "Getest",
   a_docs: "Indevolt-docs",
-  a_note_tested: "De sleutels die deze kaart gebruikt, getest met een echte accu.",
+  a_note_tested:
+    "De sleutels van de sensoren van Dynamis. Die van pack 3 tot en met 5 en de status van de zonne-ingangen zijn niet getest met een echte accu.",
   a_note_docs:
     "Alle sleutels in de documentatie van Indevolt. De kaart gebruikt een deel ervan, zie Getest. De andere zijn niet getest.",
   a_note_modbus:

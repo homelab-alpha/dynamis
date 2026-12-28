@@ -286,7 +286,8 @@ const DYNAMIS_I18N_EN = {
   a_mqtt: "MQTT",
   a_tested: "Tested",
   a_docs: "Indevolt docs",
-  a_note_tested: "The keys that this card uses, tested with a real battery.",
+  a_note_tested:
+    "The keys of the Dynamis sensors. Those of packs 3 to 5 and the state of the solar inputs are not tested with a real battery.",
   a_note_docs:
     "All keys in the documentation of Indevolt. The card uses a part of them, see Tested. The others are not tested.",
   a_note_modbus:

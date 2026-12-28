@@ -232,7 +232,7 @@ function sensorKeys() {
   const text = fs.readdirSync(dir).map((name) => fs.readFileSync(path.join(dir, name), "utf8"));
   const lines = text.join("\n").split("\n");
   const used = lines.filter((line) => !line.trim().startsWith("#")).join("\n");
-  return [...new Set([...used.matchAll(/value_json\['(\d+)'\]/g)].map((m) => m[1]))];
+  return [...new Set([...used.matchAll(/value_json(?:\[|\.get\()'(\d+)'/g)].map((m) => m[1]))];
 }
 
 async function testReference() {
@@ -262,7 +262,7 @@ async function testReference() {
       await button(page),
     );
     const tested = new Set(await numbers(page));
-    check("it opens with the 170 keys of the card", tested.size === 170 && tested.has("7636"), String(tested.size));
+    check("it opens with the 179 keys of the sensors", tested.size === 179 && tested.has("7636"), String(tested.size));
     const missing = sensorKeys().filter((key) => !tested.has(key));
     check("it has the key of every sensor in config/", missing.length === 0, missing.join());
     await act(page, '[data-k="api_keys"][data-v="docs"]');

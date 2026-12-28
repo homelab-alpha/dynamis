@@ -261,7 +261,7 @@ folder that holds `configuration.yaml`.
    restart Home Assistant.
 
 5. Open **Developer tools**, **States**, and filter on `indevolt_api`. The list
-   has 170 sensors.
+   has 175 sensors.
 
 ### Install the Card
 
@@ -352,8 +352,9 @@ or script. The list is closed until you select it.
 | **Modbus**   | The registers for Modbus TCP and RTU: address, type, scale, and access         |
 | **MQTT**     | The topics and the points; the points have the same numbers as the HTTP API    |
 
-- **Tested** holds the 170 keys that this card uses. They are tested with a real
-  battery.
+- **Tested** holds the 179 keys of the sensors. They are tested with a real
+  battery, except those of packs 3, 4, and 5, and of the operating mode of the
+  solar inputs.
 - **Indevolt docs**, **Modbus**, and **MQTT** hold everything in the
   [documentation of Indevolt](https://docs.indevolt.com/nl/docs/hardware/open-data/http-api),
   as it was on December 28, 2026. Dynamis does not use Modbus and MQTT, and
@@ -587,15 +588,20 @@ API accepts at most 60 keys in one request, so there are four:
 | File                                  | Sensors | Contents                                       |
 | :------------------------------------ | ------: | :--------------------------------------------- |
 | `battery_operating_parameters_1.yaml` |      50 | The battery, the main unit, and packs 1 and 2  |
-| `battery_operating_parameters_2.yaml` |      41 | Packs 3, 4, and 5                              |
-| `mppt_operating_parameters.yaml`      |      21 | The solar inputs                               |
+| `battery_operating_parameters_2.yaml` |      42 | Packs 3, 4, and 5                              |
+| `mppt_operating_parameters.yaml`      |      25 | The solar inputs                               |
 | `system_operating_information.yaml`   |      58 | The system, the inverter, the grid, the energy |
 
 Home Assistant sends each request every 10 seconds, with a timeout of 2 seconds.
 Leave out `battery_operating_parameters_2.yaml` when you have no pack 3, 4,
 or 5.
 
-A few sensors are commented out, because their key is not known or not verified.
+Two sensors are commented out, because their key is not known: the AC input and
+the AC output of today.
+
+The operating mode of a solar input reads two keys. Firmware V0D.00.23 and newer
+uses 26910 to 26913, and older firmware uses 7119, 7124, 7126, and 7127. The
+card does not show this sensor.
 
 `sensor.indevolt_api_pv_generation_total_kwh` holds the total in Wh, as the
 battery reports it, although its unit is kWh. The card shows it in kWh. Divide

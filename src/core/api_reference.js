@@ -33,7 +33,7 @@ const DYNAMIS_API = {
       ["p_current", [1632, 1633, 1634, 1635], "DCA"],
       ["p_power", [1664, 1665, 1666, 1667], "DCW"],
       ["r_battery_operating_state", [26910, 26911, 26912, 26913], "DCSt"],
-      ["a_state_old_key", [7124, 7119, 7126, 7127], "DCSt"],
+      ["a_state_old_key", [7119, 7124, 7126, 7127], "DCSt"],
       ["h_event", [8138, 8102, 8132, 8133], "DCEvt"],
     ],
     lists: {

@@ -49,6 +49,7 @@ class DynamisCardReference {
     const units = { voltage: "p_voltage", current: "p_current", power: "p_power", temperature: "p_temperature" };
     const packs = Object.entries(DYNAMIS_PACK_KEYS).map(([field, list]) => [`p_${field}`, list]);
     const inputs = Object.entries(DYNAMIS_MPPT_KEYS).map(([field, list]) => [units[field] || "h_event", list]);
+    inputs.push(["r_battery_operating_state", DYNAMIS_MODE_KEYS], ["a_state_old_key", DYNAMIS_OLD_MODE_KEYS]);
     const list = (name) =>
       this._apiList(
         `t_${name}`,

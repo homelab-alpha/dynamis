@@ -337,19 +337,13 @@
       availability: "{{ value_json['9279'] is defined }}"
       icon: mdi:radiator
 
-    # Note: Indevolt API - Battery Pack 5 Electric Heating Power is currently
-    # disabled/commented out. The corresponding API source key is
-    # unknown/unverified, so no value_template can be defined
-    # (currently equivalent to '{{ value_json[''] }}'). The sensor is therefore
-    # intentionally omitted until the correct source key is confirmed.
-    #
-    # - name: "Indevolt API - Battery Pack 5 Electric Heating Power"
-    #   unique_id: "indevolt_api_battery_pack_5_electric_heating_power"
-    #   value_template: "{{ value_json[''] }}"
-    #   availability: "{{ value_json[''] is defined }}"
-    #   device_class: power
-    #   state_class: measurement
-    #   unit_of_measurement: "W"
+    - name: "Indevolt API - Battery Pack 5 Electric Heating Power"
+      unique_id: "indevolt_api_battery_pack_5_electric_heating_power"
+      value_template: "{{ value_json['9281'] }}"
+      availability: "{{ value_json['9281'] is defined }}"
+      device_class: power
+      state_class: measurement
+      unit_of_measurement: "W"
 
     - name: "Indevolt API - Battery Pack 5 Electric Heating Temperature"
       unique_id: "indevolt_api_battery_pack_5_electric_heating_temperature"

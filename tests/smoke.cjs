@@ -229,8 +229,7 @@ async function testReference() {
     await page.evaluate((x) => window.card.shadowRoot.querySelector(x).click(), sel);
     await page.waitForTimeout(60);
   };
-  const root = (page, fn, arg) =>
-    page.evaluate(`((r, a) => (${fn})(r, a))(window.card.shadowRoot, ${JSON.stringify(arg)})`);
+  const root = async (page, fn, arg) => (await page.evaluateHandle(() => window.card.shadowRoot)).evaluate(fn, arg);
   const numbers = (page) =>
     root(page, (r) =>
       [...r.querySelectorAll("#api .ky")].flatMap((c) =>

@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - feat(card): show the traces in tiles with bars [3274815](https://github.com/homelab-alpha/dynamis/commit/3274815e824ef5981f8e50548c33f49d3b72691a) by [@homelab-alpha](https://github.com/homelab-alpha)
 - feat(card): split step of today, show average [98ae774](https://github.com/homelab-alpha/dynamis/commit/98ae774cff2d046ca395600da25418f0b1bd0827) by [@homelab-alpha](https://github.com/homelab-alpha)
 
+### Changed
+
+- docs(roadmap): add v0.5.1 and finish v0.5.0 [3ece035](https://github.com/homelab-alpha/dynamis/commit/3ece035bbb6591d41169cc2d1bce789b20562711) by [@homelab-alpha](https://github.com/homelab-alpha)
+
 ### Fixed
 
 - fix(card): keep the scroll position on new data [e8f6222](https://github.com/homelab-alpha/dynamis/commit/e8f6222e0528f9206d6add9c441211df6fd2438b) by [@homelab-alpha](https://github.com/homelab-alpha)

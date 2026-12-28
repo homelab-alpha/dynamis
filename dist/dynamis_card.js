@@ -79,7 +79,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.0";
+const DYNAMIS_VERSION = "0.5.1.1";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
@@ -345,7 +345,7 @@ const DYNAMIS_TABLES = {
     ["battery_packs_soc_average", null, "%", 1],
     ["battery_packs_voltage_average", null, "V", 1],
     ["battery_packs_voltage", null, "V", 1],
-    ["battery_cells_voltage_average", null, "V", 3],
+    ["battery_cells_voltage_average", null, "V", 2],
     ["battery_packs_current_average", null, "A", 2],
     ["battery_packs_current", null, "A", 2],
     ["battery_power_average", null, "W", 0],
@@ -353,7 +353,7 @@ const DYNAMIS_TABLES = {
     ["battery_packs_temperature_mos_average", null, "°C", 1],
     ["battery_packs_electric_heating_temperature_average", null, "°C", 1],
     ["mppt_temperature_average", null, "°C", 1],
-    ["battery_lifespan_remaining_days", null, "d", 0],
+    ["battery_lifespan_remaining_days", null, "ymd"],
     ["battery_estimated_end_date", null],
   ],
 };
@@ -629,6 +629,9 @@ const DYNAMIS_I18N_EN = {
   reserve_later: "At the reserve in more than 24 h",
   dur_hm: "{h} h {m} min",
   dur_m: "{m} min",
+  dur_y: "{n} y",
+  dur_mo: "{n} mo",
+  dur_d: "{n} d",
   charging: "Charging",
   discharging: "Discharging",
   standby: "Standby",
@@ -909,6 +912,9 @@ const DYNAMIS_I18N_NL = {
   reserve_later: "Op de reserve over meer dan 24 uur",
   dur_hm: "{h} u {m} min",
   dur_m: "{m} min",
+  dur_y: "{n} jr",
+  dur_mo: "{n} mnd",
+  dur_d: "{n} d",
   charging: "Laadt",
   discharging: "Ontlaadt",
   standby: "Stand-by",
@@ -2101,6 +2107,30 @@ class DynamisCardFormat {
     return m >= 60 ? this._t("dur_hm", { h: Math.floor(m / 60), m: m % 60 }) : this._t("dur_m", { m });
   }
 
+  /** The day that is `days` days after today. */
+  _inDays(days) {
+    return this._addDays(this._ymd(new Date()), Math.round(days));
+  }
+
+  /** A number of days from today in years, months, and days of the calendar. A part that is zero stays away. */
+  _durDays(days) {
+    const from = this._ymd(new Date());
+    const to = this._inDays(days);
+    // The same day of the month, `n` months later, or the last day of a shorter month.
+    const later = (n) => {
+      const last = this._addDays({ y: from.y, m: from.m + n + 1, d: 1 }, -1);
+      return { ...last, d: Math.min(from.d, last.d) };
+    };
+    let n = (to.y - from.y) * 12 + to.m - from.m;
+    if (this._daysBetween(later(n), to) < 0) n -= 1;
+    const parts = [
+      ["dur_y", Math.floor(n / 12)],
+      ["dur_mo", n % 12],
+      ["dur_d", this._daysBetween(later(n), to)],
+    ].filter(([, v]) => v > 0);
+    return (parts.length ? parts : [["dur_d", 0]]).map(([key, v]) => this._t(key, { n: v })).join(" ");
+  }
+
   /** The text of a state, translated when the dictionary has it: "No Events" is the key `s_no_events`. */
   _state(text) {
     if (text === null || text === undefined) return "–";
@@ -2543,7 +2573,8 @@ class DynamisCardCalculate {
       ac_round_trip_efficiency: m.roundAc,
       conversion_loss: m.loss,
       battery_lifespan_remaining_days: days,
-      battery_estimated_end_date: days === null ? "–" : this._day(new Date(Date.now() + days * 86400000)),
+      battery_estimated_end_date:
+        days === null ? "–" : this._day(new Date(this._midnight(this._inDays(days)) + 12 * DYNAMIS_HOUR_MS)),
     };
   }
 }
@@ -3132,7 +3163,7 @@ class DynamisCardTables {
   _packTable(m) {
     const c = this._config;
     const text = ["state", "electric_heating_state", "bms_firmware_version", "dc_dc_firmware_version", "serial_number"];
-    const dec = { voltage: 1, current: 2, power: 0, cell_1_voltage: 3, cell_2_voltage: 3 };
+    const dec = { voltage: 1, current: 2, power: 0, cell_1_voltage: 2, cell_2_voltage: 2 };
     const ids = m.packs.map((p) => p.i);
     const fields = ["state", "soc", "soh", "power", ...Object.keys(DYNAMIS_PACK_KEYS).slice(3)];
     const cellMid = this._median(m.packs.flatMap((p) => p.cells));
@@ -3228,6 +3259,7 @@ class DynamisCardTables {
       const number = () => {
         if (v === null) return "–";
         if (unit === "pf") return this._factor(v);
+        if (unit === "ymd") return dynamisEsc(this._durDays(v));
         return unit === "min" ? dynamisEsc(this._dur(v)) : `${this._num(v * factor, dec)} ${unit}`;
       };
       const html = unit ? number() : dynamisEsc(this._state(v));

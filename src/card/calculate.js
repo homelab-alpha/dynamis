@@ -84,7 +84,8 @@ class DynamisCardCalculate {
       ac_round_trip_efficiency: m.roundAc,
       conversion_loss: m.loss,
       battery_lifespan_remaining_days: days,
-      battery_estimated_end_date: days === null ? "–" : this._day(new Date(Date.now() + days * 86400000)),
+      battery_estimated_end_date:
+        days === null ? "–" : this._day(new Date(this._midnight(this._inDays(days)) + 12 * DYNAMIS_HOUR_MS)),
     };
   }
 }

@@ -132,7 +132,8 @@ tested with a real battery. The wall display gets a new design.
 
 **Goal:** Improve the data view. More points follow.
 
-- [ ] Two decimals for the average cell voltage, the same as in the traces.
+- [x] Two decimals for the cell voltages, the same as in the traces.
+- [x] The battery life left in years, months, and days.
 
 ### No Version Yet — Card: Wall Display
 

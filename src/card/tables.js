@@ -39,7 +39,7 @@ class DynamisCardTables {
   _packTable(m) {
     const c = this._config;
     const text = ["state", "electric_heating_state", "bms_firmware_version", "dc_dc_firmware_version", "serial_number"];
-    const dec = { voltage: 1, current: 2, power: 0, cell_1_voltage: 3, cell_2_voltage: 3 };
+    const dec = { voltage: 1, current: 2, power: 0, cell_1_voltage: 2, cell_2_voltage: 2 };
     const ids = m.packs.map((p) => p.i);
     const fields = ["state", "soc", "soh", "power", ...Object.keys(DYNAMIS_PACK_KEYS).slice(3)];
     const cellMid = this._median(m.packs.flatMap((p) => p.cells));
@@ -135,6 +135,7 @@ class DynamisCardTables {
       const number = () => {
         if (v === null) return "–";
         if (unit === "pf") return this._factor(v);
+        if (unit === "ymd") return dynamisEsc(this._durDays(v));
         return unit === "min" ? dynamisEsc(this._dur(v)) : `${this._num(v * factor, dec)} ${unit}`;
       };
       const html = unit ? number() : dynamisEsc(this._state(v));

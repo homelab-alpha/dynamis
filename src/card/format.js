@@ -116,6 +116,30 @@ class DynamisCardFormat {
     return m >= 60 ? this._t("dur_hm", { h: Math.floor(m / 60), m: m % 60 }) : this._t("dur_m", { m });
   }
 
+  /** The day that is `days` days after today. */
+  _inDays(days) {
+    return this._addDays(this._ymd(new Date()), Math.round(days));
+  }
+
+  /** A number of days from today in years, months, and days of the calendar. A part that is zero stays away. */
+  _durDays(days) {
+    const from = this._ymd(new Date());
+    const to = this._inDays(days);
+    // The same day of the month, `n` months later, or the last day of a shorter month.
+    const later = (n) => {
+      const last = this._addDays({ y: from.y, m: from.m + n + 1, d: 1 }, -1);
+      return { ...last, d: Math.min(from.d, last.d) };
+    };
+    let n = (to.y - from.y) * 12 + to.m - from.m;
+    if (this._daysBetween(later(n), to) < 0) n -= 1;
+    const parts = [
+      ["dur_y", Math.floor(n / 12)],
+      ["dur_mo", n % 12],
+      ["dur_d", this._daysBetween(later(n), to)],
+    ].filter(([, v]) => v > 0);
+    return (parts.length ? parts : [["dur_d", 0]]).map(([key, v]) => this._t(key, { n: v })).join(" ");
+  }
+
   /** The text of a state, translated when the dictionary has it: "No Events" is the key `s_no_events`. */
   _state(text) {
     if (text === null || text === undefined) return "–";

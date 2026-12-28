@@ -7,7 +7,8 @@
  * Dynamis
  *
  * Home Assistant custom card (Lovelace) for an Indevolt home battery. It reads the sensors of this repository
- * (`config/`) and shows them in two modes: Standard for daily use and Advanced with a schematic, tables, and traces.
+ * (`config/`) and shows them in two modes: Standard for daily use and Advanced with a schematic, tables, traces, the
+ * API keys, and help.
  *
  * Rendering: HTML and hand-written SVG inside a Shadow DOM. No runtime dependencies, no web fonts.
  * `.github/scripts/build.py` joins the files of `src/` into `dist/dynamis_card.js`.
@@ -28,7 +29,7 @@
  *     view                     schematic (default) | data | traces: the view of the advanced mode in which the card starts.
  *   Elements
  *     show_summary             Charge, state, and the time that remains.
- *     show_stats               The tiles with the totals of today and the efficiency. Not in the data view and the traces.
+ *     show_stats               The tiles with the totals of today and the efficiency. Only in Standard and the schematic.
  *     show_serials             Serial numbers in the data view (false by default).
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
@@ -48,7 +49,7 @@
  *   Controls
  *     show_controls            All buttons of the card (true by default). The options below hide one group.
  *     show_mode_button         The Standard and Advanced buttons.
- *     show_view_button         The Schematic, Data, and Traces buttons.
+ *     show_view_button         The Schematic, Data, Traces, API, and Help buttons.
  *     show_period_button       The arrows and the calendar.
  *     show_resolution_button   The steps: from 1 minute to a month, whatever fits the period.
  *     show_chart_type_button   Bars or a line (false by default).
@@ -79,9 +80,12 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.6.0";
+const DYNAMIS_VERSION = "0.7.0.3";
 const DYNAMIS_MODES = ["standard", "advanced"];
-const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
+/** The views of the advanced mode in which the card can start. */
+const DYNAMIS_START_VIEWS = ["schematic", "data", "traces"];
+/** The buttons of the views. API and Help are there to look something up, so the card does not start in them. */
+const DYNAMIS_VIEWS = [...DYNAMIS_START_VIEWS, "api", "help"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
 /** The steps in which a day can start; a longer period has its own steps. */
 const DYNAMIS_RESOLUTIONS = ["1min", "5min", "15min"];
@@ -451,7 +455,7 @@ function dynamisTokens(scheme, auto) {
 
 // --- src/core/api_reference.js ---
 
-// The numbers in the documentation of Indevolt, for the API reference of the data view. The card itself uses only the keys
+// The numbers in the documentation of Indevolt, for the tab API. The card itself uses only the keys
 // in core/shared.js. Checked with the documentation on December 28, 2026: https://docs.indevolt.com, "Open data".
 
 /**
@@ -742,11 +746,119 @@ const DYNAMIS_API = {
 /** Tested keys for which the documentation has a second key with the same value: the tested key, and the other one. */
 const DYNAMIS_API_SECOND = { 1501: 8500, 2107: 11007, 2108: 2278, 19177: 9267 };
 
+/**
+ * Tested keys that the maintainer confirmed as correct, although the documentation has a second key or does not have
+ * them. They have no color, and the view Help lists them: the translation, and the keys.
+ */
+const DYNAMIS_API_CONFIRMED = [
+  ["p_temperature_mos", [11042, 9085, 9101, 9117, 9133, 9270]],
+  ["r_transformer_temperature", [11005]],
+  ["a_t_solar", [1501]],
+  ["r_ac_output", [2108]],
+  ["r_ac_input_total_kwh", [2107]],
+  ["x_n_pack_5", [19177]],
+];
+
 /** Tested keys that mean something else in the documentation. None was found on December 28, 2026. */
 const DYNAMIS_API_WRONG = [];
 
 /** How a key compares with the documentation, in the order of the buttons. `extra` has no sensor in Dynamis. */
 const DYNAMIS_API_STATES = ["same", "several", "wrong", "absent", "extra"];
+
+// --- src/core/help.js ---
+
+// The words that the tab Help explains. The texts are in src/i18n/<language>/card.js: `x_` is an explanation.
+
+/**
+ * The two columns of the tab Help. A table is its title and its rows. A row is the word, its explanation, and for a
+ * color of the tab API its state. A word is the same translation that the other tabs show, so both stay the same.
+ */
+const DYNAMIS_HELP = [
+  [
+    [
+      "t_packs",
+      [
+        ["main_unit", "x_main_unit"],
+        ["r_battery_soc_total", "x_charge"],
+        ["p_soh", "x_health"],
+        ["ready", "x_ready"],
+        ["p_current", "x_current"],
+        ["x_n_cells", "x_cells"],
+        ["p_temperature", "x_temperature"],
+        ["p_temperature_mos", "x_mosfet"],
+        ["p_charge_cycle", "x_cycles"],
+        ["p_electric_heating_temperature", "x_heating"],
+      ],
+    ],
+    [
+      "t_mppt",
+      [
+        ["x_n_mppt", "x_mppt"],
+        ["h_event", "x_event"],
+      ],
+    ],
+    [
+      "t_calculated",
+      [
+        ["r_conversion_loss", "x_loss"],
+        ["r_inverter_efficiency", "x_efficiency"],
+        ["r_dc_round_trip_efficiency", "x_round_dc"],
+        ["r_ac_round_trip_efficiency", "x_round_ac"],
+        ["r_battery_lifespan_remaining_days", "x_life"],
+      ],
+    ],
+    [
+      "x_t_firmware",
+      [
+        ["x_n_bms", "x_bms"],
+        ["x_n_dcdc", "x_dcdc"],
+        ["x_n_pcs", "x_pcs"],
+        ["x_n_ems", "x_ems"],
+      ],
+    ],
+  ],
+  [
+    [
+      "t_grid",
+      [
+        ["r_inverter_apparant_power", "x_apparent"],
+        ["r_inverter_reactive_power", "x_reactive"],
+        ["r_inverter_power_factor", "x_factor"],
+        ["r_transformer_temperature", "x_transformer"],
+        ["r_p1_meter_connection_status", "x_p1"],
+      ],
+    ],
+    [
+      "x_t_bypass",
+      [
+        ["t_bypass", "x_bypass"],
+        ["r_backup_reserve_soc", "x_reserve"],
+        ["r_master_battery_dod", "x_dod"],
+      ],
+    ],
+    [
+      "x_t_keys",
+      [
+        ["key", "x_key"],
+        ["a_http", "x_http"],
+        ["x_n_other", "x_other"],
+        ["a_tested", "x_tested"],
+        ["a_docs", "x_docs"],
+      ],
+    ],
+    [
+      "x_t_api",
+      [
+        ["x_n_none", "x_same", "same"],
+        ["x_n_orange", "x_several", "several"],
+        ["x_n_red", "x_wrong", "wrong"],
+        ["x_n_purple", "x_absent", "absent"],
+        ["x_n_blue", "x_extra", "extra"],
+      ],
+    ],
+    ["x_t_data", [["x_n_orange", "x_odd"]]],
+  ],
+];
 
 // --- src/core/helpers.js ---
 
@@ -956,6 +1068,8 @@ const DYNAMIS_I18N_EN = {
   schematic: "Schematic",
   data: "Data",
   traces: "Traces",
+  api: "API",
+  help: "Help",
   g_period: "Period",
   g_date: "Date",
   g_res: "Time step",
@@ -1073,6 +1187,7 @@ const DYNAMIS_I18N_EN = {
   flow_to_inverter: "To the inverter {w} W",
   flow_idle: "No power",
   filter: "Filter by name or key",
+  filter_word: "Filter by word",
   no_match: "Nothing matches this filter.",
   t_packs: "Battery packs",
   t_mppt: "Solar inputs",
@@ -1209,13 +1324,11 @@ const DYNAMIS_I18N_EN = {
   s_no_events: "none",
   s_eps_mode: "EPS",
   s_microinverter_mode: "Microinverter",
-  a_title: "API reference",
-  a_show: "Show API reference",
   g_api: "Interface",
   g_keys: "Keys",
   g_compare: "Compared with the docs",
   a_k_all: "All",
-  a_k_same: "Same as the docs",
+  a_k_same: "Correct",
   a_k_several: "Several keys",
   a_k_wrong: "Different from the docs",
   a_k_absent: "Not in the docs",
@@ -1308,6 +1421,68 @@ const DYNAMIS_I18N_EN = {
   a_state_old_key: "State, old key",
   a_system_state: "System state",
   a_time_since_full: "Time since full",
+  // The tab Help: `x_t_` is a title, `x_n_` a word, and the others explain a word.
+  x_t_firmware: "Firmware",
+  x_t_bypass: "Bypass and limits",
+  x_t_keys: "Keys",
+  x_t_api: "Colors in API",
+  x_t_data: "Colors in Data",
+  x_t_confirmed: "Confirmed keys",
+  x_n_pack_5: "Current, pack 5",
+  x_n_cells: "Cell 1, Cell 2",
+  x_n_mppt: "MPPT",
+  x_n_bms: "BMS",
+  x_n_dcdc: "DC-DC",
+  x_n_pcs: "PCS",
+  x_n_ems: "EMS",
+  x_n_other: "Modbus, MQTT",
+  x_n_none: "No color",
+  x_n_orange: "Orange",
+  x_n_red: "Red",
+  x_n_purple: "Purple",
+  x_n_blue: "Blue",
+  x_note: "The words and the colors in this card, in plain language.",
+  x_main_unit: "The battery with the inverter. A pack is an extra battery below it.",
+  x_charge: "How full the battery is.",
+  x_health: "How much of the capacity of a new battery is left.",
+  x_ready: "The energy in the battery above the reserve.",
+  x_current: "Below zero while the battery charges, above zero while it discharges.",
+  x_cells: "The voltage of a cell. A cell that differs much from the others stands out in orange.",
+  x_temperature: "The temperature of the battery itself.",
+  x_mosfet: "The temperature of the power switches that carry the charging and discharging current.",
+  x_cycles: "How many times the battery was charged and discharged in full.",
+  x_heating: "The heater that warms the battery when it is cold.",
+  x_mppt: "A solar input. It looks for the point where the panels give the most power.",
+  x_event: "What the input reports, such as Disconnected without a panel.",
+  x_loss: "The power that goes in and does not come out, mostly as heat.",
+  x_efficiency: "How much of the power that goes in comes out at this moment.",
+  x_round_dc: "All energy out of the battery, compared with all energy into it.",
+  x_round_ac: "All AC output, compared with all AC input. The output includes solar power, so it can be above 100 %.",
+  x_life: "The charge cycles that are left, with one cycle a day.",
+  x_bms: "The software of the part that guards the cells of the battery.",
+  x_dcdc: "The software of the part that changes the voltage between the battery and the inverter.",
+  x_pcs: "The software of the inverter, between the battery and the grid.",
+  x_ems: "The software that decides when the battery charges and discharges.",
+  x_apparent: "Active and reactive power together, in VA.",
+  x_reactive: "Power that goes back and forth and does no work, in var.",
+  x_factor: "The part of the apparent power that does work. 1 is all of it.",
+  x_transformer: "The temperature of the transformer.",
+  x_p1: "The reader of the smart meter.",
+  x_bypass: "The socket on the battery, for a device or a microinverter.",
+  x_reserve: "The charge that the battery keeps, for example for a power cut.",
+  x_dod: "The part of the capacity that can be used.",
+  x_key: "The number with which a sensor asks the battery for a value.",
+  x_http: "The way in which the sensors of this card read the battery.",
+  x_other: "Other ways to read the battery. The sensors do not use them.",
+  x_tested: "The keys that the sensors use.",
+  x_docs: "The keys in the documentation of Indevolt.",
+  x_same: "The key is the same in the docs, or it is confirmed. See Confirmed keys below.",
+  x_several: "The docs have a second key for the same value.",
+  x_wrong: "The key means something else in the docs.",
+  x_absent: "The sensors use the key, but the docs do not have it.",
+  x_extra: "The key has no sensor and is not tested.",
+  x_confirmed: "These keys are correct, although the docs differ. That is why they have no color.",
+  x_odd: "A value that stands out, such as a high temperature. You choose the limits in the card editor.",
 };
 
 // --- src/i18n/nl/card.js ---
@@ -1338,6 +1513,8 @@ const DYNAMIS_I18N_NL = {
   schematic: "Schema",
   data: "Gegevens",
   traces: "Verloop",
+  api: "API",
+  help: "Hulp",
   g_period: "Periode",
   g_date: "Datum",
   g_res: "Tijdstap",
@@ -1455,6 +1632,7 @@ const DYNAMIS_I18N_NL = {
   flow_to_inverter: "Naar de omvormer {w} W",
   flow_idle: "Geen vermogen",
   filter: "Filter op naam of sleutel",
+  filter_word: "Filter op woord",
   no_match: "Niets past bij dit filter.",
   t_packs: "Accupacks",
   t_mppt: "Zonne-ingangen",
@@ -1622,13 +1800,11 @@ const DYNAMIS_I18N_NL = {
   s_inverter_fault: "Omvormerstoring",
   s_grid_charging: "Laden van het net",
   s_grid_discharging: "Ontladen naar het net",
-  a_title: "API-referentie",
-  a_show: "Toon API-referentie",
   g_api: "Koppeling",
   g_keys: "Sleutels",
   g_compare: "Vergeleken met de docs",
   a_k_all: "Alles",
-  a_k_same: "Gelijk aan de docs",
+  a_k_same: "Correct",
   a_k_several: "Meerdere sleutels",
   a_k_wrong: "Anders dan de docs",
   a_k_absent: "Niet in de docs",
@@ -1721,6 +1897,69 @@ const DYNAMIS_I18N_NL = {
   a_state_old_key: "Status, oude sleutel",
   a_system_state: "Status systeem",
   a_time_since_full: "Tijd sinds vol",
+  // The tab Help: `x_t_` is a title, `x_n_` a word, and the others explain a word.
+  x_t_firmware: "Firmware",
+  x_t_bypass: "Bypass en limieten",
+  x_t_keys: "Sleutels",
+  x_t_api: "Kleuren in API",
+  x_t_data: "Kleuren in Gegevens",
+  x_t_confirmed: "Bevestigde sleutels",
+  x_n_pack_5: "Stroom, pack 5",
+  x_n_cells: "Cel 1, cel 2",
+  x_n_mppt: "MPPT",
+  x_n_bms: "BMS",
+  x_n_dcdc: "DC-DC",
+  x_n_pcs: "PCS",
+  x_n_ems: "EMS",
+  x_n_other: "Modbus, MQTT",
+  x_n_none: "Geen kleur",
+  x_n_orange: "Oranje",
+  x_n_red: "Rood",
+  x_n_purple: "Paars",
+  x_n_blue: "Blauw",
+  x_note: "De woorden en de kleuren in deze kaart, in gewone taal.",
+  x_main_unit: "De accu met de omvormer. Een pack is een extra accu eronder.",
+  x_charge: "Hoe vol de accu is.",
+  x_health: "Hoeveel er nog over is van de capaciteit van een nieuwe accu.",
+  x_ready: "De energie in de accu boven de reserve.",
+  x_current: "Onder nul als de accu laadt, boven nul als de accu ontlaadt.",
+  x_cells: "De spanning van een cel. Een cel die veel afwijkt van de andere, valt op in oranje.",
+  x_temperature: "De temperatuur van de accu zelf.",
+  x_mosfet: "De temperatuur van de vermogensschakelaars waar de laad- en ontlaadstroom doorheen gaat.",
+  x_cycles: "Hoe vaak de accu helemaal is geladen en ontladen.",
+  x_heating: "De verwarming die de accu opwarmt als het koud is.",
+  x_mppt: "Een zonne-ingang. Die zoekt het punt waarop de panelen het meeste vermogen geven.",
+  x_event: "Wat de ingang meldt, zoals Niet aangesloten zonder paneel.",
+  x_loss: "Het vermogen dat erin gaat en er niet uit komt, vooral als warmte.",
+  x_efficiency: "Hoeveel van het vermogen dat erin gaat, er op dit moment uit komt.",
+  x_round_dc: "Alle energie uit de accu, vergeleken met alle energie in de accu.",
+  x_round_ac:
+    "Alle AC-energie die eruit gaat, vergeleken met alle AC-energie die erin gaat. Zonne-energie telt mee, dus het kan meer dan 100 % zijn.",
+  x_life: "De laadcycli die nog over zijn, met één cyclus per dag.",
+  x_bms: "De software van het deel dat de cellen van de accu bewaakt.",
+  x_dcdc: "De software van het deel dat de spanning omzet tussen de accu en de omvormer.",
+  x_pcs: "De software van de omvormer, tussen de accu en het net.",
+  x_ems: "De software die bepaalt wanneer de accu laadt en ontlaadt.",
+  x_apparent: "Werkelijk vermogen en blindvermogen samen, in VA.",
+  x_reactive: "Vermogen dat heen en weer gaat en geen werk doet, in var.",
+  x_factor: "Het deel van het schijnbaar vermogen dat werk doet. 1 is alles.",
+  x_transformer: "De temperatuur van de transformator.",
+  x_p1: "De lezer van de slimme meter.",
+  x_bypass: "Het stopcontact op de accu, voor een apparaat of een micro-omvormer.",
+  x_reserve: "De lading die de accu bewaart, bijvoorbeeld voor een stroomstoring.",
+  x_dod: "Het deel van de capaciteit dat je kunt gebruiken.",
+  x_key: "Het nummer waarmee een sensor de accu om een waarde vraagt.",
+  x_http: "De manier waarop de sensoren van deze kaart de accu uitlezen.",
+  x_other: "Andere manieren om de accu uit te lezen. De sensoren gebruiken ze niet.",
+  x_tested: "De sleutels die de sensoren gebruiken.",
+  x_docs: "De sleutels in de documentatie van Indevolt.",
+  x_same: "De sleutel is gelijk in de docs, of hij is bevestigd. Zie Bevestigde sleutels hieronder.",
+  x_several: "De docs hebben een tweede sleutel voor dezelfde waarde.",
+  x_wrong: "De sleutel betekent iets anders in de docs.",
+  x_absent: "De sensoren gebruiken de sleutel, maar de docs hebben hem niet.",
+  x_extra: "De sleutel heeft geen sensor en is niet getest.",
+  x_confirmed: "Deze sleutels zijn correct, ook al wijken de docs af. Daarom hebben ze geen kleur.",
+  x_odd: "Een waarde die opvalt, zoals een hoge temperatuur. De grenzen kies je in de editor van de kaart.",
 };
 
 // --- src/i18n/card.js ---
@@ -1760,7 +1999,6 @@ const DYNAMIS_ICONS = {
   loop: '<path d="M4 9h14M14 5l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
   wave: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
   plug: '<path d="M8 3v5M16 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
-  table: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M3 9.5h18M9 9.5v10"/>',
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15.5 15.5 5 5"/>',
   warn: '<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17.2v.1"/>',
 };
@@ -2170,20 +2408,18 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 .zh .ic{width:18px;height:18px;stroke-width:2.5}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .traces{position:relative;min-width:0}
-.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:var(--t-c1);color:var(--label2)}
-.lnk{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-14px 0 -14px auto;padding:0;border:0;
-  background:none;color:var(--accent);font:inherit;font-size:var(--t-foot);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.lnk .ic{width:17px;height:17px}.lnk .ic:last-child{width:13px;height:13px;stroke-width:2.5;transition:transform .2s}
-.lnk.on .ic:last-child{transform:rotate(180deg)}
+.foot{font-size:var(--t-c1);color:var(--label2)}
 
-/* The API reference below the data view. */
-.api{padding-top:16px;border-top:var(--hair) solid var(--sep)}
-.ah{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;padding:0 4px}
-.ah .at{margin:0;font-size:var(--t-head);font-weight:600}
-.ah .tools{display:flex;flex-wrap:wrap;gap:10px 12px}
-[data-mode="compact"] .ah .tools{flex-direction:column-reverse;width:100%}[data-mode="compact"] .ah .seg{display:grid}
-[data-mode="compact"] .ah{padding:0}[data-mode="compact"] .ah .at{padding:0 4px}
-.an{max-width:80em;margin:10px 4px 16px;font-size:var(--t-c1);line-height:1.45;color:var(--label2)}
+/* The tab API, and the tab Help */
+/* The moving thumb needs buttons of the same width; without it, the chosen button has the background itself. */
+[data-narrow="true"] [data-g="view"]{display:grid;grid-auto-columns:auto}[data-narrow="true"] [data-g="view"] .th{display:none}
+[data-narrow="true"] [data-g="view"] button{min-width:0;padding:0 4px}
+[data-narrow="true"] [data-g="view"] button[aria-checked="true"]{background:var(--thumb);
+  box-shadow:0 1px 3px rgba(0,0,0,.22),0 0 0 .5px rgba(0,0,0,.06)}
+.mx th,.mx td{padding-inline:5px}
+.ah{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px}
+[data-mode="compact"] .ah{flex-direction:column;align-items:stretch}[data-mode="compact"] .ah .seg{display:grid}
+.an{max-width:80em;margin:12px 4px 16px;font-size:var(--t-c1);line-height:1.45;color:var(--label2)}
 .cps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .cps button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 13px;border:0;border-radius:22px;
   background:var(--fill);color:var(--label);font:inherit;font-size:var(--t-foot);cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -2204,6 +2440,14 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 [data-mode="compact"] .mx table{font-size:11px}[data-mode="compact"] .mx th,[data-mode="compact"] .mx td{padding-inline:3px}
 [data-mode="compact"] .mx tbody th{min-width:0}[data-mode="compact"] .mx tr>:first-child{padding-inline-start:10px}
 [data-mode="compact"] .mx tr>:last-child{padding-inline-end:10px}
+.help .an{margin-top:0}.help .tbl .an{margin-bottom:8px}
+.help .tbl.tbl{order:0}
+.help tbody tr:first-child>*{border-top:0}
+.help .tbl th{width:33%;min-width:0;padding-block:8px;color:var(--label);font-weight:600;vertical-align:top;
+  white-space:normal}
+[data-mode="compact"] .help .tbl th{width:39%}
+.help .tbl td{padding-block:8px;color:var(--label2);font-weight:400;text-align:start;vertical-align:top}
+.help td .mk{display:table;margin:0 0 5px;color:var(--label)}.help td .mk:not(.k-same){margin:-1px 0 5px;color:var(--c)}
 .status{display:flex;flex-direction:column;align-items:center;gap:6px;padding:32px 16px;text-align:center}
 .status .ic{width:34px;height:34px;margin-bottom:6px;color:var(--label2)}
 .status .st{font-size:var(--t-head);font-weight:600}
@@ -2216,7 +2460,7 @@ ${DYNAMIS_CSS_CTL}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.stat,.node,.tw
   {box-shadow:inset 0 0 0 1px var(--label2)}}
-@media (forced-colors:active){.stat,.node,.tw,.bar,.badge{border:1px solid CanvasText}.mk:not(.k-all,.k-same){outline:1px solid CanvasText}
+@media (forced-colors:active){[data-narrow="true"] [data-g="view"] button[aria-checked="true"]{border:2px solid Highlight}.stat,.node,.tw,.bar,.badge{border:1px solid CanvasText}.mk:not(.k-all,.k-same){outline:1px solid CanvasText}
   .cps button{border:1px solid ButtonText}.cps button[aria-checked="true"]{border:2px solid Highlight}.bar>span,.ln,.bus,svg.c,.lk-i
   {forced-color-adjust:none}}
 `;
@@ -2297,7 +2541,7 @@ class DynamisCard extends HTMLElement {
       }
     };
     oneOf("mode", DYNAMIS_MODES);
-    oneOf("view", DYNAMIS_VIEWS);
+    oneOf("view", DYNAMIS_START_VIEWS);
     oneOf("period", DYNAMIS_PERIODS);
     oneOf("resolution_today", DYNAMIS_RESOLUTIONS);
     oneOf("resolution_other_days", DYNAMIS_RESOLUTIONS);
@@ -2449,7 +2693,7 @@ class DynamisCard extends HTMLElement {
   /* ------------------------------------------------------------------ shell and environment */
 
   _buildShell() {
-    const parts = ["head", "sum", "ctl", "main", "stats", "foot", "api"];
+    const parts = ["head", "sum", "ctl", "main", "stats", "foot"];
     this.shadowRoot.innerHTML =
       `<style id="tok"></style><style>${DYNAMIS_CSS}</style><ha-card><div class="dynamis" id="root">` +
       parts.map((p) => `<div class="r ${p}" id="${p}"></div>`).join("") +
@@ -2495,6 +2739,8 @@ class DynamisCard extends HTMLElement {
     const mode = this._displayMode(w);
     const root = this._el.root;
     root.dataset.mode = mode;
+    // On a narrow smartphone, the five buttons of the views are as wide as their text.
+    root.dataset.narrow = String(w > 0 && w < 390);
     this._big = mode === "large" || mode === "kiosk";
     const rem = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
     const [scale, pad] = DYNAMIS_SCALE[mode];
@@ -2503,9 +2749,8 @@ class DynamisCard extends HTMLElement {
     // The schematic has five columns and needs more room than the three columns of the standard mode.
     const traces = advanced && this._view() === "traces";
     const need = (advanced ? (this._big ? 780 : 860) : this._big ? 620 : 680) * rem * scale;
-    const data = advanced && this._view() === "data";
-    const side =
-      this._big && !data && !traces && (cfg.show_summary || cfg.show_stats) && ((inner - 32) * 13) / 18 >= need;
+    const diagram = !advanced || this._view() === "schematic";
+    const side = this._big && diagram && (cfg.show_summary || cfg.show_stats) && ((inner - 32) * 13) / 18 >= need;
     this._wide = mode !== "compact" && (!w || side || inner >= need);
     root.dataset.flow = this._wide ? "wide" : "tall";
     root.dataset.side = String(side);
@@ -3169,10 +3414,11 @@ class DynamisCardControls {
     const seg = (key, label, options) => this._seg(key, label, options);
     const mode = c.show_mode_button ? seg("mode", "g_mode", DYNAMIS_MODES) : "";
     const view = advanced && c.show_view_button ? seg("view", "g_view", DYNAMIS_VIEWS) : "";
+    const hint = this._view() === "help" ? "filter_word" : "filter";
     const filter =
-      advanced && this._view() === "data"
+      advanced && ["data", "api", "help"].includes(this._view())
         ? `<label class="flt">${dynamisIcon("search")}<input type="search" id="flt" autocomplete="off" ` +
-          `aria-label="${this._th("filter")}" placeholder="${this._th("filter")}"></label>`
+          `aria-label="${this._th(hint)}" placeholder="${this._th(hint)}"></label>`
         : "";
     // A kiosk shows one view without controls, as in Kairos.
     const show = ok && c.show_controls && this._el.root.dataset.mode !== "kiosk";
@@ -3246,36 +3492,34 @@ class DynamisCardRender {
       this._put("main", this._statusHtml(status));
       this._put("stats", "");
       this._put("foot", "");
-      this._renderApi(false);
       return;
     }
     const m = this._model();
     const advanced = this._mode() === "advanced";
-    const data = advanced && this._view() === "data";
-    const traces = advanced && this._view() === "traces";
+    const view = advanced ? this._view() : "standard";
+    const traces = view === "traces";
     this._put("sum", c.show_summary ? this._summaryHtml(m) : "");
     if (traces) {
       this._loadDays();
       this._loadTraces();
     }
-    const main = traces
-      ? this._tracesHtml()
-      : data
-        ? this._tablesHtml(m)
-        : advanced
-          ? this._schematicHtml(m)
-          : this._standardHtml(m);
+    const main = {
+      standard: () => this._standardHtml(m),
+      schematic: () => this._schematicHtml(m),
+      data: () => this._tablesHtml(m),
+      traces: () => this._tracesHtml(),
+      api: () => this._apiHtml(),
+      help: () => this._helpHtml(),
+    }[view]();
     // New charts have to be drawn again, also when they are the same as before.
     if (this._put("main", main)) [0, 1, 2, 3, 4].forEach((n) => delete this._html[`c_${n}`]);
     if (traces) this._drawTraces();
-    // The charts and the tables stand alone, without the tiles.
-    this._put("stats", c.show_stats && !data && !traces ? this._statsHtml(m, advanced) : "");
-    const at = this._updated();
-    // The API reference belongs to the data view. A kiosk has no buttons.
-    const api = data && c.show_controls && this._el.root.dataset.mode !== "kiosk";
-    const last = at ? `<span>${this._th("updated", { t: this._time(at) })}</span>` : "";
-    this._put("foot", last + (api ? this._apiButton() : ""));
-    this._renderApi(api);
+    if (view === "api") this._syncSegs(this._el.main, this._apiChoice());
+    // The charts, the tables, and the texts stand alone, without the tiles.
+    this._put("stats", c.show_stats && ["standard", "schematic"].includes(view) ? this._statsHtml(m, advanced) : "");
+    // The keys and the help do not come from the battery, so they have no moment of the last change.
+    const at = ["api", "help"].includes(view) ? null : this._updated();
+    this._put("foot", at ? `<span>${this._th("updated", { t: this._time(at) })}</span>` : "");
     this._scheduleHold();
   }
 
@@ -3845,7 +4089,11 @@ class DynamisCardTables {
     const right = ["battery", "energy", "limits"].map((n) => this._listTable(n));
     right.push(this._listTable("calculated", this._calculated(m)));
     right.unshift(this._mpptTable(m));
-    const body = [left, right].map((c) => c.filter(Boolean).join(""));
+    return this._columns([left, right].map((c) => c.filter(Boolean).join("")));
+  }
+
+  /** Two columns with tables, or one when the filter leaves nothing for the other. */
+  _columns(body) {
     if (!body[0] && !body[1])
       return `<div class="status" role="status"><div class="sd">${this._th("no_match")}</div></div>`;
     const one = !body[0] || !body[1];
@@ -3858,57 +4106,45 @@ class DynamisCardTables {
 
 // --- src/card/reference.js ---
 
-// The API reference below the data view: the keys that the card uses, and the numbers in the documentation of Indevolt
+// The tab API: the keys that the card uses, and the numbers in the documentation of Indevolt
 // for the HTTP API, Modbus, and MQTT. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardReference {
-  /** The button in the footer. Its text stays the same; the arrow and `aria-expanded` tell whether the list is open. */
-  _apiButton() {
-    return (
-      `<button type="button" class="lnk${this._ui.api ? " on" : ""}" data-act="api" data-f="api" ` +
-      `aria-expanded="${!!this._ui.api}" aria-controls="api">${dynamisIcon("table")}<span>${this._th("a_show")}</span>` +
-      `${dynamisIcon("down")}</button>`
-    );
-  }
-
-  /** Renders the reference when it is open. The lists never change, so they are built only for another choice. */
-  _renderApi(show) {
-    if (!show || !this._ui.api) {
-      this._put("api", "");
-      return;
-    }
-    const cur = {
+  /** The interface, the list, and the color that show now. */
+  _apiChoice() {
+    return {
       api_tab: this._ui.api_tab || "http",
       api_keys: this._ui.api_keys || "tested",
       api_show: this._ui.api_show || "all",
     };
-    const key = [cur.api_tab, cur.api_keys, cur.api_show, this._filter, this._lang(), this._el.root.dataset.mode].join(
-      "|",
-    );
-    if (this._apiKey !== key) {
-      this._apiKey = key;
-      this._apiText = this._apiHtml(cur);
-    }
-    this._put("api", this._apiText);
-    this._syncSegs(this._el.api, cur);
   }
 
-  _apiHtml({ api_tab: tab, api_keys: keys, api_show: show }) {
+  /** The tab API. The lists never change, so they are built only for another choice. */
+  _apiHtml() {
+    const cur = this._apiChoice();
+    const key = [...Object.values(cur), this._filter, this._lang(), this._el.root.dataset.mode].join("|");
+    if (this._apiKey !== key) {
+      this._apiKey = key;
+      this._apiText = this._apiLists(cur);
+    }
+    return this._apiText;
+  }
+
+  _apiLists({ api_tab: tab, api_keys: keys, api_show: show }) {
     const option = (list) => list.map((v) => [v, this._th(`a_${v}`)]);
     const tested = tab === "http" && keys === "tested";
     const note = tab === "http" ? keys : tab;
     // Only the tested keys have colors; the other lists show every row.
     this._apiShow = tested ? show : null;
     const parts = tested ? this._apiTested() : this._apiDocs(tab);
-    const body = parts.map((c) => c.filter(Boolean).join(""));
     return (
-      `<header class="ah"><h3 class="at">${this._th("a_title")}</h3><div class="tools">` +
-      `${tab === "http" ? this._seg("api_keys", "g_keys", option(["tested", "docs"])) : ""}` +
-      `${this._seg("api_tab", "g_api", option(["http", "modbus", "mqtt"]))}</div></header>` +
-      `<p class="an">${this._th(`a_note_${note}`)}</p>${tested ? this._apiButtons() : ""}${tab === "mqtt" ? this._apiTopics() : ""}` +
-      (body.some(Boolean)
-        ? `<div class="tables${body.every(Boolean) ? "" : " one"}">${body.map((c) => (c ? `<div>${c}</div>` : "")).join("")}</div>`
-        : `<div class="status" role="status"><div class="sd">${this._th("no_match")}</div></div>`)
+      `<div class="api" id="api"><div class="ah">` +
+      `${this._seg("api_tab", "g_api", option(["http", "modbus", "mqtt"]))}` +
+      `${tab === "http" ? this._seg("api_keys", "g_keys", option(["tested", "docs"])) : ""}</div>` +
+      `<p class="an">${this._th(`a_note_${note}`)}</p>` +
+      // A part that is always there: then the tables below it keep their elements, see `dynamisPatch`.
+      `<div>${tested ? this._apiButtons() : tab === "mqtt" ? this._apiTopics() : ""}</div>` +
+      `${this._columns(parts.map((c) => c.filter(Boolean).join("")))}</div>`
     );
   }
 
@@ -3951,6 +4187,7 @@ class DynamisCardReference {
     const { own, docs } = this._apiSets || this._apiCompare();
     const n = String(number);
     if (!own.has(n)) return "extra";
+    if (DYNAMIS_API_CONFIRMED.some(([, keys]) => keys.includes(Number(n)))) return "same";
     if (!docs.has(n)) return "absent";
     if (DYNAMIS_API_WRONG.includes(Number(n))) return "wrong";
     return DYNAMIS_API_SECOND[n] ? "several" : "same";
@@ -4038,7 +4275,7 @@ class DynamisCardReference {
 
   _apiSection(title, note, table, cls) {
     return (
-      `<section class="tbl nums o-${title} ${cls}"><header><h4 class="tt">${this._th(title)}</h4>` +
+      `<section class="tbl nums o-${title} ${cls}"><header><h3 class="tt">${this._th(title)}</h3>` +
       `<span class="ts">${note ? this._th(note) : ""}</span></header>${table}</section>`
     );
   }
@@ -4092,6 +4329,55 @@ class DynamisCardReference {
     if (!html) return "";
     const names = (small ? head.slice(0, 1) : head).map((k) => this._th(k));
     return this._apiSection(title, note, this._table(title, ["", ...names], html), "");
+  }
+}
+
+// --- src/card/help.js ---
+
+// The tab Help: the words and the colors of the card in plain language. Mixed into DynamisCard (see card/assemble.js).
+
+class DynamisCardHelp {
+  /** The tables of the tab, or the text that nothing matches the filter. */
+  _helpHtml() {
+    const body = DYNAMIS_HELP.map((column) => column.map(([title, rows]) => this._helpTable(title, rows)).join(""));
+    body[1] += this._helpConfirmed();
+    return `<div class="help" id="help"><p class="an">${this._th("x_note")}</p>` + `${this._columns(body)}</div>`;
+  }
+
+  /** The keys that are correct, although the documentation has a second key or does not have them. */
+  _helpConfirmed() {
+    const rows = DYNAMIS_API_CONFIRMED.map(([word, keys]) => {
+      const second = keys.map((key) => DYNAMIS_API_SECOND[key]).filter(Boolean);
+      const text = second.length ? this._t("a_also", { n: second.join(", ") }) : this._t("a_k_absent");
+      return this._helpRow(this._helpWord(word), `${text}.`, keys.join(", "));
+    }).join("");
+    return this._helpSection("x_t_confirmed", rows, this._th("x_confirmed"));
+  }
+
+  /** A word without its unit; the unit belongs to the tables, not to an explanation. */
+  _helpWord(key) {
+    return this._t(key).replace(/, (%|°C|A|V|W)$/, "");
+  }
+
+  /** A row, or nothing when it does not match the filter. `label` stands above the text, in the color of `state`. */
+  _helpRow(name, text, label = "", state = "same") {
+    if (!this._match(name, text, label)) return "";
+    const mark = label ? `<span class="mk k-${state}">${dynamisEsc(label)}</span>` : "";
+    return `<tr><th scope="row">${dynamisEsc(name)}</th><td>${mark}<span>${dynamisEsc(text)}</span></td></tr>`;
+  }
+
+  _helpSection(title, rows, note = "") {
+    if (!rows) return "";
+    const table = `<div class="tw"><table aria-label="${this._th(title)}"><tbody>${rows}</tbody></table></div>`;
+    return this._section(title, "", `${note ? `<p class="an">${note}</p>` : ""}${table}`);
+  }
+
+  /** A table without a head: the word is the first column, and its explanation the second. */
+  _helpTable(title, rows) {
+    const html = rows.map(([word, text, state]) =>
+      this._helpRow(this._helpWord(word), this._t(text), state ? this._t(`a_k_${state}`) : "", state),
+    );
+    return this._helpSection(title, html.join(""));
   }
 }
 
@@ -6065,12 +6351,9 @@ class DynamisCardInput {
     }
   }
 
-  /** The buttons of the traces, and the button of the API reference. */
+  /** The buttons of the traces. */
   _act(name) {
-    if (name === "api") {
-      this._ui.api = !this._ui.api;
-      this._update();
-    } else if (name === "now") this._choosePeriod("day");
+    if (name === "now") this._choosePeriod("day");
     else if (name === "back" || name === "forward") this._stepPeriod(name === "back" ? -1 : 1);
     else if (name === "unzoom") {
       this._applyZoom(0, 1);
@@ -6120,6 +6403,7 @@ dynamisMix(
   DynamisCardFlow,
   DynamisCardTables,
   DynamisCardReference,
+  DynamisCardHelp,
   DynamisCardPeriod,
   DynamisCardCalendar,
   DynamisCardHistory,
@@ -6201,7 +6485,7 @@ const DYNAMIS_ED_EN = {
     mode: "The mode in which the card starts.",
     view: "The view in which the advanced mode starts.",
     show_summary: "Charge, state, and the time that remains.",
-    show_stats: "Totals of today and the efficiency, below the diagram. Not in Data and Traces.",
+    show_stats: "Totals of today and the efficiency, below the diagram. Only in Standard and Schematic.",
     show_serials: "Shows the serial numbers in the data view.",
     period: "The period in which the traces start.",
     resolution_today: "Steps of 1 minute are a line, until you zoom in.",
@@ -6218,7 +6502,7 @@ const DYNAMIS_ED_EN = {
     show_legend: "The names and values above every chart.",
     show_controls: "All buttons of the card. The display mode Kiosk never shows them.",
     show_mode_button: "Switch between Standard and Advanced on the card.",
-    show_view_button: "Switch between Schematic, Data, and Traces on the card.",
+    show_view_button: "Switch between Schematic, Data, Traces, API, and Help on the card.",
     show_period_button: "The arrows and the calendar.",
     show_resolution_button: "Switch between the steps that fit the period, from 1 minute to a month.",
     show_chart_type_button: "Switch between bars and a line.",
@@ -6350,7 +6634,7 @@ const DYNAMIS_ED_NL = {
     mode: "De modus waarin de kaart start.",
     view: "De weergave waarin de geavanceerde modus start.",
     show_summary: "Lading, status en de resterende tijd.",
-    show_stats: "Totalen van vandaag en het rendement, onder het schema. Niet bij Gegevens en Verloop.",
+    show_stats: "Totalen van vandaag en het rendement, onder het schema. Alleen bij Standaard en Schema.",
     show_serials: "Toont de serienummers in de weergave Gegevens.",
     period: "De periode waarin het verloop start.",
     resolution_today: "Stappen van 1 minuut zijn een lijn, tot je inzoomt.",
@@ -6367,7 +6651,7 @@ const DYNAMIS_ED_NL = {
     show_legend: "De namen en waarden boven elke grafiek.",
     show_controls: "Alle knoppen van de kaart. De weergavemodus Kiosk toont ze nooit.",
     show_mode_button: "Wissel op de kaart tussen Standaard en Geavanceerd.",
-    show_view_button: "Wissel op de kaart tussen Schema, Gegevens en Verloop.",
+    show_view_button: "Wissel op de kaart tussen Schema, Gegevens, Verloop, API en Hulp.",
     show_period_button: "De pijlen en de kalender.",
     show_resolution_button: "Wissel tussen de stappen die bij de periode passen, van 1 minuut tot een maand.",
     show_chart_type_button: "Wissel tussen balken en een lijn.",
@@ -6494,7 +6778,7 @@ const DYNAMIS_FORM = [
     open: true,
     rows: [
       { k: "mode", t: "seg", o: DYNAMIS_MODES },
-      { k: "view", t: "seg", o: DYNAMIS_VIEWS },
+      { k: "view", t: "seg", o: DYNAMIS_START_VIEWS },
     ],
   },
   {

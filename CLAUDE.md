@@ -80,9 +80,12 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   Set the final version before the merge; the Release Manager sets it for a
   release.
 - `src/core/api_reference.js` holds the numbers in the documentation of Indevolt
-  (HTTP API, Modbus, and MQTT), only for the API reference of the data view.
-  Read the documentation twice before you change a number. The tested keys come
-  from `src/core/shared.js`.
+  (HTTP API, Modbus, and MQTT), only for the view API. Read the documentation
+  twice before you change a number. The tested keys come from
+  `src/core/shared.js`.
+- `src/core/help.js` holds the words of the view Help. A new word on the card
+  that is not plain language needs a row there, and an explanation in English
+  and Dutch.
 - The battery does not report averages, efficiencies, and the time that remains.
   The card calculates them itself (`src/card/calculate.js`). Do not add template
   sensors for them.

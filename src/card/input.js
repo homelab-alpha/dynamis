@@ -24,12 +24,9 @@ class DynamisCardInput {
     }
   }
 
-  /** The buttons of the traces, and the button of the API reference. */
+  /** The buttons of the traces. */
   _act(name) {
-    if (name === "api") {
-      this._ui.api = !this._ui.api;
-      this._update();
-    } else if (name === "now") this._choosePeriod("day");
+    if (name === "now") this._choosePeriod("day");
     else if (name === "back" || name === "forward") this._stepPeriod(name === "back" ? -1 : 1);
     else if (name === "unzoom") {
       this._applyZoom(0, 1);

@@ -39,10 +39,11 @@ class DynamisCardControls {
     const seg = (key, label, options) => this._seg(key, label, options);
     const mode = c.show_mode_button ? seg("mode", "g_mode", DYNAMIS_MODES) : "";
     const view = advanced && c.show_view_button ? seg("view", "g_view", DYNAMIS_VIEWS) : "";
+    const hint = this._view() === "help" ? "filter_word" : "filter";
     const filter =
-      advanced && this._view() === "data"
+      advanced && ["data", "api", "help"].includes(this._view())
         ? `<label class="flt">${dynamisIcon("search")}<input type="search" id="flt" autocomplete="off" ` +
-          `aria-label="${this._th("filter")}" placeholder="${this._th("filter")}"></label>`
+          `aria-label="${this._th(hint)}" placeholder="${this._th(hint)}"></label>`
         : "";
     // A kiosk shows one view without controls, as in Kairos.
     const show = ok && c.show_controls && this._el.root.dataset.mode !== "kiosk";

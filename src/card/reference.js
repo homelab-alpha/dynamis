@@ -1,54 +1,42 @@
-// The API reference below the data view: the keys that the card uses, and the numbers in the documentation of Indevolt
+// The tab API: the keys that the card uses, and the numbers in the documentation of Indevolt
 // for the HTTP API, Modbus, and MQTT. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardReference {
-  /** The button in the footer. Its text stays the same; the arrow and `aria-expanded` tell whether the list is open. */
-  _apiButton() {
-    return (
-      `<button type="button" class="lnk${this._ui.api ? " on" : ""}" data-act="api" data-f="api" ` +
-      `aria-expanded="${!!this._ui.api}" aria-controls="api">${dynamisIcon("table")}<span>${this._th("a_show")}</span>` +
-      `${dynamisIcon("down")}</button>`
-    );
-  }
-
-  /** Renders the reference when it is open. The lists never change, so they are built only for another choice. */
-  _renderApi(show) {
-    if (!show || !this._ui.api) {
-      this._put("api", "");
-      return;
-    }
-    const cur = {
+  /** The interface, the list, and the color that show now. */
+  _apiChoice() {
+    return {
       api_tab: this._ui.api_tab || "http",
       api_keys: this._ui.api_keys || "tested",
       api_show: this._ui.api_show || "all",
     };
-    const key = [cur.api_tab, cur.api_keys, cur.api_show, this._filter, this._lang(), this._el.root.dataset.mode].join(
-      "|",
-    );
-    if (this._apiKey !== key) {
-      this._apiKey = key;
-      this._apiText = this._apiHtml(cur);
-    }
-    this._put("api", this._apiText);
-    this._syncSegs(this._el.api, cur);
   }
 
-  _apiHtml({ api_tab: tab, api_keys: keys, api_show: show }) {
+  /** The tab API. The lists never change, so they are built only for another choice. */
+  _apiHtml() {
+    const cur = this._apiChoice();
+    const key = [...Object.values(cur), this._filter, this._lang(), this._el.root.dataset.mode].join("|");
+    if (this._apiKey !== key) {
+      this._apiKey = key;
+      this._apiText = this._apiLists(cur);
+    }
+    return this._apiText;
+  }
+
+  _apiLists({ api_tab: tab, api_keys: keys, api_show: show }) {
     const option = (list) => list.map((v) => [v, this._th(`a_${v}`)]);
     const tested = tab === "http" && keys === "tested";
     const note = tab === "http" ? keys : tab;
     // Only the tested keys have colors; the other lists show every row.
     this._apiShow = tested ? show : null;
     const parts = tested ? this._apiTested() : this._apiDocs(tab);
-    const body = parts.map((c) => c.filter(Boolean).join(""));
     return (
-      `<header class="ah"><h3 class="at">${this._th("a_title")}</h3><div class="tools">` +
-      `${tab === "http" ? this._seg("api_keys", "g_keys", option(["tested", "docs"])) : ""}` +
-      `${this._seg("api_tab", "g_api", option(["http", "modbus", "mqtt"]))}</div></header>` +
-      `<p class="an">${this._th(`a_note_${note}`)}</p>${tested ? this._apiButtons() : ""}${tab === "mqtt" ? this._apiTopics() : ""}` +
-      (body.some(Boolean)
-        ? `<div class="tables${body.every(Boolean) ? "" : " one"}">${body.map((c) => (c ? `<div>${c}</div>` : "")).join("")}</div>`
-        : `<div class="status" role="status"><div class="sd">${this._th("no_match")}</div></div>`)
+      `<div class="api" id="api"><div class="ah">` +
+      `${this._seg("api_tab", "g_api", option(["http", "modbus", "mqtt"]))}` +
+      `${tab === "http" ? this._seg("api_keys", "g_keys", option(["tested", "docs"])) : ""}</div>` +
+      `<p class="an">${this._th(`a_note_${note}`)}</p>` +
+      // A part that is always there: then the tables below it keep their elements, see `dynamisPatch`.
+      `<div>${tested ? this._apiButtons() : tab === "mqtt" ? this._apiTopics() : ""}</div>` +
+      `${this._columns(parts.map((c) => c.filter(Boolean).join("")))}</div>`
     );
   }
 
@@ -91,6 +79,7 @@ class DynamisCardReference {
     const { own, docs } = this._apiSets || this._apiCompare();
     const n = String(number);
     if (!own.has(n)) return "extra";
+    if (DYNAMIS_API_CONFIRMED.some(([, keys]) => keys.includes(Number(n)))) return "same";
     if (!docs.has(n)) return "absent";
     if (DYNAMIS_API_WRONG.includes(Number(n))) return "wrong";
     return DYNAMIS_API_SECOND[n] ? "several" : "same";
@@ -178,7 +167,7 @@ class DynamisCardReference {
 
   _apiSection(title, note, table, cls) {
     return (
-      `<section class="tbl nums o-${title} ${cls}"><header><h4 class="tt">${this._th(title)}</h4>` +
+      `<section class="tbl nums o-${title} ${cls}"><header><h3 class="tt">${this._th(title)}</h3>` +
       `<span class="ts">${note ? this._th(note) : ""}</span></header>${table}</section>`
     );
   }

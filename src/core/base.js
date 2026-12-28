@@ -2,7 +2,8 @@
  * Dynamis
  *
  * Home Assistant custom card (Lovelace) for an Indevolt home battery. It reads the sensors of this repository
- * (`config/`) and shows them in two modes: Standard for daily use and Advanced with a schematic, tables, and traces.
+ * (`config/`) and shows them in two modes: Standard for daily use and Advanced with a schematic, tables, traces, the
+ * API keys, and help.
  *
  * Rendering: HTML and hand-written SVG inside a Shadow DOM. No runtime dependencies, no web fonts.
  * `.github/scripts/build.py` joins the files of `src/` into `dist/dynamis_card.js`.
@@ -23,7 +24,7 @@
  *     view                     schematic (default) | data | traces: the view of the advanced mode in which the card starts.
  *   Elements
  *     show_summary             Charge, state, and the time that remains.
- *     show_stats               The tiles with the totals of today and the efficiency. Not in the data view and the traces.
+ *     show_stats               The tiles with the totals of today and the efficiency. Only in Standard and the schematic.
  *     show_serials             Serial numbers in the data view (false by default).
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
@@ -43,7 +44,7 @@
  *   Controls
  *     show_controls            All buttons of the card (true by default). The options below hide one group.
  *     show_mode_button         The Standard and Advanced buttons.
- *     show_view_button         The Schematic, Data, and Traces buttons.
+ *     show_view_button         The Schematic, Data, Traces, API, and Help buttons.
  *     show_period_button       The arrows and the calendar.
  *     show_resolution_button   The steps: from 1 minute to a month, whatever fits the period.
  *     show_chart_type_button   Bars or a line (false by default).
@@ -74,9 +75,12 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.6.0";
+const DYNAMIS_VERSION = "0.7.0.3";
 const DYNAMIS_MODES = ["standard", "advanced"];
-const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
+/** The views of the advanced mode in which the card can start. */
+const DYNAMIS_START_VIEWS = ["schematic", "data", "traces"];
+/** The buttons of the views. API and Help are there to look something up, so the card does not start in them. */
+const DYNAMIS_VIEWS = [...DYNAMIS_START_VIEWS, "api", "help"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
 /** The steps in which a day can start; a longer period has its own steps. */
 const DYNAMIS_RESOLUTIONS = ["1min", "5min", "15min"];

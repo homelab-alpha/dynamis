@@ -25,8 +25,9 @@ shift or new milestones are defined.
       4. [v0.4.0 — Card: Limits and Wall Displays](#v040--card-limits-and-wall-displays)
       5. [v0.5.0 — Card: Traces](#v050--card-traces)
       6. [v0.6.0 — Card: Data View](#v060--card-data-view)
-      7. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
-      8. [v1.0.0 — First Stable Release](#v100--first-stable-release)
+      7. [v0.7.0 — Card: API and Help](#v070--card-api-and-help)
+      8. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
+      9. [v1.0.0 — First Stable Release](#v100--first-stable-release)
    4. [Backlog](#backlog)
    5. [Out of Scope](#out-of-scope)
    6. [Contributing to the Roadmap](#contributing-to-the-roadmap)
@@ -46,17 +47,18 @@ sensors read the local API of the battery without overloading it.
 **Phase:** Early development. The sensors, the brand, and the card are ready and
 tested with a real battery. The wall display gets a new design.
 
-| Area                   | Status         |
-| :--------------------- | :------------- |
-| Repository and CI      | ✅ Complete    |
-| Brand                  | ✅ Complete    |
-| Sensors                | ✅ Complete    |
-| Card: diagrams         | ✅ Complete    |
-| Card: traces           | ✅ Complete    |
-| Card: better data view | 🚧 In progress |
-| Card: wall display     | ⏳ Redesign    |
-| Visual editor          | 🚧 Testing     |
-| First stable release   | ⏳ Planned     |
+| Area                   | Status      |
+| :--------------------- | :---------- |
+| Repository and CI      | ✅ Complete |
+| Brand                  | ✅ Complete |
+| Sensors                | ✅ Complete |
+| Card: diagrams         | ✅ Complete |
+| Card: traces           | ✅ Complete |
+| Card: better data view | ✅ Complete |
+| Card: API and help     | 🚧 Testing  |
+| Card: wall display     | ⏳ Redesign |
+| Visual editor          | 🚧 Testing  |
+| First stable release   | ⏳ Planned  |
 
 ## Milestones
 
@@ -158,6 +160,17 @@ New in v0.6.0:
       as sensors.
 - [x] No errors in the log of Home Assistant when the battery gives an empty
       answer.
+- [ ] Tested with a real battery.
+
+### v0.7.0 — Card: API and Help
+
+**Goal:** Find a key and the meaning of a word without a search.
+
+- [x] A view **API** with the API reference, which was below the data view.
+- [x] A view **Help** that explains the words and the colors of the card, in
+      English and Dutch, with a filter.
+- [x] No color for eleven keys that are confirmed as correct, with a note in
+      **Help**.
 - [ ] Tested with a real battery.
 
 ### No Version Yet — Card: Wall Display

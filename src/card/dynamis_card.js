@@ -72,7 +72,7 @@ class DynamisCard extends HTMLElement {
       }
     };
     oneOf("mode", DYNAMIS_MODES);
-    oneOf("view", DYNAMIS_VIEWS);
+    oneOf("view", DYNAMIS_START_VIEWS);
     oneOf("period", DYNAMIS_PERIODS);
     oneOf("resolution_today", DYNAMIS_RESOLUTIONS);
     oneOf("resolution_other_days", DYNAMIS_RESOLUTIONS);
@@ -224,7 +224,7 @@ class DynamisCard extends HTMLElement {
   /* ------------------------------------------------------------------ shell and environment */
 
   _buildShell() {
-    const parts = ["head", "sum", "ctl", "main", "stats", "foot", "api"];
+    const parts = ["head", "sum", "ctl", "main", "stats", "foot"];
     this.shadowRoot.innerHTML =
       `<style id="tok"></style><style>${DYNAMIS_CSS}</style><ha-card><div class="dynamis" id="root">` +
       parts.map((p) => `<div class="r ${p}" id="${p}"></div>`).join("") +
@@ -270,6 +270,8 @@ class DynamisCard extends HTMLElement {
     const mode = this._displayMode(w);
     const root = this._el.root;
     root.dataset.mode = mode;
+    // On a narrow smartphone, the five buttons of the views are as wide as their text.
+    root.dataset.narrow = String(w > 0 && w < 390);
     this._big = mode === "large" || mode === "kiosk";
     const rem = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
     const [scale, pad] = DYNAMIS_SCALE[mode];
@@ -278,9 +280,8 @@ class DynamisCard extends HTMLElement {
     // The schematic has five columns and needs more room than the three columns of the standard mode.
     const traces = advanced && this._view() === "traces";
     const need = (advanced ? (this._big ? 780 : 860) : this._big ? 620 : 680) * rem * scale;
-    const data = advanced && this._view() === "data";
-    const side =
-      this._big && !data && !traces && (cfg.show_summary || cfg.show_stats) && ((inner - 32) * 13) / 18 >= need;
+    const diagram = !advanced || this._view() === "schematic";
+    const side = this._big && diagram && (cfg.show_summary || cfg.show_stats) && ((inner - 32) * 13) / 18 >= need;
     this._wide = mode !== "compact" && (!w || side || inner >= need);
     root.dataset.flow = this._wide ? "wide" : "tall";
     root.dataset.side = String(side);

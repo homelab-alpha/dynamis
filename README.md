@@ -125,9 +125,13 @@ Advanced mode, data (the first tables):
 
 ![Data view on desktop](./docs/images/screenshot_desktop_data.png)
 
-Advanced mode, data with the API reference:
+Advanced mode, API (the first tables):
 
 ![API reference on desktop](./docs/images/screenshot_desktop_api_reference.png)
+
+Advanced mode, help (the first tables):
+
+![Help on desktop](./docs/images/screenshot_desktop_help.png)
 
 Advanced mode, traces:
 
@@ -179,9 +183,13 @@ Advanced mode, data (the first table):
 
 ![Data view on a smartphone](./docs/images/screenshot_smartphone_data.png)
 
-Advanced mode, data with the API reference:
+Advanced mode, API (the first tables):
 
 ![API reference on a smartphone](./docs/images/screenshot_smartphone_api_reference.png)
+
+Advanced mode, help (the first tables):
+
+![Help on a smartphone](./docs/images/screenshot_smartphone_help.png)
 
 Advanced mode, traces:
 
@@ -330,11 +338,16 @@ line means that there is no power.
 
 **Data** shows every sensor in tables, with its API key. The filter finds a row
 by its name or its key. Cell voltages have two decimals, as many as the battery
-reports, and the battery life left is in years, months, and days. See also
-[API Reference](#api-reference).
+reports, and the battery life left is in years, months, and days.
 
 **Traces** shows the past in charts below each other: power, solar, charge, cell
 voltages, and temperatures. See [Traces](#traces).
+
+**API** shows the numbers to read the battery yourself. See
+[API Reference](#api-reference).
+
+**Help** explains the words and the colors of the card in plain language, such
+as MOSFET, MPPT, and reserve. The filter finds a word, also in its explanation.
 
 Select a tile, a part of the schematic, or a value to open the history of its
 sensor in Home Assistant. A calculated value has no history, because the card
@@ -342,9 +355,8 @@ calculates it itself.
 
 ### API Reference
 
-Select **Show API reference** below the tables of the data view, and the card
-shows the numbers to read the battery yourself, for example in your own sensor
-or script. The list is closed until you select it.
+The view **API** shows the numbers to read the battery yourself, for example in
+your own sensor or script.
 
 | Tab          | Shows                                                                          |
 | :----------- | :----------------------------------------------------------------------------- |
@@ -363,20 +375,22 @@ or script. The list is closed until you select it.
 In **Tested**, the documentation is leading. The color of a key tells how it
 compares, and the buttons above the tables show only the keys of one color:
 
-| Color  | Button                  | Keys | Meaning                                                  |
-| :----- | :---------------------- | ---: | :------------------------------------------------------- |
-| None   | Same as the docs        |  163 | The documentation has the same key                       |
-| Orange | Several keys            |    4 | The documentation has a second key for the same value    |
-| Red    | Different from the docs |    0 | The key means something else in the documentation        |
-| Purple | Not in the docs         |   12 | Only Dynamis has this key                                |
-| Blue   | Only in the docs        |   34 | Dynamis has no sensor for this key, and it is not tested |
+| Color  | Button                  | Keys | Meaning                                                     |
+| :----- | :---------------------- | ---: | :---------------------------------------------------------- |
+| None   | Correct                 |  174 | The documentation has the same key, or the key is confirmed |
+| Orange | Several keys            |    0 | The documentation has a second key for the same value       |
+| Red    | Different from the docs |    0 | The key means something else in the documentation           |
+| Purple | Not in the docs         |    5 | Only Dynamis has this key                                   |
+| Blue   | Only in the docs        |   34 | Dynamis has no sensor for this key, and it is not tested    |
 
-Point at an orange key to see the second key. A range, such as 26000–26047,
-counts as one key. Keys that only write are not in **Tested**.
+Eleven keys are confirmed as correct, although the documentation has a second
+key for them or does not have them. **Help** lists them. A range, such as
+26000–26047, counts as one key. Keys that only write are not in **Tested**.
 
-The filter of the data view also searches the reference. A number finds the
-range that holds it, such as 26010 in 26000–26047. A wall display in the mode
-`kiosk` has no buttons, so it has no reference.
+The filter finds a name or a number. A number also finds the range that holds
+it, such as 26010 in 26000–26047. A wall display in the mode `kiosk` has no
+buttons, so it has no **API** and no **Help**. The card cannot start in these
+two views.
 
 > [!CAUTION]
 >
@@ -498,7 +512,7 @@ type: custom:dynamis-card
 | `mode`                   | `standard`             | The mode in which the card starts: `standard` or `advanced`                            |
 | `view`                   | `schematic`            | The view in which the advanced mode starts: `schematic`, `data`, or `traces`           |
 | `show_summary`           | `true`                 | The charge, the state, and the time that remains                                       |
-| `show_stats`             | `true`                 | The tiles below the diagram. The data view and the traces do not have them             |
+| `show_stats`             | `true`                 | The tiles below the diagram, in the standard mode and the schematic                    |
 | `show_serials`           | `false`                | The serial numbers in the data view                                                    |
 | `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                |
 | `resolution_today`       | `1min`                 | The step in which today starts: `1min`, `5min`, or `15min`                             |
@@ -514,7 +528,7 @@ type: custom:dynamis-card
 | `show_legend`            | `true`                 | The names and values above each chart                                                  |
 | `show_controls`          | `true`                 | All buttons of the card; the next five options hide one group                          |
 | `show_mode_button`       | `true`                 | The buttons Standard and Advanced                                                      |
-| `show_view_button`       | `true`                 | The buttons Schematic, Data, and Traces                                                |
+| `show_view_button`       | `true`                 | The buttons Schematic, Data, Traces, API, and Help                                     |
 | `show_period_button`     | `true`                 | The arrows and the calendar of the traces                                              |
 | `show_resolution_button` | `true`                 | The buttons for the step of the traces                                                 |
 | `show_chart_type_button` | `false`                | The buttons for bars or a line                                                         |

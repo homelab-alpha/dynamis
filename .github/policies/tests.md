@@ -1,7 +1,7 @@
 # Tests
 
 - **Policy ID:** ENG-TEST-001
-- **Version:** 1.2.0
+- **Version:** 1.2.1
 - **Status:** Active
 - **Effective Date:** 2026-12-27
 - **Owner:** Homelab-Alpha
@@ -73,8 +73,8 @@ It covers, among others:
 
 - Charging, discharging, and standby: the values and the direction of the lines.
 - Missing battery packs, missing sensors, and a battery that does not answer.
-- The values that stand out, the calculated values, the API reference, and the
-  filter of the data view.
+- The values that stand out, the calculated values, the views API and Help, and
+  the filter.
 - The traces: the periods, the steps, the calendar, and zooming with the mouse,
   the keyboard, and touch.
 - The display modes, and the layout on several widths, in English and Dutch.
@@ -240,3 +240,4 @@ For more details on the linting setup, see
 | 1.0.1   | 2026-12-27 | Homelab-Alpha | Correct the scope of textlint: terminology only.                                 |
 | 1.1.0   | 2026-12-27 | Homelab-Alpha | Describe the browser smoke test of the card.                                     |
 | 1.2.0   | 2026-12-28 | Homelab-Alpha | Add the traces, the calculated values, the API reference, and the display modes. |
+| 1.2.1   | 2026-12-28 | Homelab-Alpha | Add the view Help.                                                               |

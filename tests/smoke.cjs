@@ -880,6 +880,19 @@ async function testCharts() {
     check("the pointer marks the moment in every chart", (await marks()) === 5);
     await page.mouse.move(box.x - 100, box.y + 50);
     check("next to the charts there is no mark", (await marks()) === 0);
+    await page.mouse.click(box.x + 300, box.y + 50);
+    const clicked = await page.evaluate(() => window.card._at);
+    await page.mouse.move(box.x + 500, box.y + 50);
+    const moved = await page.evaluate(() => window.card._at);
+    check("after a click the moment still follows the mouse", moved > clicked, `${clicked} ${moved}`);
+    await page.mouse.move(box.x - 100, box.y + 50);
+    check("a click does not keep the moment", (await marks()) === 0);
+    await page.evaluate(() => window.card.shadowRoot.querySelector("#plot").focus());
+    await page.keyboard.press("ArrowLeft");
+    check("the keys do keep it", (await marks()) === 5);
+    await page.mouse.move(box.x + 300, box.y + 50);
+    check("until the mouse chooses another one", (await page.evaluate(() => window.card._at)) === clicked);
+    await page.mouse.move(box.x - 100, box.y + 50);
     const ends = await page.evaluate(() => {
       const el = window.card.shadowRoot.querySelector('[data-chart="cells"]');
       const now = Number(

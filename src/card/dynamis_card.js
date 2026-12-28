@@ -27,6 +27,7 @@ class DynamisCard extends HTMLElement {
     // The chosen step of the traces, and whether it stays; the fingers on the charts.
     this._at = this._pin = null;
     this._touch = new Map();
+    this._mouse = null;
     this._drag = this._tap = this._lastTap = this._pinch = this._grip = this._barTap = null;
     this._onOutside = (e) => {
       const w = this._el.ctl.querySelector(".dwrap");

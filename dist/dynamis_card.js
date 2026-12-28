@@ -77,7 +77,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.0.10";
+const DYNAMIS_VERSION = "0.5.0.11";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
@@ -1679,6 +1679,7 @@ class DynamisCard extends HTMLElement {
     // The chosen step of the traces, and whether it stays; the fingers on the charts.
     this._at = this._pin = null;
     this._touch = new Map();
+    this._mouse = null;
     this._drag = this._tap = this._lastTap = this._pinch = this._grip = this._barTap = null;
     this._onOutside = (e) => {
       const w = this._el.ctl.querySelector(".dwrap");
@@ -5011,7 +5012,10 @@ class DynamisCardGestures {
         return;
       }
       if (g) this._endDrag();
-      if (this._pin !== null) return;
+      // A moment that the keys chose stays until the mouse really moves: the browser also sends this when the page changes.
+      const same = this._mouse && this._mouse.x === e.clientX && this._mouse.y === e.clientY;
+      this._mouse = { x: e.clientX, y: e.clientY };
+      if (this._pin !== null && same) return;
       const i = this._stepAt(e.clientX);
       if (i !== null || this._at !== null) this._choose(i, false);
       return;
@@ -5045,7 +5049,7 @@ class DynamisCardGestures {
   }
 
   /**
-   * Mouse: a drag zooms to the part that it selects, a click keeps the moment and the next click lets it go. Touch: a
+   * Mouse: a drag zooms to the part that it selects. The moment follows the pointer, so a click does nothing. Touch: a
    * tap keeps the moment, a drag lets it go, and a double tap zooms.
    */
   _onUp(e, cancelled) {
@@ -5059,10 +5063,7 @@ class DynamisCardGestures {
         const z = this._zoom || { a: 0, b: 1 };
         const [a, b] = [g.f, g.to].sort((x, y) => x - y);
         if ((b - a) * this._geo.pw >= DYNAMIS_DRAG_PX) this._applyZoom(z.a + a * (z.b - z.a), (b - a) * (z.b - z.a));
-        return;
       }
-      const i = this._stepAt(e.clientX);
-      if (i !== null) this._choose(this._pin === i ? null : i, this._pin !== i);
       return;
     }
     if (!this._touch.delete(e.pointerId)) return;

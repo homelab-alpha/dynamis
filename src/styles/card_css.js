@@ -253,45 +253,49 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 [data-mode="compact"] .when>.tools>.seg+.seg{grid-row:1;grid-column:2}
 .tm{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin-bottom:12px}
 .tm .note{font-size:var(--t-foot);color:var(--label2)}
-.plot{direction:ltr;position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(14px * var(--s));touch-action:pan-y;border-radius:12px;
+.plot{direction:ltr;position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(10px * var(--s));touch-action:pan-y;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:opacity .2s}
 .plot.busy{opacity:.45}
-.tc{min-width:0}
-.tc header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px}
-.tc .tt{margin:0;font-size:var(--t-sub);font-weight:600;line-height:1.3}
-.tu{margin-inline-start:2px;font-size:var(--t-c1);font-weight:400;color:var(--label2)}
-.lgs{display:flex;flex-wrap:wrap;gap:2px 14px}
-.lg{display:inline-flex;align-items:center;gap:5px;font-size:var(--t-foot);color:var(--label2);white-space:nowrap}
+.tc{display:flex;gap:calc(16px * var(--s));min-width:0;padding:calc(12px * var(--s)) calc(14px * var(--s));
+  border-radius:calc(16px * var(--s));background:var(--group)}
+.lh{flex:none;display:flex;flex-direction:column;justify-content:center;gap:calc(3px * var(--s));
+  width:calc(160px * var(--s));direction:var(--dir,ltr)}
+.lc{flex:1;min-width:0}
+.la-n{display:flex;align-items:center;gap:6px;margin:0;font-size:var(--t-foot);font-weight:600;line-height:1.3;
+  color:var(--label2);white-space:nowrap}
+.la-d{flex:none;width:calc(8px * var(--s));height:calc(8px * var(--s));border-radius:50%}
+.la-t{overflow:hidden;text-overflow:ellipsis}
+.la-w{font-weight:400}
+.la-v{margin:0;font-size:var(--t-foot);line-height:1.15;color:var(--label2);white-space:nowrap}
+.la-v b{font-size:var(--t-t1);font-weight:700;letter-spacing:-.01em;color:var(--label)}
+.la-x{display:flex;flex-direction:column;gap:2px;font-size:var(--t-c1);line-height:1.3;color:var(--label2)}
+.pk{display:flex;gap:12px}.pk:empty{display:none}.pk i{font-style:normal}
+.lg{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .lg b{font-weight:600;color:var(--label)}
+[data-mode="kiosk"] .plot{gap:10px}[data-mode="kiosk"] .tc{padding-block:9px}
+[data-mode="compact"] .tc{display:block}
+[data-mode="compact"] .lh{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:0 12px;width:auto}
+[data-mode="compact"] .la-n{grid-column:1/-1}
+[data-mode="compact"] .la-v b{font-size:var(--t-t2)}
+[data-mode="compact"] .la-x{flex-flow:row wrap;justify-content:flex-end;gap:0 12px;padding-bottom:2px}
 .lk-i{width:calc(20px * var(--s));height:calc(10px * var(--s));fill:none;stroke-width:2.5}
 .cv{position:relative;min-width:0}
 svg.c{display:block;max-width:100%;overflow:visible}
 .ax{fill:var(--label2);font-size:var(--t-c1);font-family:var(--font)}
 .lbl{fill:var(--label);font-size:var(--t-c1);font-weight:600;font-family:var(--font)}
-.lblbg{fill:var(--surface);fill-opacity:.85}
-.ex{fill:var(--label);stroke:var(--surface);stroke-width:2}
+.lblbg{fill:var(--group);fill-opacity:.85}
+.ex{fill:var(--label);stroke:var(--group);stroke-width:2}
 .grid{stroke:var(--sep);stroke-width:var(--hair);fill:none}
-.axis{stroke:var(--label3);stroke-width:1;fill:none}
 .zero{stroke:var(--label2);stroke-width:1;fill:none}
 .ref{stroke:var(--label);stroke-dasharray:5 4;opacity:.75;fill:none}
 .nowline{stroke:var(--accent);stroke-width:1.5;fill:none}
-.nowpill{fill:var(--accent)}
-.nowtxt{fill:var(--onaccent);font-size:var(--t-c1);font-weight:600;font-family:var(--font)}
 .li{fill:none;stroke-width:calc(2px * var(--s));stroke-linejoin:round;stroke-linecap:round}
 .bo{fill:none;stroke-width:1.5}
-.ru{stroke:var(--label);stroke-width:1.5}
-.dot{stroke:var(--surface);stroke-width:2}
+.cur{fill:var(--label);fill-opacity:.32}
+.dot{stroke:var(--group);stroke-width:2}
 svg.c:not(.on) .cur,svg.c:not(.on) .ds{display:none}
-.callout{position:absolute;top:0;left:0;z-index:2;min-width:112px;max-width:260px;padding:8px 12px;border-radius:12px;
-  background:var(--surface);color:var(--label);box-shadow:0 0 0 var(--hair) var(--sep),0 8px 24px rgba(0,0,0,.18);
-  pointer-events:none;visibility:hidden;opacity:0;transition:opacity .15s}
-.callout.on{visibility:visible;opacity:1}
-.cl-t{font-size:var(--t-c1);color:var(--label2)}
-.cl-p{font-size:var(--t-head);font-weight:600}.cl-p span{font-size:var(--t-c1);font-weight:400;color:var(--label2)}
-.cl-l{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:var(--t-c1);color:var(--label2);white-space:nowrap}
-.cl-l b{margin-inline-start:auto;padding-inline-start:10px;color:var(--label)}
 .sel{fill:var(--accent);opacity:.18}
-/* The zoom bar, shaped like the one of Home Assistant. It stays in view while the charts scroll. */
+/* The zoom bar, shaped like the one of Home Assistant. */
 .zb{direction:ltr;display:flex;align-items:center;gap:4px;margin-top:4px}
 .zb.off{display:none}
 .zx{flex:none;display:flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:0;

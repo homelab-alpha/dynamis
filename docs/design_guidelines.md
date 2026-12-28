@@ -50,17 +50,19 @@ every line has a direction and a text for screen readers.
 
 ## Traces
 
-- The charts stand below each other on one time axis. They have the same left
-  edge, so one cursor marks the same moment in all of them.
-- One chart has one unit. Two units are two charts, never two axes.
-- The style is the one of Kairos: bars with a round end or a smooth line with a
-  fading area, a blue line for now with its name above the first chart, and a
-  callout.
-- The legend of a chart shows the values of the chosen moment, and the latest
-  values otherwise. The callout repeats them for the chart under the pointer. It
-  stands next to the cursor, and above a finger.
-- A bar starts at zero. The cells start at the axis, because their difference is
-  small; the strong part of a bar is the spread. Temperatures are always lines,
+- The charts stand in lanes below each other. A lane has its values on the left,
+  and above the chart in the compact mode. The charts have the same left edge,
+  so without zoom one moment is at the same place in all of them.
+- One chart has one unit. Two units are two charts, never two axes. The values
+  of the axis stand on the right, next to the data and never on it.
+- The values of a chosen moment show in the lanes, with their time. There is no
+  callout, because a finger hides it, and it hides the chart. A light column
+  marks the moment.
+- A chart is made of bars, steps, or a line. A bar is at least 3 pixels wide;
+  below that, automatic shows steps. A higher bar has more color, but the height
+  carries the value, so the palest bar still has 60% of its color.
+- A bar starts at zero. The cells are a band from the lowest to the highest
+  cell, because their difference is small. Temperatures are always lines,
   because the bars of several packs would be too thin.
 - Charging goes up and discharging goes down, each in its own color. The reserve
   is a dashed line.
@@ -77,8 +79,7 @@ every line has a direction and a text for screen readers.
   average power of a whole day says little.
 - The calendar is the same as in Kairos. The bar below a day has one color, from
   light to full with more energy: `home`, `green`, or `solar`.
-- The charts always stand below each other. A test with one large chart and
-  buttons did not stay.
+- A test with one large chart and buttons did not stay.
 - Zoom works as in the history of Home Assistant 2026.12, but for every chart on
   its own: the same gestures, and a bar below the chart that shows only while
   that chart is zoomed. Every chart has its own times. A chosen moment shows in

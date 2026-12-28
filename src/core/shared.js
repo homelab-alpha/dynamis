@@ -23,11 +23,11 @@ const DYNAMIS_DEFAULTS = {
   // Traces
   period: "day",
   resolution: "15min",
-  chart_style: "bars",
+  chart_style: "auto",
   calendar_value: "discharged",
   show_mppt: false,
   // Chart elements
-  show_hour_grid: true,
+  show_hour_grid: false,
   show_now_marker: true,
   show_extremes: false,
   show_average_line: false,
@@ -41,7 +41,7 @@ const DYNAMIS_DEFAULTS = {
   show_resolution_button: true,
   show_chart_type_button: true,
   // Opacity
-  bar_opacity: 75,
+  bar_opacity: 100,
   line_opacity: 60,
   // Values that stand out: orange in the data view. They are a hint, not limits of the manufacturer.
   limit_cell_spread: 0.03,

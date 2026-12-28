@@ -1,5 +1,4 @@
-// The marks of the charts: bars, areas, lines, and the labels on them, in the style of Kairos. Mixed into DynamisCard
-// (see card/assemble.js).
+// The marks of the charts: bars, areas, lines, and the labels on them. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardMarks {
   /** An opacity option as a part of 1. */
@@ -21,29 +20,34 @@ class DynamisCardMarks {
     return runs;
   }
 
-  /** The points of one run, flat to the edges of its first and last step. */
-  _points(values, [a, b], { x0, x1, x, y }) {
-    const list = [[x0(a), y(values[a])]];
-    for (let i = a; i <= b; i += 1) list.push([x(i), y(values[i])]);
-    list.push([x1(b), y(values[b])]);
+  /** The points of one run, flat to the edges of its first and last step. With `steps`, every step is flat. */
+  _points(values, [a, b], { x0, x1, x, y }, steps) {
+    const list = steps ? [] : [[x0(a), y(values[a])]];
+    for (let i = a; i <= b; i += 1) {
+      if (steps) list.push([x0(i), y(values[i])], [x1(i), y(values[i])]);
+      else list.push([x(i), y(values[i])]);
+    }
+    if (!steps) list.push([x1(b), y(values[b])]);
     return list;
   }
 
-  /** The bars of one list as one path. `side` 1 takes the values above zero, -1 the ones below, and 0 all of them. */
-  _barPath(b, side, c) {
-    const { x0, x1, y, i0, i1, zero, bottom, k } = c;
+  /** The bars of one list, as one path for each of five tints. `side` 1 is above zero, -1 below, and 0 both. */
+  _barPaths(b, side, c) {
+    const { x0, x1, y, i0, i1, zero, k } = c;
     const pitch = x1(i0) - x0(i0);
     const gap = pitch > 6 ? 1.5 : pitch > 3 ? 1 : 0.5;
-    let path = "";
+    const paths = {};
     for (let i = i0; i <= i1; i += 1) {
       const v = b.v[i];
       if (v === null || v === undefined || (side && v * side <= 0) || (!side && v === 0 && !b.base)) continue;
-      const low = b.base === "axis" ? bottom : Array.isArray(b.base) ? y(b.base[i]) : zero;
+      const low = b.base ? y(b.base[i]) : zero;
       if (b.base && Math.abs(low - y(v)) < 0.1) continue;
       const w = Math.max(1, x1(i) - x0(i) - gap);
-      path += dynamisBar(x0(i) + gap / 2, w, y(v), low, b.flat ? 0 : 3 * k, b.base ? 0 : 2);
+      const tint = b.full ? Math.round(dynamisClamp(Math.abs(v) / b.full, 0, 1) * 4) : 4;
+      const path = dynamisBar(x0(i) + gap / 2, w, y(v), low, b.flat ? 0 : 1.5 * k, b.base ? 0 : 1);
+      paths[tint] = (paths[tint] || "") + path;
     }
-    return path;
+    return paths;
   }
 
   /** All marks of a chart. `c` holds the scales and the part that shows; `id` makes the names in the SVG unique. */
@@ -52,19 +56,22 @@ class DynamisCardMarks {
     const paint = (name, prop) => `style="${prop}:var(--${name})"`;
     const clip = (name, from, to) =>
       `<clipPath id="${name}"><rect x="${ml}" y="${from.toFixed(1)}" width="${pw}" height="${Math.max(0, to - from).toFixed(1)}"/></clipPath>`;
-    const near = ` clip-path="url(#${id})"`;
+    const path = (pts) =>
+      chart.steps ? `M${pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("L")}` : dynamisCurve(pts);
+    const line = (d, tone, dash) =>
+      d ? `<path class="li" d="${d}" ${paint(tone, "stroke")}${dash ? ` stroke-dasharray="${dash}"` : ""}/>` : "";
     let defs = clip(id, 0, H);
     let html = "";
     const solid = this._opacity("bar_opacity");
     for (const b of chart.bars) {
-      const parts = b.down ? [[1, b.c], [-1, b.down]] : [[0, b.c]]; // prettier-ignore
+      const parts = b.down && b.down !== b.c ? [[1, b.c], [-1, b.down]] : [[0, b.c]]; // prettier-ignore
       for (const [side, tone] of parts) {
-        const d = this._barPath(b, side, c);
-        if (!d) continue;
-        // Without a fill the bars keep their outline, so the values stay visible.
-        html += solid
-          ? `<path class="ba" d="${d}" fill-opacity="${(solid * (b.soft ? 0.4 : 1)).toFixed(2)}" ${paint(tone, "fill")}/>`
-          : `<path class="bo" d="${d}" ${paint(tone, "stroke")}/>`;
+        for (const [tint, d] of Object.entries(this._barPaths(b, side, c))) {
+          // Without a fill the bars keep their outline, so the values stay visible.
+          html += solid
+            ? `<path class="ba" d="${d}" fill-opacity="${(solid * (0.6 + 0.1 * tint)).toFixed(2)}" ${paint(tone, "fill")}/>`
+            : `<path class="bo" d="${d}" ${paint(tone, "stroke")}/>`;
+        }
       }
     }
     const soft = this._opacity("line_opacity");
@@ -77,40 +84,41 @@ class DynamisCardMarks {
       if (!hi) return;
       const sides = [["u", a.c, hi.v, 0, zero]];
       if (a.down && lo.v < 0) sides.push(["d", a.down, lo.v, zero, H]);
-      const runs = this._runs(a.v, i0, i1).map((r) => this._points(a.v, r, c));
-      const line = runs.map((p) => dynamisCurve(p)).join("");
+      const runs = this._runs(a.v, i0, i1).map((r) => this._points(a.v, r, c, chart.steps));
+      const edge = runs.map(path).join("");
       const shape = runs
-        .map((p) => `M${p[0][0].toFixed(1)} ${zero.toFixed(1)}L${dynamisCurve(p).slice(1)}V${zero.toFixed(1)}Z`)
+        .map((p) => `M${p[0][0].toFixed(1)} ${zero.toFixed(1)}L${path(p).slice(1)}V${zero.toFixed(1)}Z`)
         .join("");
       // One shape, cut at zero: the part above has the first color, the part below the second.
-      for (const [side, tone, edge, from, to] of sides) {
+      for (const [side, tone, far, from, to] of sides) {
         const name = `${id}${side}${n}`;
-        const end = Math.abs(y(edge) - zero) < 1 ? (side === "u" ? top : bottom) : y(edge);
-        defs += clip(name, from, to);
-        if (soft) defs += fade(`${name}f`, tone, end, zero);
-        html +=
-          `<g clip-path="url(#${name})">${soft ? `<path d="${shape}" fill="url(#${name}f)"/>` : ""}` +
-          `<path class="li" d="${line}" ${paint(tone, "stroke")}/></g>`;
+        const end = Math.abs(y(far) - zero) < 1 ? (side === "u" ? top : bottom) : y(far);
+        // The line on zero is as wide as the others, so the clip has room for it.
+        defs += clip(name, from ? from - 1 : 0, side === "u" ? to + 1 : to);
+        let fill = "";
+        if (soft && chart.steps)
+          fill = `<path d="${shape}" fill-opacity="${(soft * 0.75).toFixed(2)}" ${paint(tone, "fill")}/>`;
+        else if (soft) {
+          defs += fade(`${name}f`, tone, end, zero);
+          fill = `<path d="${shape}" fill="url(#${name}f)"/>`;
+        }
+        html += `<g clip-path="url(#${name})">${fill}${line(edge, tone)}</g>`;
       }
     });
-    if (chart.band && soft) {
-      const [low, high] = chart.band;
-      const d = this._runs(high, i0, i1)
-        .map((r) => {
-          const back = this._points(low, r, c).reverse();
-          return `${dynamisCurve(this._points(high, r, c))}L${dynamisCurve(back).slice(1)}Z`;
-        })
-        .join("");
-      html += `<path d="${d}" fill-opacity="${(soft / 2).toFixed(2)}" ${paint("green", "fill")}/>`;
+    if (chart.band) {
+      const { low, high, o, edge } = chart.band;
+      const runs = this._runs(high, i0, i1).map((r) => [high, low].map((v) => this._points(v, r, c, chart.steps)));
+      const d = runs.map(([up, down]) => `${path(up)}L${path(down.reverse()).slice(1)}Z`).join("");
+      if (d && o) html += `<path class="bd" d="${d}" fill-opacity="${o.toFixed(2)}" ${paint("green", "fill")}/>`;
+      if (edge) html += [0, 1].map((n) => line(runs.map((r) => path(r[n])).join(""), "green")).join("");
     }
     for (const l of chart.lines) {
       const d = this._runs(l.v, i0, i1)
-        .map((r) => dynamisCurve(this._points(l.v, r, c)))
+        .map((r) => path(this._points(l.v, r, c, chart.steps)))
         .join("");
-      if (!d) continue;
-      html += `<path class="li" d="${d}" ${paint(l.c, "stroke")}${l.dash ? ` stroke-dasharray="${l.dash}"` : ""}/>`;
+      html += line(d, l.c, l.dash);
     }
-    return { defs, html: `<g${near}>${html}</g>` };
+    return { defs, html: `<g clip-path="url(#${id})">${html}</g>` };
   }
 
   /** The average as a dashed line; energy has one for each direction. */
@@ -127,24 +135,26 @@ class DynamisCardMarks {
       .join("");
   }
 
-  /** A dot and a label at the highest and the lowest value of the part that shows. */
-  _extremeLabels(chart, { ml, pw, x, y, k, top, v0, v1, starts }) {
-    if (!this._config.show_extremes) return "";
-    // Only the steps with their middle in view.
+  /** The first and the last step with their middle in the part that shows. */
+  _inView({ v0, v1, starts }) {
     const mid = (i) => (starts[i] + starts[i + 1]) / 2;
     let a = 0;
     let b = starts.length - 2;
     while (a < b && mid(a) < v0) a += 1;
     while (b > a && mid(b) > v1) b -= 1;
-    const { hi, lo } = this._extremes(chart.main, a, b);
-    if (!hi || hi.v === lo.v) return "";
+    return [a, b];
+  }
+
+  /** A dot and a label at the highest and the lowest value of the part that shows. */
+  _extremeLabels(chart, { hi, lo }, { ml, pw, x, y, k, top }) {
+    if (!this._config.show_extremes || !hi || hi.v === lo.v) return "";
     return [hi, lo]
       .map((e) => {
-        const text = this._num(e.v, chart.dec);
+        const text = this._num(e.v, chart.axis === undefined ? chart.dec : chart.axis);
         const w = (text.length * 6.8 + 10) * k;
         const [px, py] = [x(e.i), y(e.v)];
         const lx = dynamisClamp(px, ml + w / 2, ml + pw - w / 2);
-        const ly = py - 9 * k < top + 4 ? py + 22 * k : py - 9 * k;
+        const ly = py - 9 * k < top - 4 ? py + 22 * k : py - 9 * k;
         return (
           `<circle class="ex" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${4 * k}"/>` +
           `<rect class="lblbg" x="${(lx - w / 2).toFixed(1)}" y="${(ly - 12 * k).toFixed(1)}" width="${w.toFixed(1)}" ` +
@@ -153,20 +163,5 @@ class DynamisCardMarks {
         );
       })
       .join("");
-  }
-
-  /** The line of this moment in every chart, and its name above the first one. */
-  _nowMark({ ml, pw, k, top, bottom, now }, first) {
-    if (now === null) return "";
-    const line = `<path class="nowline" d="M${now.toFixed(1)} ${(first ? top - 6 * k : top).toFixed(1)}V${bottom.toFixed(1)}"/>`;
-    if (!first) return line;
-    const name = this._th("now");
-    const w = (name.length * 6.8 + 18) * k;
-    const left = dynamisClamp(now - w / 2, ml, ml + pw - w);
-    return (
-      `${line}<rect class="nowpill" x="${left.toFixed(1)}" y="${(top - 26 * k).toFixed(1)}" width="${w.toFixed(1)}" ` +
-      `height="${18 * k}" rx="${9 * k}"/><text class="nowtxt" x="${(left + w / 2).toFixed(1)}" ` +
-      `y="${(top - 13 * k).toFixed(1)}" text-anchor="middle">${name}</text>`
-    );
   }
 }

@@ -1,153 +1,149 @@
-// The charts of the traces: what each chart shows, in bars or as a line. Mixed into DynamisCard (see card/assemble.js).
+// The charts of the traces: what each lane shows, as bars, steps, or a line. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardCharts {
   /**
    * One description per chart, for `_drawTraces`:
-   * - `bars`: values, a color, and optionally `down` (the color below zero), `base` (the other end), and `soft`.
+   * - `lead`: the name, the color, and the value of the lane at a step; `unit` and `dec` belong to that value.
+   * - `more`: the other values of the lane: a name, a color, and the value at a step.
+   * - `peaks`: the highest and the lowest value of the part that shows, from `_extremes` of `main`.
+   * - `bars`: values, a color, and optionally `down` (the color below zero), `base` (the other end), and `full`, the
+   *   value of a bar with its full color. A lower bar is paler.
    * - `areas`: a filled line, with a color above and one below zero.
    * - `lines`: values, a color, and `dash`, which makes a line recognizable without its color.
-   * - `band`: the area between two lists.
-   * - `legend`: a name, a color, and the value at a step.
+   * - `band`: the area between two lists, with its opacity, and `edge` for a line on both sides.
    * - `main`: the lists that the average and the labels of the highest and the lowest value use.
-   * `min` and `span` are the least that the vertical axis shows; `dec` are the decimals of a value.
+   * `min` and `span` are the least that the vertical axis shows; `axis` are the decimals of the labels on `main`.
    */
   _charts(d, style) {
-    const bar = style === "bars";
     return [
-      d.energy ? this._energyChart(d, bar) : this._powerChart(d, bar),
-      this._solarChart(d, bar),
-      this._chargeChart(d, bar),
-      this._cellsChart(d, bar),
+      d.energy ? this._energyChart(d, style) : this._powerChart(d, style),
+      this._solarChart(d, style),
+      this._chargeChart(d, style),
+      this._cellsChart(d, style),
       this._temperatureChart(d),
-    ];
+    ].map((c) => ({ bars: [], areas: [], lines: [], more: [], steps: style === "steps", ...c }));
   }
 
-  _powerChart({ s }, bar) {
-    const part = (sign) => (i) => (s.power[i] === null ? null : Math.max(0, s.power[i] * sign));
+  /** The highest absolute value: a bar with this value has its full color. */
+  _full(...lists) {
+    return Math.max(...lists.flat().map((v) => Math.abs(v || 0)), 0.001);
+  }
+
+  _powerChart({ s }, style) {
+    const part = { v: s.power, c: "green", down: "home", full: this._full(s.power) };
     return {
       id: "power",
       title: "c_power",
       unit: "W",
       dec: 0,
       min: [0, 100],
-      bars: bar ? [{ v: s.power, c: "green", down: "home" }] : [],
-      areas: bar ? [] : [{ v: s.power, c: "green", down: "home" }],
-      lines: [{ v: s.solar, c: "solar" }],
-      legend: [
-        { t: "charging", c: "green", box: true, get: part(1) },
-        { t: "discharging", c: "home", box: true, get: part(-1) },
-        { t: "solar", c: "solar", get: (i) => s.solar[i] },
+      [style === "bars" ? "bars" : "areas"]: [part],
+      lead: (i) => {
+        const v = s.power[i];
+        if (v === null || v === undefined || Math.abs(v) < 0.5) return { t: "c_power", c: "label3", v };
+        return v > 0 ? { t: "charging", c: "green", v } : { t: "discharging", c: "home", v: -v };
+      },
+      peaks: ({ hi, lo }) => [
+        ["↑", "charging", Math.max(0, hi.v)],
+        ["↓", "discharging", Math.max(0, -lo.v)],
       ],
       main: [s.power],
     };
   }
 
   /** The energy per day, week, or month, because the average power of a whole day says little. */
-  _energyChart({ s }, bar) {
-    const parts = [
-      { v: s.charged, c: "green", down: "green" },
-      { v: s.used, c: "home", down: "home" },
-    ];
+  _energyChart({ s }, style) {
+    const full = this._full(s.charged, s.used);
     return {
       id: "power",
       title: "c_energy",
       unit: "kWh",
       dec: 2,
       min: [0, 1],
-      bars: bar ? parts : [],
-      areas: bar ? [] : parts,
-      lines: [],
-      legend: [
-        { t: "charged", c: "green", box: true, get: (i) => s.charged[i] },
-        { t: "discharged", c: "home", box: true, get: (i) => s.discharged[i] },
+      [style === "bars" ? "bars" : "areas"]: [
+        { v: s.charged, c: "green", down: "green", full },
+        { v: s.used, c: "home", down: "home", full },
       ],
-      main: [s.charged],
+      lead: (i) => ({ t: "charged", c: "green", v: s.charged[i] }),
+      more: [{ t: "discharged", c: "home", box: true, unit: "kWh", get: (i) => s.discharged[i] }],
+      main: [s.charged, s.used],
+      average: [[s.charged], [s.used]],
     };
   }
 
   /** The total of the sun, and with the option `show_mppt` every input that gave power. */
-  _solarChart(d, bar) {
+  _solarChart(d, style) {
     const { s, energy } = d;
     const total = energy ? s.solar_kwh : s.solar;
     const inputs = this._config.show_mppt ? d.inputs : [];
     const own = (n) => s[`${energy ? "mppt_kwh" : "mppt"}_${n}`];
-    const stack = bar && inputs.length > 0;
+    const bar = style === "bars";
+    const stack = inputs.map((n, i) => ({
+      v: s[`mppt_top_${n}`],
+      base: s[`mppt_base_${n}`],
+      c: `m${n}`,
+      flat: i < inputs.length - 1,
+    }));
+    const all = { v: total, c: "solar", down: "solar", full: this._full(total) };
     return {
       id: "solar",
       title: "c_solar",
       unit: energy ? "kWh" : "W",
       dec: energy ? 2 : 0,
       min: energy ? [0, 1] : [0, 50],
-      bars: stack
-        ? inputs.map((n, i) => ({
-            v: s[`mppt_top_${n}`],
-            base: s[`mppt_base_${n}`],
-            c: `m${n}`,
-            flat: i < inputs.length - 1,
-          }))
-        : bar
-          ? [{ v: total, c: "solar" }]
-          : [],
-      areas: bar ? [] : [{ v: total, c: "solar", down: "solar" }],
+      ...(bar ? { bars: stack.length ? stack : [all] } : { areas: [all] }),
       lines: bar ? [] : inputs.map((n) => ({ v: own(n), c: `m${n}`, dash: DYNAMIS_DASH[n - 1] })),
-      legend: [
-        { t: inputs.length ? "total" : "solar", c: stack ? "" : "solar", box: true, get: (i) => total[i] },
-        ...inputs.map((n) => ({
-          name: `MPPT ${n}`,
-          c: `m${n}`,
-          box: bar,
-          dash: DYNAMIS_DASH[n - 1],
-          get: (i) => own(n)[i],
-        })),
-      ],
+      lead: (i) => ({ t: "c_solar", c: "solar", v: total[i] }),
+      more: inputs.map((n) => ({
+        name: `MPPT ${n}`,
+        c: `m${n}`,
+        box: bar,
+        dash: DYNAMIS_DASH[n - 1],
+        get: (i) => own(n)[i],
+      })),
+      peaks: ({ hi }) => [["↑", "highest", hi.v]],
       main: [total],
     };
   }
 
-  _chargeChart({ s }, bar) {
+  _chargeChart({ s }, style) {
     return {
       id: "charge",
       title: "c_charge",
       unit: "%",
       dec: 1,
       fixed: [0, 100],
-      bars: bar ? [{ v: s.soc, c: "green" }] : [],
-      areas: bar ? [] : [{ v: s.soc, c: "green", down: "green" }],
+      [style === "bars" ? "bars" : "areas"]: [{ v: s.soc, c: "green", down: "green", full: 100 }],
       lines: [{ v: s.reserve, c: "label2", dash: "5 4" }],
-      legend: [
-        { t: "charge", c: "green", box: true, get: (i) => s.soc[i] },
-        { t: "reserve", c: "label2", dash: "5 4", dec: 0, get: (i) => s.reserve[i] },
+      lead: (i) => ({ t: "c_charge", c: "green", v: s.soc[i] }),
+      more: [{ t: "reserve", c: "label2", dash: "5 4", dec: 0, unit: "%", get: (i) => s.reserve[i] }],
+      peaks: ({ hi, lo }) => [
+        ["↑", "highest", hi.v],
+        ["↓", "lowest", lo.v],
       ],
       main: [s.soc],
     };
   }
 
-  /** A bar goes to the highest cell; its strong part is the spread, from the lowest to the highest cell. */
-  _cellsChart({ s }, bar) {
+  /** The band goes from the lowest to the highest cell, so its height is the spread. */
+  _cellsChart({ s }, style) {
+    const o = style === "bars" ? 0.75 * this._opacity("bar_opacity") : 0.75 * this._opacity("line_opacity");
+    const spread = (i) => {
+      const [hi, lo] = [s.cell_high[i], s.cell_low[i]];
+      return hi === null || hi === undefined ? null : (hi - lo) * 1000;
+    };
     return {
       id: "cells",
       title: "c_cells",
-      unit: "V",
-      dec: 3,
+      unit: "mV",
+      dec: 0,
       span: 0.02,
-      bars: bar
-        ? [
-            { v: s.cell_low, c: "green", base: "axis", soft: true, flat: true },
-            { v: s.cell_high, c: "green", base: s.cell_low },
-          ]
-        : [],
-      areas: [],
-      band: bar ? null : [s.cell_low, s.cell_high],
-      lines: bar
-        ? []
-        : [
-            { v: s.cell_high, c: "green" },
-            { v: s.cell_low, c: "green", dash: "5 4" },
-          ],
-      legend: [
-        { t: "highest", c: "green", box: bar, get: (i) => s.cell_high[i] },
-        { t: "lowest", c: "green", box: bar, soft: bar, dash: "5 4", get: (i) => s.cell_low[i] },
-        { t: "spread", get: (i) => (s.cell_high[i] === null ? null : s.cell_high[i] - s.cell_low[i]) },
+      axis: 3,
+      band: { low: s.cell_low, high: s.cell_high, o, edge: style !== "bars" || !o },
+      lead: (i) => ({ t: "c_spread", c: "green", v: spread(i) }),
+      more: [
+        { t: "highest", unit: "V", dec: 3, get: (i) => s.cell_high[i] },
+        { t: "lowest", unit: "V", dec: 3, get: (i) => s.cell_low[i] },
       ],
       main: [s.cell_high, s.cell_low],
     };
@@ -162,10 +158,9 @@ class DynamisCardCharts {
       unit: "°C",
       dec: 1,
       span: 4,
-      bars: [],
-      areas: [],
       lines,
-      legend: lines.map(({ i, v, c, dash }) => ({ name: this._packTitle(i), c, dash, get: (x) => v[x] })),
+      lead: (i) => ({ t: "c_temperature", c: "p0", v: lines[0].v[i] }),
+      more: lines.slice(1).map(({ i, v, c, dash }) => ({ name: this._packTitle(i), c, dash, get: (x) => v[x] })),
       main: lines.map((l) => l.v),
     };
   }

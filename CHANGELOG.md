@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - fix(card): improve values in the data view [1d5ca40](https://github.com/homelab-alpha/dynamis/commit/1d5ca401c6c503608591790db877e9567a7275d3) by [@homelab-alpha](https://github.com/homelab-alpha)
 - fix(card): add key 1501 to the tested keys [24af6a2](https://github.com/homelab-alpha/dynamis/commit/24af6a2c743daaf1dc5ab0981fdaec09080fbafc) by [@homelab-alpha](https://github.com/homelab-alpha)
+- fix(card): name the MOSFET temperature [98eeb86](https://github.com/homelab-alpha/dynamis/commit/98eeb864e132c81b7e00762f331f6af0546484d0) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ## [0.5.0] - 2026-12-28
 

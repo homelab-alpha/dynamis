@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - feat(card): zoom every chart on its own [38031c2](https://github.com/homelab-alpha/dynamis/commit/38031c28570be155e316a7769407ebee3b18b180) by [@homelab-alpha](https://github.com/homelab-alpha)
 - feat(card): show the traces in lanes [a9a9e4e](https://github.com/homelab-alpha/dynamis/commit/a9a9e4e994e3415ff739df3a2098ef396c703ad9) by [@homelab-alpha](https://github.com/homelab-alpha)
 - feat(card): draw the traces as calm lines [e58b469](https://github.com/homelab-alpha/dynamis/commit/e58b469f1458793c4e29a8f830e04d96c10c5dc7) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(card): let the charts grow with the card [936ecef](https://github.com/homelab-alpha/dynamis/commit/936eceff9e1c44b86db26e1141aa199fe4b99622) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(card): show the traces in tiles with bars [3274815](https://github.com/homelab-alpha/dynamis/commit/3274815e824ef5981f8e50548c33f49d3b72691a) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ### Fixed
 

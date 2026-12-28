@@ -64,6 +64,8 @@ every line has a direction and a text for screen readers.
   of the axis stand on the left, next to the data and never on it.
 - Power, solar, and charge are bars. A higher bar has more color, but the height
   carries the value, so the palest bar still has 60% of its color.
+- A bar fills its whole step, from line to line, with 1 pixel between two bars.
+  That is the same after zooming in.
 - A bar has at least 2.8 pixels of room (`DYNAMIS_BAR_PX`). With less, the chart
   becomes a smooth line with a soft area, until zooming in gives the room.
 - A chosen moment shows its values in every tile. The chosen bar keeps its color
@@ -73,7 +75,8 @@ every line has a direction and a text for screen readers.
 - Now is a blue line with a label, the same as in Kairos. It stands at the exact
   time. In steps of a day or longer it stands in the middle of the bar of now,
   so that bar is never in the future.
-- A line ends with a dot at the latest value.
+- A line ends with a dot at the latest value. After zooming in, the values above
+  the charts and the dot are those of the last step that shows.
 - Only the cells and the temperature can have an average line and labels at the
   highest and the lowest value. In the charts with bars, they say little.
 - A bar starts at zero. The cells are a band from the lowest to the highest

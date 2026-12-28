@@ -32,17 +32,17 @@ class DynamisCardMarks {
 
   /** The bars of one list, as one path for each of five tints. `side` 1 is above zero, -1 below, and 0 both. */
   _barPaths(b, side, c) {
-    const { x0, x1, y, i0, i1, zero, k, now, widest, energy } = c;
+    const { x0, x1, y, i0, i1, zero, k, now, energy } = c;
     const paths = {};
     for (let i = i0; i <= i1; i += 1) {
       const v = b.v[i];
       if (v === null || v === undefined || (side && v * side <= 0) || (!side && v === 0 && !b.base)) continue;
       const low = b.base ? y(b.base[i]) : zero;
       if (b.base && Math.abs(low - y(v)) < 0.1) continue;
-      // The bar of this moment ends at now. A bar of a whole day, week, or month is never wider than `widest`.
+      // A bar fills its whole step, from line to line, with 1 pixel between two bars. The bar of this moment ends at now.
       const right = !energy && now !== null && x0(i) <= now ? Math.min(x1(i), now) : x1(i);
       const pitch = right - x0(i);
-      const w = dynamisClamp(pitch - (pitch > 6 ? 1.5 : pitch > 3 ? 1 : 0.7), 1, widest);
+      const w = Math.max(1, pitch - (pitch > 3 ? 1 : 0.7));
       const tint = b.full ? Math.round(dynamisClamp(Math.abs(v) / b.full, 0, 1) * 4) : 4;
       const path = dynamisBar(
         (x0(i) + right - w) / 2,

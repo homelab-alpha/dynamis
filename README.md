@@ -332,7 +332,7 @@ calculates it itself.
 
 The traces show the past in five tiles below each other, on one time axis. A
 tile has the values above its chart: the latest ones, or those of the moment
-that you choose.
+that you choose. After zooming in, they are those of the last step that shows.
 
 | Tile         | Shows                                                                             |
 | :----------- | :-------------------------------------------------------------------------------- |
@@ -351,9 +351,10 @@ the option `kiosk` the height is fixed, because a wall display does not scroll.
 There the charts have the full width, and the summary stands next to the title.
 
 **Bars and lines.** Power, solar, and charge are bars: a higher bar has more
-color. The cells and the temperature are lines. When bars would be too thin, for
-example 1,440 minutes on one screen, they become a line. Zoom in, and the bars
-come back. With `chart_style: line`, all charts are lines.
+color. A bar fills its whole step, such as a day or an hour. The cells and the
+temperature are lines. When bars would be too thin, for example 1,440 minutes on
+one screen, they become a line. Zoom in, and the bars come back. With
+`chart_style: line`, all charts are lines.
 
 **One moment.** Point at a chart, or put a finger on it. Every tile shows its
 values at that moment, with the time in the corner. The other bars become paler,

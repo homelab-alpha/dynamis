@@ -772,6 +772,62 @@ async function testTraces() {
     await act(page, '[data-act="back"]');
     check("another day starts without zoom", (await zoom()) === 1);
   });
+  // The bar of a step goes from the start to the end of that step, with half a pixel of room on both sides.
+  for (const [name, config, width] of [
+    ["a day", TRACES, 1100],
+    ["a week", { ...TRACES, period: "week" }, 1100],
+    ["a month", { ...TRACES, period: "month" }, 2100],
+    ["a year", { ...TRACES, period: "year" }, 1100],
+  ]) {
+    await withCard(`full bars ${name}`, config, time, width, async (page) => {
+      const off = (zoom) =>
+        page.evaluate(async (zoom) => {
+          const card = window.card;
+          if (zoom) card._applyZoom(...zoom);
+          // The card draws in the next frame.
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const g = card._geo;
+          const [a, b] = card._inView(g);
+          let most = 0;
+          let bars = 0;
+          for (let i = a + 1; i < Math.min(b, card._drawn.last); i += 1) {
+            card._choose(i);
+            const bar = card.shadowRoot.querySelector('[data-chart="charge"] .hi .ba');
+            if (!bar) continue;
+            const box = bar.getBBox();
+            bars += 1;
+            most = Math.max(most, Math.abs(box.x - g.x0(i)), Math.abs(box.x + box.width - g.x1(i)));
+          }
+          card._choose(null);
+          return { bars, most, wide: g.x1(a + 1) - g.x0(a + 1) };
+        }, zoom);
+      const all = await off();
+      check(`the bars of ${name} fill their step`, all.bars > 2 && all.most <= 0.6, JSON.stringify(all));
+      const part = await off([0.45, 0.55]);
+      check(
+        `also after zooming in on ${name}`,
+        part.bars > 0 && part.most <= 0.6 && part.wide > all.wide * 1.5,
+        JSON.stringify([all, part]),
+      );
+    });
+  }
+  await withCard("values of a zoom", TRACES, time, 1100, async (page) => {
+    const show = (a, b) =>
+      page.evaluate(
+        async ([a, b]) => {
+          const card = window.card;
+          card._applyZoom(a, b);
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const tile = card.shadowRoot.querySelector('[data-chart="solar"]').parentNode;
+          return `${tile.querySelector(".vv").textContent} ${tile.querySelector(".wh").textContent}`.trim();
+        },
+        [a, b],
+      );
+    const early = await show(0.3, 0.1);
+    check("after zooming in the values are of the last step that shows", /^\d{3} W 09:15 – 09:30$/.test(early), early);
+    const all = await show(0, 1);
+    check("without zoom they are the latest again", !all.includes("–"), all);
+  });
   await withCard("no statistics", TRACES, { now: time.now }, 1100, async (page) => {
     const note = await text(page, "#tnote");
     check("without statistics the card says so", note === "The history could not be read. The card tries again.", note);

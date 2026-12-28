@@ -140,7 +140,13 @@ next to the title, and the charts have the full width.
 - The API key is the last column, in the secondary color.
 - The API reference stands below the tables and is closed at first, as the data
   of Kairos. The text of its button never changes; the arrow shows whether it is
-  open. Its first tab, **Tested**, holds only keys that the card uses.
+  open.
+- Its first tab, **Tested**, compares the keys of the sensors with the
+  documentation of Indevolt, which is leading. A key stands in a small capsule
+  in the color of its state: `several`, `wrong`, `absent`, or `extra`. A key
+  that is the same has no capsule. The colors were tested for color blindness;
+  keep them. Every state also has a button with its name, and a text for screen
+  readers.
 - A table with a column for every pack fits on a smartphone, with smaller text.
 - A value that stands out is orange. The limits are the options `limit_*`;
   `README.md` lists them.

@@ -352,13 +352,27 @@ or script. The list is closed until you select it.
 | **Modbus**   | The registers for Modbus TCP and RTU: address, type, scale, and access         |
 | **MQTT**     | The topics and the points; the points have the same numbers as the HTTP API    |
 
-- **Tested** holds the 179 keys of the sensors. They are tested with a real
-  battery, except those of packs 3, 4, and 5, and of the operating mode of the
-  solar inputs.
+- **Tested** holds the 179 keys of the sensors, and compares them with the
+  documentation of Indevolt. They are tested with a real battery, except those
+  of packs 3, 4, and 5, and of the operating mode of the solar inputs.
 - **Indevolt docs**, **Modbus**, and **MQTT** hold everything in the
   [documentation of Indevolt](https://docs.indevolt.com/nl/docs/hardware/open-data/http-api),
   as it was on December 28, 2026. Dynamis does not use Modbus and MQTT, and
   these lists are not tested.
+
+In **Tested**, the documentation is leading. The color of a key tells how it
+compares, and the buttons above the tables show only the keys of one color:
+
+| Color  | Button                  | Keys | Meaning                                                  |
+| :----- | :---------------------- | ---: | :------------------------------------------------------- |
+| None   | Same as the docs        |  163 | The documentation has the same key                       |
+| Orange | Several keys            |    4 | The documentation has a second key for the same value    |
+| Red    | Different from the docs |    0 | The key means something else in the documentation        |
+| Purple | Not in the docs         |   12 | Only Dynamis has this key                                |
+| Blue   | Only in the docs        |   34 | Dynamis has no sensor for this key, and it is not tested |
+
+Point at an orange key to see the second key. A range, such as 26000–26047,
+counts as one key. Keys that only write are not in **Tested**.
 
 The filter of the data view also searches the reference. A number finds the
 range that holds it, such as 26010 in 26000–26047. A wall display in the mode

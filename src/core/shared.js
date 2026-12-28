@@ -249,6 +249,10 @@ const DYNAMIS_TOK = {
     m2: "#00a184",
     m3: "#8a6cf0",
     m4: "#7a4a12",
+    several: "#7b5100",
+    wrong: "#6e0726",
+    absent: "#5d10a6",
+    extra: "#045e92",
   },
   dark: {
     label: "#ffffff",
@@ -278,6 +282,10 @@ const DYNAMIS_TOK = {
     m2: "#00b894",
     m3: "#7a5cf0",
     m4: "#a8713a",
+    several: "#ffb340",
+    wrong: "#ff6a78",
+    absent: "#b487ff",
+    extra: "#7bd0f9",
   },
 };
 const DYNAMIS_HA_VARS = {

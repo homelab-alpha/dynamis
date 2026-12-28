@@ -79,7 +79,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.1.4";
+const DYNAMIS_VERSION = "0.5.1.5";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
@@ -395,6 +395,10 @@ const DYNAMIS_TOK = {
     m2: "#00a184",
     m3: "#8a6cf0",
     m4: "#7a4a12",
+    several: "#7b5100",
+    wrong: "#6e0726",
+    absent: "#5d10a6",
+    extra: "#045e92",
   },
   dark: {
     label: "#ffffff",
@@ -424,6 +428,10 @@ const DYNAMIS_TOK = {
     m2: "#00b894",
     m3: "#7a5cf0",
     m4: "#a8713a",
+    several: "#ffb340",
+    wrong: "#ff6a78",
+    absent: "#b487ff",
+    extra: "#7bd0f9",
   },
 };
 const DYNAMIS_HA_VARS = {
@@ -730,6 +738,15 @@ const DYNAMIS_API = {
     ["a_topic_ack", "/test/subtopic/control_ack", "a_from_battery"],
   ],
 };
+
+/** Tested keys for which the documentation has a second key with the same value: the tested key, and the other one. */
+const DYNAMIS_API_SECOND = { 1501: 8500, 2107: 11007, 2108: 2278, 19177: 9267 };
+
+/** Tested keys that mean something else in the documentation. None was found on December 28, 2026. */
+const DYNAMIS_API_WRONG = [];
+
+/** How a key compares with the documentation, in the order of the buttons. `extra` has no sensor in Dynamis. */
+const DYNAMIS_API_STATES = ["same", "several", "wrong", "absent", "extra"];
 
 // --- src/core/helpers.js ---
 
@@ -1196,13 +1213,21 @@ const DYNAMIS_I18N_EN = {
   a_show: "Show API reference",
   g_api: "Interface",
   g_keys: "Keys",
+  g_compare: "Compared with the docs",
+  a_k_all: "All",
+  a_k_same: "Same as the docs",
+  a_k_several: "Several keys",
+  a_k_wrong: "Different from the docs",
+  a_k_absent: "Not in the docs",
+  a_k_extra: "Only in the docs",
+  a_also: "The docs also have {n}",
   a_http: "HTTP API",
   a_modbus: "Modbus",
   a_mqtt: "MQTT",
   a_tested: "Tested",
   a_docs: "Indevolt docs",
   a_note_tested:
-    "The keys of the Dynamis sensors. Those of packs 3 to 5 and the state of the solar inputs are not tested with a real battery.",
+    "The keys of the Dynamis sensors, compared with the documentation of Indevolt. Keys that are only in the docs have no sensor. Those keys, packs 3 to 5, and the state of the solar inputs are not tested with a real battery.",
   a_note_docs:
     "All keys in the documentation of Indevolt. The card uses a part of them, see Tested. The others are not tested.",
   a_note_modbus:
@@ -1601,13 +1626,21 @@ const DYNAMIS_I18N_NL = {
   a_show: "Toon API-referentie",
   g_api: "Koppeling",
   g_keys: "Sleutels",
+  g_compare: "Vergeleken met de docs",
+  a_k_all: "Alles",
+  a_k_same: "Gelijk aan de docs",
+  a_k_several: "Meerdere sleutels",
+  a_k_wrong: "Anders dan de docs",
+  a_k_absent: "Niet in de docs",
+  a_k_extra: "Alleen in de docs",
+  a_also: "De docs hebben ook {n}",
   a_http: "HTTP API",
   a_modbus: "Modbus",
   a_mqtt: "MQTT",
   a_tested: "Getest",
   a_docs: "Indevolt-docs",
   a_note_tested:
-    "De sleutels van de sensoren van Dynamis. Die van pack 3 tot en met 5 en de status van de zonne-ingangen zijn niet getest met een echte accu.",
+    "De sleutels van de sensoren van Dynamis, vergeleken met de documentatie van Indevolt. Sleutels die alleen in de docs staan, hebben geen sensor. Die sleutels, pack 3 tot en met 5 en de status van de zonne-ingangen zijn niet getest met een echte accu.",
   a_note_docs:
     "Alle sleutels in de documentatie van Indevolt. De kaart gebruikt een deel ervan, zie Getest. De andere zijn niet getest.",
   a_note_modbus:
@@ -2151,6 +2184,19 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 [data-mode="compact"] .ah .tools{flex-direction:column-reverse;width:100%}[data-mode="compact"] .ah .seg{display:grid}
 [data-mode="compact"] .ah{padding:0}[data-mode="compact"] .ah .at{padding:0 4px}
 .an{max-width:80em;margin:10px 4px 16px;font-size:var(--t-c1);line-height:1.45;color:var(--label2)}
+.cps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.cps button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 13px;border:0;border-radius:22px;
+  background:var(--fill);color:var(--label);font:inherit;font-size:var(--t-foot);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cps button[aria-checked="true"]{background:var(--fill2);box-shadow:inset 0 0 0 1.5px var(--label2)}
+.cps button:disabled{opacity:.5;cursor:default}
+.mk{position:relative;font-weight:600;font-variant-numeric:tabular-nums}
+.mk:not(.k-all,.k-same){display:inline-block;margin:-3px -7px;padding:2px 7px;border-radius:6px;color:var(--c);
+  background:color-mix(in srgb,var(--c) 17%,transparent)}
+[data-scheme="dark"] .mk:not(.k-all,.k-same){background:color-mix(in srgb,var(--c) 28%,#000);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
+.cps .mk:not(.k-all,.k-same){margin:0 -5px 0 0;padding:1px 6px}
+.k-several{--c:var(--several)}.k-wrong{--c:var(--wrong)}.k-absent{--c:var(--absent)}.k-extra{--c:var(--extra)}
+[data-mode="compact"] .mx .mk{margin:-2px -4px;padding:1px 4px}
 .o-a_t_topics{margin-bottom:20px}.o-a_t_solar{order:4}.o-a_t_bypass{order:7}.o-a_t_write{order:10}
 .nums small{display:block;margin-top:1px;font-size:var(--t-c2,11px);font-weight:400;color:var(--label2);white-space:normal}
 .nums .ky{padding-block:7px;color:var(--label);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -2163,14 +2209,15 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 .status .st{font-size:var(--t-head);font-weight:600}
 .status .sd{max-width:46em;font-size:var(--t-foot);color:var(--label2);overflow-wrap:anywhere}
 ${DYNAMIS_CSS_CTL}
-@media (pointer:coarse){.vb{min-width:44px;min-height:44px}.flt{min-height:44px}.flt input{font-size:16px}
+@media (pointer:coarse){.vb{min-width:44px;min-height:44px}.cps button{min-height:44px}.flt{min-height:44px}.flt input{font-size:16px}
   .dstep .nav,.dstep .dlabel{height:44px}.cbtn{width:48px;height:48px}.rb,.qb{min-height:44px;min-width:44px}.zx{width:44px;height:44px}.zt{height:32px;border-radius:16px}.zr{border-radius:16px}.zh{top:4px}}
 @media (hover:hover) and (pointer:fine){.stat:hover,.node:hover{background:color-mix(in srgb,var(--group) 92%,var(--label))}
   button.vb:hover{text-decoration:underline}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.stat,.node,.tw
   {box-shadow:inset 0 0 0 1px var(--label2)}}
-@media (forced-colors:active){.stat,.node,.tw,.bar,.badge{border:1px solid CanvasText}.bar>span,.ln,.bus,svg.c,.lk-i
+@media (forced-colors:active){.stat,.node,.tw,.bar,.badge{border:1px solid CanvasText}.mk:not(.k-all,.k-same){outline:1px solid CanvasText}
+  .cps button{border:1px solid ButtonText}.cps button[aria-checked="true"]{border:2px solid Highlight}.bar>span,.ln,.bus,svg.c,.lk-i
   {forced-color-adjust:none}}
 `;
 
@@ -3103,7 +3150,7 @@ class DynamisCardControls {
 
   /** Shows the present choice in the segmented controls of a part. */
   _syncSegs(part, cur) {
-    part.querySelectorAll(".seg").forEach((el) => {
+    part.querySelectorAll(".seg,.cps").forEach((el) => {
       const btns = [...el.querySelectorAll("button")];
       const idx = btns.findIndex((b) => b.dataset.v === cur[el.dataset.g]);
       btns.forEach((b, i) => b.setAttribute("aria-checked", String(i === idx)));
@@ -3830,8 +3877,14 @@ class DynamisCardReference {
       this._put("api", "");
       return;
     }
-    const cur = { api_tab: this._ui.api_tab || "http", api_keys: this._ui.api_keys || "tested" };
-    const key = [cur.api_tab, cur.api_keys, this._filter, this._lang(), this._el.root.dataset.mode].join("|");
+    const cur = {
+      api_tab: this._ui.api_tab || "http",
+      api_keys: this._ui.api_keys || "tested",
+      api_show: this._ui.api_show || "all",
+    };
+    const key = [cur.api_tab, cur.api_keys, cur.api_show, this._filter, this._lang(), this._el.root.dataset.mode].join(
+      "|",
+    );
     if (this._apiKey !== key) {
       this._apiKey = key;
       this._apiText = this._apiHtml(cur);
@@ -3840,39 +3893,114 @@ class DynamisCardReference {
     this._syncSegs(this._el.api, cur);
   }
 
-  _apiHtml({ api_tab: tab, api_keys: keys }) {
+  _apiHtml({ api_tab: tab, api_keys: keys, api_show: show }) {
     const option = (list) => list.map((v) => [v, this._th(`a_${v}`)]);
     const tested = tab === "http" && keys === "tested";
     const note = tab === "http" ? keys : tab;
+    // Only the tested keys have colors; the other lists show every row.
+    this._apiShow = tested ? show : null;
     const parts = tested ? this._apiTested() : this._apiDocs(tab);
     const body = parts.map((c) => c.filter(Boolean).join(""));
     return (
       `<header class="ah"><h3 class="at">${this._th("a_title")}</h3><div class="tools">` +
       `${tab === "http" ? this._seg("api_keys", "g_keys", option(["tested", "docs"])) : ""}` +
       `${this._seg("api_tab", "g_api", option(["http", "modbus", "mqtt"]))}</div></header>` +
-      `<p class="an">${this._th(`a_note_${note}`)}</p>${tab === "mqtt" ? this._apiTopics() : ""}` +
+      `<p class="an">${this._th(`a_note_${note}`)}</p>${tested ? this._apiButtons() : ""}${tab === "mqtt" ? this._apiTopics() : ""}` +
       (body.some(Boolean)
         ? `<div class="tables${body.every(Boolean) ? "" : " one"}">${body.map((c) => (c ? `<div>${c}</div>` : "")).join("")}</div>`
         : `<div class="status" role="status"><div class="sd">${this._th("no_match")}</div></div>`)
     );
   }
 
-  /** The keys that the card reads, from the same lists as the tables. */
-  _apiTested() {
+  /** The rows of the tested keys, from the same lists as the tables: the translation, and the number or numbers. */
+  _apiOwn() {
     const units = { voltage: "p_voltage", current: "p_current", power: "p_power", temperature: "p_temperature" };
     const packs = Object.entries(DYNAMIS_PACK_KEYS).map(([field, list]) => [`p_${field}`, list]);
     const inputs = Object.entries(DYNAMIS_MPPT_KEYS).map(([field, list]) => [units[field] || "h_event", list]);
     inputs.push(["r_battery_operating_state", DYNAMIS_MODE_KEYS], ["a_state_old_key", DYNAMIS_OLD_MODE_KEYS]);
-    const list = (name) =>
-      this._apiList(
-        `t_${name}`,
-        DYNAMIS_TABLES[name].map(([sensor, key]) => [`r_${sensor}`, String(key)]),
-        ["key"],
-      );
-    const solar = this._apiList("a_t_solar", [["r_battery_power", String(DYNAMIS_SOLAR_KEY)]], ["key"]);
+    const lists = { a_t_solar: [["r_battery_power", String(DYNAMIS_SOLAR_KEY)]] };
+    for (const name of ["battery", "energy", "grid", "bypass", "limits", "system"]) {
+      lists[`t_${name}`] = DYNAMIS_TABLES[name].map(([sensor, key]) => [`r_${sensor}`, String(key)]);
+    }
+    return { packs, inputs, lists };
+  }
+
+  /** Every number in `packs`, `inputs`, and `lists`, as text. */
+  _apiNumbers({ packs, inputs, lists }) {
+    const matrix = [...packs, ...inputs].flatMap(([, numbers]) => numbers.filter((n) => n !== null));
+    return [...matrix, ...Object.values(lists).flatMap((rows) => rows.map(([, n]) => n))].map(String);
+  }
+
+  /** The tested keys, the keys in the documentation, and how many keys have each state. They never change. */
+  _apiCompare() {
+    if (!this._apiSets) {
+      const own = new Set(this._apiNumbers(this._apiOwn()));
+      const docs = new Set(this._apiNumbers(DYNAMIS_API.http));
+      this._apiSets = { own, docs, count: { all: 0 } };
+      DYNAMIS_API_STATES.forEach((state) => (this._apiSets.count[state] = 0));
+      for (const n of new Set([...own, ...docs])) {
+        this._apiSets.count.all += 1;
+        this._apiSets.count[this._apiState(n)] += 1;
+      }
+    }
+    return this._apiSets;
+  }
+
+  /** How a key compares with the documentation, which is leading; see `DYNAMIS_API_STATES`. */
+  _apiState(number) {
+    const { own, docs } = this._apiSets || this._apiCompare();
+    const n = String(number);
+    if (!own.has(n)) return "extra";
+    if (!docs.has(n)) return "absent";
+    if (DYNAMIS_API_WRONG.includes(Number(n))) return "wrong";
+    return DYNAMIS_API_SECOND[n] ? "several" : "same";
+  }
+
+  /** A button for every state, with its color and the number of keys. It shows only those keys. */
+  _apiButtons() {
+    const { count } = this._apiCompare();
+    const buttons = ["all", ...DYNAMIS_API_STATES].map(
+      (state) =>
+        `<button type="button" role="radio" aria-checked="false" data-k="api_show" data-v="${state}"` +
+        `${count[state] ? "" : " disabled"}>${this._th(`a_k_${state}`)}<b class="mk k-${state}">${count[state]}</b></button>`,
+    );
+    return `<div class="cps" role="radiogroup" aria-label="${this._th("g_compare")}" data-g="api_show">${buttons.join("")}</div>`;
+  }
+
+  /** A number, in the color of its state. The words are for a screen reader, and for the mouse. */
+  _apiMark(number) {
+    const state = this._apiShow ? this._apiState(number) : "same";
+    if (state === "same") return dynamisEsc(number);
+    const text = state === "several" ? this._th("a_also", { n: DYNAMIS_API_SECOND[number] }) : this._th(`a_k_${state}`);
+    return `<span class="mk k-${state}" title="${text}">${dynamisEsc(number)}<span class="sr">, ${text}</span></span>`;
+  }
+
+  /** True when a row has a key with the chosen state. */
+  _apiShown(numbers) {
+    if (!this._apiShow || this._apiShow === "all") return true;
+    return [numbers].flat().some((n) => n !== null && this._apiState(n) === this._apiShow);
+  }
+
+  /** The tested keys, followed in every table by the keys that are only in the documentation. */
+  _apiTested() {
+    const own = this._apiOwn();
+    const docs = DYNAMIS_API.http;
+    const known = this._apiCompare().own;
+    const extra = (rows) =>
+      rows
+        .map(([key, numbers, , unit]) => [key, numbers.map((n) => (known.has(String(n)) ? null : n)), "", unit])
+        .filter(([, numbers]) => numbers.some((n) => n !== null));
+    const list = (name) => {
+      const more = docs.lists[name].filter(([, n]) => !known.has(n)).map(([key, n]) => [key, n]);
+      return this._apiList(name, [...own.lists[name], ...more], ["key"]);
+    };
     return [
-      [this._apiPacks(packs), this._apiInputs(inputs), solar, list("grid"), list("bypass")],
-      [list("battery"), list("energy"), list("limits"), list("system")],
+      [
+        this._apiPacks([...own.packs, ...extra(docs.packs)]),
+        this._apiInputs([...own.inputs, ...extra(docs.inputs)]),
+        ...["a_t_solar", "t_bypass", "t_system"].map(list),
+      ],
+      ["t_battery", "t_energy", "t_grid", "t_limits"].map(list),
     ];
   }
 
@@ -3925,8 +4053,10 @@ class DynamisCardReference {
     const html = rows
       .map(([key, numbers, small = "", unit = ""]) => {
         const name = this._t(key) + (unit ? `, ${unit}` : "");
-        if (!this._apiMatch(name, small, numbers)) return "";
-        const cells = numbers.map((n) => `<td class="${n === null ? "dim" : "ky"}">${n === null ? "–" : n}</td>`);
+        if (!this._apiShown(numbers) || !this._apiMatch(name, small, numbers)) return "";
+        const cells = numbers.map(
+          (n) => `<td class="${n === null ? "dim" : "ky"}">${n === null ? "–" : this._apiMark(n)}</td>`,
+        );
         return `<tr>${this._apiLabel(name, small)}${cells.join("")}</tr>`;
       })
       .join("");
@@ -3949,11 +4079,11 @@ class DynamisCardReference {
         const topic = title === "a_t_topics";
         const name = this._t(key) + (unit && !topic ? `, ${unit}` : "");
         const more = topic ? this._t(second) : second;
-        if (!this._apiMatch(name, more || "", number)) return "";
+        if (!this._apiShown(number) || !this._apiMatch(name, more || "", number)) return "";
         const below = small && more ? more + (access === "RW" ? ` · ${this._t("a_writable")}` : "") : "";
         const rest = small ? [] : [more, access].slice(0, head.length - 1);
         return (
-          `<tr>${this._apiLabel(name)}<td class="ky${topic ? " mono" : ""}">${dynamisEsc(number)}` +
+          `<tr>${this._apiLabel(name)}<td class="ky${topic ? " mono" : ""}">${this._apiMark(number)}` +
           `${below ? `<small>${dynamisEsc(below)}</small>` : ""}</td>` +
           `${rest.map((v) => `<td class="dim">${dynamisEsc(v)}</td>`).join("")}</tr>`
         );

@@ -20,7 +20,7 @@ class DynamisCardControls {
 
   /** Shows the present choice in the segmented controls of a part. */
   _syncSegs(part, cur) {
-    part.querySelectorAll(".seg").forEach((el) => {
+    part.querySelectorAll(".seg,.cps").forEach((el) => {
       const btns = [...el.querySelectorAll("button")];
       const idx = btns.findIndex((b) => b.dataset.v === cur[el.dataset.g]);
       btns.forEach((b, i) => b.setAttribute("aria-checked", String(i === idx)));

@@ -136,6 +136,7 @@ tested with a real battery. The wall display gets a new design.
 - [x] The battery life left in years, months, and days.
 - [x] An API reference with the tested keys, and with the HTTP API, Modbus, and
       MQTT from the documentation of Indevolt.
+- [x] Colors that compare the tested keys with that documentation.
 - [x] The operating mode of the solar inputs, and the heating power of pack 5,
       as sensors.
 

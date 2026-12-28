@@ -16,7 +16,7 @@
     - name: "Indevolt API - PV Output"
       unique_id: "indevolt_api_pv_output_power"
       value_template: "{{ value_json['1501'] }}"
-      availability: "{{ value_json['1501'] is defined }}"
+      availability: "{{ value_json is defined and value_json['1501'] is defined }}"
       device_class: power
       state_class: measurement
       unit_of_measurement: "W"
@@ -25,7 +25,7 @@
     - name: "Indevolt API - MPPT 1 Voltage"
       unique_id: "indevolt_api_mppt_1_voltage"
       value_template: "{{ value_json['1600'] }}"
-      availability: "{{ value_json['1600'] is defined }}"
+      availability: "{{ value_json is defined and value_json['1600'] is defined }}"
       device_class: voltage
       state_class: measurement
       unit_of_measurement: "V"
@@ -33,7 +33,7 @@
     - name: "Indevolt API - MPPT 1 Current"
       unique_id: "indevolt_api_mppt_1_current"
       value_template: "{{ value_json['1632'] }}"
-      availability: "{{ value_json['1632'] is defined }}"
+      availability: "{{ value_json is defined and value_json['1632'] is defined }}"
       device_class: current
       state_class: measurement
       unit_of_measurement: "A"
@@ -41,7 +41,7 @@
     - name: "Indevolt API - MPPT 1 Power"
       unique_id: "indevolt_api_mppt_1_power"
       value_template: "{{ value_json['1664'] }}"
-      availability: "{{ value_json['1664'] is defined }}"
+      availability: "{{ value_json is defined and value_json['1664'] is defined }}"
       device_class: power
       state_class: measurement
       unit_of_measurement: "W"
@@ -49,7 +49,7 @@
     - name: "Indevolt API - MPPT 1 Temperature"
       unique_id: "indevolt_api_mppt_1_temperature"
       value_template: "{{ value_json['7636'] }}"
-      availability: "{{ value_json['7636'] is defined }}"
+      availability: "{{ value_json is defined and value_json['7636'] is defined }}"
       device_class: temperature
       state_class: measurement
       unit_of_measurement: "°C"
@@ -82,7 +82,8 @@
           8: 'Standby',
           9: 'Test Mode'
         } %} {{ modes.get(value_json.get('26910') | int(-1)) or old.get(value_json.get('7119') | int(-1), 'Unknown') }}
-      availability: "{{ value_json.get('26910') is not none or value_json.get('7119') is not none }}"
+      availability:
+        "{{ value_json is defined and (value_json.get('26910') is not none or value_json.get('7119') is not none) }}"
       icon: mdi:state-machine
 
     - name: "Indevolt API - MPPT 1 Event"
@@ -100,14 +101,14 @@
         {% else %}
           {{ events.get(event | int, 'Unknown (' ~ event ~ ')') }}
         {% endif %}
-      availability: "{{ value_json['8138'] is defined }}"
+      availability: "{{ value_json is defined and value_json['8138'] is defined }}"
       icon: mdi:alert-circle
 
     # MPPT 2
     - name: "Indevolt API - MPPT 2 Voltage"
       unique_id: "indevolt_api_mppt_2_voltage"
       value_template: "{{ value_json['1601'] }}"
-      availability: "{{ value_json['1601'] is defined }}"
+      availability: "{{ value_json is defined and value_json['1601'] is defined }}"
       device_class: voltage
       state_class: measurement
       unit_of_measurement: "V"
@@ -115,7 +116,7 @@
     - name: "Indevolt API - MPPT 2 Current"
       unique_id: "indevolt_api_mppt_2_current"
       value_template: "{{ value_json['1633'] }}"
-      availability: "{{ value_json['1633'] is defined }}"
+      availability: "{{ value_json is defined and value_json['1633'] is defined }}"
       device_class: current
       state_class: measurement
       unit_of_measurement: "A"
@@ -123,7 +124,7 @@
     - name: "Indevolt API - MPPT 2 Power"
       unique_id: "indevolt_api_mppt_2_power"
       value_template: "{{ value_json['1665'] }}"
-      availability: "{{ value_json['1665'] is defined }}"
+      availability: "{{ value_json is defined and value_json['1665'] is defined }}"
       device_class: power
       state_class: measurement
       unit_of_measurement: "W"
@@ -131,7 +132,7 @@
     - name: "Indevolt API - MPPT 2 Temperature"
       unique_id: "indevolt_api_mppt_2_temperature"
       value_template: "{{ value_json['7637'] }}"
-      availability: "{{ value_json['7637'] is defined }}"
+      availability: "{{ value_json is defined and value_json['7637'] is defined }}"
       device_class: temperature
       state_class: measurement
       unit_of_measurement: "°C"
@@ -164,7 +165,8 @@
           8: 'Standby',
           9: 'Test Mode'
         } %} {{ modes.get(value_json.get('26911') | int(-1)) or old.get(value_json.get('7124') | int(-1), 'Unknown') }}
-      availability: "{{ value_json.get('26911') is not none or value_json.get('7124') is not none }}"
+      availability:
+        "{{ value_json is defined and (value_json.get('26911') is not none or value_json.get('7124') is not none) }}"
       icon: mdi:state-machine
 
     - name: "Indevolt API - MPPT 2 Event"
@@ -182,14 +184,14 @@
         {% else %}
           {{ events.get(event | int, 'Unknown (' ~ event ~ ')') }}
         {% endif %}
-      availability: "{{ value_json['8102'] is defined }}"
+      availability: "{{ value_json is defined and value_json['8102'] is defined }}"
       icon: mdi:alert-circle
 
     # MPPT 3
     - name: "Indevolt API - MPPT 3 Voltage"
       unique_id: "indevolt_api_mppt_3_voltage"
       value_template: "{{ value_json['1602'] }}"
-      availability: "{{ value_json['1602'] is defined }}"
+      availability: "{{ value_json is defined and value_json['1602'] is defined }}"
       device_class: voltage
       state_class: measurement
       unit_of_measurement: "V"
@@ -197,7 +199,7 @@
     - name: "Indevolt API - MPPT 3 Current"
       unique_id: "indevolt_api_mppt_3_current"
       value_template: "{{ value_json['1634'] }}"
-      availability: "{{ value_json['1634'] is defined }}"
+      availability: "{{ value_json is defined and value_json['1634'] is defined }}"
       device_class: current
       state_class: measurement
       unit_of_measurement: "A"
@@ -205,7 +207,7 @@
     - name: "Indevolt API - MPPT 3 Power"
       unique_id: "indevolt_api_mppt_3_power"
       value_template: "{{ value_json['1666'] }}"
-      availability: "{{ value_json['1666'] is defined }}"
+      availability: "{{ value_json is defined and value_json['1666'] is defined }}"
       device_class: power
       state_class: measurement
       unit_of_measurement: "W"
@@ -213,7 +215,7 @@
     - name: "Indevolt API - MPPT 3 Temperature"
       unique_id: "indevolt_api_mppt_3_temperature"
       value_template: "{{ value_json['7640'] }}"
-      availability: "{{ value_json['7640'] is defined }}"
+      availability: "{{ value_json is defined and value_json['7640'] is defined }}"
       device_class: temperature
       state_class: measurement
       unit_of_measurement: "°C"
@@ -246,7 +248,8 @@
           8: 'Standby',
           9: 'Test Mode'
         } %} {{ modes.get(value_json.get('26912') | int(-1)) or old.get(value_json.get('7126') | int(-1), 'Unknown') }}
-      availability: "{{ value_json.get('26912') is not none or value_json.get('7126') is not none }}"
+      availability:
+        "{{ value_json is defined and (value_json.get('26912') is not none or value_json.get('7126') is not none) }}"
       icon: mdi:state-machine
 
     - name: "Indevolt API - MPPT 3 Event"
@@ -264,14 +267,14 @@
         {% else %}
           {{ events.get(event | int, 'Unknown (' ~ event ~ ')') }}
         {% endif %}
-      availability: "{{ value_json['8132'] is defined }}"
+      availability: "{{ value_json is defined and value_json['8132'] is defined }}"
       icon: mdi:alert-circle
 
     # MPPT 4
     - name: "Indevolt API - MPPT 4 Voltage"
       unique_id: "indevolt_api_mppt_4_voltage"
       value_template: "{{ value_json['1603'] }}"
-      availability: "{{ value_json['1603'] is defined }}"
+      availability: "{{ value_json is defined and value_json['1603'] is defined }}"
       device_class: voltage
       state_class: measurement
       unit_of_measurement: "V"
@@ -279,7 +282,7 @@
     - name: "Indevolt API - MPPT 4 Current"
       unique_id: "indevolt_api_mppt_4_current"
       value_template: "{{ value_json['1635'] }}"
-      availability: "{{ value_json['1635'] is defined }}"
+      availability: "{{ value_json is defined and value_json['1635'] is defined }}"
       device_class: current
       state_class: measurement
       unit_of_measurement: "A"
@@ -287,7 +290,7 @@
     - name: "Indevolt API - MPPT 4 Power"
       unique_id: "indevolt_api_mppt_4_power"
       value_template: "{{ value_json['1667'] }}"
-      availability: "{{ value_json['1667'] is defined }}"
+      availability: "{{ value_json is defined and value_json['1667'] is defined }}"
       device_class: power
       state_class: measurement
       unit_of_measurement: "W"
@@ -295,7 +298,7 @@
     - name: "Indevolt API - MPPT 4 Temperature"
       unique_id: "indevolt_api_mppt_4_temperature"
       value_template: "{{ value_json['7641'] }}"
-      availability: "{{ value_json['7641'] is defined }}"
+      availability: "{{ value_json is defined and value_json['7641'] is defined }}"
       device_class: temperature
       state_class: measurement
       unit_of_measurement: "°C"
@@ -328,7 +331,8 @@
           8: 'Standby',
           9: 'Test Mode'
         } %} {{ modes.get(value_json.get('26913') | int(-1)) or old.get(value_json.get('7127') | int(-1), 'Unknown') }}
-      availability: "{{ value_json.get('26913') is not none or value_json.get('7127') is not none }}"
+      availability:
+        "{{ value_json is defined and (value_json.get('26913') is not none or value_json.get('7127') is not none) }}"
       icon: mdi:state-machine
 
     - name: "Indevolt API - MPPT 4 Event"
@@ -346,5 +350,5 @@
         {% else %}
           {{ events.get(event | int, 'Unknown (' ~ event ~ ')') }}
         {% endif %}
-      availability: "{{ value_json['8133'] is defined }}"
+      availability: "{{ value_json is defined and value_json['8133'] is defined }}"
       icon: mdi:alert-circle

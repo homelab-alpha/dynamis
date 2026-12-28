@@ -80,7 +80,8 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   The card calculates them itself (`src/card/calculate.js`). Do not add template
   sensors for them.
 - The traces read `recorder/statistics_during_period` (`src/card/history.js`),
-  not the states. A sensor in the traces needs a `state_class`.
+  not the states. A sensor in the traces needs a `state_class`. Only steps of 1
+  minute read the states, with `history/history_during_period`.
 - Update a part of the card with `dynamisPatch`, not with `innerHTML`: that
   makes the page jump to the top in WebKit (Safari and the app on iPhone and
   iPad).

@@ -1,4 +1,4 @@
-// Reads the past from the statistics of Home Assistant, for the traces. Mixed into DynamisCard (see card/assemble.js).
+// Reads the past from the statistics and the history of Home Assistant, for the traces. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardHistory {
   _statistics(ids, period, start, end, types = ["mean"]) {
@@ -43,26 +43,41 @@ class DynamisCardHistory {
     return { packs, list, totals };
   }
 
-  /** The steps that fit a period, the first one by default (a year and a quarter start with weeks), as in Kairos. */
-  _steps({ period, days, t0 }) {
-    if (days === 1) return this._coarseDays.has(t0) ? ["hour"] : ["5min", "15min", "hour"];
-    if (period === "week") return ["hour", "day"];
-    if (period === "month") return ["day", "week"];
-    if (period === "year") return ["week", "month"];
-    if (period[0] === "q") return ["day", "week", "month"];
-    return days <= 14 ? ["hour", "day"] : days <= 92 ? ["day", "week"] : ["week", "month"];
+  /** The key of a period in `_fine`. */
+  _spanKey({ t0, t1 }) {
+    return `${t0}|${t1}`;
   }
 
+  /**
+   * Whether Home Assistant has only hours for a day or a week. It keeps short steps for the days in the option
+   * `purge_keep_days` of its recorder, ten by default. Until `_probe` knows it, the age decides.
+   */
+  _onlyHours(span) {
+    const fine = this._fine.get(this._spanKey(span));
+    return fine === undefined ? Date.now() - span.t0 > 10 * DYNAMIS_DAY_MS : !fine;
+  }
+
+  /** The steps that fit a period. A period of the calendar has the steps of the period that is as long. */
+  _steps(span) {
+    const { days } = span;
+    if (days === 1) return this._onlyHours(span) ? ["hour"] : ["1min", "5min", "15min"];
+    if (days <= 14) return this._onlyHours(span) ? ["hour", "day"] : ["15min", "hour", "day"];
+    if (days <= 31) return ["hour", "day", "week"];
+    return days <= 366 ? ["day", "week", "month"] : ["week", "month"];
+  }
+
+  /** The chosen step, or the one with which the period opens. */
   _step(span) {
+    const { days } = span;
     const steps = this._steps(span);
-    const own = [this._ui.res, this._ui.res ? null : this._config.resolution].find((r) => steps.includes(r));
-    return own || (span.period[0] === "q" ? "week" : steps[0]);
+    const first = days === 1 ? this._config.resolution : days <= 14 ? "hour" : days <= 31 ? "day" : "week";
+    return [this._ui.res, first].find((r) => steps.includes(r)) || steps[0];
   }
 
   /** The start of every step of the period, and the end of the last one, in milliseconds. */
   _starts(span, res) {
     const list = [];
-    const size = { "5min": DYNAMIS_HOUR_MS / 12, "15min": DYNAMIS_HOUR_MS / 4, hour: DYNAMIS_HOUR_MS }[res];
+    const size = DYNAMIS_STEPS_MS[res];
     if (size) {
       for (let t = span.t0; t <= span.t1; t += size) list.push(t);
       return list;
@@ -94,39 +109,41 @@ class DynamisCardHistory {
   }
 
   /**
-   * Loads the period that shows, when it is not there yet or when new statistics exist. The previous period stays
-   * visible until the answer is there. A day comes from the statistics of five minutes. Home Assistant keeps those for
-   * about ten days, so an older day has steps of an hour.
+   * Loads the period that shows, when it is not there yet or when new values exist. The previous period stays visible
+   * until the answer is there. Steps of 5 and 15 minutes come from the statistics of five minutes, steps of a minute from
+   * the history, and longer steps from the statistics of that step.
    */
   _loadTraces() {
     const span = this._span();
+    if (span.days <= 14) this._probe(span);
     const res = this._step(span);
     const sensors = this._traceSensors();
     const key = this._traceKey(span);
-    const fine = span.days === 1;
     // Home Assistant makes the statistics just after every step.
-    const tick = span.current ? Math.floor((Date.now() - 30000) / (fine ? DYNAMIS_STEP_MS : DYNAMIS_HOUR_MS)) : 0;
+    const every = { "1min": DYNAMIS_MINUTE_MS, "5min": DYNAMIS_STEP_MS, "15min": DYNAMIS_STEP_MS }[res];
+    const tick = span.current ? Math.floor((Date.now() - (every ? 10000 : 30000)) / (every || DYNAMIS_HOUR_MS)) : 0;
     const known = this._past.get(key);
     if (known) this._trace = known;
     if (known && known.tick === tick) return;
     const want = `${key}|${tick}`;
     if (this._asked === want) return;
     this._asked = want;
-    const ids = [...sensors.list, ...sensors.totals].map(([, sensor]) => this._id(sensor));
     const starts = this._starts(span, res);
-    const ask = (period) => this._statistics(ids, period, starts[0], starts[starts.length - 1], ["mean", "change"]);
-    Promise.all([ask(fine ? "hour" : res), fine ? ask("5minute") : null])
-      .then(([rows, minutes]) => {
-        const first = (r) => (r && r[ids[0]] && r[ids[0]].length ? dynamisMs(r[ids[0]][0].start) : Infinity);
-        // The steps of five minutes count only when they cover the day as far back as the hours do.
-        const five = first(minutes) < Infinity && first(minutes) < first(rows) + DYNAMIS_HOUR_MS;
-        const coarse = fine && !five && first(rows) < Infinity;
-        if (coarse) this._coarseDays.add(span.t0);
-        const data = this._traceData(span, coarse ? "hour" : res, sensors, five ? minutes : rows);
-        const own = this._traceKey(span);
-        const name = coarse ? own : key;
-        this._past.delete(name);
-        this._past.set(name, { ...data, key: name, tick });
+    const end = starts[starts.length - 1];
+    const ids = (list) => list.map(([, sensor]) => this._id(sensor));
+    let answer;
+    if (res === "1min") answer = this._minutes(ids(sensors.list), starts, known);
+    else if (every) answer = this._statistics(ids(sensors.list), "5minute", starts[0], end);
+    else answer = this._statistics(ids([...sensors.list, ...sensors.totals]), res, starts[0], end, ["mean", "change"]);
+    answer
+      .then((rows) => {
+        this._past.delete(key);
+        this._past.set(key, {
+          ...this._traceData(span, res, sensors, rows),
+          key,
+          tick,
+          ...(rows.until ? { rows, until: rows.until } : {}),
+        });
         if (this._past.size > 24) this._past.delete(this._past.keys().next().value);
         if (this._asked === want) this._failed = false;
         this._update();
@@ -140,11 +157,65 @@ class DynamisCardHistory {
       });
   }
 
+  /** Finds out once whether the short steps of a day or a week are still there, from one sensor. */
+  _probe(span) {
+    const key = this._spanKey(span);
+    if (this._fine.has(key) || this._probing === key) return;
+    this._probing = key;
+    const ask = (period) => this._statistics([this._id("battery_power")], period, span.t0, span.t1);
+    Promise.all([ask("hour"), ask("5minute")])
+      .then(([hours, minutes]) => {
+        const first = (result) => {
+          const rows = Object.values(result || {})[0];
+          return rows && rows.length ? dynamisMs(rows[0].start) : Infinity;
+        };
+        // They count only when they go as far back in this period as the hours do.
+        const [h, m] = [first(hours), first(minutes)];
+        if (h === Infinity && m === Infinity) return;
+        this._fine.set(key, m < h + DYNAMIS_HOUR_MS);
+        this._update();
+      })
+      .catch(() => {
+        if (this._probing === key) this._probing = "";
+      });
+  }
+
+  /**
+   * The average of every minute, as rows of statistics. Home Assistant has no statistics of a minute, so this reads every
+   * state. A state counts until the next one. With `known`, only the minutes since the previous answer are read.
+   */
+  _minutes(ids, starts, known) {
+    const end = Math.min(Date.now(), starts[starts.length - 1]);
+    const from = known
+      ? Math.max(starts[0], (Math.floor(known.until / DYNAMIS_MINUTE_MS) - 1) * DYNAMIS_MINUTE_MS)
+      : starts[0];
+    if (!this._hass || typeof this._hass.callWS !== "function") return Promise.reject(new Error("No history"));
+    return this._hass
+      .callWS({
+        type: "history/history_during_period",
+        start_time: new Date(from).toISOString(),
+        end_time: new Date(end).toISOString(),
+        entity_ids: ids,
+        minimal_response: true,
+        no_attributes: true,
+        significant_changes_only: false,
+      })
+      .then((result) => {
+        const rows = { until: end };
+        for (const id of ids) {
+          const states = (result && result[id]) || [];
+          const old = known && known.rows[id] ? known.rows[id].filter((r) => r.start < from) : [];
+          rows[id] = old.concat(dynamisMinutes(states, from, end));
+        }
+        return rows;
+      });
+  }
+
   /** Puts the statistics in one list per series, with one place for every step: the average, or the sum of energy. */
   _traceData(span, res, { packs, list, totals }, result) {
     const starts = this._starts(span, res);
     const count = starts.length - 1;
-    const energy = ["day", "week", "month"].includes(res);
+    const energy = !DYNAMIS_STEPS_MS[res];
     const s = {};
     const fill = (name, sensor, field, factor) => {
       const sum = new Array(count).fill(0);

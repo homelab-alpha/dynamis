@@ -207,7 +207,9 @@ class DynamisCardGestures {
     }
     if (d.last < 0) return;
     const from = this._at === null ? d.last : this._at;
-    const page = { "5min": 12, "15min": 4, hour: d.span.days === 1 ? 6 : 24, day: 7, week: 4, month: 3 }[d.res];
+    const page = { "1min": 15, "5min": 12, "15min": 4, hour: d.span.days === 1 ? 6 : 24, day: 7, week: 4, month: 3 }[
+      d.res
+    ];
     const to = {
       ArrowRight: from + 1,
       ArrowUp: from + 1,

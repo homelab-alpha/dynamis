@@ -18,8 +18,9 @@ class DynamisCard extends HTMLElement {
     this._asked = "";
     this._failed = false;
     this._days = {};
-    // The days that Home Assistant has only in steps of an hour.
-    this._coarseDays = new Set();
+    // Whether Home Assistant still has short steps for a day or a week.
+    this._fine = new Map();
+    this._probing = "";
     this._cal = null;
     this._zoom = null;
     this._zoomRaf = 0;

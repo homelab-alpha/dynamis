@@ -1,16 +1,18 @@
-// The charts of the traces: what each chart shows, as a line, bars, or steps. Mixed into DynamisCard (see card/assemble.js).
+// The charts of the traces: what each chart shows, as bars or as a line. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardCharts {
   /**
    * One description per chart, for `_drawTraces`:
-   * - `legend`: the values above the chart: a name (`t` or `name`), a color, a dash or a box, and the value at a step.
-   *   `short` is the name on a smartphone, `time` shows the time in place of a name, and `state` gives the name and the
-   *   color at a step.
+   * - `values`: the large values above the chart: a name (`t`), a color, and the value at a step. `state` gives the name
+   *   and the color at a step.
+   * - `small`: the small values, with a key: a name (`t` or `name`), a color, and a dash. `short` is the name on a
+   *   smartphone, and `box` makes the key a block while the chart has bars. `inline` puts them next to the large value,
+   *   and `after` is their unit.
    * - `bars`: values, a color, and optionally `down` (the color below zero), `base` (the other end), and `full`, the
    *   value of a bar with its full color. A lower bar is paler.
    * - `areas`: a filled line, with a color above and one below zero.
    * - `lines`: values, a color, and `dash`, which makes a line recognizable without its color.
-   * - `band`: the area between two lists, with its opacity, and `edge` for a line on both sides.
+   * - `band`: the area between two lists, with its opacity.
    * - `main`: the lists that the average and the labels of the highest and the lowest value use.
    * `min` and `span` are the least that the vertical axis shows; `dec` are the decimals of a value.
    */
@@ -19,9 +21,9 @@ class DynamisCardCharts {
       d.energy ? this._energyChart(d, style) : this._powerChart(d, style),
       this._solarChart(d, style),
       this._chargeChart(d, style),
-      this._cellsChart(d, style),
+      this._cellsChart(d),
       this._temperatureChart(d),
-    ].map((c) => ({ bars: [], areas: [], lines: [], steps: style === "steps", ...c }));
+    ].map((c) => ({ values: [], small: [], bars: [], areas: [], lines: [], ...c }));
   }
 
   /** The highest absolute value: a bar with this value has its full color. */
@@ -32,7 +34,7 @@ class DynamisCardCharts {
   _powerChart({ s }, style) {
     const state = (i) => {
       const v = s.power[i];
-      if (v === null || v === undefined || Math.abs(v) < 0.5) return { t: "c_power", c: "label3" };
+      if (v === null || v === undefined || Math.abs(v) < 0.5) return { t: "c_power", c: "label2" };
       return v > 0 ? { t: "charging", c: "green" } : { t: "discharging", c: "home" };
     };
     const amount = (i) => (typeof s.power[i] === "number" ? Math.abs(s.power[i]) : null);
@@ -43,7 +45,7 @@ class DynamisCardCharts {
       dec: 0,
       min: [0, 100],
       [style === "bars" ? "bars" : "areas"]: [{ v: s.power, c: "green", down: "home", full: this._full(s.power) }],
-      legend: [{ state, get: amount }],
+      values: [{ state, get: amount }],
       main: [s.power],
     };
   }
@@ -61,7 +63,7 @@ class DynamisCardCharts {
         { v: s.charged, c: "green", down: "green", full },
         { v: s.used, c: "home", down: "home", full },
       ],
-      legend: [
+      values: [
         { t: "charged", c: "green", get: (i) => s.charged[i] },
         { t: "discharged", c: "home", get: (i) => s.discharged[i] },
       ],
@@ -92,51 +94,44 @@ class DynamisCardCharts {
       min: energy ? [0, 1] : [0, 50],
       ...(bar ? { bars: stack.length ? stack : [all] } : { areas: [all] }),
       lines: bar ? [] : inputs.map((n) => ({ v: own(n), c: `m${n}`, dash: DYNAMIS_DASH[n - 1] })),
-      legend: [
-        { t: "c_solar", time: true, c: bar && stack.length ? "" : "solar", get: (i) => total[i] },
-        ...inputs.map((n) => ({
-          name: `MPPT ${n}`,
-          c: `m${n}`,
-          box: bar,
-          dash: DYNAMIS_DASH[n - 1],
-          get: (i) => own(n)[i],
-        })),
-      ],
+      values: [{ t: "c_solar", c: "solar", get: (i) => total[i] }],
+      small: inputs.map((n) => ({
+        name: `MPPT ${n}`,
+        c: `m${n}`,
+        box: true,
+        dash: DYNAMIS_DASH[n - 1],
+        get: (i) => own(n)[i],
+      })),
       main: [total],
     };
   }
 
-  _chargeChart({ s }, style) {
+  _chargeChart({ s, energy }, style) {
     return {
       id: "charge",
       title: "c_charge",
+      inline: true,
       unit: "%",
       dec: 1,
       fixed: [0, 100],
       [style === "bars" ? "bars" : "areas"]: [{ v: s.soc, c: "green", down: "green", full: 100 }],
       lines: [{ v: s.reserve, c: "label2", dash: "5 4", quiet: true }],
-      legend: [
-        { t: "reserve", c: "label2", dash: "5 4", dec: 0, get: (i) => s.reserve[i] },
-        { t: "c_charge", time: true, c: "green", get: (i) => s.soc[i] },
-      ],
+      values: [{ t: energy ? "c_charge_average" : "c_charge", c: "green", get: (i) => s.soc[i] }],
+      small: [{ t: "reserve", c: "label2", dash: "5 4", dec: 0, unit: "%", get: (i) => s.reserve[i] }],
       main: [s.soc],
     };
   }
 
   /** The band goes from the lowest to the highest cell, so its height is the spread. */
-  _cellsChart({ s }, style) {
-    const o = style === "bars" ? 0.75 * this._opacity("bar_opacity") : 0.47 * this._opacity("line_opacity");
+  _cellsChart({ s }) {
     return {
       id: "cells",
       title: "c_cells",
       unit: "V",
       dec: 3,
       span: 0.02,
-      band: { low: s.cell_low, high: s.cell_high, o, edge: style !== "bars" || !o },
-      legend: [
-        { t: "highest", c: "green", get: (i) => s.cell_high[i] },
-        { t: "lowest", c: "green", thin: true, get: (i) => s.cell_low[i] },
-      ],
+      band: { low: s.cell_low, high: s.cell_high, o: 0.47 * this._opacity("line_opacity") },
+      values: [{ t: "c_cells", c: "green", get: (i) => s.cell_low[i], to: (i) => s.cell_high[i] }],
       main: [s.cell_high, s.cell_low],
     };
   }
@@ -147,11 +142,13 @@ class DynamisCardCharts {
     return {
       id: "temperature",
       title: "c_temperature",
+      after: "°C",
       unit: "°C",
       dec: 1,
       span: 4,
       lines,
-      legend: lines.map(({ i, v, c, dash }) => ({
+      values: [{ t: "c_temperature", c: "label2" }],
+      small: lines.map(({ i, v, c, dash }) => ({
         name: this._packTitle(i),
         short: i ? `P${i}` : undefined,
         c,

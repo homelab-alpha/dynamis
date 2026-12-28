@@ -27,13 +27,13 @@
  *     show_serials             Serial numbers in the data view (false by default).
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
- *     resolution               5min | 15min (default) | hour: the steps of a day.
- *     chart_style              line (default) | bars | steps | auto. Auto shows bars, and steps when bars are too thin.
+ *     resolution               1min | 5min | 15min (default): the steps in which a day starts.
+ *     chart_style              bars (default) | line. Bars that are too thin become a line.
  *     calendar_value           discharged (default) | charged | solar: the energy of each day in the calendar.
  *     show_mppt                Every solar input (MPPT) that gave power, next to the total (false by default).
  *   Chart elements
  *     show_hour_grid           Vertical lines at the hours or days (false by default).
- *     show_now_marker          The line of this moment (true by default).
+ *     show_now_marker          The line of this moment, with its label (true by default).
  *     show_extremes            Labels at the highest and the lowest value (false by default).
  *     show_average_line        The average as a dashed line (false by default).
  *     average_line_size        small | medium (default) | large.
@@ -43,11 +43,11 @@
  *     show_mode_button         The Standard and Advanced buttons.
  *     show_view_button         The Schematic, Data, and Traces buttons.
  *     show_period_button       The arrows and the calendar.
- *     show_resolution_button   The steps: 5 or 15 minutes, 1 hour, day, week, or month.
- *     show_chart_type_button   A line, bars, or steps (false by default).
+ *     show_resolution_button   The steps: from 1 minute to a month, whatever fits the period.
+ *     show_chart_type_button   Bars or a line (false by default).
  *   Opacity
  *     bar_opacity              % of the bars (default 100); 0 shows only their outline.
- *     line_opacity             % of the area below steps or a line (default 60); 0 shows only the line.
+ *     line_opacity             % of the area below a line (default 60); 0 shows only the line.
  *   Values that stand out (orange in the data view)
  *     limit_cell_spread        V: a cell this far or more from the median of all cells (default 0.03).
  *     limit_charge_spread      %: a pack this far or more from the median charge of all packs (default 5).
@@ -72,13 +72,13 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.0.9";
+const DYNAMIS_VERSION = "0.5.0.10";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
 /** The steps in which a day can start; a longer period has its own steps. */
-const DYNAMIS_RESOLUTIONS = ["5min", "15min", "hour"];
-const DYNAMIS_CHART_STYLES = ["line", "bars", "steps", "auto"];
+const DYNAMIS_RESOLUTIONS = ["1min", "5min", "15min"];
+const DYNAMIS_CHART_STYLES = ["bars", "line"];
 const DYNAMIS_LINE_SIZES = ["small", "medium", "large"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular", "large", "kiosk"];
 /** Modes for desktop, laptop, tablet, and smartphone; large and kiosk are only for a kiosk. */
@@ -106,9 +106,14 @@ const DYNAMIS_GAP_MS = 120000;
 /** After this many minutes the end time changes too much with the sun and the use of power to show it. */
 const DYNAMIS_LONG_MIN = 1440;
 /** The two kinds of statistics that the traces use: a value for every five minutes and for every hour. */
+const DYNAMIS_MINUTE_MS = 60000;
 const DYNAMIS_STEP_MS = 300000;
 const DYNAMIS_HOUR_MS = 3600000;
 const DYNAMIS_DAY_MS = 86400000;
+/** The steps of the traces that show power. Longer steps show energy. */
+const DYNAMIS_STEPS_MS = { "1min": 60000, "5min": 300000, "15min": 900000, hour: DYNAMIS_HOUR_MS };
+/** The least room in pixels for one bar. With less, the charts show lines. */
+const DYNAMIS_BAR_PX = 2.8;
 /** A drag over the charts that is shorter than this many pixels is a click, as in Home Assistant. */
 const DYNAMIS_DRAG_PX = 8;
 /** The shortest length of the part that shows in the zoom bar: two handles and room to grab it between them. */

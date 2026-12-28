@@ -251,43 +251,52 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 [data-mode="compact"] .pop{width:100%}
 [data-mode="compact"] .when>.tools{display:grid;grid-auto-columns:auto;grid-template-columns:minmax(0,1fr)}
 [data-mode="compact"] .when>.tools>.seg+.seg{grid-row:1;grid-column:2}
-.tm{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;min-height:calc(28px * var(--s));
-  margin-bottom:10px}
+.tm{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin-bottom:12px}
 .tm .note{font-size:var(--t-foot);color:var(--label2)}
-.tm.on .cap{visibility:hidden}
-.pill{position:absolute;top:0;left:0;padding:0 12px;border-radius:999px;background:var(--label);color:var(--surface);
-  font-size:var(--t-foot);font-weight:600;line-height:calc(28px * var(--s));white-space:nowrap;pointer-events:none;
-  visibility:hidden}
-.tm.on .pill{visibility:visible}
-.plot{direction:ltr;position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(18px * var(--s));touch-action:pan-y;
+.plot{direction:ltr;position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(12px * var(--s));touch-action:pan-y;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:opacity .2s}
 .plot.busy{opacity:.45}
-.tc{min-width:0}
-.tc header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:2px 16px}
-.tc .tt{margin:0;font-size:var(--t-sub);font-weight:600;line-height:1.3}
-.lgs{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 14px;margin-inline-start:auto}
-.lg{display:inline-flex;align-items:center;gap:6px;font-size:var(--t-c1);color:var(--label2);white-space:nowrap}
-.lg b{font-size:var(--t-sub);font-weight:600;line-height:1.3;color:var(--label)}
-[data-mode="compact"] .lgs{column-gap:10px}[data-mode="compact"] .lg{gap:5px}
-[data-mode="kiosk"] .plot{gap:12px}
+.tc{min-width:0;padding:calc(14px * var(--s));border-radius:calc(16px * var(--s));background:var(--group)}
+.tc header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px calc(28px * var(--s));margin-bottom:4px}
+.tc .vn,.tc .vv{margin:0}
+.vn{font-size:var(--t-foot);font-weight:600;line-height:1.3;color:var(--label2)}
+.vv{font-size:var(--t-foot);line-height:1.2;color:var(--label2);white-space:nowrap}
+.vv b{font-size:calc(26px * var(--s));font-weight:700;letter-spacing:-.01em;color:var(--label)}
+.wh{margin-inline-start:auto;font-size:var(--t-foot);line-height:1.3;color:var(--label2);white-space:nowrap}
+.lgs{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px}
+.lg{display:inline-flex;align-items:center;gap:5px;font-size:var(--t-foot);line-height:1.5;color:var(--label2);
+  white-space:nowrap}
+.lg b{font-size:var(--t-sub);font-weight:700;color:var(--label)}
+[data-mode="compact"] .tc header{column-gap:18px}[data-mode="compact"] .lgs{column-gap:12px}
+/* A wall display has little height, so there a name and its value stand on one line. */
+:is([data-mode="large"],[data-mode="kiosk"]) .plot{gap:calc(6px * var(--s))}
+:is([data-mode="large"],[data-mode="kiosk"]) .tc{padding:calc(5px * var(--s)) calc(10px * var(--s))}
+:is([data-mode="large"],[data-mode="kiosk"]) .tc header{align-items:baseline;column-gap:calc(18px * var(--s));margin:0}
+:is([data-mode="large"],[data-mode="kiosk"]) .va{display:flex;align-items:baseline;gap:calc(6px * var(--s))}
+:is([data-mode="large"],[data-mode="kiosk"]) .vv b{font-size:calc(17px * var(--s))}
 .lk-i{flex:none;width:calc(18px * var(--s));height:calc(9px * var(--s));fill:none;stroke:var(--c);stroke-width:2.5}
 .lk-i rect{fill:var(--c);stroke:none}
+[data-style="bars"] .bx path,[data-style="line"] .bx rect{display:none}
 .cv{position:relative;min-width:0}
 svg.c{display:block;max-width:100%;overflow:visible}
 .ax{fill:var(--label2);font-size:var(--t-c1);font-family:var(--font)}
 .lbl{fill:var(--label);font-size:var(--t-c1);font-weight:600;font-family:var(--font)}
-.lblbg{fill:var(--surface);fill-opacity:.85}
-.ex{fill:var(--label);stroke:var(--surface);stroke-width:2}
+.lblbg{fill:var(--group);fill-opacity:.85}
+.ex{fill:var(--label);stroke:var(--group);stroke-width:2}
 .grid{stroke:var(--sep);stroke-width:var(--hair);fill:none}
 .zero{stroke:var(--label2);stroke-width:1;fill:none}
 .ref{stroke:var(--label);stroke-dasharray:5 4;opacity:.75;fill:none}
 .nowline{stroke:var(--accent);stroke-width:1.5;fill:none}
-.li{fill:none;stroke-width:calc(2.5px * var(--s));stroke-linejoin:round;stroke-linecap:round}
+.nowpill{fill:var(--accent)}
+.nowtxt{fill:var(--onaccent);font-size:var(--t-c1);font-weight:600;font-family:var(--font)}
+.li{fill:none;stroke-width:calc(var(--lw,2.25px) * var(--s));stroke-linejoin:round;stroke-linecap:round}
 .bo{fill:none;stroke-width:1.5}
 .li.th{stroke-width:calc(1.5px * var(--s));stroke-opacity:.7}
 .cur{stroke:var(--label);stroke-width:1.5;stroke-opacity:.7;fill:none}
-.dot{stroke:var(--surface);stroke-width:2}
-svg.c:not(.on) .cur,svg.c:not(.end) .ds{display:none}
+.dot{stroke:var(--group);stroke-width:2}
+.lit{fill:var(--label);fill-opacity:.18}
+svg.c:not(.on) :is(.cur,.lit),svg.c.bars .cur,svg.c:not(.bars) .lit,svg.c:not(.end) .ds{display:none}
+svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 .sel{fill:var(--accent);opacity:.18}
 /* The zoom bar, shaped like the one of Home Assistant. It stays in view while the charts scroll. */
 .zb{direction:ltr;position:sticky;bottom:8px;z-index:3;display:flex;align-items:center;gap:8px;margin-top:12px;

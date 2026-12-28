@@ -39,9 +39,8 @@ class DynamisCardControls {
     }
     const cur = { mode: this._mode(), view: this._view() };
     if (traces) {
-      const span = this._span();
-      cur.res = this._step(span);
-      cur.chart_style = this._chartStyle(this._starts(span, cur.res).length - 1);
+      cur.res = this._step(this._span());
+      cur.chart_style = this._ui.chart_style || c.chart_style;
     }
     this._el.ctl.querySelectorAll(".seg").forEach((el) => {
       const btns = [...el.querySelectorAll("button")];
@@ -64,9 +63,8 @@ class DynamisCardControls {
         : "";
     const type = c.show_chart_type_button
       ? seg("chart_style", "g_style", [
-          ["line", dynamisIcon("lines"), this._th("n_line")],
           ["bars", dynamisIcon("bars"), this._th("n_bars")],
-          ["steps", dynamisIcon("steps"), this._th("n_steps")],
+          ["line", dynamisIcon("lines"), this._th("n_line")],
         ])
       : "";
     return date || res || type ? `<div class="when">${date}<div class="tools">${res}${type}</div></div>` : "";

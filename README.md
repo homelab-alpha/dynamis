@@ -330,42 +330,37 @@ calculates it itself.
 
 ### Traces
 
-The traces show the past in five charts below each other, on one time axis. The
-values stand above each chart: the latest ones, or those of the moment that you
-choose.
+The traces show the past in five tiles below each other, on one time axis. A
+tile has the values above its chart: the latest ones, or those of the moment
+that you choose.
 
-| Chart        | Shows                                                                             |
+| Tile         | Shows                                                                             |
 | :----------- | :-------------------------------------------------------------------------------- |
 | Power        | The power of the battery: charging above zero, discharging below zero             |
 | Solar        | The total solar power. With `show_mppt` also every input (MPPT) that gave power   |
 | Charge       | The charge of the battery, with the reserve as a dashed line                      |
-| Cell voltage | The highest and the lowest cell of all packs. The area between them is the spread |
+| Cell voltage | The lowest and the highest cell of all packs. The area between them is the spread |
 | Temperature  | The main unit and every pack                                                      |
 
-A blue line marks the present moment.
+A blue line with the label **Now** marks the present moment, as in
+[Kairos](https://github.com/homelab-alpha/kairos). In steps of a day or longer,
+it stands in the middle of the bar of now.
 
 The charts grow in height with the width of the card. With the option `kiosk`
 the height is fixed, because a wall display does not scroll.
 
-**A line, bars, or steps.** The charts are smooth lines with a soft area. The
-option `chart_style` chooses another type, and `show_chart_type_button` shows
-buttons for it at the top:
+**Bars and lines.** Power, solar, and charge are bars: a higher bar has more
+color. The cells and the temperature are lines. When bars would be too thin, for
+example 1,440 minutes on one screen, they become a line. Zoom in, and the bars
+come back. With `chart_style: line`, all charts are lines.
 
-- **Line** (the default): a smooth line.
-- **Bars:** one bar for every step. A higher bar has more color.
-- **Steps:** a filled area with a flat top for every step.
-- **Automatic:** bars, and steps when the bars are too thin.
+**One moment.** Point at a chart, or put a finger on it. Every tile shows its
+values at that moment, with the time in the corner. The other bars become paler,
+and a thin line goes through the lines. A click or a tap keeps the moment; do it
+again to let it go. With the keyboard, the arrow keys, Page Up, Page Down, Home,
+and End choose a moment, and Escape lets it go.
 
-The temperature is always a line.
-
-**One moment.** Point at a chart, or put a finger on it. A line goes through all
-charts, the time stands above it, and the values above the charts change with
-it. A click or a tap keeps the moment; do it again to let it go. With the
-keyboard, the arrow keys, Page Up, Page Down, Home, and End choose a moment, and
-Escape lets it go.
-
-**Calendar.** The calendar works as in
-[Kairos](https://github.com/homelab-alpha/kairos). Choose today, this week, this
+**Calendar.** The calendar works as in Kairos. Choose today, this week, this
 month, this year, or a quarter, or select a first and a last day for an own
 period. The same day twice shows one day. Every day shows its energy in kWh:
 discharged, charged, or solar (`calendar_value`). The arrows go one period back
@@ -383,21 +378,26 @@ Assistant:
   visible. Drag the bar or its ends, or select the button next to it to reset
   the zoom.
 
-**Data.** The card reads the statistics that Home Assistant keeps, so it needs
-no other sensors and no other settings. The buttons at the top choose the step,
-as in Kairos:
+**Data.** The card reads what Home Assistant keeps, so it needs no other sensors
+and no other settings. The buttons at the top choose the step:
 
-| Period                 | Steps, the first one is the default for a longer period | Power and solar                              |
-| :--------------------- | :------------------------------------------------------ | :------------------------------------------- |
-| One day                | 5 minutes, 15 minutes (default), or 1 hour              | Average power in W                           |
-| A week, up to 14 days  | 1 hour or a day                                         | Average power in W, or energy in kWh per day |
-| A month, up to 92 days | A day or a week                                         | Energy in kWh                                |
-| A quarter              | A week, a day, or a month                               | Energy in kWh                                |
-| Longer, a year         | A week or a month                                       | Energy in kWh                                |
+| Period                | Steps                              | Opens with                       |
+| :-------------------- | :--------------------------------- | :------------------------------- |
+| One day               | 1 minute, 5 minutes, or 15 minutes | 15 minutes, or your `resolution` |
+| A week, up to 14 days | 15 minutes, 1 hour, or a day       | 1 hour                           |
+| A month               | 1 hour, a day, or a week           | A day                            |
+| A quarter or a year   | A day, a week, or a month          | A week                           |
 
-A day that is more than about 10 days ago has only steps of an hour, because
-Home Assistant does not keep shorter ones. In steps of an hour, the present hour
-of a week shows when it is over.
+Steps up to an hour show the average power in W. Longer steps show energy in
+kWh, and the average charge.
+
+Home Assistant keeps short steps for about 10 days (`purge_keep_days` of its
+recorder). After that, a day has only steps of 1 hour, and a week has 1 hour or
+a day. The card finds out by itself which steps are there. In steps of an hour,
+the present hour shows when it is over.
+
+Steps of 1 minute come from the history, because Home Assistant has no
+statistics of a minute. That is much more data, so they can take longer to load.
 
 The battery reports no energy per solar input. For a day, a week, or a month the
 card divides the energy of the sun over the inputs by their average power.
@@ -436,12 +436,12 @@ type: custom:dynamis-card
 | `show_stats`             | `true`                 | The tiles below the diagram                                                            |
 | `show_serials`           | `false`                | The serial numbers in the data view                                                    |
 | `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                |
-| `resolution`             | `15min`                | The step in which a day starts: `5min`, `15min`, or `hour`                             |
-| `chart_style`            | `line`                 | `line`, `bars`, `steps`, or `auto`: bars, and steps when the bars are too thin         |
+| `resolution`             | `15min`                | The step in which a day starts: `1min`, `5min`, or `15min`                             |
+| `chart_style`            | `bars`                 | `bars`, or `line` for lines in all charts                                              |
 | `calendar_value`         | `discharged`           | The energy of each day in the calendar: `discharged`, `charged`, or `solar`            |
 | `show_mppt`              | `false`                | Every solar input (MPPT) that gave power, next to the total                            |
 | `show_hour_grid`         | `false`                | Vertical lines at the hours or days in the charts                                      |
-| `show_now_marker`        | `true`                 | The line at the present moment                                                         |
+| `show_now_marker`        | `true`                 | The line at the present moment, with its label                                         |
 | `show_extremes`          | `false`                | Labels at the highest and the lowest value of every chart                              |
 | `show_average_line`      | `false`                | The average of the period as a dashed line                                             |
 | `average_line_size`      | `medium`               | The thickness of that line: `small`, `medium`, or `large`                              |
@@ -451,9 +451,9 @@ type: custom:dynamis-card
 | `show_view_button`       | `true`                 | The buttons Schematic, Data, and Traces                                                |
 | `show_period_button`     | `true`                 | The arrows and the calendar of the traces                                              |
 | `show_resolution_button` | `true`                 | The buttons for the step of the traces                                                 |
-| `show_chart_type_button` | `false`                | The buttons for bars, steps, or a line                                                 |
+| `show_chart_type_button` | `false`                | The buttons for bars or a line                                                         |
 | `bar_opacity`            | `100`                  | The opacity of the bars in %; `0` shows only their outline                             |
-| `line_opacity`           | `60`                   | The opacity of the area below steps or a line in %; `0` shows only the line            |
+| `line_opacity`           | `60`                   | The opacity of the area below a line in %; `0` shows only the line                     |
 | `limit_cell_spread`      | `0.03`                 | Orange: a cell this many volts or more from the median of all cells                    |
 | `limit_charge_spread`    | `5`                    | Orange: a pack this many % or more from the median charge of all packs                 |
 | `limit_health_low`       | `80`                   | Orange: a pack with a health below this %                                              |

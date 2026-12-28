@@ -12,6 +12,7 @@ dynamisMix(
   DynamisCardRender,
   DynamisCardFlow,
   DynamisCardTables,
+  DynamisCardReference,
   DynamisCardPeriod,
   DynamisCardCalendar,
   DynamisCardHistory,

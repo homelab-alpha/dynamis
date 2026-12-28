@@ -76,6 +76,10 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   (`src/core/base.js`) has a fourth number that every update raises (`0.2.0.1`).
   Set the final version before the merge; the Release Manager sets it for a
   release.
+- `src/core/api_reference.js` holds the numbers in the documentation of Indevolt
+  (HTTP API, Modbus, and MQTT), only for the API reference of the data view.
+  Read the documentation twice before you change a number. The tested keys come
+  from `src/core/shared.js`.
 - The battery does not report averages, efficiencies, and the time that remains.
   The card calculates them itself (`src/card/calculate.js`). Do not add template
   sensors for them.
@@ -91,7 +95,8 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
 - The brand (name, slogan, mark, colors) is in
   `.github/branding/brand_guide.md`.
 - The project is not made or endorsed by Indevolt. Do not use its logo, and
-  write "Indevolt" only to say which batteries the project supports.
+  write "Indevolt" only to say which batteries the project supports, and to name
+  the source of the API reference.
 
 ## Repository conventions
 

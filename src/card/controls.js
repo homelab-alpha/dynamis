@@ -1,15 +1,9 @@
 // The controls: mode, view, and filter. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardControls {
-  /**
-   * Builds the controls only when the set of controls or the language changes, and updates them in place otherwise, so
-   * the thumb of a segmented control can move and the filter keeps its focus.
-   */
-  _renderControls(ok) {
-    const c = this._config;
-    const advanced = this._mode() === "advanced";
-    // An option is a value, or a value with its text and, for an icon, its name.
-    const seg = (key, label, options) =>
+  /** A segmented control. An option is a value, or a value with its text and, for an icon, its name. */
+  _seg(key, label, options) {
+    return (
       `<div class="seg" role="radiogroup" aria-label="${this._th(label)}" data-g="${key}" ` +
       `style="--n:${options.length}"><span class="th"></span>` +
       options
@@ -20,7 +14,29 @@ class DynamisCardControls {
             `${name ? ` aria-label="${name}" title="${name}"` : ""}>${text}</button>`,
         )
         .join("") +
-      `</div>`;
+      `</div>`
+    );
+  }
+
+  /** Shows the present choice in the segmented controls of a part. */
+  _syncSegs(part, cur) {
+    part.querySelectorAll(".seg").forEach((el) => {
+      const btns = [...el.querySelectorAll("button")];
+      const idx = btns.findIndex((b) => b.dataset.v === cur[el.dataset.g]);
+      btns.forEach((b, i) => b.setAttribute("aria-checked", String(i === idx)));
+      dynamisRadioTabs(btns, idx);
+      el.style.setProperty("--i", Math.max(0, idx));
+    });
+  }
+
+  /**
+   * Builds the controls only when the set of controls or the language changes, and updates them in place otherwise, so
+   * the thumb of a segmented control can move and the filter keeps its focus.
+   */
+  _renderControls(ok) {
+    const c = this._config;
+    const advanced = this._mode() === "advanced";
+    const seg = (key, label, options) => this._seg(key, label, options);
     const mode = c.show_mode_button ? seg("mode", "g_mode", DYNAMIS_MODES) : "";
     const view = advanced && c.show_view_button ? seg("view", "g_view", DYNAMIS_VIEWS) : "";
     const filter =
@@ -42,13 +58,7 @@ class DynamisCardControls {
       cur.res = this._step(this._span());
       cur.chart_style = this._ui.chart_style || c.chart_style;
     }
-    this._el.ctl.querySelectorAll(".seg").forEach((el) => {
-      const btns = [...el.querySelectorAll("button")];
-      const idx = btns.findIndex((b) => b.dataset.v === cur[el.dataset.g]);
-      btns.forEach((b, i) => b.setAttribute("aria-checked", String(i === idx)));
-      dynamisRadioTabs(btns, idx);
-      el.style.setProperty("--i", Math.max(0, idx));
-    });
+    this._syncSegs(this._el.ctl, cur);
     this._syncPeriod();
   }
 

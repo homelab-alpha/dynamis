@@ -134,6 +134,8 @@ tested with a real battery. The wall display gets a new design.
 
 - [x] Two decimals for the cell voltages, the same as in the traces.
 - [x] The battery life left in years, months, and days.
+- [x] An API reference with the tested keys, and with the HTTP API, Modbus, and
+      MQTT from the documentation of Indevolt.
 
 ### No Version Yet — Card: Wall Display
 

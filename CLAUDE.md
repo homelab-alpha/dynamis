@@ -61,9 +61,9 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   requests in `config/rest/indevolt-api/` separate.
 - The address of the battery comes from `!secret "indevolt_api_resource"`. Never
   commit a real address or serial number.
-- `availability` in a sensor starts with `value_json is defined and`. Without it,
-  Home Assistant logs an error for every sensor when the battery gives an empty
-  answer.
+- `availability` in a sensor starts with `value_json is defined and`. Without
+  it, Home Assistant logs an error for every sensor when the battery gives an
+  empty answer.
 - Test a change of the sensors in Home Assistant with a mocked API, and say
   clearly what was not tested with a real battery.
 - `src/` holds the card as plain scripts without `import` or `export`; they

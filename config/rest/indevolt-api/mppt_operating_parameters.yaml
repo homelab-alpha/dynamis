@@ -82,7 +82,8 @@
           8: 'Standby',
           9: 'Test Mode'
         } %} {{ modes.get(value_json.get('26910') | int(-1)) or old.get(value_json.get('7119') | int(-1), 'Unknown') }}
-      availability: "{{ value_json is defined and (value_json.get('26910') is not none or value_json.get('7119') is not none) }}"
+      availability:
+        "{{ value_json is defined and (value_json.get('26910') is not none or value_json.get('7119') is not none) }}"
       icon: mdi:state-machine
 
     - name: "Indevolt API - MPPT 1 Event"
@@ -164,7 +165,8 @@
           8: 'Standby',
           9: 'Test Mode'
         } %} {{ modes.get(value_json.get('26911') | int(-1)) or old.get(value_json.get('7124') | int(-1), 'Unknown') }}
-      availability: "{{ value_json is defined and (value_json.get('26911') is not none or value_json.get('7124') is not none) }}"
+      availability:
+        "{{ value_json is defined and (value_json.get('26911') is not none or value_json.get('7124') is not none) }}"
       icon: mdi:state-machine
 
     - name: "Indevolt API - MPPT 2 Event"
@@ -246,7 +248,8 @@
           8: 'Standby',
           9: 'Test Mode'
         } %} {{ modes.get(value_json.get('26912') | int(-1)) or old.get(value_json.get('7126') | int(-1), 'Unknown') }}
-      availability: "{{ value_json is defined and (value_json.get('26912') is not none or value_json.get('7126') is not none) }}"
+      availability:
+        "{{ value_json is defined and (value_json.get('26912') is not none or value_json.get('7126') is not none) }}"
       icon: mdi:state-machine
 
     - name: "Indevolt API - MPPT 3 Event"
@@ -328,7 +331,8 @@
           8: 'Standby',
           9: 'Test Mode'
         } %} {{ modes.get(value_json.get('26913') | int(-1)) or old.get(value_json.get('7127') | int(-1), 'Unknown') }}
-      availability: "{{ value_json is defined and (value_json.get('26913') is not none or value_json.get('7127') is not none) }}"
+      availability:
+        "{{ value_json is defined and (value_json.get('26913') is not none or value_json.get('7127') is not none) }}"
       icon: mdi:state-machine
 
     - name: "Indevolt API - MPPT 4 Event"

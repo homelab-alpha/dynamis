@@ -352,9 +352,8 @@ or script. The list is closed until you select it.
 | **Modbus**   | The registers for Modbus TCP and RTU: address, type, scale, and access         |
 | **MQTT**     | The topics and the points; the points have the same numbers as the HTTP API    |
 
-- **Tested** holds 169 keys that this card uses. They are tested with a real
-  battery. The card also uses key 1501, the total solar power; that key is in
-  **Indevolt docs**.
+- **Tested** holds the 170 keys that this card uses. They are tested with a real
+  battery.
 - **Indevolt docs**, **Modbus**, and **MQTT** hold everything in the
   [documentation of Indevolt](https://docs.indevolt.com/nl/docs/hardware/open-data/http-api),
   as it was on December 28, 2026. Dynamis does not use Modbus and MQTT, and

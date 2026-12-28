@@ -5,6 +5,8 @@
  * Run with `npm run test:smoke` (needs Chromium: `npx playwright-core install chromium`).
  */
 
+const fs = require("node:fs");
+const path = require("node:path");
 const { launch, installMock, installEditor, setStates, battery, pack } = require("./helpers/mock_hass.cjs");
 
 const NOW = "2026-12-27T10:45:00+01:00";
@@ -224,6 +226,15 @@ async function testData() {
   });
 }
 
+/** The API keys of the RESTful sensors in `config/`, without the sensors that are commented out. */
+function sensorKeys() {
+  const dir = path.join(__dirname, "../config/rest/indevolt-api");
+  const text = fs.readdirSync(dir).map((name) => fs.readFileSync(path.join(dir, name), "utf8"));
+  const lines = text.join("\n").split("\n");
+  const used = lines.filter((line) => !line.trim().startsWith("#")).join("\n");
+  return [...new Set([...used.matchAll(/value_json\['(\d+)'\]/g)].map((m) => m[1]))];
+}
+
 async function testReference() {
   const act = async (page, sel) => {
     await page.evaluate((x) => window.card.shadowRoot.querySelector(x).click(), sel);
@@ -251,7 +262,9 @@ async function testReference() {
       await button(page),
     );
     const tested = new Set(await numbers(page));
-    check("it opens with the 169 keys of the card", tested.size === 169 && tested.has("7636"), String(tested.size));
+    check("it opens with the 170 keys of the card", tested.size === 170 && tested.has("7636"), String(tested.size));
+    const missing = sensorKeys().filter((key) => !tested.has(key));
+    check("it has the key of every sensor in config/", missing.length === 0, missing.join());
     await act(page, '[data-k="api_keys"][data-v="docs"]');
     const docs = await numbers(page);
     const read = await root(page, (r) =>

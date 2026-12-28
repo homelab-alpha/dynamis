@@ -113,6 +113,9 @@ const DYNAMIS_MPPT_KEYS = {
   event: [8138, 8102, 8132, 8133],
 };
 
+/** API key of the total solar power. The data view shows it above the solar inputs. */
+const DYNAMIS_SOLAR_KEY = 1501;
+
 /**
  * Rows of the other tables: [sensor, API key, unit, decimals, factor]. Without a unit the value is text. The unit `pf`
  * is a power factor, see `_factor`; the unit `min` is shown in hours and minutes. With a factor the value is multiplied

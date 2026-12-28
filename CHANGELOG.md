@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-28
+
 ### Added
 
 - feat(card): add an API reference [52a0beb](https://github.com/homelab-alpha/dynamis/commit/52a0beb20020232fb97ad2ecb71a16c55dc5ba7b) by [@homelab-alpha](https://github.com/homelab-alpha)

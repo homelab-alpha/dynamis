@@ -343,6 +343,19 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 [data-mode="compact"] .ah .tools{flex-direction:column-reverse;width:100%}[data-mode="compact"] .ah .seg{display:grid}
 [data-mode="compact"] .ah{padding:0}[data-mode="compact"] .ah .at{padding:0 4px}
 .an{max-width:80em;margin:10px 4px 16px;font-size:var(--t-c1);line-height:1.45;color:var(--label2)}
+.cps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.cps button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 13px;border:0;border-radius:22px;
+  background:var(--fill);color:var(--label);font:inherit;font-size:var(--t-foot);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cps button[aria-checked="true"]{background:var(--fill2);box-shadow:inset 0 0 0 1.5px var(--label2)}
+.cps button:disabled{opacity:.5;cursor:default}
+.mk{position:relative;font-weight:600;font-variant-numeric:tabular-nums}
+.mk:not(.k-all,.k-same){display:inline-block;margin:-3px -7px;padding:2px 7px;border-radius:6px;color:var(--c);
+  background:color-mix(in srgb,var(--c) 17%,transparent)}
+[data-scheme="dark"] .mk:not(.k-all,.k-same){background:color-mix(in srgb,var(--c) 28%,#000);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
+.cps .mk:not(.k-all,.k-same){margin:0 -5px 0 0;padding:1px 6px}
+.k-several{--c:var(--several)}.k-wrong{--c:var(--wrong)}.k-absent{--c:var(--absent)}.k-extra{--c:var(--extra)}
+[data-mode="compact"] .mx .mk{margin:-2px -4px;padding:1px 4px}
 .o-a_t_topics{margin-bottom:20px}.o-a_t_solar{order:4}.o-a_t_bypass{order:7}.o-a_t_write{order:10}
 .nums small{display:block;margin-top:1px;font-size:var(--t-c2,11px);font-weight:400;color:var(--label2);white-space:normal}
 .nums .ky{padding-block:7px;color:var(--label);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -355,13 +368,14 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 .status .st{font-size:var(--t-head);font-weight:600}
 .status .sd{max-width:46em;font-size:var(--t-foot);color:var(--label2);overflow-wrap:anywhere}
 ${DYNAMIS_CSS_CTL}
-@media (pointer:coarse){.vb{min-width:44px;min-height:44px}.flt{min-height:44px}.flt input{font-size:16px}
+@media (pointer:coarse){.vb{min-width:44px;min-height:44px}.cps button{min-height:44px}.flt{min-height:44px}.flt input{font-size:16px}
   .dstep .nav,.dstep .dlabel{height:44px}.cbtn{width:48px;height:48px}.rb,.qb{min-height:44px;min-width:44px}.zx{width:44px;height:44px}.zt{height:32px;border-radius:16px}.zr{border-radius:16px}.zh{top:4px}}
 @media (hover:hover) and (pointer:fine){.stat:hover,.node:hover{background:color-mix(in srgb,var(--group) 92%,var(--label))}
   button.vb:hover{text-decoration:underline}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.stat,.node,.tw
   {box-shadow:inset 0 0 0 1px var(--label2)}}
-@media (forced-colors:active){.stat,.node,.tw,.bar,.badge{border:1px solid CanvasText}.bar>span,.ln,.bus,svg.c,.lk-i
+@media (forced-colors:active){.stat,.node,.tw,.bar,.badge{border:1px solid CanvasText}.mk:not(.k-all,.k-same){outline:1px solid CanvasText}
+  .cps button{border:1px solid ButtonText}.cps button[aria-checked="true"]{border:2px solid Highlight}.bar>span,.ln,.bus,svg.c,.lk-i
   {forced-color-adjust:none}}
 `;

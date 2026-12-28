@@ -232,7 +232,7 @@ function sensorKeys() {
   const text = fs.readdirSync(dir).map((name) => fs.readFileSync(path.join(dir, name), "utf8"));
   const lines = text.join("\n").split("\n");
   const used = lines.filter((line) => !line.trim().startsWith("#")).join("\n");
-  return [...new Set([...used.matchAll(/value_json\['(\d+)'\]/g)].map((m) => m[1]))];
+  return [...new Set([...used.matchAll(/value_json(?:\[|\.get\()'(\d+)'/g)].map((m) => m[1]))];
 }
 
 async function testReference() {
@@ -244,7 +244,7 @@ async function testReference() {
   const numbers = (page) =>
     root(page, (r) =>
       [...r.querySelectorAll("#api .ky")].flatMap((c) =>
-        (c.firstChild.nodeValue.match(/\d+(–\d+)?/g) || []).map(String),
+        ((c.querySelector(".mk") || c).firstChild.nodeValue.match(/\d+(–\d+)?/g) || []).map(String),
       ),
     );
   const button = (page) =>
@@ -261,15 +261,40 @@ async function testReference() {
       (await button(page)) === "Show API reference true",
       await button(page),
     );
-    const tested = new Set(await numbers(page));
-    check("it opens with the 170 keys of the card", tested.size === 170 && tested.has("7636"), String(tested.size));
-    const missing = sensorKeys().filter((key) => !tested.has(key));
-    check("it has the key of every sensor in config/", missing.length === 0, missing.join());
+    const all = new Set(await numbers(page));
+    check("it opens with the keys of the sensors and of the docs", all.size === 213, String(all.size));
+    const buttons = () =>
+      root(page, (r) =>
+        [...r.querySelectorAll(".cps button")].map((b) => `${b.dataset.v} ${b.lastChild.textContent}`).join(),
+      );
+    const counts = await buttons();
+    check("the buttons count the keys", counts === "all 213,same 163,several 4,wrong 0,absent 12,extra 34", counts);
+    const off = await root(page, (r) => [...r.querySelectorAll(".cps button:disabled")].map((b) => b.dataset.v).join());
+    check("a state without keys has no active button", off === "wrong", off);
+    const marks = (state) =>
+      root(page, (r, s) => [...r.querySelectorAll(`#api td .k-${s}`)].map((m) => m.firstChild.nodeValue), state);
+    const extra = new Set(await marks("extra"));
+    const missing = sensorKeys().filter((key) => !all.has(key) || extra.has(key));
+    check("every sensor in config/ has a key that is not only in the docs", missing.length === 0, missing.join());
+    check("no other key counts as tested", sensorKeys().length === all.size - extra.size, String(sensorKeys().length));
+    const other = await root(page, (r) => [...r.querySelectorAll("#api td .k-several")].map((m) => m.title).join());
+    check("a key with a second key names it", other.includes("The docs also have 2278"), other);
+    await act(page, '[data-v="absent"]');
+    const absent = await numbers(page);
+    check("a button shows only its keys", absent.length === 12 && absent.includes("9001"), absent.join());
+    await root(page, (r) => r.querySelector('[data-v="several"]').focus());
+    await page.keyboard.press("ArrowRight");
+    const next = await root(page, (r) => r.activeElement.dataset.v);
+    check("the arrow keys skip a button that is off", next === "absent", next);
+    await act(page, '[data-v="extra"]');
+    const rows = await root(page, (r) => r.querySelectorAll("#api tbody tr").length);
+    check("the docs have 34 keys without a sensor", (await marks("extra")).length === 34 && rows === 30, String(rows));
     await act(page, '[data-k="api_keys"][data-v="docs"]');
     const docs = await numbers(page);
     const read = await root(page, (r) =>
       [...r.querySelectorAll("#api section:not(.o-a_t_write) .ky")].map((c) => c.firstChild.nodeValue),
     );
+    check("the list of the docs has no colors", (await root(page, (r) => r.querySelectorAll("#api .mk").length)) === 0);
     check("the docs have 200 keys and one range to read", new Set(read).size === 201, String(new Set(read).size));
     check("and keys that only write", docs.includes("47005") && docs.includes("12197–12244"));
     await act(page, '[data-k="api_tab"][data-v="modbus"]');

@@ -312,12 +312,21 @@ const DYNAMIS_I18N_NL = {
   a_show: "Toon API-referentie",
   g_api: "Koppeling",
   g_keys: "Sleutels",
+  g_compare: "Vergeleken met de docs",
+  a_k_all: "Alles",
+  a_k_same: "Gelijk aan de docs",
+  a_k_several: "Meerdere sleutels",
+  a_k_wrong: "Anders dan de docs",
+  a_k_absent: "Niet in de docs",
+  a_k_extra: "Alleen in de docs",
+  a_also: "De docs hebben ook {n}",
   a_http: "HTTP API",
   a_modbus: "Modbus",
   a_mqtt: "MQTT",
   a_tested: "Getest",
   a_docs: "Indevolt-docs",
-  a_note_tested: "De sleutels die deze kaart gebruikt, getest met een echte accu.",
+  a_note_tested:
+    "De sleutels van de sensoren van Dynamis, vergeleken met de documentatie van Indevolt. Sleutels die alleen in de docs staan, hebben geen sensor. Die sleutels, pack 3 tot en met 5 en de status van de zonne-ingangen zijn niet getest met een echte accu.",
   a_note_docs:
     "Alle sleutels in de documentatie van Indevolt. De kaart gebruikt een deel ervan, zie Getest. De andere zijn niet getest.",
   a_note_modbus:

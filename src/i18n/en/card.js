@@ -281,12 +281,21 @@ const DYNAMIS_I18N_EN = {
   a_show: "Show API reference",
   g_api: "Interface",
   g_keys: "Keys",
+  g_compare: "Compared with the docs",
+  a_k_all: "All",
+  a_k_same: "Same as the docs",
+  a_k_several: "Several keys",
+  a_k_wrong: "Different from the docs",
+  a_k_absent: "Not in the docs",
+  a_k_extra: "Only in the docs",
+  a_also: "The docs also have {n}",
   a_http: "HTTP API",
   a_modbus: "Modbus",
   a_mqtt: "MQTT",
   a_tested: "Tested",
   a_docs: "Indevolt docs",
-  a_note_tested: "The keys that this card uses, tested with a real battery.",
+  a_note_tested:
+    "The keys of the Dynamis sensors, compared with the documentation of Indevolt. Keys that are only in the docs have no sensor. Those keys, packs 3 to 5, and the state of the solar inputs are not tested with a real battery.",
   a_note_docs:
     "All keys in the documentation of Indevolt. The card uses a part of them, see Tested. The others are not tested.",
   a_note_modbus:

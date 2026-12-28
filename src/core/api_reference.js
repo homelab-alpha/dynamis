@@ -33,7 +33,7 @@ const DYNAMIS_API = {
       ["p_current", [1632, 1633, 1634, 1635], "DCA"],
       ["p_power", [1664, 1665, 1666, 1667], "DCW"],
       ["r_battery_operating_state", [26910, 26911, 26912, 26913], "DCSt"],
-      ["a_state_old_key", [7124, 7119, 7126, 7127], "DCSt"],
+      ["a_state_old_key", [7119, 7124, 7126, 7127], "DCSt"],
       ["h_event", [8138, 8102, 8132, 8133], "DCEvt"],
     ],
     lists: {
@@ -285,3 +285,12 @@ const DYNAMIS_API = {
     ["a_topic_ack", "/test/subtopic/control_ack", "a_from_battery"],
   ],
 };
+
+/** Tested keys for which the documentation has a second key with the same value: the tested key, and the other one. */
+const DYNAMIS_API_SECOND = { 1501: 8500, 2107: 11007, 2108: 2278, 19177: 9267 };
+
+/** Tested keys that mean something else in the documentation. None was found on December 28, 2026. */
+const DYNAMIS_API_WRONG = [];
+
+/** How a key compares with the documentation, in the order of the buttons. `extra` has no sensor in Dynamis. */
+const DYNAMIS_API_STATES = ["same", "several", "wrong", "absent", "extra"];

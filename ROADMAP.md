@@ -24,7 +24,7 @@ shift or new milestones are defined.
       3. [v0.3.0 — Card: Calculations](#v030--card-calculations)
       4. [v0.4.0 — Card: Limits and Wall Displays](#v040--card-limits-and-wall-displays)
       5. [v0.5.0 — Card: Traces](#v050--card-traces)
-      6. [v0.5.1 — Card: Data View](#v051--card-data-view)
+      6. [v0.6.0 — Card: Data View](#v060--card-data-view)
       7. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
       8. [v1.0.0 — First Stable Release](#v100--first-stable-release)
    4. [Backlog](#backlog)
@@ -128,14 +128,37 @@ tested with a real battery. The wall display gets a new design.
 - [x] Tested with a real battery on a desktop.
 - [x] Tested on a smartphone.
 
-### v0.5.1 — Card: Data View
+### v0.6.0 — Card: Data View
 
-**Goal:** Improve the data view. More points follow.
+**Goal:** Improve the data view, and check every key with the documentation of
+Indevolt.
+
+This was planned as v0.5.1. That version has only the prereleases `v0.5.1-rc.1`
+and `v0.5.1-rc.2`, because the changes became too large for a patch version.
+v0.6.0 has everything of those prereleases.
+
+From `v0.5.1-rc.1`:
 
 - [x] Two decimals for the cell voltages, the same as in the traces.
 - [x] The battery life left in years, months, and days.
 - [x] An API reference with the tested keys, and with the HTTP API, Modbus, and
       MQTT from the documentation of Indevolt.
+
+From `v0.5.1-rc.2`:
+
+- [x] The key of the total solar power in the API reference.
+- [x] Documentation that matches the code.
+
+New in v0.6.0:
+
+- [x] Colors that compare the tested keys with the documentation of Indevolt,
+      with a button for each color.
+- [x] The keys that are only in that documentation, next to the tested keys.
+- [x] The operating mode of the solar inputs, and the heating power of pack 5,
+      as sensors.
+- [x] No errors in the log of Home Assistant when the battery gives an empty
+      answer.
+- [ ] Tested with a real battery.
 
 ### No Version Yet — Card: Wall Display
 
@@ -164,7 +187,7 @@ milestone. Community feedback on priority is welcome via
 
 - Control the battery from the card, such as the LED indicator and the bypass
   socket.
-- Find the missing keys of the sensors that are commented out.
+- Find the missing keys of the two sensors that are commented out.
 
 ## Out of Scope
 

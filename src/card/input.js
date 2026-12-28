@@ -8,7 +8,7 @@ class DynamisCardInput {
       this._ui[b.dataset.k] = b.dataset.v;
       this._update();
     } else if (b.dataset.act) {
-      this._act(b.dataset.act);
+      this._act(b.dataset.act, b);
     } else if (b.dataset.period) {
       this._closeCalendar(true);
       this._choosePeriod(b.dataset.period);
@@ -25,13 +25,14 @@ class DynamisCardInput {
   }
 
   /** The buttons of the traces. */
-  _act(name) {
+  _act(name, el) {
     if (name === "now") this._choosePeriod("day");
     else if (name === "back" || name === "forward") this._stepPeriod(name === "back" ? -1 : 1);
     else if (name === "unzoom") {
-      this._applyZoom(0, 1);
-      // The bar hides, so the focus goes to the charts.
-      this._el.main.querySelector("#plot").focus({ preventScroll: true });
+      const { bar } = el.closest(".zb").dataset;
+      this._applyZoom(bar, 0, 1);
+      // The bar hides, so the focus goes to its chart.
+      this._el.main.querySelector(`[data-chart="${bar}"]`).focus({ preventScroll: true });
     } else if (this._cal) this._closeCalendar(true);
     else this._openCalendar();
   }

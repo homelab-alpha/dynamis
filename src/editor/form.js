@@ -116,11 +116,4 @@ const DYNAMIS_FORM = [
       { k: "editor_expand_sections", t: "bool" },
     ],
   },
-  {
-    title: "Experimental",
-    rows: [
-      { k: "single_chart", t: "bool" },
-      { k: "chart", t: "select", o: DYNAMIS_CHARTS, dep: "single_chart" },
-    ],
-  },
 ];

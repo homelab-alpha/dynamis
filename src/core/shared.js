@@ -62,9 +62,6 @@ const DYNAMIS_DEFAULTS = {
   display_mode_kiosk: "auto",
   pixel_shift: false,
   editor_expand_sections: true,
-  // Experimental
-  single_chart: false,
-  chart: "power",
 };
 
 /** Text for a low charge: the highest charge in % and the translation. The first match counts. */

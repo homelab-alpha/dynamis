@@ -497,7 +497,7 @@ async function testTraces() {
     );
     check("all charts have the same left edge", new Set(left).size === 1, String([...new Set(left)]));
 
-    await page.evaluate(() => window.card.shadowRoot.getElementById("plot").focus());
+    await page.evaluate(() => window.card.shadowRoot.querySelector('[data-chart="power"]').focus());
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("PageUp");
     check("the keys choose a moment", (await when(page)) === "Today · 13:15 – 13:30", await when(page));
@@ -508,8 +508,8 @@ async function testTraces() {
     );
     check("one cursor goes through every chart", cursors.length === 5 && new Set(cursors).size === 1, String(cursors));
     await setStates(page, { battery_power: -510 });
-    const kept = await page.evaluate(() => window.card.shadowRoot.activeElement.id);
-    check("the moment and the focus stay with a new state", kept === "plot" && (await when(page)).includes("13:15"));
+    const kept = await page.evaluate(() => window.card.shadowRoot.activeElement.dataset.chart);
+    check("the moment and the focus stay with a new state", kept === "power" && (await when(page)).includes("13:15"));
     await page.keyboard.press("Escape");
     check("Escape goes back to the latest values", (await when(page)).includes("latest"));
 
@@ -628,7 +628,11 @@ async function testTraces() {
     check("the calendar can show the sun in kWh", /, Solar \d\.\d kWh$/.test(got), got);
   });
   await withCard("zoom", TRACES, time, 1100, async (page) => {
-    const zoom = () => page.evaluate(() => (window.card._zoom ? window.card._zoom.b - window.card._zoom.a : 1));
+    const zoom = () =>
+      page.evaluate(() => {
+        const { a, b } = window.card._zoomOf("power");
+        return b - a;
+      });
     const bar = () => page.evaluate(() => !window.card.shadowRoot.querySelector(".zb").classList.contains("off"));
     const box = await page.evaluate(() => {
       const r = window.card.shadowRoot.querySelector("svg.c").getBoundingClientRect();
@@ -655,6 +659,26 @@ async function testTraces() {
         .filter((x) => x < ml - 0.5 || x > ml + pw + 0.5).length;
     });
     check("no line of the time axis is outside the charts", out === 0, String(out));
+    const others = await page.evaluate(() => {
+      const card = window.card.shadowRoot;
+      const bars = card.querySelectorAll(".zb:not(.off)").length;
+      const axis = (id) => [...card.querySelectorAll(`[data-chart="${id}"] .ax`)].map((e) => e.textContent).join();
+      return { zooms: Object.keys(window.card._zooms).join(), bars, power: axis("power"), solar: axis("solar") };
+    });
+    check("the other charts keep the whole day", others.zooms === "power" && others.bars === 1, others.zooms);
+    check(
+      "every chart has its own times",
+      others.solar.includes("00,02,04") && !others.power.includes("00,02,04"),
+      JSON.stringify(others),
+    );
+    const apart = await page.evaluate(() => {
+      const card = window.card;
+      card._choose(4, true);
+      const away = [...card.shadowRoot.querySelectorAll("svg.c")].map((e) => e.classList.contains("on")).join();
+      card._choose(null);
+      return away;
+    });
+    check("a moment outside a zoomed chart shows in the others", apart === "false,true,true,true,true", apart);
     check("and zooms to it", Math.abs(part - 250 / 990) < 0.02 && (await bar()), String(part));
     await page.keyboard.down("Control");
     await page.mouse.wheel(0, 120);
@@ -673,10 +697,10 @@ async function testTraces() {
     await settle();
     check("a handle of the bar changes the zoom", (await zoom()) > wheel + 0.05, `${wheel} ${await zoom()}`);
     await page.evaluate(() => window.card.shadowRoot.querySelector('[data-zoom="range"]').focus());
-    const before = await page.evaluate(() => window.card._zoom.a);
+    const before = await page.evaluate(() => window.card._zoomOf("power").a);
     await page.keyboard.press("ArrowRight");
     await settle();
-    check("the arrow keys move the bar", (await page.evaluate(() => window.card._zoom.a)) > before);
+    check("the arrow keys move the bar", (await page.evaluate(() => window.card._zoomOf("power").a)) > before);
     const label = await page.evaluate(() =>
       window.card.shadowRoot.querySelector('[data-zoom="range"]').getAttribute("aria-valuetext"),
     );
@@ -690,10 +714,15 @@ async function testTraces() {
     await page.mouse.dblclick(box.x, box.y);
     await settle();
     check("a double click shows everything again", (await zoom()) === 1);
-    await page.evaluate(() => window.card.shadowRoot.getElementById("plot").focus());
+    await page.evaluate(() => window.card.shadowRoot.querySelector('[data-chart="power"]').focus());
     await page.keyboard.press("+");
     await settle();
     check("the plus key zooms in", (await zoom()) === 0.5, String(await zoom()));
+    await page.evaluate(() => window.card.shadowRoot.querySelector('[data-chart="cells"]').focus());
+    await page.keyboard.press("+");
+    await settle();
+    const both = await page.evaluate(() => Object.keys(window.card._zooms).join());
+    check("two charts can have their own zoom", both === "power,cells", both);
     await act(page, '[data-act="back"]');
     check("another day starts without zoom", (await zoom()) === 1);
   });
@@ -741,6 +770,13 @@ async function testCharts() {
     );
     check("the buttons show the choice", on === "15min,line", on);
     const asked = await page.evaluate(() => window.statAsks.length);
+    await act(page, '[data-k="res"][data-v="5min"]');
+    const five = await page.evaluate(() => window.card._drawn.count);
+    check(
+      "five minutes as step",
+      five === 288 && (await text(page, "#when")) === "Today · latest 14:15 – 14:20",
+      `${five} ${await text(page, "#when")}`,
+    );
     await act(page, '[data-k="res"][data-v="hour"]');
     check("an hour as step", (await text(page, "#when")) === "Today · latest 14:00 – 15:00", await text(page, "#when"));
     check("another chart type asks for nothing", asked === 3, String(asked));
@@ -777,29 +813,6 @@ async function testCharts() {
     });
     await page.mouse.move(head.x, head.y);
     check("the callout goes away with the pointer", !(await on()));
-  });
-  await withCard("one chart", { ...TRACES, single_chart: true }, time, 1100, async (page) => {
-    check("one large chart shows the power", String(await names(page)) === "Power", String(await names(page)));
-    const tiles = await text(page, "#stats");
-    check("the tiles belong to the power", /Most charging\s*849/.test(tiles) && /Charged\s*3\.\d\d/.test(tiles), tiles);
-    for (const [id, name, tile] of [
-      ["solar", "Solar", /with sun/],
-      ["charge", "Charge", /Reserve\s*10\s*%/],
-      ["cells", "Cell voltage", /Largest spread\s*0\.010/],
-      ["temperature", "Temperature", /Lowest\s*13\.0\s*°C\s*Pack 2/],
-    ]) {
-      await act(page, `[data-k="chart"][data-v="${id}"]`);
-      const [title, stats] = [String(await names(page)), await text(page, "#stats")];
-      check(`the button shows the chart ${id} with its tiles`, title === name && tile.test(stats), `${title} ${stats}`);
-    }
-    check("the temperature has no chart type to choose", (await count(page, '[data-g="chart_style"]')) === 0);
-    await act(page, '[data-k="chart"][data-v="power"]');
-    await act(page, '[data-act="calendar"]');
-    await act(page, '[data-period="year"]');
-    check("a long period shows energy", String(await names(page)) === "Energy", String(await names(page)));
-  });
-  await withCard("start chart", { ...TRACES, single_chart: true, chart: "cells" }, time, 402, async (page) => {
-    check("the start chart is an option", String(await names(page)) === "Cell voltage", String(await names(page)));
   });
   const off = {
     show_hour_grid: false,
@@ -857,12 +870,12 @@ async function testTouch() {
   await page.touchscreen.tap(...at);
   await page.touchscreen.tap(...at);
   await page.waitForTimeout(100);
-  check("a double tap zooms in", await page.evaluate(() => !!window.card._zoom));
+  check("a double tap zooms in", await page.evaluate(() => !!window.card._zooms.power));
   await page.waitForTimeout(500);
   await page.touchscreen.tap(...at);
   await page.touchscreen.tap(...at);
   await page.waitForTimeout(100);
-  check("a double tap shows everything again", await page.evaluate(() => !window.card._zoom));
+  check("a double tap shows everything again", await page.evaluate(() => !window.card._zooms.power));
   const pinch = await page.evaluate(async () => {
     const plot = window.card.shadowRoot.getElementById("plot");
     const r = plot.querySelector("svg.c").getBoundingClientRect();
@@ -879,14 +892,14 @@ async function testTouch() {
       );
     send("pointerdown", 21, 150);
     send("pointerdown", 22, 200);
-    const from = window.card._pinch.slice();
+    const from = window.card._pinch.at.slice();
     send("pointermove", 21, 100);
     send("pointermove", 22, 250);
     await new Promise((done) => setTimeout(done, 60));
-    const to = [window.card._place(r.x + 100), window.card._place(r.x + 250)];
+    const to = [100, 250].map((x) => window.card._place("power", r.x + x));
     send("pointerup", 21, 100);
     send("pointerup", 22, 250);
-    return { from, to, w: window.card._zoom.b - window.card._zoom.a };
+    return { from, to, w: window.card._zooms.power.b - window.card._zooms.power.a };
   });
   const near = pinch.from.every((v, i) => Math.abs(v - pinch.to[i]) < 0.01);
   check("a pinch zooms, and the moments stay under the fingers", near && pinch.w < 0.4, JSON.stringify(pinch));
@@ -1144,7 +1157,6 @@ async function testConfig() {
       { resolution: "day" },
       { chart_style: "pie" },
       { average_line_size: 3 },
-      { chart: "grid" },
       { bar_opacity: 101 },
       { line_opacity: 7.5 },
       { limit_health_low: 101 },
@@ -1211,10 +1223,6 @@ async function testEditor() {
   check("a limit below zero is saved", (await last()).limit_temperature_low === -5);
   await number("solar_power_1", "350,5");
   check("a number with a decimal comma is saved", (await last()).solar_power_1 === 350.5);
-  const start = () => page.evaluate(() => window.ed.shadowRoot.querySelector('[data-s="chart"]').disabled);
-  const before3 = await start();
-  await act('[data-b="single_chart"]');
-  check("the start chart is only on with one large chart", before3 && !(await start()) && (await last()).single_chart);
   await number("bar_opacity", "40");
   check("the opacity of the bars is saved", (await last()).bar_opacity === 40);
   const cycles = await number("battery_cycles", "10.5");

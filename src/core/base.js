@@ -27,7 +27,7 @@
  *     show_serials             Serial numbers in the data view (false by default).
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
- *     resolution               15min (default) | hour: the steps of a day.
+ *     resolution               5min | 15min (default) | hour: the steps of a day.
  *     chart_style              bars (default) | line | auto: bars as long as they are at least 3 px wide.
  *     calendar_value           discharged (default) | charged | solar: the energy of each day in the calendar.
  *     show_mppt                Every solar input (MPPT) that gave power, next to the total (false by default).
@@ -43,7 +43,7 @@
  *     show_mode_button         The Standard and Advanced buttons.
  *     show_view_button         The Schematic, Data, and Traces buttons.
  *     show_period_button       The arrows and the calendar.
- *     show_resolution_button   The steps: 15 minutes, 1 hour, day, week, or month.
+ *     show_resolution_button   The steps: 5 or 15 minutes, 1 hour, day, week, or month.
  *     show_chart_type_button   Bars or a line.
  *   Opacity
  *     bar_opacity              % of the bars (default 75); 0 shows only their outline.
@@ -70,20 +70,16 @@
  *                              card width: compact below 720 px, regular to 1024, large to 1600, kiosk above.
  *     pixel_shift              Moves the card slightly in the large and kiosk modes, against burn-in.
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
- *   Experimental (can change or go away)
- *     single_chart             One large chart, with buttons to choose it, in place of all charts (false by default).
- *     chart                    power (default) | solar | charge | cells | temperature: the chart in which it starts.
  */
 
-const DYNAMIS_VERSION = "0.5.0.5";
+const DYNAMIS_VERSION = "0.5.0.6";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
 /** The steps in which a day can start; a longer period has its own steps. */
-const DYNAMIS_RESOLUTIONS = ["15min", "hour"];
+const DYNAMIS_RESOLUTIONS = ["5min", "15min", "hour"];
 const DYNAMIS_CHART_STYLES = ["auto", "bars", "line"];
 const DYNAMIS_LINE_SIZES = ["small", "medium", "large"];
-const DYNAMIS_CHARTS = ["power", "solar", "charge", "cells", "temperature"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular", "large", "kiosk"];
 /** Modes for desktop, laptop, tablet, and smartphone; large and kiosk are only for a kiosk. */
 const DYNAMIS_DISPLAY_SMALL = ["auto", "compact", "regular"];

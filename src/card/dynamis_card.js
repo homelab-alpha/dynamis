@@ -21,7 +21,7 @@ class DynamisCard extends HTMLElement {
     // The days that Home Assistant has only in steps of an hour.
     this._coarseDays = new Set();
     this._cal = null;
-    this._zoom = null;
+    this._zooms = {};
     this._zoomRaf = 0;
     // The chosen step of the traces, and whether it stays; the fingers on the charts.
     this._at = this._pin = null;
@@ -77,7 +77,6 @@ class DynamisCard extends HTMLElement {
     oneOf("resolution", DYNAMIS_RESOLUTIONS);
     oneOf("chart_style", DYNAMIS_CHART_STYLES);
     oneOf("average_line_size", DYNAMIS_LINE_SIZES);
-    oneOf("chart", DYNAMIS_CHARTS);
     oneOf("calendar_value", Object.keys(DYNAMIS_CALENDAR));
     oneOf("packs", DYNAMIS_PACKS);
     oneOf("time_format", ["auto", "12", "24"]);
@@ -101,10 +100,7 @@ class DynamisCard extends HTMLElement {
     const old = this._config;
     this._config = { ...DYNAMIS_DEFAULTS, ...config };
     if (!this._config.entity_prefix) this._config.entity_prefix = DYNAMIS_DEFAULTS.entity_prefix;
-    if (
-      !old ||
-      ["mode", "view", "period", "resolution", "chart_style", "chart"].some((k) => old[k] !== this._config[k])
-    )
+    if (!old || ["mode", "view", "period", "resolution", "chart_style"].some((k) => old[k] !== this._config[k]))
       this._ui = {};
     this._trace = null;
     this._asked = "";

@@ -20,36 +20,56 @@ class DynamisCardMarks {
     return runs;
   }
 
-  /** The points of one run, flat to the edges of its first and last step. With `steps`, every step is flat. */
-  _points(values, [a, b], { x0, x1, x, y, now }, steps) {
+  /** The points of one run, flat to the edges of its first and last step. */
+  _points(values, [a, b], { x0, x1, x, y, now }) {
     // The step of this moment is not over, so its line ends at now.
     const end = (i) => (now !== null && x0(i) <= now ? Math.min(x1(i), now) : x1(i));
-    const list = steps ? [] : [[x0(a), y(values[a])]];
-    for (let i = a; i <= b; i += 1) {
-      if (steps) list.push([x0(i), y(values[i])], [end(i), y(values[i])]);
-      else if (x(i) < end(i)) list.push([x(i), y(values[i])]);
-    }
-    if (!steps) list.push([end(b), y(values[b])]);
+    const list = [[x0(a), y(values[a])]];
+    for (let i = a; i <= b; i += 1) if (x(i) < end(i)) list.push([x(i), y(values[i])]);
+    list.push([end(b), y(values[b])]);
     return list;
   }
 
   /** The bars of one list, as one path for each of five tints. `side` 1 is above zero, -1 below, and 0 both. */
   _barPaths(b, side, c) {
-    const { x0, x1, y, i0, i1, zero, k } = c;
-    const pitch = x1(i0) - x0(i0);
-    const gap = pitch > 6 ? 1.5 : pitch > 3 ? 1 : 0.5;
+    const { x0, x1, y, i0, i1, zero, k, now, widest, energy } = c;
     const paths = {};
     for (let i = i0; i <= i1; i += 1) {
       const v = b.v[i];
       if (v === null || v === undefined || (side && v * side <= 0) || (!side && v === 0 && !b.base)) continue;
       const low = b.base ? y(b.base[i]) : zero;
       if (b.base && Math.abs(low - y(v)) < 0.1) continue;
-      const w = Math.max(1, x1(i) - x0(i) - gap);
+      // The bar of this moment ends at now. A bar of a whole day, week, or month is never wider than `widest`.
+      const right = !energy && now !== null && x0(i) <= now ? Math.min(x1(i), now) : x1(i);
+      const pitch = right - x0(i);
+      const w = dynamisClamp(pitch - (pitch > 6 ? 1.5 : pitch > 3 ? 1 : 0.7), 1, widest);
       const tint = b.full ? Math.round(dynamisClamp(Math.abs(v) / b.full, 0, 1) * 4) : 4;
-      const path = dynamisBar(x0(i) + gap / 2, w, y(v), low, b.flat ? 0 : 1.5 * k, b.base ? 0 : 1);
+      const path = dynamisBar(
+        (x0(i) + right - w) / 2,
+        w,
+        y(v),
+        low,
+        b.flat ? 0 : Math.min(3, w / 5) * k,
+        b.base ? 0 : 1,
+      );
       paths[tint] = (paths[tint] || "") + path;
     }
     return paths;
+  }
+
+  /** The bars of one list. Without a fill they keep their outline, so the values stay visible. */
+  _bars(b, c) {
+    const solid = this._opacity("bar_opacity");
+    const parts = b.down && b.down !== b.c ? [[1, b.c], [-1, b.down]] : [[0, b.c]]; // prettier-ignore
+    return parts
+      .flatMap(([side, tone]) =>
+        Object.entries(this._barPaths(b, side, c)).map(([tint, d]) =>
+          solid
+            ? `<path class="ba" d="${d}" fill-opacity="${(solid * (0.6 + 0.1 * tint)).toFixed(2)}" style="fill:var(--${tone})"/>`
+            : `<path class="bo" d="${d}" style="stroke:var(--${tone})"/>`,
+        ),
+      )
+      .join("");
   }
 
   /** All marks of a chart. `c` holds the scales and the part that shows; `id` makes the names in the SVG unique. */
@@ -58,26 +78,13 @@ class DynamisCardMarks {
     const paint = (name, prop) => `style="${prop}:var(--${name})"`;
     const clip = (name, from, to) =>
       `<clipPath id="${name}"><rect x="${ml}" y="${from.toFixed(1)}" width="${pw}" height="${Math.max(0, to - from).toFixed(1)}"/></clipPath>`;
-    const path = (pts) =>
-      chart.steps ? `M${pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("L")}` : dynamisCurve(pts);
     const line = (d, tone, dash, thin) =>
       d
         ? `<path class="li${thin ? " th" : ""}" d="${d}" ${paint(tone, "stroke")}${dash ? ` stroke-dasharray="${dash}"` : ""}/>`
         : "";
     let defs = clip(id, 0, H);
     let html = "";
-    const solid = this._opacity("bar_opacity");
-    for (const b of chart.bars) {
-      const parts = b.down && b.down !== b.c ? [[1, b.c], [-1, b.down]] : [[0, b.c]]; // prettier-ignore
-      for (const [side, tone] of parts) {
-        for (const [tint, d] of Object.entries(this._barPaths(b, side, c))) {
-          // Without a fill the bars keep their outline, so the values stay visible.
-          html += solid
-            ? `<path class="ba" d="${d}" fill-opacity="${(solid * (0.6 + 0.1 * tint)).toFixed(2)}" ${paint(tone, "fill")}/>`
-            : `<path class="bo" d="${d}" ${paint(tone, "stroke")}/>`;
-        }
-      }
-    }
+    for (const b of chart.bars) html += this._bars(b, c);
     const soft = this._opacity("line_opacity");
     const fade = (name, tone, from, to) =>
       `<linearGradient id="${name}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${from.toFixed(1)}" ` +
@@ -88,10 +95,10 @@ class DynamisCardMarks {
       if (!hi) return;
       const sides = [["u", a.c, hi.v, 0, zero]];
       if (a.down && lo.v < 0) sides.push(["d", a.down, lo.v, zero, H]);
-      const runs = this._runs(a.v, i0, i1).map((r) => this._points(a.v, r, c, chart.steps));
-      const edge = runs.map(path).join("");
+      const runs = this._runs(a.v, i0, i1).map((r) => this._points(a.v, r, c));
+      const edge = runs.map(dynamisCurve).join("");
       const shape = runs
-        .map((p) => `M${p[0][0].toFixed(1)} ${zero.toFixed(1)}L${path(p).slice(1)}V${zero.toFixed(1)}Z`)
+        .map((p) => `M${p[0][0].toFixed(1)} ${zero.toFixed(1)}L${dynamisCurve(p).slice(1)}V${zero.toFixed(1)}Z`)
         .join("");
       // One shape, cut at zero: the part above has the first color, the part below the second.
       for (const [side, tone, far, from, to] of sides) {
@@ -100,9 +107,7 @@ class DynamisCardMarks {
         // The line on zero is as wide as the others, so the clip has room for it.
         defs += clip(name, from ? from - 1 : 0, side === "u" ? to + 1 : to);
         let fill = "";
-        if (soft && chart.steps)
-          fill = `<path d="${shape}" fill-opacity="${(soft * 0.75).toFixed(2)}" ${paint(tone, "fill")}/>`;
-        else if (soft) {
+        if (soft) {
           defs += fade(`${name}f`, tone, end, zero);
           fill = `<path d="${shape}" fill="url(#${name}f)"/>`;
         }
@@ -110,15 +115,15 @@ class DynamisCardMarks {
       }
     });
     if (chart.band) {
-      const { low, high, o, edge } = chart.band;
-      const runs = this._runs(high, i0, i1).map((r) => [high, low].map((v) => this._points(v, r, c, chart.steps)));
-      const d = runs.map(([up, down]) => `${path(up)}L${path(down.reverse()).slice(1)}Z`).join("");
+      const { low, high, o } = chart.band;
+      const runs = this._runs(high, i0, i1).map((r) => [high, low].map((v) => this._points(v, r, c)));
+      const d = runs.map(([up, down]) => `${dynamisCurve(up)}L${dynamisCurve(down.reverse()).slice(1)}Z`).join("");
       if (d && o) html += `<path class="bd" d="${d}" fill-opacity="${o.toFixed(2)}" ${paint("green", "fill")}/>`;
-      if (edge) html += [0, 1].map((n) => line(runs.map((r) => path(r[n])).join(""), "green", "", n)).join("");
+      html += [0, 1].map((n) => line(runs.map((r) => dynamisCurve(r[n])).join(""), "green", "", n)).join("");
     }
     for (const l of chart.lines) {
       const d = this._runs(l.v, i0, i1)
-        .map((r) => path(this._points(l.v, r, c, chart.steps)))
+        .map((r) => dynamisCurve(this._points(l.v, r, c)))
         .join("");
       html += line(d, l.c, l.dash);
     }

@@ -81,6 +81,32 @@ function dynamisMs(t) {
 }
 
 /**
+ * The average of every minute from `from` to `end`, weighted by time, from states of the history (`s` the state and `lu`
+ * its time in seconds): `{ start, mean }`. A minute without a known state is left out.
+ */
+function dynamisMinutes(states, from, end) {
+  const count = Math.ceil((end - from) / DYNAMIS_MINUTE_MS);
+  const sum = new Array(count).fill(0);
+  const time = new Array(count).fill(0);
+  states.forEach((x, i) => {
+    const value = x.s === "" ? NaN : Number(x.s);
+    if (!Number.isFinite(value)) return;
+    let a = Math.max(from, x.lu * 1000);
+    const b = i + 1 < states.length ? Math.min(end, states[i + 1].lu * 1000) : end;
+    while (a < b) {
+      const n = Math.floor((a - from) / DYNAMIS_MINUTE_MS);
+      const to = Math.min(b, from + (n + 1) * DYNAMIS_MINUTE_MS);
+      sum[n] += value * (to - a);
+      time[n] += to - a;
+      a = to;
+    }
+  });
+  return sum
+    .map((v, n) => ({ start: from + n * DYNAMIS_MINUTE_MS, mean: time[n] ? v / time[n] : null }))
+    .filter((r) => r.mean !== null);
+}
+
+/**
  * Changes the content of an element to `html`, and touches only what differs. Replacing everything with `innerHTML`
  * makes the page jump to the top in WebKit (Safari and the app on iPhone, iPad, and Mac), and it loses the focus and
  * the sideways scroll of a table. The content of an element with `data-keep` stays: another method fills it.

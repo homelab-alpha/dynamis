@@ -23,7 +23,7 @@ const DYNAMIS_DEFAULTS = {
   // Traces
   period: "day",
   resolution: "15min",
-  chart_style: "line",
+  chart_style: "bars",
   calendar_value: "discharged",
   show_mppt: false,
   // Chart elements
@@ -230,7 +230,7 @@ const DYNAMIS_TOK = {
     red: "#c4161c",
     solar: "#946200",
     grid: "#7a4fd0",
-    home: "#0077a8",
+    home: "#0072a1",
     p0: "#257de0",
     p1: "#c93c7c",
     p2: "#a87000",

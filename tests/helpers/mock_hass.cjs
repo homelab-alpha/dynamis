@@ -151,6 +151,38 @@ async function installMock(
       // Statistics as Home Assistant keeps them: every hour since `statistics` (a date), and every five minutes for ten
       // days. The battery charges with the sun and discharges in the evening; every value follows from the time.
       window.statAsks = [];
+      // The value of a sensor at a moment, `half` a step later in hours: the middle of that step.
+      const value = (name, t, half) => {
+        const h = ((t / 36e5 + 1) % 24) + half;
+        const sun = Math.max(0, Math.sin(((h - 8) / 9) * Math.PI)) * (h > 8 && h < 17 ? 1 : 0);
+        const night = h >= 18 && h < 23 ? 450 : 0;
+        const soc = h < 8 ? 20 : h < 17 ? 20 + ((h - 8) / 9) * 70 : h < 18 ? 90 : h < 23 ? 90 - (h - 18) * 14 : 20;
+        const i = name.startsWith("master") ? 0 : Number((name.match(/pack_(\d)/) || [0, 0])[1]);
+        if (name === "battery_power") return night - sun * 850;
+        if (name === "pv_output") return sun * 900;
+        if (name === "mppt_1_power") return sun * 600;
+        if (name === "mppt_3_power") return sun * 300;
+        if (name.startsWith("mppt")) return 0;
+        if (name.startsWith("battery_soc")) return soc;
+        if (name === "backup_reserve_soc") return 10;
+        if (name.includes("cell")) return 3.2 + soc / 700 + (name.includes("cell_2") ? 0.004 : 0) + i * 0.003;
+        return 17 - i * 2 + sun * 6 + (night ? 3 : 0);
+      };
+      // The history has a state every 30 seconds, with the value of the statistics of that time.
+      window.historyAsks = [];
+      const states30 = (msg) => {
+        window.historyAsks.push(msg);
+        const out = {};
+        for (const id of msg.entity_ids) {
+          const list = [];
+          const end = Math.min(Date.parse(msg.end_time), Date.now());
+          for (let t = Date.parse(msg.start_time); t < end; t += 30000) {
+            list.push({ s: String(value(id.slice(prefix.length), t, 0)), lu: t / 1000 });
+          }
+          if (all[id]) out[id] = list;
+        }
+        return out;
+      };
       const read = (msg) => {
         window.statAsks.push(msg);
         const size = { "5minute": 3e5, hour: 36e5, day: 864e5, week: 6048e5, month: 2678400e3 }[msg.period];
@@ -161,22 +193,7 @@ async function installMock(
           Date.parse(msg.start_time),
         );
         const end = Math.min(Date.parse(msg.end_time), now);
-        const mean = (name, t) => {
-          const h = ((t / 36e5 + 1) % 24) + Math.min(size, 36e5) / 72e5;
-          const sun = Math.max(0, Math.sin(((h - 8) / 9) * Math.PI)) * (h > 8 && h < 17 ? 1 : 0);
-          const night = h >= 18 && h < 23 ? 450 : 0;
-          const soc = h < 8 ? 20 : h < 17 ? 20 + ((h - 8) / 9) * 70 : h < 18 ? 90 : h < 23 ? 90 - (h - 18) * 14 : 20;
-          const i = name.startsWith("master") ? 0 : Number((name.match(/pack_(\d)/) || [0, 0])[1]);
-          if (name === "battery_power") return night - sun * 850;
-          if (name === "pv_output") return sun * 900;
-          if (name === "mppt_1_power") return sun * 600;
-          if (name === "mppt_3_power") return sun * 300;
-          if (name.startsWith("mppt")) return 0;
-          if (name.startsWith("battery_soc")) return soc;
-          if (name === "backup_reserve_soc") return 10;
-          if (name.includes("cell")) return 3.2 + soc / 700 + (name.includes("cell_2") ? 0.004 : 0) + i * 0.003;
-          return 17 - i * 2 + sun * 6 + (night ? 3 : 0);
-        };
+        const mean = (name, t) => value(name, t, Math.min(size, 36e5) / 72e5);
         // A day starts at midnight in the winter time of Amsterdam, a week on Monday. Both hold the energy of the days.
         const long = (name) => {
           const rows = [];
@@ -223,6 +240,7 @@ async function installMock(
       };
       if (statistics) {
         hass.callWS = async (msg) => {
+          if (msg.type === "history/history_during_period") return states30(msg);
           if (msg.type !== "recorder/statistics_during_period") return {};
           if (window.failStatistics) throw new Error("failed");
           return read(msg);

@@ -29,7 +29,7 @@ Each energy source has one fixed color, in every diagram:
 | `solar`  | `#946200` | `#ffd60a` | Solar inputs                        |
 | `green`  | `#1b7a34` | `#30d158` | Battery, charging                   |
 | `grid`   | `#7a4fd0` | `#b79cff` | Grid and inverter                   |
-| `home`   | `#0077a8` | `#64d2ff` | AC output, bypass, discharging      |
+| `home`   | `#0072a1` | `#64d2ff` | AC output, bypass, discharging      |
 | `orange` | `#b34700` | `#ff9f0a` | A value or an event that stands out |
 
 A color never carries the meaning alone: every part has a name and an icon, and
@@ -50,23 +50,28 @@ every line has a direction and a text for screen readers.
 
 ## Traces
 
-- The charts are calm: one smooth line with a soft area, thin horizontal lines,
-  and nothing else. They stand below each other without tiles, with the same
-  left and right edge, so one moment is at the same place in all of them.
+- Every chart stands in a tile of its own. The tiles have the same left and
+  right edge, so one moment is at the same place in all of them.
 - A chart grows in height with the width of the card, so a wide card has no flat
   charts. The first chart is the highest. Only a wall display has fixed heights,
-  because it does not scroll.
-- The title stands above the chart on the left, the values on the right. Every
-  value has its name and a key, and the unit shows once.
+  because it does not scroll. There, a name and its value stand on one line.
+- The name of a value stands above it in its own color, and the value is large.
+  Small values, such as those of the packs, have a key. The time of the values
+  stands in the corner, except when the label of now already tells it.
 - One chart has one unit. Two units are two charts, never two axes. The values
-  of the axis stand on the right, next to the data and never on it.
-- A thin line marks the chosen moment in every chart. Its time stands above the
-  charts, over that line, and the values change above each chart. There is no
-  callout, because a finger hides it, and it hides the chart.
+  of the axis stand on the left, next to the data and never on it.
+- Power, solar, and charge are bars. A higher bar has more color, but the height
+  carries the value, so the palest bar still has 60% of its color.
+- A bar has at least 2.8 pixels of room (`DYNAMIS_BAR_PX`). With less, the chart
+  becomes a smooth line with a soft area, until zooming in gives the room.
+- A chosen moment shows its values in every tile. The chosen bar keeps its color
+  on a light column, and the other bars become paler. In a line chart, a thin
+  line marks the moment. There is no callout, because a finger hides it, and it
+  hides the chart.
+- Now is a blue line with a label, the same as in Kairos. It stands at the exact
+  time. In steps of a day or longer it stands in the middle of the bar of now,
+  so that bar is never in the future.
 - A line ends with a dot at the latest value.
-- Bars and steps are options. A bar is at least 3 pixels wide; below that,
-  automatic shows steps. A higher bar has more color, but the height carries the
-  value, so the palest bar still has 60% of its color.
 - A bar starts at zero. The cells are a band from the lowest to the highest
   cell, because their difference is small. Temperatures are always lines,
   because the bars of several packs would be too thin.
@@ -80,14 +85,16 @@ every line has a direction and a text for screen readers.
   in bars, without dashes, so every two of them differ for color blindness.
 - A line stops where there is no data. It never bridges a gap.
 - While another period loads, the previous one stays, dimmed.
-- The steps are those of Kairos, with 5 minutes added: up to a month, by the
-  length of the period. Steps of a day or longer show energy, because the
-  average power of a whole day says little.
+- A period has three steps, and the middle one or the calmest one is the
+  default. Steps of a day or longer show energy, because the average power of a
+  whole day says little. A step that Home Assistant no longer keeps has no
+  button.
+- A quarter has dates below the charts, and a year has months.
 - The calendar is the same as in Kairos. The bar below a day has one color, from
   light to full with more energy: `home`, `green`, or `solar`.
 - A test with one large chart and buttons did not stay.
-- Tiles with the values next to each chart, and a zoom for every chart on its
-  own, did not stay either.
+- Values next to each chart, steps with a flat top, and a zoom for every chart
+  on its own did not stay either.
 - Zoom works as in the history of Home Assistant 2026.12: the same gestures, and
   a bar below the charts that shows only while they are zoomed. All charts zoom
   together. The wheel alone always scrolls the page. There are no options for

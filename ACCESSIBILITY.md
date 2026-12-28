@@ -5,8 +5,8 @@ including people who rely on assistive technology. This is a hobby project that
 is maintained on a best-effort basis.
 
 This statement covers the public repositories of Homelab-Alpha: `adguard-home`,
-`docker`, `docs`, `dotfiles`, `homelab-alpha`, `kairos`, `openssl`, and
-`shell-script`.
+`docker`, `docs`, `dotfiles`, `dynamis`, `homelab-alpha`, `kairos`, `openssl`,
+and `shell-script`.
 
 ## Our goals
 
@@ -52,11 +52,25 @@ This is a goal, not a claim of verified conformance.
   and color use led to more fixes: arrow keys in the option groups, zoom without
   dragging, Escape to hide a price callout, and a legend in the breakdown view.
 
+### Dynamis card (`dynamis`)
+
+- ARIA labels and states on interactive elements.
+- Tables with the present values in the data view, as an alternative to the
+  diagrams.
+- Charts that work with the keyboard: the arrow keys choose a moment, which a
+  screen reader can read out, and the keys +, -, and 0 zoom.
+- Arrow keys, Home, and End in the option groups.
+- Larger buttons on touchscreens.
+- Support for user preferences such as reduced motion, increased contrast, and
+  forced colors.
+- Interface in English and Dutch.
+
 ## Supported environments
 
 | Project          | Environment                              |
 | :--------------- | :--------------------------------------- |
 | `docs`           | Current desktop and mobile browsers.     |
+| `dynamis`        | Home Assistant dashboards in a browser.  |
 | `kairos`         | Home Assistant dashboards in a browser.  |
 | Scripts, configs | A text terminal and a text editor.       |
 | All repositories | GitHub web interface and Markdown files. |
@@ -76,6 +90,8 @@ VoiceOver, or TalkBack.
   also available in a data table.
 - The contrast of custom Home Assistant themes in the Kairos card has not been
   checked.
+- In the data view of the Dynamis card, only the color orange marks a value that
+  stands out.
 - Not all content has been reviewed against WCAG 2.2.
 - Third-party software and embedded content are outside our control.
 

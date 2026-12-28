@@ -127,9 +127,9 @@ mode from the width of the card, not of the screen.
 | `kiosk`   | kiosk only: above 1600 px               | 1.5         | 32 px   | The same, largest type, and no buttons |
 
 The side column holds the summary and the tiles. When the diagram does not fit
-next to it, and in the data view, everything stands below each other. The traces
-have no tiles: the summary stands in one row next to the title, and the charts
-have the full width.
+next to it, and in the data view, everything stands below each other. The data
+view and the traces have no tiles. In the traces, the summary stands in one row
+next to the title, and the charts have the full width.
 
 ## Tables
 

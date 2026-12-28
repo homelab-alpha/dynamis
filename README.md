@@ -356,9 +356,10 @@ come back. With `chart_style: line`, all charts are lines.
 
 **One moment.** Point at a chart, or put a finger on it. Every tile shows its
 values at that moment, with the time in the corner. The other bars become paler,
-and a thin line goes through the lines. A click or a tap keeps the moment; do it
-again to let it go. With the keyboard, the arrow keys, Page Up, Page Down, Home,
-and End choose a moment, and Escape lets it go.
+and a thin line goes through the lines. The moment follows the mouse. On a touch
+screen, a tap keeps the moment; tap again to let it go. With the keyboard, the
+arrow keys, Page Up, Page Down, Home, and End choose a moment, and Escape lets
+it go.
 
 **Calendar.** The calendar works as in Kairos. Choose today, this week, this
 month, this year, or a quarter, or select a first and a last day for an own

@@ -53,8 +53,10 @@ every line has a direction and a text for screen readers.
 - Every chart stands in a tile of its own. The tiles have the same left and
   right edge, so one moment is at the same place in all of them.
 - A chart grows in height with the width of the card, so a wide card has no flat
-  charts. The first chart is the highest. Only a wall display has fixed heights,
-  because it does not scroll. There, a name and its value stand on one line.
+  charts. All charts have the same height, and so do their tiles. Only a wall
+  display has fixed heights, because it does not scroll. There, a name and its
+  value stand on one line, and in the mode `kiosk` the tiles differ a little:
+  only the first one has the label of now, and only the last one has the times.
 - The name of a value stands above it in its own color, and the value is large.
   Small values, such as those of the packs, have a key. The time of the values
   stands in the corner, except when the label of now already tells it.
@@ -115,7 +117,9 @@ mode from the width of the card, not of the screen.
 | `kiosk`   | kiosk only: above 1600 px               | 1.5         | 32 px   | The same, largest type, and no buttons |
 
 The side column holds the summary and the tiles. When the diagram does not fit
-next to it, and in the data view, everything stands below each other.
+next to it, and in the data view, everything stands below each other. The traces
+have no tiles: the summary stands in one row next to the title, and the charts
+have the full width.
 
 ## Tables
 

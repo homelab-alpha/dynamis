@@ -254,17 +254,17 @@ class DynamisCardTraces {
     const k = this._k;
     const mode = this._el.root.dataset.mode;
     const W = Math.max(200, plot.querySelector(".cv").clientWidth || Math.floor(this._room - 28 * k));
-    // The first chart is the largest. The height grows with the width, because a wide and low chart hides the changes.
+    // All charts have the same height. It grows with the width, because a wide and low chart hides the changes.
     // A wall display does not scroll, so there the heights are fixed. The mode kiosk fits on 1080 pixels.
     const wide = W / k;
-    const [big, small] =
-      cfg.kiosk || mode === "kiosk"
-        ? { compact: [114, 62], regular: [144, 76], large: [96, 54], kiosk: [70, 44] }[mode]
-        : [dynamisClamp(wide * 0.19, 160, 340), dynamisClamp(wide * 0.115, 100, 210)];
+    const size =
+      k *
+      (cfg.kiosk || mode === "kiosk"
+        ? { compact: 72, regular: 90, large: 62, kiosk: 49 }[mode]
+        : dynamisClamp(wide * 0.13, 112, 236));
     let charts = this._charts(d, "line");
-    const sizes = charts.map((c, n) => (n ? small : big) * k);
     const range = this._timeScale(d, 0, W);
-    const axes = charts.map((c, n) => this._axis(c, range.i0, range.i1, sizes[n]));
+    const axes = charts.map((c, n) => this._axis(c, range.i0, range.i1, size));
     // The values of the axis have their own room, the same in all charts, so one moment is at one place in all of them.
     const longest = Math.max(...axes.flatMap((a) => a.ticks.map((t) => this._num(t, a.dec).length)));
     const ml = Math.ceil((longest * 6.6 + 8) * k);
@@ -286,7 +286,7 @@ class DynamisCardTraces {
     this._geo = { W, ...scale, now: d.span.current ? at(moment) : null, seen: marked && now !== null, charts: [] };
     const thick = pitch < 1.2 ? 1.5 : pitch < DYNAMIS_BAR_PX ? 1.75 : 2.25;
     charts.forEach((c, n) => {
-      const h = sizes[n];
+      const h = size;
       const axis = axes[n];
       // A kiosk has little room, so there only the first chart has the label of now, and only the last one has the times.
       const named = marked && (mode !== "kiosk" || n === 0);

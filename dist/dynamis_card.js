@@ -28,7 +28,7 @@
  *     view                     schematic (default) | data | traces: the view of the advanced mode in which the card starts.
  *   Elements
  *     show_summary             Charge, state, and the time that remains.
- *     show_stats               The tiles with the totals of today and the efficiency.
+ *     show_stats               The tiles with the totals of today and the efficiency. Not in the traces.
  *     show_serials             Serial numbers in the data view (false by default).
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
@@ -77,7 +77,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.0.11";
+const DYNAMIS_VERSION = "0.5.0.13";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
@@ -1343,6 +1343,16 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 [data-side="true"]>.head{grid-area:head}[data-side="true"]>.sum{grid-area:sum}[data-side="true"]>.ctl{grid-area:ctl}
 [data-side="true"]>.main{grid-area:main;display:grid}[data-side="true"]>.stats{grid-area:stats;display:grid}
 [data-side="true"]>.foot{grid-area:foot}
+
+/* Large and kiosk, the traces: the summary is one row next to the title, and the charts have the full width. */
+.dynamis[data-band="true"]{display:grid;gap:var(--gap) 32px;grid-template-columns:auto minmax(0,1fr)}
+[data-band="true"]>.r{grid-column:1/-1}
+[data-band="true"]>.head{grid-column:1}[data-band="true"]>.head:not(:empty)+.sum{grid-column:2}
+[data-band="true"]>.sum:not(:empty){display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;
+  gap:4px calc(16px * var(--s))}
+[data-band="true"]>.sum .cap{display:none}
+[data-band="true"]>.sum .price,[data-band="true"]>.sum .chips{margin:0}
+[data-band="true"]>.sum .big{font-size:calc(2.75rem * var(--s))}
 .r:empty{display:none}
 .t-green{--c:var(--green)}.t-solar{--c:var(--solar)}.t-grid{--c:var(--grid)}.t-home{--c:var(--home)}
 .t-mute{--c:var(--label3)}
@@ -1571,6 +1581,9 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 .plot{direction:ltr;position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(12px * var(--s));touch-action:pan-y;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:opacity .2s}
 .plot.busy{opacity:.45}
+/* All tiles are as high as the highest one. The mode kiosk has no room for that; there only the charts are equal. */
+.dynamis:not([data-mode="kiosk"]) .plot{grid-auto-rows:1fr}
+.tc{display:flex;flex-direction:column}.tc>.cv{margin-top:auto}
 .tc{min-width:0;padding:calc(14px * var(--s));border-radius:calc(16px * var(--s));background:var(--group)}
 .tc header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px calc(28px * var(--s));margin-bottom:4px}
 .tc .vn,.tc .vv{margin:0}
@@ -1926,13 +1939,12 @@ class DynamisCard extends HTMLElement {
     const need = (advanced ? (this._big ? 780 : 860) : this._big ? 620 : 680) * rem * scale;
     const data = advanced && this._view() === "data";
     const side =
-      this._big &&
-      !data &&
-      (cfg.show_summary || cfg.show_stats) &&
-      ((inner - 32) * 13) / 18 >= (traces ? 620 * rem * scale : need);
+      this._big && !data && !traces && (cfg.show_summary || cfg.show_stats) && ((inner - 32) * 13) / 18 >= need;
     this._wide = mode !== "compact" && (!w || side || inner >= need);
     root.dataset.flow = this._wide ? "wide" : "tall";
     root.dataset.side = String(side);
+    // The traces have no tiles, so there the charts get the full width and the summary stands next to the title.
+    root.dataset.band = String(this._big && traces);
     // The room for the charts, and the scale of their text.
     this._room = (side ? ((inner - 32) * 13) / 18 : inner) || 600;
     this._k = rem * scale;
@@ -2654,7 +2666,8 @@ class DynamisCardRender {
     // New charts have to be drawn again, also when they are the same as before.
     if (this._put("main", main)) [0, 1, 2, 3, 4].forEach((n) => delete this._html[`c_${n}`]);
     if (traces) this._drawTraces();
-    this._put("stats", c.show_stats && !data ? this._statsHtml(m, advanced) : "");
+    // The charts and the tables stand alone, without the tiles.
+    this._put("stats", c.show_stats && !data && !traces ? this._statsHtml(m, advanced) : "");
     const at = this._updated();
     this._put("foot", at ? `<span>${this._th("updated", { t: this._time(at) })}</span>` : "");
     this._scheduleHold();
@@ -4505,17 +4518,17 @@ class DynamisCardTraces {
     const k = this._k;
     const mode = this._el.root.dataset.mode;
     const W = Math.max(200, plot.querySelector(".cv").clientWidth || Math.floor(this._room - 28 * k));
-    // The first chart is the largest. The height grows with the width, because a wide and low chart hides the changes.
+    // All charts have the same height. It grows with the width, because a wide and low chart hides the changes.
     // A wall display does not scroll, so there the heights are fixed. The mode kiosk fits on 1080 pixels.
     const wide = W / k;
-    const [big, small] =
-      cfg.kiosk || mode === "kiosk"
-        ? { compact: [114, 62], regular: [144, 76], large: [96, 54], kiosk: [70, 44] }[mode]
-        : [dynamisClamp(wide * 0.19, 160, 340), dynamisClamp(wide * 0.115, 100, 210)];
+    const size =
+      k *
+      (cfg.kiosk || mode === "kiosk"
+        ? { compact: 72, regular: 90, large: 62, kiosk: 49 }[mode]
+        : dynamisClamp(wide * 0.13, 112, 236));
     let charts = this._charts(d, "line");
-    const sizes = charts.map((c, n) => (n ? small : big) * k);
     const range = this._timeScale(d, 0, W);
-    const axes = charts.map((c, n) => this._axis(c, range.i0, range.i1, sizes[n]));
+    const axes = charts.map((c, n) => this._axis(c, range.i0, range.i1, size));
     // The values of the axis have their own room, the same in all charts, so one moment is at one place in all of them.
     const longest = Math.max(...axes.flatMap((a) => a.ticks.map((t) => this._num(t, a.dec).length)));
     const ml = Math.ceil((longest * 6.6 + 8) * k);
@@ -4537,7 +4550,7 @@ class DynamisCardTraces {
     this._geo = { W, ...scale, now: d.span.current ? at(moment) : null, seen: marked && now !== null, charts: [] };
     const thick = pitch < 1.2 ? 1.5 : pitch < DYNAMIS_BAR_PX ? 1.75 : 2.25;
     charts.forEach((c, n) => {
-      const h = sizes[n];
+      const h = size;
       const axis = axes[n];
       // A kiosk has little room, so there only the first chart has the label of now, and only the last one has the times.
       const named = marked && (mode !== "kiosk" || n === 0);
@@ -5318,7 +5331,7 @@ const DYNAMIS_ED_EN = {
     mode: "The mode in which the card starts.",
     view: "The view in which the advanced mode starts.",
     show_summary: "Charge, state, and the time that remains.",
-    show_stats: "Totals of today and the efficiency, below the diagram.",
+    show_stats: "Totals of today and the efficiency, below the diagram. Not in the traces.",
     show_serials: "Shows the serial numbers in the data view.",
     period: "The period in which the traces start.",
     resolution: "A longer period has its own steps, such as an hour or a day.",
@@ -5465,7 +5478,7 @@ const DYNAMIS_ED_NL = {
     mode: "De modus waarin de kaart start.",
     view: "De weergave waarin de geavanceerde modus start.",
     show_summary: "Lading, status en de resterende tijd.",
-    show_stats: "Totalen van vandaag en het rendement, onder het schema.",
+    show_stats: "Totalen van vandaag en het rendement, onder het schema. Niet bij Verloop.",
     show_serials: "Toont de serienummers in de weergave Gegevens.",
     period: "De periode waarin het verloop start.",
     resolution: "Een langere periode heeft eigen stappen, zoals een uur of een dag.",

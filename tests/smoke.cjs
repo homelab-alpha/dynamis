@@ -906,8 +906,22 @@ async function testCharts() {
     check("a line ends with a dot at the present moment", ends < 1, String(ends));
   });
   const heights = {};
+  // The height of every tile and of the room between the first and the last line of its axis.
+  const sizes = (page) =>
+    page.evaluate(() => {
+      const round = (list) => [...new Set(list.map((v) => Math.round(v)))];
+      const all = (q, root = window.card.shadowRoot) => [...root.querySelectorAll(q)];
+      const tiles = round(all(".tc").map((e) => e.getBoundingClientRect().height));
+      return { tiles, charts: round(window.card._geo.charts.map((c) => c.bottom - c.top)) };
+    });
   for (const width of [402, 1100, 1800]) {
     await withCard(`height ${width}`, TRACES, time, width, async (page) => {
+      const got = await sizes(page);
+      check(
+        `all charts are equally high at ${width} px`,
+        got.tiles.length === 1 && got.charts.length === 1,
+        JSON.stringify(got),
+      );
       heights[width] = await page.evaluate(() =>
         [...window.card.shadowRoot.querySelectorAll("svg.c")].map((e) => e.getBoundingClientRect().height),
       );
@@ -935,7 +949,25 @@ async function testCharts() {
   await withCard("kiosk", { ...TRACES, kiosk: true }, time, 1920, async (page) => {
     const height = await page.evaluate(() => window.card.getBoundingClientRect().height);
     check("all charts fit on a kiosk", height <= 1080, String(height));
+    const got = await sizes(page);
+    check("all charts are equally high on a kiosk", got.charts.length === 1, JSON.stringify(got));
     check("a kiosk has the label of now once", (await count(page, ".nowpill")) === 1);
+    const place = await page.evaluate(() => {
+      const box = (id) => window.card.shadowRoot.getElementById(id).getBoundingClientRect();
+      const [head, sum, main] = [box("head"), box("sum"), box("main")];
+      return [sum.left >= head.right, sum.bottom <= main.top, Math.round(main.left - head.left), main.width > 1800];
+    });
+    check("a kiosk has the summary next to the title", place.join() === "true,true,0,true", place.join());
+  });
+  await withCard("no tiles", TRACES, time, 1100, async (page) => {
+    const tiles = () => page.evaluate(() => window.card.shadowRoot.getElementById("stats").innerHTML !== "");
+    const view = (v) =>
+      page.evaluate((v) => window.card.shadowRoot.querySelector(`[data-k="view"][data-v="${v}"]`).click(), v);
+    check("the traces have no tiles", !(await tiles()));
+    await view("schematic");
+    check("the schematic has the tiles", await tiles());
+    await view("traces");
+    check("the tiles go away in the traces", !(await tiles()));
   });
   const off = {
     show_hour_grid: false,

@@ -28,6 +28,16 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 [data-side="true"]>.head{grid-area:head}[data-side="true"]>.sum{grid-area:sum}[data-side="true"]>.ctl{grid-area:ctl}
 [data-side="true"]>.main{grid-area:main;display:grid}[data-side="true"]>.stats{grid-area:stats;display:grid}
 [data-side="true"]>.foot{grid-area:foot}
+
+/* Large and kiosk, the traces: the summary is one row next to the title, and the charts have the full width. */
+.dynamis[data-band="true"]{display:grid;gap:var(--gap) 32px;grid-template-columns:auto minmax(0,1fr)}
+[data-band="true"]>.r{grid-column:1/-1}
+[data-band="true"]>.head{grid-column:1}[data-band="true"]>.head:not(:empty)+.sum{grid-column:2}
+[data-band="true"]>.sum:not(:empty){display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;
+  gap:4px calc(16px * var(--s))}
+[data-band="true"]>.sum .cap{display:none}
+[data-band="true"]>.sum .price,[data-band="true"]>.sum .chips{margin:0}
+[data-band="true"]>.sum .big{font-size:calc(2.75rem * var(--s))}
 .r:empty{display:none}
 .t-green{--c:var(--green)}.t-solar{--c:var(--solar)}.t-grid{--c:var(--grid)}.t-home{--c:var(--home)}
 .t-mute{--c:var(--label3)}
@@ -256,6 +266,9 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 .plot{direction:ltr;position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(12px * var(--s));touch-action:pan-y;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:opacity .2s}
 .plot.busy{opacity:.45}
+/* All tiles are as high as the highest one. The mode kiosk has no room for that; there only the charts are equal. */
+.dynamis:not([data-mode="kiosk"]) .plot{grid-auto-rows:1fr}
+.tc{display:flex;flex-direction:column}.tc>.cv{margin-top:auto}
 .tc{min-width:0;padding:calc(14px * var(--s));border-radius:calc(16px * var(--s));background:var(--group)}
 .tc header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px calc(28px * var(--s));margin-bottom:4px}
 .tc .vn,.tc .vv{margin:0}

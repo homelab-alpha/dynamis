@@ -69,6 +69,10 @@ Before contributing, make sure you have the following set up:
   `brew install bash`. On Linux, the official Node.js binaries since version 25
   need libatomic; some distributions install it separately (for example
   `sudo dnf install libatomic` or `sudo apt install libatomic1`).
+- **Python 3**: To run `npm run build` and `npm run build:check`.
+- **Chromium**: To run `npm run test:smoke`. Install it with
+  `npx playwright-core install chromium`, or set `CHROMIUM_PATH` to an installed
+  one.
 - A **GitHub account**: Required to submit issues and pull requests.
 - Familiarity with the project's purpose — read the [README](./README.md) to
   understand what dynamis is and how it works.
@@ -320,7 +324,8 @@ quality. The following linters are active:
 Run `npm ci` and `npm run lint` locally before submitting a pull request to
 catch issues early. Pull requests targeting `main` or a `dev/**` branch run
 `npm run lint` (Prettier, textlint terminology, and merge conflict markers)
-automatically. The full Super Linter runs on every push to `main`.
+automatically, and check that `dist/dynamis_card.js` matches `src/`. The full
+Super Linter runs on every push to `main`.
 
 ### Changelog
 
@@ -351,7 +356,10 @@ for the full changelog conventions.
 - [ ] Your branch follows the [branch naming convention](#branch-naming).
 - [ ] Your commits follow the [commit message convention](#commit-messages).
 - [ ] Your code follows the [code style guidelines](#code-style).
-- [ ] You have tested your changes locally.
+- [ ] You have tested your changes locally. For a change of the card,
+      `npm run test:smoke` passes.
+- [ ] After a change in `src/`, you have run `npm run build` and committed
+      `dist/dynamis_card.js` too.
 - [ ] You understand and have reviewed every line, and you have said in the pull
       request which AI tools you used, as described in the
       [AI Contribution Policy](./.github/policies/ai_contribution_policy.md).

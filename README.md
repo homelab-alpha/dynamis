@@ -229,7 +229,8 @@ Install the sensors first. The card reads them.
 ### Requirements
 
 - Home Assistant, on the same network as the battery. The sensors were tested in
-  Home Assistant 2026.12.3 with a simulated battery.
+  Home Assistant 2026.12.3 with a simulated battery. The Marketplace installs
+  the card only in this version or a newer one.
 - An Indevolt SolidFlex 2000 with the local API switched on in the Indevolt app,
   with the protocol HTTP.
 - A fixed address for the battery, for example a DHCP reservation in your
@@ -351,8 +352,9 @@ or script. The list is closed until you select it.
 | **Modbus**   | The registers for Modbus TCP and RTU: address, type, scale, and access         |
 | **MQTT**     | The topics and the points; the points have the same numbers as the HTTP API    |
 
-- **Tested** holds the 169 keys that this card uses. They are tested with a real
-  battery.
+- **Tested** holds 169 keys that this card uses. They are tested with a real
+  battery. The card also uses key 1501, the total solar power; that key is in
+  **Indevolt docs**.
 - **Indevolt docs**, **Modbus**, and **MQTT** hold everything in the
   [documentation of Indevolt](https://docs.indevolt.com/nl/docs/hardware/open-data/http-api),
   as it was on December 28, 2026. Dynamis does not use Modbus and MQTT, and
@@ -406,7 +408,8 @@ it go.
 month, this year, or a quarter, or select a first and a last day for an own
 period. The same day twice shows one day. Every day shows its energy in kWh:
 discharged, charged, or solar (`calendar_value`). The arrows go one period back
-or forward, and **Today** goes back to now.
+or forward; a quarter goes to the same quarter of another year. **Today** goes
+back to now.
 
 **Zoom.** All charts zoom at the same time. It works as in the history of Home
 Assistant:
@@ -414,7 +417,8 @@ Assistant:
 - Drag over a chart with the mouse to zoom to that part.
 - Double-click or double-tap to zoom in, and again to see everything.
 - Use Ctrl or Cmd with the wheel, or pinch with two fingers. The wheel alone
-  scrolls the page.
+  scrolls the page. While the charts are zoomed, Shift with the wheel, or
+  scrolling sideways, moves the part that is visible.
 - With the keyboard, the keys + and - zoom, and 0 shows everything again.
 - While the charts are zoomed, a bar at the bottom shows the part that is
   visible. Drag the bar or its ends, or select the button next to it to reset
@@ -430,6 +434,9 @@ and no other settings. The buttons at the top choose the step:
 | A week, up to 14 days | 15 minutes, 1 hour, or a day       | 1 hour                              |
 | A month               | 1 hour, a day, or a week           | A day                               |
 | A quarter or a year   | A day, a week, or a month          | A week                              |
+
+An own period has the steps of the period that is as long. Longer than a year,
+it has a week or a month.
 
 Steps up to an hour show the average power in W. Longer steps show energy in
 kWh, and the average charge.
@@ -450,12 +457,12 @@ card divides the energy of the sun over the inputs by their average power.
 
 Turn on **Kiosk / wall display** in the visual editor for a card on a wall
 display. The card then shows larger text, with the summary and the tiles next to
-the diagram. From 1024 px card width it uses the mode `large`, and above 1600 px
-the mode `kiosk`.
+the diagram. Above 1024 px card width it uses the mode `large`, and above 1600
+px the mode `kiosk`.
 
 The mode `kiosk` has no buttons. Choose the mode, the view, and the period that
 it shows with `mode`, `view`, and `period`. **Pixel shift** moves the card a few
-pixels every five minutes, against burn-in.
+pixels every five minutes in the modes `large` and `kiosk`, against burn-in.
 
 ### Options
 
@@ -477,7 +484,7 @@ type: custom:dynamis-card
 | `mode`                   | `standard`             | The mode in which the card starts: `standard` or `advanced`                            |
 | `view`                   | `schematic`            | The view in which the advanced mode starts: `schematic`, `data`, or `traces`           |
 | `show_summary`           | `true`                 | The charge, the state, and the time that remains                                       |
-| `show_stats`             | `true`                 | The tiles below the diagram. The traces do not have them                               |
+| `show_stats`             | `true`                 | The tiles below the diagram. The data view and the traces do not have them             |
 | `show_serials`           | `false`                | The serial numbers in the data view                                                    |
 | `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                |
 | `resolution_today`       | `1min`                 | The step in which today starts: `1min`, `5min`, or `15min`                             |
@@ -567,6 +574,10 @@ editor, section **Values that stand out**:
 | Firmware of a pack                     | Differs between the packs; the main unit has its own | —                                                 |
 | Event of a solar input or the inverter | Every event, except a solar input without a panel    | —                                                 |
 
+The summary has an orange badge for every event of the inverter, and for four
+events of the system: an inverter fault, current limiting, shutting down, and
+powered off.
+
 ## Sensors
 
 ### RESTful Sensors
@@ -644,8 +655,10 @@ npm run test:smoke              # test dist/ in a browser; needs Chromium
 npm run lint                    # Prettier, textlint, conflict markers
 ```
 
-Install Chromium for the test with `npx playwright-core install chromium`, or
-set `CHROMIUM_PATH` to an installed one. The rules for the design are in
+The tooling needs the Node.js version in `engines` in `package.json`, and the
+build needs Python 3. Install Chromium for the test with
+`npx playwright-core install chromium`, or set `CHROMIUM_PATH` to an installed
+one. The rules for the design are in
 [`docs/design_guidelines.md`](./docs/design_guidelines.md).
 
 ## Project Structure
@@ -788,29 +801,29 @@ automatically on push, pull request, and scheduled triggers.
 
 ### Workflows
 
-| Workflow                             | Trigger                                | Purpose                                                                  |
-| :----------------------------------- | :------------------------------------- | :----------------------------------------------------------------------- |
-| `badges.yml`                         | Workflow run, daily, manual            | Renders the README badges to the `badges` branch                         |
-| `cleanup_actions.yml`                | Weekly schedule, manual                | Cleans up old workflow runs and Actions caches                           |
-| `codeql.yml`                         | Push, PR, weekly, manual               | CodeQL static analysis for security vulnerabilities                      |
-| `contributors.yml`                   | Push to `main`, manual                 | Auto-generates `CONTRIBUTORS.md`                                         |
-| `copyright_year.yml`                 | Yearly (1 January), manual             | Sets the copyright year of the holder to the current year                |
-| `dependency_review.yml`              | PR, manual                             | Reviews dependency changes for known vulnerabilities                     |
-| `hacs_validation.yml`                | Push, PR, daily, manual                | Checks the HACS and Home Assistant Marketplace requirements              |
-| `issues.yml`                         | Issue events, manual                   | Automates issue labeling and triage                                      |
-| `lint_pull_request.yml`              | PR, manual                             | Runs `npm run lint` on the changed files                                 |
-| `lint_repository.yml`                | Push to `main`, manual                 | Runs Super Linter across the codebase                                    |
-| `manage_workflows.yml`               | Manual                                 | Switches the other workflows on or off, one checkbox each                |
-| `merge_conflicts.yml`                | Push, PR                               | Detects merge conflicts in open pull requests                            |
-| `milestone_manager.yml`              | Manual                                 | Automates milestone creation and lifecycle                               |
-| `pull_request.yml`                   | PR events, reviews, manual             | Pull request automation and validation                                   |
-| `release_manager.yml`                | Manual                                 | Automates GitHub Releases                                                |
-| `signing_test.yml`                   | Manual                                 | Tests API-based commit and tag signing                                   |
-| `smoke_test.yml`                     | Push to `main`, PR, manual             | Tests the card in a browser with a simulated battery                     |
-| `stale_issues_and_pull_requests.yml` | Daily schedule, manual                 | Marks and closes stale issues and pull requests                          |
-| `sync_labels.yml`                    | Push to `main`, manual                 | Synchronizes repository labels from `.github/labels.yml`                 |
-| `unreproducible_issues.yml`          | Issue events, comments, weekly, manual | Manages issues that cannot be reproduced                                 |
-| `update_changelog.yml`               | Every 8 hours, manual                  | Adds an entry to `CHANGELOG.md` for merged pull requests, except of bots |
+| Workflow                             | Trigger                                | Purpose                                                                    |
+| :----------------------------------- | :------------------------------------- | :------------------------------------------------------------------------- |
+| `badges.yml`                         | Workflow run, daily, manual            | Renders the README badges to the `badges` branch                           |
+| `cleanup_actions.yml`                | Weekly schedule, manual                | Cleans up old workflow runs and Actions caches                             |
+| `codeql.yml`                         | Push, PR, weekly, manual               | CodeQL static analysis for security vulnerabilities                        |
+| `contributors.yml`                   | Push to `main`, manual                 | Auto-generates `CONTRIBUTORS.md`                                           |
+| `copyright_year.yml`                 | Yearly (1 January), manual             | Sets the copyright year of the holder to the current year                  |
+| `dependency_review.yml`              | PR, manual                             | Reviews dependency changes for known vulnerabilities                       |
+| `hacs_validation.yml`                | Push, PR, daily, manual                | Checks the HACS and Home Assistant Marketplace requirements                |
+| `issues.yml`                         | Issue events, manual                   | Automates issue labeling and triage                                        |
+| `lint_pull_request.yml`              | PR, manual                             | Runs `npm run lint` on the changed files, `npm audit`, and the build check |
+| `lint_repository.yml`                | Push to `main`, manual                 | Runs Super Linter across the codebase                                      |
+| `manage_workflows.yml`               | Manual                                 | Switches the other workflows on or off, one checkbox each                  |
+| `merge_conflicts.yml`                | Push, PR                               | Detects merge conflicts in open pull requests                              |
+| `milestone_manager.yml`              | Manual                                 | Automates milestone creation and lifecycle                                 |
+| `pull_request.yml`                   | PR events, reviews, manual             | Pull request automation and validation                                     |
+| `release_manager.yml`                | Manual                                 | Automates GitHub Releases                                                  |
+| `signing_test.yml`                   | Manual                                 | Tests API-based commit and tag signing                                     |
+| `smoke_test.yml`                     | Push to `main`, PR, manual             | Tests the card in a browser with a simulated battery                       |
+| `stale_issues_and_pull_requests.yml` | Daily schedule, manual                 | Marks and closes stale issues and pull requests                            |
+| `sync_labels.yml`                    | Push to `main`, manual                 | Synchronizes repository labels from `.github/labels.yml`                   |
+| `unreproducible_issues.yml`          | Issue events, comments, weekly, manual | Manages issues that cannot be reproduced                                   |
+| `update_changelog.yml`               | Every 8 hours, manual                  | Adds an entry to `CHANGELOG.md` for merged pull requests, except of bots   |
 
 **Switching workflows on and off.** A workflow that is switched off does not
 start, so it costs no Actions minutes. This matters in a private repository,
@@ -866,8 +879,8 @@ CodeQL analyzes the GitHub Actions workflows and the JavaScript of the card.
 Linting has two parts. Pull requests run `npm run lint`
 (`lint_pull_request.yml`, `.github/scripts/lint.sh`): Prettier, textlint
 terminology, and merge conflict markers, with the same configuration as Super
-Linter. The same workflow checks that `dist/dynamis_card.js` matches `src/`.
-Pushes to `main` run the full
+Linter. The same workflow checks the dev tooling with `npm audit`, and checks
+that `dist/dynamis_card.js` matches `src/`. Pushes to `main` run the full
 [Super Linter](https://github.com/super-linter/super-linter), configured through
 `.github/super_linter.env`. The following linters are enabled by default: Bash,
 Bash Exec, Checkov, ENV, GitHub Actions (actionlint and zizmor), Gitleaks, Git

@@ -1,7 +1,7 @@
 # Review Process
 
 - **Policy ID:** ENG-REVIEW-001
-- **Version:** 1.4.0
+- **Version:** 1.4.1
 - **Status:** Active
 - **Effective Date:** 2026-12-27
 - **Owner:** Homelab-Alpha
@@ -91,16 +91,16 @@ automated checks. The full Super Linter (`lint_repository.yml`) runs on `main`
 after the merge and adds actionlint, zizmor, Gitleaks, Checkov, and the other
 linters:
 
-| Check               | Workflow                | Purpose                                                                                                                                             |
-| :------------------ | :---------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Linting             | `lint_pull_request.yml` | Runs `npm run lint` on the changed files: Prettier, textlint terminology, and merge conflict markers                                                |
-| Pull request checks | `pull_request.yml`      | Validates the title and handles the labels and messages                                                                                             |
-| Merge conflicts     | `merge_conflicts.yml`   | Labels a pull request that has a merge conflict; runs on new commits in the pull request and on pushes to `main` or `dev/**`, not when it is opened |
-| Dependency review   | `dependency_review.yml` | Reviews the dependency changes of the pull request                                                                                                  |
-| Code scanning       | `codeql.yml`            | CodeQL analysis of the changes                                                                                                                      |
-| Smoke test          | `smoke_test.yml`        | Runs the browser smoke test when the card, the tests, or the package files change                                                                   |
-| HACS validation     | `hacs_validation.yml`   | Checks the HACS and Home Assistant Marketplace requirements                                                                                         |
-| Concurrency control | The checks above        | Cancels duplicate lint, dependency review, and merge conflict runs for the same pull request                                                        |
+| Check               | Workflow                | Purpose                                                                                                                                                                           |
+| :------------------ | :---------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linting             | `lint_pull_request.yml` | Runs `npm run lint` on the changed files: Prettier, textlint terminology, and merge conflict markers; also runs `npm audit` and checks that `dist/dynamis_card.js` matches `src/` |
+| Pull request checks | `pull_request.yml`      | Validates the title and handles the labels and messages                                                                                                                           |
+| Merge conflicts     | `merge_conflicts.yml`   | Labels a pull request that has a merge conflict; runs on new commits in the pull request and on pushes to `main` or `dev/**`, not when it is opened                               |
+| Dependency review   | `dependency_review.yml` | Reviews the dependency changes of the pull request                                                                                                                                |
+| Code scanning       | `codeql.yml`            | CodeQL analysis of the changes                                                                                                                                                    |
+| Smoke test          | `smoke_test.yml`        | Runs the browser smoke test when the card, the tests, or the package files change                                                                                                 |
+| HACS validation     | `hacs_validation.yml`   | Checks the HACS and Home Assistant Marketplace requirements                                                                                                                       |
+| Concurrency control | The checks above        | Cancels duplicate lint, dependency review, merge conflict, smoke test, and HACS validation runs for the same pull request                                                         |
 
 A workflow that is switched off with the **Manage Workflows** workflow does not
 run, and its check does not report. A branch rule must not require a check that
@@ -275,3 +275,4 @@ For the full conflict resolution process, see
 | 1.2.0   | 2026-12-27 | Homelab-Alpha | Correct the inactivity period, the merge conflict check, and the Super Linter scope, and add the Hugo build. |
 | 1.3.0   | 2026-12-27 | Homelab-Alpha | Remove the checks that this repository does not have.                                                        |
 | 1.4.0   | 2026-12-27 | Homelab-Alpha | Add the smoke test and the HACS validation to the automated checks.                                          |
+| 1.4.1   | 2026-12-28 | Homelab-Alpha | Add the build check, and complete the list of workflows that cancel duplicate runs.                          |

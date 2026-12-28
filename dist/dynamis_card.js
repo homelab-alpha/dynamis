@@ -80,7 +80,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.7.0.2";
+const DYNAMIS_VERSION = "0.7.0.3";
 const DYNAMIS_MODES = ["standard", "advanced"];
 /** The views of the advanced mode in which the card can start. */
 const DYNAMIS_START_VIEWS = ["schematic", "data", "traces"];
@@ -2411,7 +2411,11 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 .foot{font-size:var(--t-c1);color:var(--label2)}
 
 /* The tab API, and the tab Help */
-[data-narrow="true"] [data-g="view"] button{padding:0;font-size:calc(var(--t-foot) * .9)}
+/* The moving thumb needs buttons of the same width; without it, the chosen button has the background itself. */
+[data-narrow="true"] [data-g="view"]{display:grid;grid-auto-columns:auto}[data-narrow="true"] [data-g="view"] .th{display:none}
+[data-narrow="true"] [data-g="view"] button{min-width:0;padding:0 4px}
+[data-narrow="true"] [data-g="view"] button[aria-checked="true"]{background:var(--thumb);
+  box-shadow:0 1px 3px rgba(0,0,0,.22),0 0 0 .5px rgba(0,0,0,.06)}
 .mx th,.mx td{padding-inline:5px}
 .ah{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px}
 [data-mode="compact"] .ah{flex-direction:column;align-items:stretch}[data-mode="compact"] .ah .seg{display:grid}
@@ -2456,7 +2460,7 @@ ${DYNAMIS_CSS_CTL}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.stat,.node,.tw
   {box-shadow:inset 0 0 0 1px var(--label2)}}
-@media (forced-colors:active){.stat,.node,.tw,.bar,.badge{border:1px solid CanvasText}.mk:not(.k-all,.k-same){outline:1px solid CanvasText}
+@media (forced-colors:active){[data-narrow="true"] [data-g="view"] button[aria-checked="true"]{border:2px solid Highlight}.stat,.node,.tw,.bar,.badge{border:1px solid CanvasText}.mk:not(.k-all,.k-same){outline:1px solid CanvasText}
   .cps button{border:1px solid ButtonText}.cps button[aria-checked="true"]{border:2px solid Highlight}.bar>span,.ln,.bus,svg.c,.lk-i
   {forced-color-adjust:none}}
 `;
@@ -2735,8 +2739,8 @@ class DynamisCard extends HTMLElement {
     const mode = this._displayMode(w);
     const root = this._el.root;
     root.dataset.mode = mode;
-    // Five buttons in one row need smaller text on the narrowest smartphones.
-    root.dataset.narrow = String(w > 0 && w < 340);
+    // On a narrow smartphone, the five buttons of the views are as wide as their text.
+    root.dataset.narrow = String(w > 0 && w < 390);
     this._big = mode === "large" || mode === "kiosk";
     const rem = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
     const [scale, pad] = DYNAMIS_SCALE[mode];

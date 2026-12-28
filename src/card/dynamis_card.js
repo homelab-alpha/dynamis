@@ -270,8 +270,8 @@ class DynamisCard extends HTMLElement {
     const mode = this._displayMode(w);
     const root = this._el.root;
     root.dataset.mode = mode;
-    // Five buttons in one row need smaller text on the narrowest smartphones.
-    root.dataset.narrow = String(w > 0 && w < 340);
+    // On a narrow smartphone, the five buttons of the views are as wide as their text.
+    root.dataset.narrow = String(w > 0 && w < 390);
     this._big = mode === "large" || mode === "kiosk";
     const rem = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
     const [scale, pad] = DYNAMIS_SCALE[mode];

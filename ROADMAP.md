@@ -24,7 +24,8 @@ shift or new milestones are defined.
       3. [v0.3.0 — Card: Calculations](#v030--card-calculations)
       4. [v0.4.0 — Card: Limits and Wall Displays](#v040--card-limits-and-wall-displays)
       5. [v0.5.0 — Card: Traces](#v050--card-traces)
-      6. [v1.0.0 — First Stable Release](#v100--first-stable-release)
+      6. [v0.5.1 — Card: Data View](#v051--card-data-view)
+      7. [v1.0.0 — First Stable Release](#v100--first-stable-release)
    4. [Backlog](#backlog)
    5. [Out of Scope](#out-of-scope)
    6. [Contributing to the Roadmap](#contributing-to-the-roadmap)
@@ -41,17 +42,19 @@ sensors read the local API of the battery without overloading it.
 
 ## Current Status
 
-**Phase:** Early development. The sensors, the brand, and the first version of
-the card are ready and tested with a real battery.
+**Phase:** Early development. The sensors, the brand, and the card are ready and
+tested with a real battery. The traces of v0.5.0 are in release candidates.
 
-| Area                 | Status      |
-| :------------------- | :---------- |
-| Repository and CI    | ✅ Complete |
-| Brand                | ✅ Complete |
-| Sensors              | ✅ Complete |
-| Card                 | 🚧 Testing  |
-| Visual editor        | 🚧 Testing  |
-| First stable release | ⏳ Planned  |
+| Area                   | Status      |
+| :--------------------- | :---------- |
+| Repository and CI      | ✅ Complete |
+| Brand                  | ✅ Complete |
+| Sensors                | ✅ Complete |
+| Card: diagrams         | ✅ Complete |
+| Card: traces           | 🚧 Testing  |
+| Card: better data view | ⏳ Planned  |
+| Visual editor          | 🚧 Testing  |
+| First stable release   | ⏳ Planned  |
 
 ## Milestones
 
@@ -110,12 +113,25 @@ the card are ready and tested with a real battery.
 
 - [x] Advanced mode, traces: power, solar, charge, cell voltages, and
       temperatures below each other, with one cursor.
-- [x] Periods from hours to a year.
+- [x] Periods from a day to a year.
 - [x] Calendar as in Kairos, and zoom as in Home Assistant.
 - [x] Options for the charts as in Kairos.
 - [x] Steps from 1 minute to a month, and one zoom for all charts.
 - [x] A tile for every chart, with bars and calm lines, and the line of now as
       in Kairos.
+- [x] All charts equally high, without the totals of today below them.
+- [x] Bars that fill their day or hour, also after zooming in.
+- [x] Separate time steps for today and for other days.
+- [x] The average, the highest, and the lowest cell voltage and temperature.
+- [x] Tested with a real battery on a desktop.
+- [ ] Tested on a smartphone.
+- [ ] Tested on a wall display.
+
+### v0.5.1 — Card: Data View
+
+**Goal:** Improve the data view. More points follow.
+
+- [ ] Two decimals for the average cell voltage, the same as in the traces.
 
 ### v1.0.0 — First Stable Release
 

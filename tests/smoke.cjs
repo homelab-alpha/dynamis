@@ -247,22 +247,16 @@ async function testReference() {
         ((c.querySelector(".mk") || c).firstChild.nodeValue.match(/\d+(–\d+)?/g) || []).map(String),
       ),
     );
-  const button = (page) =>
-    root(page, (r) => {
-      const b = r.querySelector('[data-act="api"]');
-      return b ? `${b.textContent.trim()} ${b.getAttribute("aria-expanded")}` : "none";
-    });
+  const views = (page) =>
+    root(page, (r) => [...r.querySelectorAll('[data-g="view"] button')].map((b) => b.textContent).join());
+  const API = '[data-k="view"][data-v="api"]';
   await withCard("API reference", DATA, {}, 1100, async (page) => {
-    check("the reference is closed at first", (await text(page, "#api")) === "", await text(page, "#api"));
-    check("its button is below the tables", (await button(page)) === "Show API reference false", await button(page));
-    await act(page, '[data-act="api"]');
-    check(
-      "the text of the button stays the same",
-      (await button(page)) === "Show API reference true",
-      await button(page),
-    );
+    check("there are five views", (await views(page)) === "Schematic,Data,Traces,API,Help", await views(page));
+    check("the data view has no reference", !(await root(page, (r) => !!r.querySelector("#api,.foot button"))));
+    await act(page, API);
+    check("API has no tiles and no last change", (await text(page, "#stats")) + (await text(page, "#foot")) === "");
     const all = new Set(await numbers(page));
-    check("it opens with the keys of the sensors and of the docs", all.size === 213, String(all.size));
+    check("it starts with the keys of the sensors and of the docs", all.size === 213, String(all.size));
     const buttons = () =>
       root(page, (r) =>
         [...r.querySelectorAll(".cps button")].map((b) => `${b.dataset.v} ${b.lastChild.textContent}`).join(),
@@ -289,7 +283,11 @@ async function testReference() {
     await act(page, '[data-v="extra"]');
     const rows = await root(page, (r) => r.querySelectorAll("#api tbody tr").length);
     check("the docs have 34 keys without a sensor", (await marks("extra")).length === 34 && rows === 30, String(rows));
+    // WebKit jumps to the top when the tables get other elements.
+    await root(page, (r) => (window.tables = r.querySelector("#api .tables")));
     await act(page, '[data-k="api_keys"][data-v="docs"]');
+    const kept = await root(page, (r) => window.tables === r.querySelector("#api .tables"));
+    check("another list keeps the tables in place", kept);
     const docs = await numbers(page);
     const read = await root(page, (r) =>
       [...r.querySelectorAll("#api section:not(.o-a_t_write) .ky")].map((c) => c.firstChild.nodeValue),
@@ -316,7 +314,12 @@ async function testReference() {
     const focus = await root(page, (r) => r.activeElement.dataset.v + r.activeElement.getAttribute("aria-checked"));
     check("the arrow keys choose a tab and keep the focus", focus === "modbustrue", focus);
     await setStates(page, { battery_power: -300 });
-    check("a new value keeps the reference open", (await button(page)).endsWith("true"));
+    const still = await root(page, (r) => r.activeElement.dataset.v);
+    check(
+      "a new value keeps the list and the focus",
+      still === "modbus" && (await numbers(page)).includes("7593"),
+      still,
+    );
     const found = async (word) => {
       await page.evaluate((w) => {
         const el = window.card.shadowRoot.getElementById("flt");
@@ -330,21 +333,21 @@ async function testReference() {
     await found("xyz");
     check("no result says so", (await text(page, "#api")).endsWith("Nothing matches this filter."));
     await found("");
-    await act(page, '[data-act="api"]');
-    check("the button closes it again", (await text(page, "#api")) === "");
-    await act(page, '[data-k="view"][data-v="schematic"]');
-    check("only the data view has the button", (await button(page)) === "none", await button(page));
+    await act(page, '[data-k="view"][data-v="data"]');
+    check("the data view is back", (await text(page, "#main")).includes("Main unit") && !(await text(page, "#api")));
+    await act(page, API);
+    check("API keeps its choice", (await numbers(page)).includes("7593"));
   });
   for (const [name, config, width] of [
     ["a kiosk", { ...DATA, kiosk: true }, 1920],
     ["a card without controls", { ...DATA, show_controls: false }, 1100],
   ]) {
     await withCard(name, config, {}, width, async (page) =>
-      check(`${name} has no button for the reference`, (await button(page)) === "none", await button(page)),
+      check(`${name} has no buttons for API and Help`, (await views(page)) === "", await views(page)),
     );
   }
   await withCard("reference on a smartphone", DATA, {}, 390, async (page) => {
-    await act(page, '[data-act="api"]');
+    await act(page, API);
     for (const [tab, keys] of [["http", "tested"], ["http", "docs"], ["modbus"], ["mqtt"]]) {
       await act(page, `[data-k="api_tab"][data-v="${tab}"]`);
       if (keys) await act(page, `[data-k="api_keys"][data-v="${keys}"]`);
@@ -355,6 +358,64 @@ async function testReference() {
       check(`every table fits on a smartphone, ${tab} ${keys || ""}`.trim(), wide === 0, String(wide));
     }
   });
+}
+
+async function testHelp() {
+  const root = async (page, fn, arg) => (await page.evaluateHandle(() => window.card.shadowRoot)).evaluate(fn, arg);
+  const open = async (page) => {
+    await root(page, (r) => r.querySelector('[data-k="view"][data-v="help"]').click());
+    await page.waitForTimeout(60);
+  };
+  const words = (page) => root(page, (r) => [...r.querySelectorAll("#help th")].map((t) => t.textContent));
+  const find = async (page, word) => {
+    await root(
+      page,
+      (r, w) => {
+        const el = r.getElementById("flt");
+        el.value = w;
+        el.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+      },
+      word,
+    );
+    return (await words(page)).join();
+  };
+  await withCard("Help", ADVANCED, {}, 1100, async (page) => {
+    await open(page);
+    const all = await words(page);
+    check("Help explains 40 words", all.length === 40 && all.includes("MOSFET"), String(all.length));
+    check("a word has no unit", !all.some((w) => /, (%|°C|A|V)$/.test(w)), all.join());
+    const colors = await root(page, (r) => [...r.querySelectorAll("#help .mk")].map((m) => m.className).join());
+    check("Help shows the colors", colors === "mk k-same,mk k-several,mk k-wrong,mk k-absent,mk k-extra", colors);
+    check("Help has no tiles and no last change", (await text(page, "#stats")) + (await text(page, "#foot")) === "");
+    check("the filter finds a word", (await find(page, "mosfet")) === "MOSFET", await find(page, "mosfet"));
+    check("the filter finds an explanation", (await find(page, "guards")) === "BMS", await find(page, "guards"));
+    await find(page, "xyz");
+    check("no word says so", (await text(page, "#help")).endsWith("Nothing matches this filter."));
+  });
+  for (const language of ["en", "nl"]) {
+    await withCard(`Help in ${language}`, ADVANCED, { language }, 320, async (page) => {
+      await open(page);
+      const wide = await root(page, (r) =>
+        [...r.querySelectorAll('#help .tw,[data-g="view"] button')]
+          .filter((e) => e.scrollWidth > e.clientWidth + 1)
+          .map((e) => e.textContent.slice(0, 20))
+          .join(),
+      );
+      check(`Help fits on the smallest smartphone in ${language}`, wide === "", wide);
+    });
+  }
+  const { browser, page } = await launch({ width: 600, height: 600 });
+  await installMock(page, {}, {});
+  const said = await page.evaluate(() => {
+    try {
+      window.card.setConfig({ type: "custom:dynamis-card", view: "help" });
+      return "accepted";
+    } catch (e) {
+      return e.message;
+    }
+  });
+  check("the card does not start in Help", said.includes("view"), said);
+  await browser.close();
 }
 
 async function testLimits() {
@@ -1706,6 +1767,7 @@ async function testEditor() {
     testPacks,
     testData,
     testReference,
+    testHelp,
     testLimits,
     testUnavailable,
     testCalculated,

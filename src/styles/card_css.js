@@ -329,20 +329,14 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 .zh .ic{width:18px;height:18px;stroke-width:2.5}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .traces{position:relative;min-width:0}
-.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:var(--t-c1);color:var(--label2)}
-.lnk{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-14px 0 -14px auto;padding:0;border:0;
-  background:none;color:var(--accent);font:inherit;font-size:var(--t-foot);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.lnk .ic{width:17px;height:17px}.lnk .ic:last-child{width:13px;height:13px;stroke-width:2.5;transition:transform .2s}
-.lnk.on .ic:last-child{transform:rotate(180deg)}
+.foot{font-size:var(--t-c1);color:var(--label2)}
 
-/* The API reference below the data view. */
-.api{padding-top:16px;border-top:var(--hair) solid var(--sep)}
-.ah{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;padding:0 4px}
-.ah .at{margin:0;font-size:var(--t-head);font-weight:600}
-.ah .tools{display:flex;flex-wrap:wrap;gap:10px 12px}
-[data-mode="compact"] .ah .tools{flex-direction:column-reverse;width:100%}[data-mode="compact"] .ah .seg{display:grid}
-[data-mode="compact"] .ah{padding:0}[data-mode="compact"] .ah .at{padding:0 4px}
-.an{max-width:80em;margin:10px 4px 16px;font-size:var(--t-c1);line-height:1.45;color:var(--label2)}
+/* The tab API, and the tab Help */
+[data-narrow="true"] [data-g="view"] button{padding:0;font-size:calc(var(--t-foot) * .9)}
+.mx th,.mx td{padding-inline:5px}
+.ah{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px}
+[data-mode="compact"] .ah{flex-direction:column;align-items:stretch}[data-mode="compact"] .ah .seg{display:grid}
+.an{max-width:80em;margin:12px 4px 16px;font-size:var(--t-c1);line-height:1.45;color:var(--label2)}
 .cps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .cps button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 13px;border:0;border-radius:22px;
   background:var(--fill);color:var(--label);font:inherit;font-size:var(--t-foot);cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -363,6 +357,14 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 [data-mode="compact"] .mx table{font-size:11px}[data-mode="compact"] .mx th,[data-mode="compact"] .mx td{padding-inline:3px}
 [data-mode="compact"] .mx tbody th{min-width:0}[data-mode="compact"] .mx tr>:first-child{padding-inline-start:10px}
 [data-mode="compact"] .mx tr>:last-child{padding-inline-end:10px}
+.help .an{margin-top:0}
+.help .tbl.tbl{order:0}
+.help tbody tr:first-child>*{border-top:0}
+.help .tbl th{width:33%;min-width:0;padding-block:8px;color:var(--label);font-weight:600;vertical-align:top;
+  white-space:normal}
+[data-mode="compact"] .help .tbl th{width:39%}
+.help .tbl td{padding-block:8px;color:var(--label2);font-weight:400;text-align:start;vertical-align:top}
+.help td .mk{display:table;margin:0 0 5px;color:var(--label)}.help td .mk:not(.k-same){margin:-1px 0 5px;color:var(--c)}
 .status{display:flex;flex-direction:column;align-items:center;gap:6px;padding:32px 16px;text-align:center}
 .status .ic{width:34px;height:34px;margin-bottom:6px;color:var(--label2)}
 .status .st{font-size:var(--t-head);font-weight:600}

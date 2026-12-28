@@ -1,4 +1,4 @@
-// The numbers in the documentation of Indevolt, for the API reference of the data view. The card itself uses only the keys
+// The numbers in the documentation of Indevolt, for the tab API. The card itself uses only the keys
 // in core/shared.js. Checked with the documentation on December 28, 2026: https://docs.indevolt.com, "Open data".
 
 /**

@@ -35,7 +35,7 @@ const DYNAMIS_FORM = [
     open: true,
     rows: [
       { k: "mode", t: "seg", o: DYNAMIS_MODES },
-      { k: "view", t: "seg", o: DYNAMIS_VIEWS },
+      { k: "view", t: "seg", o: DYNAMIS_START_VIEWS },
     ],
   },
   {

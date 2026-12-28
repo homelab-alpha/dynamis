@@ -6,6 +6,7 @@
 core/base.js
 core/shared.js
 core/api_reference.js
+core/help.js
 core/helpers.js
 i18n/en/card.js
 i18n/nl/card.js
@@ -25,6 +26,7 @@ card/render.js
 card/flow.js
 card/tables.js
 card/reference.js
+card/help.js
 card/period.js
 card/calendar.js
 card/history.js

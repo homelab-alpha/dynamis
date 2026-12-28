@@ -159,7 +159,11 @@ class DynamisCardTables {
     const right = ["battery", "energy", "limits"].map((n) => this._listTable(n));
     right.push(this._listTable("calculated", this._calculated(m)));
     right.unshift(this._mpptTable(m));
-    const body = [left, right].map((c) => c.filter(Boolean).join(""));
+    return this._columns([left, right].map((c) => c.filter(Boolean).join("")));
+  }
+
+  /** Two columns with tables, or one when the filter leaves nothing for the other. */
+  _columns(body) {
     if (!body[0] && !body[1])
       return `<div class="status" role="status"><div class="sd">${this._th("no_match")}</div></div>`;
     const one = !body[0] || !body[1];

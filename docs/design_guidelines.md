@@ -127,9 +127,9 @@ mode from the width of the card, not of the screen.
 | `kiosk`   | kiosk only: above 1600 px               | 1.5         | 32 px   | The same, largest type, and no buttons |
 
 The side column holds the summary and the tiles. When the diagram does not fit
-next to it, and in the data view, everything stands below each other. The data
-view and the traces have no tiles. In the traces, the summary stands in one row
-next to the title, and the charts have the full width.
+next to it, and in the other views, everything stands below each other. Only the
+standard mode and the schematic have tiles. In the traces, the summary stands in
+one row next to the title, and the charts have the full width.
 
 ## Tables
 
@@ -138,16 +138,17 @@ next to the title, and the charts have the full width.
   next to the value otherwise.
 - Energy in kWh always has two decimals, in the tiles and in the tables.
 - The API key is the last column, in the secondary color.
-- The API reference stands below the tables and is closed at first, as the data
-  of Kairos. The text of its button never changes; the arrow shows whether it is
-  open.
-- Its first tab, **Tested**, compares the keys of the sensors with the
-  documentation of Indevolt, which is leading. A key stands in a small capsule
-  in the color of its state: `several`, `wrong`, `absent`, or `extra`. A key
-  that is the same has no capsule. The colors were tested for color blindness;
-  keep them. Every state also has a button with its name, and a text for screen
-  readers.
+- The view **API** has the numbers of the interfaces. Its first list,
+  **Tested**, compares the keys of the sensors with the documentation of
+  Indevolt, which is leading. A key stands in a small capsule in the color of
+  its state: `several`, `wrong`, `absent`, or `extra`. A key that is the same
+  has no capsule. The colors were tested for color blindness; keep them. Every
+  state also has a button with its name, and a text for screen readers.
 - A table with a column for every pack fits on a smartphone, with smaller text.
+- The view **Help** has a table with a word and its explanation in each row, and
+  no head. A word is the same translation that the other views show. Explain a
+  new word there in one or two short sentences, in English and Dutch
+  (`src/core/help.js`).
 - A value that stands out is orange. The limits are the options `limit_*`;
   `README.md` lists them.
 
@@ -157,6 +158,8 @@ next to the title, and the charts have the full width.
   the history of the sensor in Home Assistant.
 - The mode and the view are segmented controls. Each is one tab stop; the arrow
   keys, Home, and End choose an option.
+- **API** and **Help** are views to look something up. The card does not start
+  in them, and a wall display in the mode `kiosk` does not have them.
 - A new value changes only the texts and attributes that differ
   (`dynamisPatch`). The scroll position of the page, the focus, and the text of
   the filter stay. Replacing a part with `innerHTML` makes the page jump to the

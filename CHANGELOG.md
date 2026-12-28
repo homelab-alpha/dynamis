@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - fix(card): keep the scroll position on new data [e8f6222](https://github.com/homelab-alpha/dynamis/commit/e8f6222e0528f9206d6add9c441211df6fd2438b) by [@homelab-alpha](https://github.com/homelab-alpha)
+- fix(card): let a click not keep the moment [6a75550](https://github.com/homelab-alpha/dynamis/commit/6a75550fb776f06be18985c7e229da0726976cd0) by [@homelab-alpha](https://github.com/homelab-alpha)
+- fix(card): make the traces only charts [7d34175](https://github.com/homelab-alpha/dynamis/commit/7d34175a9f9ffbf7f8c35561cb0441ffcd5c2133) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ## [0.4.0] - 2026-12-27
 

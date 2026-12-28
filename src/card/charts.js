@@ -13,7 +13,8 @@ class DynamisCardCharts {
    * - `areas`: a filled line, with a color above and one below zero.
    * - `lines`: values, a color, and `dash`, which makes a line recognizable without its color.
    * - `band`: the area between two lists, with its opacity.
-   * - `main`: the lists that the average and the labels of the highest and the lowest value use.
+   * - `main`: the lists for the average line and the labels of the highest and the lowest value. Only the cells and the
+   *   temperature have them.
    * `min` and `span` are the least that the vertical axis shows; `dec` are the decimals of a value.
    */
   _charts(d, style) {
@@ -23,7 +24,7 @@ class DynamisCardCharts {
       this._chargeChart(d, style),
       this._cellsChart(d),
       this._temperatureChart(d),
-    ].map((c) => ({ values: [], small: [], bars: [], areas: [], lines: [], ...c }));
+    ].map((c) => ({ values: [], small: [], bars: [], areas: [], lines: [], main: [], ...c }));
   }
 
   /** The highest absolute value: a bar with this value has its full color. */
@@ -46,7 +47,6 @@ class DynamisCardCharts {
       min: [0, 100],
       [style === "bars" ? "bars" : "areas"]: [{ v: s.power, c: "green", down: "home", full: this._full(s.power) }],
       values: [{ state, get: amount }],
-      main: [s.power],
     };
   }
 
@@ -67,8 +67,6 @@ class DynamisCardCharts {
         { t: "charged", c: "green", get: (i) => s.charged[i] },
         { t: "discharged", c: "home", get: (i) => s.discharged[i] },
       ],
-      main: [s.charged, s.used],
-      average: [[s.charged], [s.used]],
     };
   }
 
@@ -102,7 +100,6 @@ class DynamisCardCharts {
         dash: DYNAMIS_DASH[n - 1],
         get: (i) => own(n)[i],
       })),
-      main: [total],
     };
   }
 
@@ -118,7 +115,6 @@ class DynamisCardCharts {
       lines: [{ v: s.reserve, c: "label2", dash: "5 4", quiet: true }],
       values: [{ t: energy ? "c_charge_average" : "c_charge", c: "green", get: (i) => s.soc[i] }],
       small: [{ t: "reserve", c: "label2", dash: "5 4", dec: 0, unit: "%", get: (i) => s.reserve[i] }],
-      main: [s.soc],
     };
   }
 

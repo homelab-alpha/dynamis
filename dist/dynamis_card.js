@@ -39,8 +39,9 @@
  *   Chart elements
  *     show_hour_grid           Vertical lines at the hours or days (false by default).
  *     show_now_marker          The line of this moment, with its label (true by default).
- *     show_extremes            Labels at the highest and the lowest value (false by default).
- *     show_average_line        The average as a dashed line (false by default).
+ *     show_extremes            Labels at the highest and the lowest cell voltage and temperature (false by
+ *                              default).
+ *     show_average_line        The average cell voltage and temperature as a dashed line (false by default).
  *     average_line_size        small | medium (default) | large.
  *     show_legend              The names and values above each chart (true by default).
  *   Controls
@@ -77,7 +78,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.0.13";
+const DYNAMIS_VERSION = "0.5.0.14";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
@@ -3911,7 +3912,8 @@ class DynamisCardCharts {
    * - `areas`: a filled line, with a color above and one below zero.
    * - `lines`: values, a color, and `dash`, which makes a line recognizable without its color.
    * - `band`: the area between two lists, with its opacity.
-   * - `main`: the lists that the average and the labels of the highest and the lowest value use.
+   * - `main`: the lists for the average line and the labels of the highest and the lowest value. Only the cells and the
+   *   temperature have them.
    * `min` and `span` are the least that the vertical axis shows; `dec` are the decimals of a value.
    */
   _charts(d, style) {
@@ -3921,7 +3923,7 @@ class DynamisCardCharts {
       this._chargeChart(d, style),
       this._cellsChart(d),
       this._temperatureChart(d),
-    ].map((c) => ({ values: [], small: [], bars: [], areas: [], lines: [], ...c }));
+    ].map((c) => ({ values: [], small: [], bars: [], areas: [], lines: [], main: [], ...c }));
   }
 
   /** The highest absolute value: a bar with this value has its full color. */
@@ -3944,7 +3946,6 @@ class DynamisCardCharts {
       min: [0, 100],
       [style === "bars" ? "bars" : "areas"]: [{ v: s.power, c: "green", down: "home", full: this._full(s.power) }],
       values: [{ state, get: amount }],
-      main: [s.power],
     };
   }
 
@@ -3965,8 +3966,6 @@ class DynamisCardCharts {
         { t: "charged", c: "green", get: (i) => s.charged[i] },
         { t: "discharged", c: "home", get: (i) => s.discharged[i] },
       ],
-      main: [s.charged, s.used],
-      average: [[s.charged], [s.used]],
     };
   }
 
@@ -4000,7 +3999,6 @@ class DynamisCardCharts {
         dash: DYNAMIS_DASH[n - 1],
         get: (i) => own(n)[i],
       })),
-      main: [total],
     };
   }
 
@@ -4016,7 +4014,6 @@ class DynamisCardCharts {
       lines: [{ v: s.reserve, c: "label2", dash: "5 4", quiet: true }],
       values: [{ t: energy ? "c_charge_average" : "c_charge", c: "green", get: (i) => s.soc[i] }],
       small: [{ t: "reserve", c: "label2", dash: "5 4", dec: 0, unit: "%", get: (i) => s.reserve[i] }],
-      main: [s.soc],
     };
   }
 
@@ -4215,18 +4212,13 @@ class DynamisCardMarks {
     return { defs, html: `<g clip-path="url(#${id})">${html}</g>` };
   }
 
-  /** The average as a dashed line; energy has one for each direction. */
+  /** The average as a dashed line, in the charts that have `main`. */
   _averageLine(chart, { ml, pw, y }) {
     if (!this._config.show_average_line) return "";
+    const mean = this._meanOf(chart.main);
+    if (mean === null) return "";
     const width = { small: 1.25, medium: 2.5, large: 4 }[this._config.average_line_size];
-    return (chart.average || [chart.main])
-      .map((lists) => this._meanOf(lists))
-      .filter((v) => v !== null)
-      .map((v) => {
-        const at = y(v).toFixed(1);
-        return `<path class="ref" d="M${ml} ${at}H${ml + pw}" style="stroke-width:${width}"/>`;
-      })
-      .join("");
+    return `<path class="ref" d="M${ml} ${y(mean).toFixed(1)}H${ml + pw}" style="stroke-width:${width}"/>`;
   }
 
   /** The first and the last step with their middle in the part that shows. */
@@ -4239,7 +4231,7 @@ class DynamisCardMarks {
     return [a, b];
   }
 
-  /** A dot and a label at the highest and the lowest value of the part that shows. */
+  /** A dot and a label at the highest and the lowest value of the part that shows, in the charts that have `main`. */
   _extremeLabels(chart, { hi, lo }, { ml, pw, x, y, k, top }) {
     if (!this._config.show_extremes || !hi || hi.v === lo.v) return "";
     return [hi, lo]
@@ -5341,8 +5333,8 @@ const DYNAMIS_ED_EN = {
     show_mppt: "Every solar input that gave power, next to the total.",
     show_hour_grid: "Vertical lines at the hours or days.",
     show_now_marker: "The line at the present moment.",
-    show_extremes: "The highest and the lowest value in every chart.",
-    show_average_line: "The average of the period as a dashed line.",
+    show_extremes: "The highest and the lowest value, for the cell voltage and the temperature.",
+    show_average_line: "The average of the period as a dashed line, for the cell voltage and the temperature.",
     average_line_size: "The thickness of the average line.",
     show_legend: "The names and values above every chart.",
     show_controls: "All buttons of the card. The display mode Kiosk never shows them.",
@@ -5488,8 +5480,8 @@ const DYNAMIS_ED_NL = {
     show_mppt: "Elke zonne-ingang die stroom leverde, naast het totaal.",
     show_hour_grid: "Verticale lijnen bij de uren of dagen.",
     show_now_marker: "De lijn op het huidige moment.",
-    show_extremes: "De hoogste en de laagste waarde in elke grafiek.",
-    show_average_line: "Het gemiddelde van de periode als stippellijn.",
+    show_extremes: "De hoogste en de laagste waarde, bij de celspanning en de temperatuur.",
+    show_average_line: "Het gemiddelde van de periode als stippellijn, bij de celspanning en de temperatuur.",
     average_line_size: "De dikte van de gemiddelde lijn.",
     show_legend: "De namen en waarden boven elke grafiek.",
     show_controls: "Alle knoppen van de kaart. De weergavemodus Kiosk toont ze nooit.",

@@ -983,8 +983,20 @@ async function testCharts() {
   });
   const all = { show_extremes: true, show_average_line: true, axis_minutes: true, bar_opacity: 0 };
   await withCard("elements on", { ...TRACES, ...all }, time, 1100, async (page) => {
-    check("every chart has its highest and lowest value", (await count(page, ".ex")) === 10);
-    check("every chart has its average", (await count(page, ".ref")) === 5);
+    const charts = (q) =>
+      page.evaluate(
+        (q) =>
+          [...window.card.shadowRoot.querySelectorAll(q)].map((e) => e.closest("[data-chart]").dataset.chart).join(),
+        q,
+      );
+    const ends = await charts(".ex");
+    check(
+      "only cells and temperature have the highest and lowest value",
+      ends === "cells,cells,temperature,temperature",
+      ends,
+    );
+    const mean = await charts(".ref");
+    check("only cells and temperature have an average", mean === "cells,temperature", mean);
     check(
       "without a fill the bars keep their outline",
       (await count(page, ".bo")) > 5 && (await count(page, ".ba")) === 0,

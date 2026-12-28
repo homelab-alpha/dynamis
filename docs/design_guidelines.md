@@ -74,6 +74,8 @@ every line has a direction and a text for screen readers.
   time. In steps of a day or longer it stands in the middle of the bar of now,
   so that bar is never in the future.
 - A line ends with a dot at the latest value.
+- Only the cells and the temperature can have an average line and labels at the
+  highest and the lowest value. In the charts with bars, they say little.
 - A bar starts at zero. The cells are a band from the lowest to the highest
   cell, because their difference is small. Temperatures are always lines,
   because the bars of several packs would be too thin.

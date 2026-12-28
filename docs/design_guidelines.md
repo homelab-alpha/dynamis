@@ -78,7 +78,11 @@ every line has a direction and a text for screen readers.
 - A line ends with a dot at the latest value. After zooming in, the values above
   the charts and the dot are those of the last step that shows.
 - Only the cells and the temperature can have an average line and labels at the
-  highest and the lowest value. In the charts with bars, they say little.
+  highest and the lowest value. In the charts with bars, they say little. The
+  value of the average stands above the chart, with the same dashes as the line.
+  After zooming in, they are those of the part that shows.
+- The cell voltage has two decimals, as many as the battery reports. An axis
+  never has more decimals than the values of its chart.
 - A bar starts at zero. The cells are a band from the lowest to the highest
   cell, because their difference is small. Temperatures are always lines,
   because the bars of several packs would be too thin.
@@ -93,7 +97,8 @@ every line has a direction and a text for screen readers.
 - A line stops where there is no data. It never bridges a gap.
 - While another period loads, the previous one stays, dimmed.
 - A period has three steps, and the middle one or the calmest one is the
-  default. Steps of a day or longer show energy, because the average power of a
+  default. A day is different: today opens with 1 minute, and another day with 5
+  minutes. Steps of a day or longer show energy, because the average power of a
   whole day says little. A step that Home Assistant no longer keeps has no
   button.
 - A quarter has dates below the charts, and a year has months.

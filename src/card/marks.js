@@ -130,11 +130,12 @@ class DynamisCardMarks {
     return { defs, html: `<g clip-path="url(#${id})">${html}</g>` };
   }
 
-  /** The average as a dashed line, in the charts that have `main`. */
-  _averageLine(chart, { ml, pw, y }) {
+  /** The average of the part that shows as a dashed line, in the charts that have `main`. */
+  _averageLine(chart, c) {
     if (!this._config.show_average_line) return "";
-    const mean = this._meanOf(chart.main);
+    const mean = this._meanOf(chart.main, ...this._inView(c));
     if (mean === null) return "";
+    const { ml, pw, y } = c;
     const width = { small: 1.25, medium: 2.5, large: 4 }[this._config.average_line_size];
     return `<path class="ref" d="M${ml} ${y(mean).toFixed(1)}H${ml + pw}" style="stroke-width:${width}"/>`;
   }

@@ -66,11 +66,12 @@ class DynamisCardHistory {
     return days <= 366 ? ["day", "week", "month"] : ["week", "month"];
   }
 
-  /** The chosen step, or the one with which the period opens. */
+  /** The chosen step, or the one with which the period opens. Today has its own option. */
   _step(span) {
-    const { days } = span;
+    const { days, current } = span;
+    const day = this._config[current ? "resolution_today" : "resolution_other_days"];
     const steps = this._steps(span);
-    const first = days === 1 ? this._config.resolution : days <= 14 ? "hour" : days <= 31 ? "day" : "week";
+    const first = days === 1 ? day : days <= 14 ? "hour" : days <= 31 ? "day" : "week";
     return [this._ui.res, first].find((r) => steps.includes(r)) || steps[0];
   }
 

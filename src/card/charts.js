@@ -6,8 +6,8 @@ class DynamisCardCharts {
    * - `values`: the large values above the chart: a name (`t`), a color, and the value at a step. `state` gives the name
    *   and the color at a step.
    * - `small`: the small values, with a key: a name (`t` or `name`), a color, and a dash. `short` is the name on a
-   *   smartphone, and `box` makes the key a block while the chart has bars. `inline` puts them next to the large value,
-   *   and `after` is their unit.
+   *   smartphone, and `box` makes the key a block while the chart has bars. `still` is a value that is the same at every
+   *   moment. `inline` puts them next to the large value, and `after` is their unit.
    * - `bars`: values, a color, and optionally `down` (the color below zero), `base` (the other end), and `full`, the
    *   value of a bar with its full color. A lower bar is paler.
    * - `areas`: a filled line, with a color above and one below zero.
@@ -120,21 +120,25 @@ class DynamisCardCharts {
 
   /** The band goes from the lowest to the highest cell, so its height is the spread. */
   _cellsChart({ s }) {
+    const main = [s.cell_high, s.cell_low];
     return {
       id: "cells",
       title: "c_cells",
+      inline: true,
       unit: "V",
-      dec: 3,
+      dec: 2,
       span: 0.02,
       band: { low: s.cell_low, high: s.cell_high, o: 0.47 * this._opacity("line_opacity") },
       values: [{ t: "c_cells", c: "green", get: (i) => s.cell_low[i], to: (i) => s.cell_high[i] }],
-      main: [s.cell_high, s.cell_low],
+      small: this._averageValue(main, "V"),
+      main,
     };
   }
 
   /** Always lines: bars of several packs next to each other would be too thin to read. */
   _temperatureChart({ s, packs }) {
     const lines = packs.map((i) => ({ i, v: s[`temp_${i}`], c: `p${i}`, dash: DYNAMIS_DASH[i] }));
+    const main = lines.map((l) => l.v);
     return {
       id: "temperature",
       title: "c_temperature",
@@ -144,15 +148,25 @@ class DynamisCardCharts {
       span: 4,
       lines,
       values: [{ t: "c_temperature", c: "label2" }],
-      small: lines.map(({ i, v, c, dash }) => ({
-        name: this._packTitle(i),
-        short: i ? `P${i}` : undefined,
-        c,
-        dash,
-        get: (x) => v[x],
-      })),
-      main: lines.map((l) => l.v),
+      small: [
+        ...lines.map(({ i, v, c, dash }) => ({
+          name: this._packTitle(i),
+          short: i ? `P${i}` : undefined,
+          c,
+          dash,
+          get: (x) => v[x],
+        })),
+        ...this._averageValue(main),
+      ],
+      main,
     };
+  }
+
+  /** The value of the average line, with the dashes of that line as its key. */
+  _averageValue(lists, unit) {
+    if (!this._config.show_average_line) return [];
+    const mean = () => this._meanOf(lists, ...this._inView(this._geo));
+    return [{ t: "average", short: this._t("average_short"), c: "label", dash: "5 4", unit, still: true, get: mean }];
   }
 
   _packTitle(i) {
@@ -173,8 +187,9 @@ class DynamisCardCharts {
     return { hi, lo };
   }
 
-  _meanOf(lists) {
-    const all = lists.flat().filter((v) => v !== null);
+  /** The average of some lists from step `from` to step `to`. */
+  _meanOf(lists, from, to) {
+    const all = lists.flatMap((v) => v.slice(from, to + 1)).filter((v) => v !== null);
     return all.length ? all.reduce((a, b) => a + b, 0) / all.length : null;
   }
 }

@@ -74,7 +74,8 @@ class DynamisCard extends HTMLElement {
     oneOf("mode", DYNAMIS_MODES);
     oneOf("view", DYNAMIS_VIEWS);
     oneOf("period", DYNAMIS_PERIODS);
-    oneOf("resolution", DYNAMIS_RESOLUTIONS);
+    oneOf("resolution_today", DYNAMIS_RESOLUTIONS);
+    oneOf("resolution_other_days", DYNAMIS_RESOLUTIONS);
     oneOf("chart_style", DYNAMIS_CHART_STYLES);
     oneOf("average_line_size", DYNAMIS_LINE_SIZES);
     oneOf("calendar_value", Object.keys(DYNAMIS_CALENDAR));
@@ -100,7 +101,12 @@ class DynamisCard extends HTMLElement {
     const old = this._config;
     this._config = { ...DYNAMIS_DEFAULTS, ...config };
     if (!this._config.entity_prefix) this._config.entity_prefix = DYNAMIS_DEFAULTS.entity_prefix;
-    if (!old || ["mode", "view", "period", "resolution", "chart_style"].some((k) => old[k] !== this._config[k]))
+    if (
+      !old ||
+      ["mode", "view", "period", "resolution_today", "resolution_other_days", "chart_style"].some(
+        (k) => old[k] !== this._config[k],
+      )
+    )
       this._ui = {};
     this._trace = null;
     this._asked = "";

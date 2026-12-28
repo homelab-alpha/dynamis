@@ -22,7 +22,8 @@ const DYNAMIS_DEFAULTS = {
   show_serials: false,
   // Traces
   period: "day",
-  resolution: "15min",
+  resolution_today: "1min",
+  resolution_other_days: "5min",
   chart_style: "bars",
   calendar_value: "discharged",
   show_mppt: false,

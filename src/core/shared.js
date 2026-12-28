@@ -199,7 +199,7 @@ const DYNAMIS_TABLES = {
     ["battery_packs_soc_average", null, "%", 1],
     ["battery_packs_voltage_average", null, "V", 1],
     ["battery_packs_voltage", null, "V", 1],
-    ["battery_cells_voltage_average", null, "V", 3],
+    ["battery_cells_voltage_average", null, "V", 2],
     ["battery_packs_current_average", null, "A", 2],
     ["battery_packs_current", null, "A", 2],
     ["battery_power_average", null, "W", 0],
@@ -207,7 +207,7 @@ const DYNAMIS_TABLES = {
     ["battery_packs_temperature_mos_average", null, "°C", 1],
     ["battery_packs_electric_heating_temperature_average", null, "°C", 1],
     ["mppt_temperature_average", null, "°C", 1],
-    ["battery_lifespan_remaining_days", null, "d", 0],
+    ["battery_lifespan_remaining_days", null, "ymd"],
     ["battery_estimated_end_date", null],
   ],
 };

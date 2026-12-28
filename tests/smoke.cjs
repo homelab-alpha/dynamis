@@ -364,7 +364,7 @@ async function testCalculated() {
       "Average pack charge": "55.3 %",
       "Average pack voltage": "6.7 V",
       "All cell voltages together": "20.0 V",
-      "Average cell voltage": "3.338 V",
+      "Average cell voltage": "3.34 V",
       "Average pack current": "-39.77 A",
       "All pack currents together": "-119.30 A",
       "Average cell power": "-133 W",
@@ -372,7 +372,7 @@ async function testCalculated() {
       "Average electronics temperature": "29.0 °C",
       "Average heating element temperature": "21.0 °C",
       "Average solar input temperature": "31.5 °C",
-      "Battery life left": "7,880 d",
+      "Battery life left": "21 y 6 mo 27 d",
       "Estimated end of life": "Jul 24, 2048",
     });
     const buttons = await page.evaluate(() => window.card.shadowRoot.querySelectorAll(".o-t_calculated button").length);
@@ -386,6 +386,20 @@ async function testCalculated() {
     check("a low charge shows what is wrong", (await calculated(page))["Usable energy"] === "Shutdown imminent");
     await setStates(page, { battery_soc_high_precision: 20, backup_reserve_soc: 50 });
     check("a charge below the reserve says so", (await calculated(page))["Usable energy"] === "Backup reserve");
+  });
+  await withCard("life at the end of a month", DATA, { now: "2027-01-31T23:30:00+01:00" }, 1100, async (page) => {
+    const got = await page.evaluate(() => [0, 1, 28, 29, 365, 7936].map((n) => window.card._durDays(n)).join(", "));
+    check("days become years, months, and days", got === "0 d, 1 d, 1 mo, 1 mo 1 d, 1 y, 21 y 8 mo 23 d", got);
+    const cells = await page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".o-t_packs tbody tr")]
+        .filter((r) => r.textContent.startsWith("Cell "))
+        .flatMap((r) => [...r.children].slice(1).map((c) => c.textContent.trim())),
+    );
+    check(
+      "every cell voltage has two decimals",
+      cells.length > 4 && cells.every((t) => /^\d\.\d\d$/.test(t)),
+      cells.join(),
+    );
   });
   const less = battery({ ...pack("battery_pack_2", { soc: 0, voltage: 0 }), battery_capacity: null });
   await withCard("calculated, one pack", { ...DATA, battery_cycles: 100 }, { states: less }, 1100, async (page) => {

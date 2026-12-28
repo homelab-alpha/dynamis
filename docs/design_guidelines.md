@@ -133,6 +133,7 @@ have the full width.
 
 ## Tables
 
+- Cell voltages have two decimals. A long time is in years, months, and days.
 - The unit is in the row label when a table has more than one value column, and
   next to the value otherwise.
 - Energy in kWh always has two decimals, in the tiles and in the tables.

@@ -56,7 +56,7 @@
  *     limit_health_low         %: a pack with a health below this (default 80).
  *     limit_temperature_low    °C: a pack at or below this temperature (default 5).
  *     limit_temperature_high   °C: a pack at or above this temperature (default 45).
- *     limit_electronics_high   °C: the electronics of a pack at or above this temperature (default 60).
+ *     limit_electronics_high   °C: the MOSFETs of a pack at or above this temperature (default 60).
  *   Formatting
  *     time_format              auto (Home Assistant profile) | 12 | 24 hour clock.
  *     axis_am_pm               AM and PM below the charts, with a 12 hour clock (false by default).
@@ -74,7 +74,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.6.0.1";
+const DYNAMIS_VERSION = "0.6.0.2";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];

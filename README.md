@@ -525,7 +525,7 @@ type: custom:dynamis-card
 | `limit_health_low`       | `80`                   | Orange: a pack with a health below this %                                              |
 | `limit_temperature_low`  | `5`                    | Orange: a pack at this temperature in °C or colder                                     |
 | `limit_temperature_high` | `45`                   | Orange: a pack at this temperature in °C or warmer                                     |
-| `limit_electronics_high` | `60`                   | Orange: the electronics of a pack at this temperature in °C or warmer                  |
+| `limit_electronics_high` | `60`                   | Orange: the MOSFETs of a pack at this temperature in °C or warmer                      |
 | `time_format`            | `auto`                 | `auto` follows your Home Assistant profile; or `12` or `24`                            |
 | `axis_am_pm`             | `false`                | AM and PM below the charts, with a 12-hour clock                                       |
 | `axis_minutes`           | `false`                | `00:00` in place of `00` below the charts                                              |
@@ -583,7 +583,7 @@ editor, section **Values that stand out**:
 | State of charge of a pack              | 5% or more from the median of all packs              | `limit_charge_spread`                             |
 | Health of a pack                       | Below 80%                                            | `limit_health_low`                                |
 | Temperature of a pack                  | 5 °C and lower, or 45 °C and higher                  | `limit_temperature_low`, `limit_temperature_high` |
-| Temperature of the electronics         | 60 °C and higher                                     | `limit_electronics_high`                          |
+| Temperature of the MOSFETs             | 60 °C and higher                                     | `limit_electronics_high`                          |
 | State of a pack                        | Protection                                           | —                                                 |
 | Firmware of a pack                     | Differs between the packs; the main unit has its own | —                                                 |
 | Event of a solar input or the inverter | Every event, except a solar input without a panel    | —                                                 |

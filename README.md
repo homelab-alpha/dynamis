@@ -351,7 +351,7 @@ or script. The list is closed until you select it.
 | **Modbus**   | The registers for Modbus TCP and RTU: address, type, scale, and access         |
 | **MQTT**     | The topics and the points; the points have the same numbers as the HTTP API    |
 
-- **Tested** holds the 169 keys that this card uses. They are tested with a real
+- **Tested** holds the 170 keys that this card uses. They are tested with a real
   battery.
 - **Indevolt docs**, **Modbus**, and **MQTT** hold everything in the
   [documentation of Indevolt](https://docs.indevolt.com/nl/docs/hardware/open-data/http-api),
@@ -477,7 +477,7 @@ type: custom:dynamis-card
 | `mode`                   | `standard`             | The mode in which the card starts: `standard` or `advanced`                            |
 | `view`                   | `schematic`            | The view in which the advanced mode starts: `schematic`, `data`, or `traces`           |
 | `show_summary`           | `true`                 | The charge, the state, and the time that remains                                       |
-| `show_stats`             | `true`                 | The tiles below the diagram. The traces do not have them                               |
+| `show_stats`             | `true`                 | The tiles below the diagram. The data view and the traces do not have them             |
 | `show_serials`           | `false`                | The serial numbers in the data view                                                    |
 | `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                |
 | `resolution_today`       | `1min`                 | The step in which today starts: `1min`, `5min`, or `15min`                             |

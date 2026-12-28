@@ -28,7 +28,7 @@
  *     view                     schematic (default) | data | traces: the view of the advanced mode in which the card starts.
  *   Elements
  *     show_summary             Charge, state, and the time that remains.
- *     show_stats               The tiles with the totals of today and the efficiency. Not in the traces.
+ *     show_stats               The tiles with the totals of today and the efficiency. Not in the data view and the traces.
  *     show_serials             Serial numbers in the data view (false by default).
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
@@ -79,7 +79,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.1.2";
+const DYNAMIS_VERSION = "0.5.1.3";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
@@ -258,6 +258,9 @@ const DYNAMIS_MPPT_KEYS = {
   temperature: [7636, 7637, 7640, 7641],
   event: [8138, 8102, 8132, 8133],
 };
+
+/** API key of the total solar power. The data view shows it above the solar inputs. */
+const DYNAMIS_SOLAR_KEY = 1501;
 
 /**
  * Rows of the other tables: [sensor, API key, unit, decimals, factor]. Without a unit the value is text. The unit `pf`
@@ -3859,8 +3862,9 @@ class DynamisCardReference {
         DYNAMIS_TABLES[name].map(([sensor, key]) => [`r_${sensor}`, String(key)]),
         ["key"],
       );
+    const solar = this._apiList("a_t_solar", [["r_battery_power", String(DYNAMIS_SOLAR_KEY)]], ["key"]);
     return [
-      [this._apiPacks(packs), this._apiInputs(inputs), list("grid"), list("bypass")],
+      [this._apiPacks(packs), this._apiInputs(inputs), solar, list("grid"), list("bypass")],
       [list("battery"), list("energy"), list("limits"), list("system")],
     ];
   }
@@ -6060,7 +6064,7 @@ const DYNAMIS_ED_EN = {
     mode: "The mode in which the card starts.",
     view: "The view in which the advanced mode starts.",
     show_summary: "Charge, state, and the time that remains.",
-    show_stats: "Totals of today and the efficiency, below the diagram. Not in the traces.",
+    show_stats: "Totals of today and the efficiency, below the diagram. Not in Data and Traces.",
     show_serials: "Shows the serial numbers in the data view.",
     period: "The period in which the traces start.",
     resolution_today: "Steps of 1 minute are a line, until you zoom in.",
@@ -6209,7 +6213,7 @@ const DYNAMIS_ED_NL = {
     mode: "De modus waarin de kaart start.",
     view: "De weergave waarin de geavanceerde modus start.",
     show_summary: "Lading, status en de resterende tijd.",
-    show_stats: "Totalen van vandaag en het rendement, onder het schema. Niet bij Verloop.",
+    show_stats: "Totalen van vandaag en het rendement, onder het schema. Niet bij Gegevens en Verloop.",
     show_serials: "Toont de serienummers in de weergave Gegevens.",
     period: "De periode waarin het verloop start.",
     resolution_today: "Stappen van 1 minuut zijn een lijn, tot je inzoomt.",

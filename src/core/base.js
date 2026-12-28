@@ -23,7 +23,7 @@
  *     view                     schematic (default) | data | traces: the view of the advanced mode in which the card starts.
  *   Elements
  *     show_summary             Charge, state, and the time that remains.
- *     show_stats               The tiles with the totals of today and the efficiency. Not in the traces.
+ *     show_stats               The tiles with the totals of today and the efficiency. Not in the data view and the traces.
  *     show_serials             Serial numbers in the data view (false by default).
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
@@ -74,7 +74,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.1.2";
+const DYNAMIS_VERSION = "0.5.1.3";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];

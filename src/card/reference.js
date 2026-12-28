@@ -55,8 +55,9 @@ class DynamisCardReference {
         DYNAMIS_TABLES[name].map(([sensor, key]) => [`r_${sensor}`, String(key)]),
         ["key"],
       );
+    const solar = this._apiList("a_t_solar", [["r_battery_power", String(DYNAMIS_SOLAR_KEY)]], ["key"]);
     return [
-      [this._apiPacks(packs), this._apiInputs(inputs), list("grid"), list("bypass")],
+      [this._apiPacks(packs), this._apiInputs(inputs), solar, list("grid"), list("bypass")],
       [list("battery"), list("energy"), list("limits"), list("system")],
     ];
   }

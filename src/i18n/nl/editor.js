@@ -66,7 +66,7 @@ const DYNAMIS_ED_NL = {
     mode: "De modus waarin de kaart start.",
     view: "De weergave waarin de geavanceerde modus start.",
     show_summary: "Lading, status en de resterende tijd.",
-    show_stats: "Totalen van vandaag en het rendement, onder het schema. Niet bij Verloop.",
+    show_stats: "Totalen van vandaag en het rendement, onder het schema. Niet bij Gegevens en Verloop.",
     show_serials: "Toont de serienummers in de weergave Gegevens.",
     period: "De periode waarin het verloop start.",
     resolution_today: "Stappen van 1 minuut zijn een lijn, tot je inzoomt.",

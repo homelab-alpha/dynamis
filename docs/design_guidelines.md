@@ -138,6 +138,10 @@ have the full width.
   next to the value otherwise.
 - Energy in kWh always has two decimals, in the tiles and in the tables.
 - The API key is the last column, in the secondary color.
+- The API reference stands below the tables and is closed at first, as the data
+  of Kairos. The text of its button never changes; the arrow shows whether it is
+  open. Its first tab, **Tested**, holds only keys that the card uses.
+- A table with a column for every pack fits on a smartphone, with smaller text.
 - A value that stands out is orange. The limits are the options `limit_*`;
   `README.md` lists them.
 

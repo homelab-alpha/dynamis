@@ -224,7 +224,7 @@ class DynamisCard extends HTMLElement {
   /* ------------------------------------------------------------------ shell and environment */
 
   _buildShell() {
-    const parts = ["head", "sum", "ctl", "main", "stats", "foot"];
+    const parts = ["head", "sum", "ctl", "main", "stats", "foot", "api"];
     this.shadowRoot.innerHTML =
       `<style id="tok"></style><style>${DYNAMIS_CSS}</style><ha-card><div class="dynamis" id="root">` +
       parts.map((p) => `<div class="r ${p}" id="${p}"></div>`).join("") +

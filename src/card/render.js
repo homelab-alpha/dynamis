@@ -31,6 +31,7 @@ class DynamisCardRender {
       this._put("main", this._statusHtml(status));
       this._put("stats", "");
       this._put("foot", "");
+      this._renderApi(false);
       return;
     }
     const m = this._model();
@@ -55,7 +56,11 @@ class DynamisCardRender {
     // The charts and the tables stand alone, without the tiles.
     this._put("stats", c.show_stats && !data && !traces ? this._statsHtml(m, advanced) : "");
     const at = this._updated();
-    this._put("foot", at ? `<span>${this._th("updated", { t: this._time(at) })}</span>` : "");
+    // The API reference belongs to the data view. A kiosk has no buttons.
+    const api = data && c.show_controls && this._el.root.dataset.mode !== "kiosk";
+    const last = at ? `<span>${this._th("updated", { t: this._time(at) })}</span>` : "";
+    this._put("foot", last + (api ? this._apiButton() : ""));
+    this._renderApi(api);
     this._scheduleHold();
   }
 

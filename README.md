@@ -50,11 +50,12 @@ A Home Assistant dashboard card and sensors for Indevolt home batteries.
    5. [Card](#card)
       1. [Standard](#standard)
       2. [Advanced](#advanced)
-      3. [Traces](#traces)
-      4. [Wall Display](#wall-display)
-      5. [Options](#options)
-      6. [Calculated Values](#calculated-values)
-      7. [Values That Stand Out](#values-that-stand-out)
+      3. [API Reference](#api-reference)
+      4. [Traces](#traces)
+      5. [Wall Display](#wall-display)
+      6. [Options](#options)
+      7. [Calculated Values](#calculated-values)
+      8. [Values That Stand Out](#values-that-stand-out)
    6. [Sensors](#sensors)
       1. [RESTful Sensors](#restful-sensors)
    7. [Register Scanner](#register-scanner)
@@ -124,6 +125,10 @@ Advanced mode, data (the first tables):
 
 ![Data view on desktop](./docs/images/screenshot_desktop_data.png)
 
+Advanced mode, data with the API reference:
+
+![API reference on desktop](./docs/images/screenshot_desktop_api_reference.png)
+
 Advanced mode, traces:
 
 ![Traces on desktop](./docs/images/screenshot_desktop_traces.png)
@@ -173,6 +178,10 @@ Advanced mode, schematic:
 Advanced mode, data (the first table):
 
 ![Data view on a smartphone](./docs/images/screenshot_smartphone_data.png)
+
+Advanced mode, data with the API reference:
+
+![API reference on a smartphone](./docs/images/screenshot_smartphone_api_reference.png)
 
 Advanced mode, traces:
 
@@ -319,7 +328,9 @@ battery with each pack, the grid, the AC output, and the bypass socket. A dashed
 line means that there is no power.
 
 **Data** shows every sensor in tables, with its API key. The filter finds a row
-by its name or its key.
+by its name or its key. Cell voltages have two decimals, as many as the battery
+reports, and the battery life left is in years, months, and days. See also
+[API Reference](#api-reference).
 
 **Traces** shows the past in charts below each other: power, solar, charge, cell
 voltages, and temperatures. See [Traces](#traces).
@@ -327,6 +338,34 @@ voltages, and temperatures. See [Traces](#traces).
 Select a tile, a part of the schematic, or a value to open the history of its
 sensor in Home Assistant. A calculated value has no history, because the card
 calculates it itself.
+
+### API Reference
+
+Select **Show API reference** below the tables of the data view, and the card
+shows the numbers to read the battery yourself, for example in your own sensor
+or script. The list is closed until you select it.
+
+| Tab          | Shows                                                                          |
+| :----------- | :----------------------------------------------------------------------------- |
+| **HTTP API** | The keys of `Indevolt.GetData`, with a switch: **Tested** or **Indevolt docs** |
+| **Modbus**   | The registers for Modbus TCP and RTU: address, type, scale, and access         |
+| **MQTT**     | The topics and the points; the points have the same numbers as the HTTP API    |
+
+- **Tested** holds the 169 keys that this card uses. They are tested with a real
+  battery.
+- **Indevolt docs**, **Modbus**, and **MQTT** hold everything in the
+  [documentation of Indevolt](https://docs.indevolt.com/nl/docs/hardware/open-data/http-api),
+  as it was on December 28, 2026. Dynamis does not use Modbus and MQTT, and
+  these lists are not tested.
+
+The filter of the data view also searches the reference. A number finds the
+range that holds it, such as 26010 in 26000–26047. A wall display in the mode
+`kiosk` has no buttons, so it has no reference.
+
+> [!CAUTION]
+>
+> Some keys and registers change the battery when you write to them. The card
+> itself only reads.
 
 ### Traces
 

@@ -79,7 +79,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.1.1";
+const DYNAMIS_VERSION = "0.5.1.2";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
@@ -433,6 +433,296 @@ function dynamisTokens(scheme, auto) {
     .map((k) => `--${k}:${val(k)}`)
     .join(";")};color-scheme:${scheme}}`;
 }
+
+// --- src/core/api_reference.js ---
+
+// The numbers in the documentation of Indevolt, for the API reference of the data view. The card itself uses only the keys
+// in core/shared.js. Checked with the documentation on December 28, 2026: https://docs.indevolt.com, "Open data".
+
+/**
+ * A row of `packs` (main unit and pack 1 to 5) and `inputs` (MPPT 1 to 4): the translation, the numbers, the name at
+ * Indevolt or the type, and the unit. A row of `lists`: the translation, the numbers as text, the name at Indevolt or
+ * the type, the unit, and for Modbus the access: `R` to read, `RW` to read and write. `write` only changes the battery.
+ */
+const DYNAMIS_API = {
+  // The HTTP API. MQTT has the same numbers.
+  http: {
+    packs: [
+      ["p_soc", [9000, 9016, 9035, 9054, 9149, 9202], "Batt SOC"],
+      ["p_soh", [9002, 9018, 9037, 9056, 9151, 9204], "SoH"],
+      ["p_voltage", [9004, 9020, 9039, 9058, 9153, 9206], "V"],
+      ["p_current", [9013, 19173, 19174, 19175, 19176, 19177], "A"],
+      ["a_current_second_key", [null, null, null, null, null, 9267], "A"],
+      ["p_cell_1_voltage", [9009, 9021, 9040, 9059, 9154, 9219], "Batt Cell1 V"],
+      ["p_cell_2_voltage", [9011, 9023, 9042, 9061, 9156, 9222], "Batt Cell2 V"],
+      ["p_temperature", [9012, 9030, 9049, 9068, 9163, 9216], "Batt Temp"],
+      ["a_coldest_cell", [null, 9028, 9047, 9066, 9161, 9214], "CellTmpMin", "°C"],
+      ["r_battery_operating_state", [9079, 9095, 9111, 9127, 9143, 9278], "DC/DC state"],
+      ["p_electric_heating_state", [9080, 9096, 9112, 9128, 9144, 9279], "electric heating state"],
+      ["p_electric_heating_temperature", [9081, 9097, 9113, 9129, 9145, 9280], "electric heating temperature"],
+      ["p_electric_heating_power", [9082, 9098, 9114, 9130, 9146, 9281], "electric heating power"],
+      ["p_charge_cycle", [9003, 9019, 9038, 9057, 9152, 9205], "NCyc"],
+      ["p_bms_firmware_version", [1109, 1137, 1139, 1141, 1143, 1099], "BMS version"],
+      ["p_dc_dc_firmware_version", [1120, 1136, 1138, 1140, 1142, 1098], "MPPT / DCDC version"],
+      ["r_device_serial_number", [9008, 9032, 9051, 9070, 9165, 9218], "SN"],
+    ],
+    inputs: [
+      ["p_voltage", [1600, 1601, 1602, 1603], "DCV"],
+      ["p_current", [1632, 1633, 1634, 1635], "DCA"],
+      ["p_power", [1664, 1665, 1666, 1667], "DCW"],
+      ["r_battery_operating_state", [26910, 26911, 26912, 26913], "DCSt"],
+      ["a_state_old_key", [7124, 7119, 7126, 7127], "DCSt"],
+      ["h_event", [8138, 8102, 8132, 8133], "DCEvt"],
+    ],
+    lists: {
+      t_battery: [
+        ["r_battery_operating_state", "6001", "BatteryState", ""],
+        ["r_battery_power", "6000", "BatteryPower", "W"],
+        ["r_battery_soc_total", "6002", "Battery SOC Total", "%"],
+        ["r_battery_soc_high_precision", "9405", "Total SOC", "%"],
+        ["r_battery_capacity", "142", "Rated Capacity", "kWh"],
+        ["a_charging_time", "11019", "ChargeLeftTime", "min"],
+        ["a_discharging_time", "11020", "DischargeLeftTime", "min"],
+        ["a_highest_charging_power", "114", "Maximum charge power", "W"],
+        ["a_highest_discharging_power", "115", "Maximum discharge power", "W"],
+        ["a_highest_number_of_strings", "6010", "Maximum number of strings", ""],
+      ],
+      t_energy: [
+        ["r_battery_charging_daily_kwh", "6004", "Day_B Charge Energy", "kWh"],
+        ["r_battery_discharging_daily_kwh", "6005", "Day_B disCharge Energy", "kWh"],
+        ["r_pv_generation_daily_kwh", "1502", "WH", "kWh"],
+        ["r_battery_charging_total_kwh", "6006", "B Charge Energy", "kWh"],
+        ["r_battery_discharging_total_kwh", "6007", "B disCharge Energy", "kWh"],
+        ["r_pv_generation_total_kwh", "1505", "Cumulative Production", "Wh"],
+        ["r_ac_input_total_kwh", "2107", "ActInWh", "kWh"],
+        ["a_ac_input_energy", "11007", "AC_WH_input", "Wh"],
+        ["r_ac_output_total_kwh", "2104", "Total AC Output Energy", "kWh"],
+        ["a_on_grid_output_today", "11036", "Day On_Grid output energy", "Wh"],
+        ["a_off_grid_output_today", "11037", "Day Off_Grid output energy", "Wh"],
+        ["a_off_grid_output_total", "2105", "Total off-grid bypass output energy", "kWh"],
+      ],
+      a_t_solar: [
+        ["r_battery_power", "1501", "Total DC Output Power", "W"],
+        ["a_power_second_key", "8500", "PV total power", ""],
+        ["a_number_of_inputs", "120", "Maximum MPPT Channels", ""],
+        ["a_rated_power", "11031", "MPPT rated power", "W"],
+      ],
+      t_grid: [
+        ["r_grid_voltage", "2600", "Grid voltage", "V"],
+        ["r_grid_frequency", "2612", "Grid voltage", "Hz"],
+        ["r_ac_input", "2101", "Total AC Input Power", "W"],
+        ["r_ac_output", "2108", "Total AC Output Power", "W"],
+        ["a_ac_output_second_key", "2278", "ACOutW", "W"],
+        ["a_home_use", "5000", "HomeUseW", "W"],
+        ["r_inverter_power", "2275", "INV input power", "W"],
+        ["a_inverter_current", "2086", "AphA", "A"],
+        ["a_inverter_voltage", "2083", "PhVphA", "V"],
+        ["r_inverter_frequency", "2095", "Hz", "Hz"],
+        ["r_inverter_apparant_power", "2098", "VA", "VA"],
+        ["r_inverter_reactive_power", "2097", "VAr", "var"],
+        ["r_inverter_power_factor", "2099", "PF", ""],
+        ["r_inverter_event", "8100", "Evt1", ""],
+        ["r_p1_meter_connection_status", "7120", "MeterState", ""],
+        ["r_p1_meter_power", "11016", "MeterPu", "W"],
+        ["a_rated_output", "4", "Rated output power", "W"],
+        ["a_highest_active_power", "614", "Maximum active power", "W"],
+        ["a_on_grid_rated_power", "11032", "On Grid rated power", "W"],
+        ["a_off_grid_rated_voltage", "11028", "Off Grid rated voltage", "V"],
+        ["a_off_grid_rated_frequency", "11029", "Off Grid rated frequency", "Hz"],
+        ["a_off_grid_rated_power", "11030", "Off Grid rated power", "W"],
+      ],
+      t_bypass: [
+        ["r_bypass_status", "680", "Bypass enable", ""],
+        ["a_key_load", "64100", "key load enable", ""],
+        ["r_bypass_operating_mode", "11039", "Bypass mode", ""],
+        ["r_bypass_power", "667", "Bypass power", "W"],
+        ["r_bypass_output_daily_wh", "9285", "Day - AC OUT discharge energy", "Wh"],
+        ["r_bypass_output_total_wh", "9284", "AC OUT discharge energy", "Wh"],
+        ["r_master_battery_bypass_input_daily_wh", "11035", "Day Microinverter generation energy", "Wh"],
+        ["r_master_battery_bypass_input_total_wh", "11034", "Microinverter generation energy", "Wh"],
+      ],
+      t_limits: [
+        ["r_backup_reserve_soc", "6105", "BackUpSoc", "%"],
+        ["r_maximum_ac_output_limit", "11011", "AC max discharge power", "W"],
+        ["r_grid_feed_in_power_limit", "11010", "FeedBack Power", "W"],
+        ["r_inverter_input_power_limit", "11009", "ACchargeSpeed", "W"],
+        ["r_grid_charging_status", "2618", "GridChargeEnable", ""],
+        ["r_light_status_indicator", "7171", "LED light strip enable", ""],
+        ["r_battery_calibration_interval", "8646", "Force Full Charge Interval", "d"],
+        ["r_battery_calibration_start_time", "8647", "Force Full Charge Start Time", ""],
+        ["a_calibration_power", "2802", "Forced AC charge power", "W"],
+        ["a_standby_timeout", "632", "Standby timeout", ""],
+        ["a_deep_sleep_start", "35001", "Deep Sleep start Time hour-min", ""],
+        ["a_deep_sleep_end", "35002", "Deep Sleep stop Time hour-min", ""],
+      ],
+      t_system: [
+        ["r_operating_mode", "7101", "SystemMode", ""],
+        ["r_system_event", "11006", "St", ""],
+        ["r_cluster_role", "606", "Master-slave identification", ""],
+        ["r_cluster_type", "669", "system Parallel Type", ""],
+        ["a_real_time_command", "6107", "Realtime Control Order", ""],
+        ["a_real_time_power", "6109", "Realtime Control Power", "W"],
+        ["a_real_time_end_charge", "6108", "Realtime Control end SOC", "%"],
+        ["a_load_points_1_to_48", "26000–26047", "Load point", "W"],
+        ["a_clock", "11008", "Time year-month", ""],
+        ["r_master_battery_ems_firmware_version", "1118", "EMS Version", ""],
+        ["r_master_battery_pcs_firmware_version", "1119", "Inverter Version", ""],
+        ["a_firmware_modbus", "1127", "Modbus Version", ""],
+        ["r_device_serial_number", "0", "Device SN", ""],
+      ],
+    },
+    write: [
+      ["r_backup_reserve_soc", "6505", "BackUpSoc", "%"],
+      ["r_maximum_ac_output_limit", "1147", "Max AC Output Power Setting", ""],
+      ["r_grid_feed_in_power_limit", "11010, 1146", "FeedBack Power", ""],
+      ["r_inverter_input_power_limit", "11009, 1138", "ACchargeSpeed", ""],
+      ["r_grid_charging_status", "2618, 1143", "GridChargeEnable", ""],
+      ["a_backup_charge", "1142", "Backup SOC Setting", ""],
+      ["r_p1_meter_power", "15203, 15204", "MeterPu", ""],
+      ["a_smart_socket", "18000", "SmartSocketState", ""],
+      ["a_smart_socket_power", "18001", "SmartSocketP", ""],
+      ["a_deep_sleep_start_and_end", "35001, 35002", "Deep Sleep Time", ""],
+      ["r_light_status_indicator", "35005, 7265", "LED light strip enable", ""],
+      ["r_bypass_status", "7266", "Bypass Setting", ""],
+      ["a_calibration", "8646, 8647, 2802", "Force Full Charge", ""],
+      ["r_operating_mode", "4, 47005", "SystemMode, Mode Setting", ""],
+      ["a_real_time_control", "47015–47017", "State, Power, SOC Setting", ""],
+      ["a_load", "1", "Load Setting", ""],
+      ["a_load_points_1_to_48", "12197–12244", "Load point", ""],
+    ],
+  },
+  modbus: {
+    packs: [
+      ["p_soc", [7593, 7594, 7595, 7596, 7597, 7598], "uint16 · × 0.1"],
+      ["p_soh", [6007, 6119, 6231, 6343, 6455, 6730], "uint16"],
+      ["p_voltage", [6010, 6122, 6234, 6346, 6458, 6733], "uint16 · × 0.01"],
+      ["p_current", [6108, 6220, 6332, 6444, 6556, 6831], "int16 · × 0.01"],
+      ["a_coldest_cell", [6018, 6130, 6242, 6354, 6466, 6741], "int16", "°C"],
+      ["r_battery_operating_state", [6588, 6620, 6652, 6684, 6716, 6860], "uint16"],
+      ["p_electric_heating_state", [6593, 6625, 6657, 6689, 6721, 6865], "enum16"],
+      ["p_electric_heating_temperature", [6594, 6626, 6658, 6690, 6722, 6866], "int16"],
+      ["p_electric_heating_power", [6595, 6627, 6659, 6691, 6723, 6867], "uint16"],
+      ["p_charge_cycle", [6008, 6120, 6232, 6344, 6456, 6731], "uint32"],
+      ["p_bms_firmware_version", [71, 93, 95, 97, 99, 10001], "uint16"],
+      ["p_dc_dc_firmware_version", [73, 92, 94, 96, 98, 10000], "uint16"],
+      ["r_device_serial_number", [6022, 6134, 6246, 6358, 6470, 6745], "string"],
+    ],
+    inputs: [
+      ["p_voltage", [2220, 2240, 2261, 2281], "uint16 · × 0.1"],
+      ["p_current", [2219, 2239, 2260, 2280], "uint16 · × 0.01"],
+      ["p_power", [2221, 2241, 2262, 2282], "uint16"],
+      ["r_battery_operating_state", [null, 2247, 2268, 2288], "enum16"],
+      ["h_event", [2228, 2248, 2269, 2289], "bitfield32"],
+    ],
+    lists: {
+      t_battery: [
+        ["r_battery_operating_state", "6563", "enum16", "", "R"],
+        ["r_battery_power", "6564", "int16", "W", "R"],
+        ["r_battery_soc_high_precision", "7599", "uint16 · × 0.1", "%", "R"],
+        ["r_battery_capacity", "89", "uint16", "Wh", "R"],
+        ["a_charging_time", "1282", "uint16", "min", "R"],
+        ["a_discharging_time", "1283", "uint16", "min", "R"],
+        ["a_highest_charging_power", "90", "uint16", "W", "R"],
+        ["a_highest_discharging_power", "91", "uint16", "W", "R"],
+        ["a_highest_number_of_strings", "80", "uint16", "", "R"],
+        ["a_time_since_full", "7600", "uint16", "h", "R"],
+      ],
+      t_energy: [
+        ["r_battery_charging_daily_kwh", "7519", "uint32", "Wh", "R"],
+        ["r_battery_discharging_daily_kwh", "7521", "uint32", "Wh", "R"],
+        ["r_pv_generation_daily_kwh", "124", "acc32", "Wh", "R"],
+        ["r_battery_charging_total_kwh", "1269", "uint32", "Wh", "R"],
+        ["r_battery_discharging_total_kwh", "1271", "uint32", "Wh", "R"],
+        ["r_pv_generation_total_kwh", "7512", "acc32", "Wh", "R"],
+        ["r_ac_input_total_kwh", "7510", "acc32", "Wh", "R"],
+        ["a_ac_input_energy", "170", "acc32", "Wh", "R"],
+        ["a_on_grid_output_today", "7549", "uint32", "Wh", "R"],
+        ["a_off_grid_output_today", "7551", "uint32", "Wh", "R"],
+      ],
+      a_t_solar: [
+        ["r_battery_power", "2250", "uint16", "W", "R"],
+        ["a_number_of_inputs", "78", "uint16", "", "R"],
+        ["a_rated_power", "7540", "uint16", "W", "R"],
+      ],
+      t_grid: [
+        ["r_grid_voltage", "7591", "uint16 · × 0.1", "V", "R"],
+        ["r_grid_frequency", "7592", "uint16 · × 0.01", "Hz", "R"],
+        ["r_ac_output", "1284", "uint16", "W", "R"],
+        ["a_home_use", "154", "int16", "W", "R"],
+        ["r_inverter_power", "174", "int16", "W", "R"],
+        ["a_inverter_current", "103", "uint16 · × 0.1", "A", "R"],
+        ["a_inverter_voltage", "110", "uint16 · × 0.1", "V", "R"],
+        ["r_inverter_frequency", "116", "uint16 · × 0.01", "Hz", "R"],
+        ["r_inverter_apparant_power", "118", "int16", "VA", "R"],
+        ["r_inverter_reactive_power", "120", "int16", "var", "R"],
+        ["r_inverter_power_factor", "122", "int16 · × 0.001", "", "R"],
+        ["r_inverter_event", "140", "bitfield32", "", "R"],
+        ["r_p1_meter_connection_status", "1246", "uint16", "", "RW"],
+        ["r_p1_meter_power", "1247", "int32", "W", "RW"],
+        ["a_rated_output", "81", "uint16", "W", "R"],
+        ["a_highest_active_power", "83", "uint16", "W", "R"],
+        ["a_on_grid_rated_power", "7541", "uint16", "W", "R"],
+        ["a_off_grid_rated_voltage", "7537", "uint16", "V", "R"],
+        ["a_off_grid_rated_frequency", "7538", "uint16", "Hz", "R"],
+        ["a_off_grid_rated_power", "7539", "uint16", "W", "R"],
+        ["a_grid_standard", "7240", "uint16", "", "RW"],
+      ],
+      a_t_bypass: [
+        ["r_bypass_status", "7266", "uint16", "", "RW"],
+        ["a_key_load", "7267", "uint16", "", "RW"],
+        ["r_bypass_operating_mode", "7554", "uint16", "", "R"],
+        ["r_bypass_power", "7553", "int16", "W", "R"],
+        ["r_bypass_output_daily_wh", "198", "uint32", "Wh", "R"],
+        ["r_bypass_output_total_wh", "196", "uint32", "Wh", "R"],
+        ["r_master_battery_bypass_input_daily_wh", "7547", "uint32", "Wh", "R"],
+        ["r_master_battery_bypass_input_total_wh", "7545", "uint32", "Wh", "R"],
+        ["a_smart_socket", "7238", "uint16", "", "RW"],
+        ["a_smart_socket_power", "7239", "uint16", "W", "RW"],
+      ],
+      t_limits: [
+        ["r_backup_reserve_soc", "1142", "uint16", "%", "RW"],
+        ["a_off_grid_reserve", "1154", "uint16", "%", "RW"],
+        ["r_maximum_ac_output_limit", "1147", "uint16", "W", "RW"],
+        ["r_grid_feed_in_power_limit", "1146", "uint16", "W", "RW"],
+        ["r_inverter_input_power_limit", "1138", "uint16", "W", "RW"],
+        ["r_grid_charging_status", "1143", "enum16", "", "RW"],
+        ["r_light_status_indicator", "7265", "uint16", "", "RW"],
+        ["r_battery_calibration_interval", "7268", "uint16", "", "RW"],
+        ["r_battery_calibration_start_time", "7269", "uint16", "", "RW"],
+        ["a_calibration_power", "7270", "uint16", "", "RW"],
+        ["a_full_charge_calibration", "7271", "uint16", "", "RW"],
+        ["a_counter_current_charging", "7272", "uint16", "", "RW"],
+        ["a_standby_timeout", "1140", "uint16", "h", "RW"],
+        ["a_deep_sleep_start", "1155", "uint16", "", "RW"],
+        ["a_deep_sleep_end", "1156", "uint16", "", "RW"],
+      ],
+      t_system: [
+        ["r_operating_mode", "1144", "enum16", "", "RW"],
+        ["a_system_state", "138", "enum16", "", "R"],
+        ["a_cloud_connection", "7075", "enum16", "", "RW"],
+        ["a_cluster_mode", "7241", "uint16", "", "RW"],
+        ["r_cluster_type", "7242", "uint16", "", "RW"],
+        ["a_real_time_command", "1150", "enum16", "", "RW"],
+        ["a_real_time_power", "1151", "uint16", "W", "RW"],
+        ["a_real_time_end_charge", "1152", "uint16", "%", "RW"],
+        ["a_load_points_1_to_48", "7080–7127", "uint16", "W", "RW"],
+        ["a_own_periods_1_to_24", "7300–7419", "5 per period", "", "RW"],
+        ["a_clock", "1132–1134", "uint16", "", "RW"],
+        ["r_master_battery_ems_firmware_version", "70", "uint16", "", "R"],
+        ["r_master_battery_pcs_firmware_version", "72", "uint16", "", "R"],
+        ["a_firmware_modbus", "7534", "uint16", "", "R"],
+        ["a_module_reset", "7560", "uint16", "", "R"],
+        ["a_shutdowns", "7586", "uint16", "", "R"],
+      ],
+    },
+  },
+  // The topics of MQTT: the translation, the topic, and the direction.
+  topics: [
+    ["a_topic_data", "/test/subtopic", "a_from_battery"],
+    ["a_topic_control", "/test/subtopic/control", "a_to_battery"],
+    ["a_topic_ack", "/test/subtopic/control_ack", "a_from_battery"],
+  ],
+};
 
 // --- src/core/helpers.js ---
 
@@ -895,6 +1185,96 @@ const DYNAMIS_I18N_EN = {
   s_no_events: "none",
   s_eps_mode: "EPS",
   s_microinverter_mode: "Microinverter",
+  a_title: "API reference",
+  a_show: "Show API reference",
+  g_api: "Interface",
+  g_keys: "Keys",
+  a_http: "HTTP API",
+  a_modbus: "Modbus",
+  a_mqtt: "MQTT",
+  a_tested: "Tested",
+  a_docs: "Indevolt docs",
+  a_note_tested: "The keys that this card uses, tested with a real battery.",
+  a_note_docs:
+    "All keys in the documentation of Indevolt. The card uses a part of them, see Tested. The others are not tested.",
+  a_note_modbus:
+    "All registers for Modbus TCP and RTU in the documentation of Indevolt. This card does not use Modbus, and the addresses are not tested. A writable value (RW) changes the battery.",
+  a_note_mqtt:
+    "The topics and points for MQTT in the documentation of Indevolt. The points have the same numbers as the keys of the HTTP API. This card does not use MQTT, and nothing here is tested.",
+  a_address: "Address",
+  a_type: "Type",
+  a_access: "Access",
+  a_point: "Point",
+  a_name: "Name at Indevolt",
+  a_topic: "Topic",
+  a_direction: "Direction",
+  a_writable: "writable",
+  a_t_solar: "Solar, total",
+  a_t_bypass: "Bypass and socket",
+  a_t_write: "Written, not read",
+  a_t_topics: "Topics",
+  a_write_note: "Changes the battery",
+  a_topics_note: "Defaults, can be changed",
+  a_mppt_note: "MPPT 1 to 4",
+  a_topic_data: "Data",
+  a_topic_control: "Commands",
+  a_topic_ack: "Answers",
+  a_from_battery: "from the battery",
+  a_to_battery: "to the battery",
+  a_ac_input_energy: "AC input energy",
+  a_ac_output_second_key: "AC output, second key",
+  a_backup_charge: "Backup charge",
+  a_calibration: "Calibration",
+  a_calibration_power: "Calibration power",
+  a_charging_time: "Charging time",
+  a_clock: "Clock",
+  a_cloud_connection: "Cloud connection",
+  a_cluster_mode: "Cluster mode",
+  a_coldest_cell: "Coldest cell",
+  a_counter_current_charging: "Counter-current charging",
+  a_current_second_key: "Current, second key",
+  a_deep_sleep_end: "Deep sleep, end",
+  a_deep_sleep_start: "Deep sleep, start",
+  a_deep_sleep_start_and_end: "Deep sleep, start and end",
+  a_discharging_time: "Discharging time",
+  a_firmware_modbus: "Firmware Modbus",
+  a_full_charge_calibration: "Full charge calibration",
+  a_grid_standard: "Grid standard",
+  a_highest_active_power: "Highest active power",
+  a_highest_charging_power: "Highest charging power",
+  a_highest_discharging_power: "Highest discharging power",
+  a_highest_number_of_strings: "Highest number of strings",
+  a_home_use: "Home use",
+  a_inverter_current: "Inverter current",
+  a_inverter_voltage: "Inverter voltage",
+  a_key_load: "Key load",
+  a_load: "Load",
+  a_load_points_1_to_48: "Load points 1 to 48",
+  a_module_reset: "Module reset",
+  a_number_of_inputs: "Number of inputs",
+  a_off_grid_output_today: "Off-grid output today",
+  a_off_grid_output_total: "Off-grid output total",
+  a_off_grid_rated_frequency: "Off-grid rated frequency",
+  a_off_grid_rated_power: "Off-grid rated power",
+  a_off_grid_rated_voltage: "Off-grid rated voltage",
+  a_off_grid_reserve: "Off-grid reserve",
+  a_on_grid_output_today: "On-grid output today",
+  a_on_grid_rated_power: "On-grid rated power",
+  a_own_periods_1_to_24: "Own periods 1 to 24",
+  a_power_second_key: "Power, second key",
+  a_rated_output: "Rated output",
+  a_rated_power: "Rated power",
+  a_real_time_command: "Real-time command",
+  a_real_time_control: "Real-time control",
+  a_real_time_end_charge: "Real-time end charge",
+  a_real_time_power: "Real-time power",
+  a_shutdowns: "Shutdowns",
+  a_smart_socket: "Smart socket",
+  a_smart_socket_power: "Smart socket power",
+  a_standby_timeout: "Standby timeout",
+  a_state_old_key: "State, old key",
+  a_system_state: "System state",
+  a_time_since_full: "Time since full",
 };
 
 // --- src/i18n/nl/card.js ---
@@ -1209,6 +1589,96 @@ const DYNAMIS_I18N_NL = {
   s_inverter_fault: "Omvormerstoring",
   s_grid_charging: "Laden van het net",
   s_grid_discharging: "Ontladen naar het net",
+  a_title: "API-referentie",
+  a_show: "Toon API-referentie",
+  g_api: "Koppeling",
+  g_keys: "Sleutels",
+  a_http: "HTTP API",
+  a_modbus: "Modbus",
+  a_mqtt: "MQTT",
+  a_tested: "Getest",
+  a_docs: "Indevolt-docs",
+  a_note_tested: "De sleutels die deze kaart gebruikt, getest met een echte accu.",
+  a_note_docs:
+    "Alle sleutels in de documentatie van Indevolt. De kaart gebruikt een deel ervan, zie Getest. De andere zijn niet getest.",
+  a_note_modbus:
+    "Alle registers voor Modbus TCP en RTU in de documentatie van Indevolt. Deze kaart gebruikt Modbus niet en de adressen zijn niet getest. Een schrijfbare waarde (RW) verandert de accu.",
+  a_note_mqtt:
+    "De topics en meetpunten voor MQTT in de documentatie van Indevolt. De meetpunten hebben dezelfde nummers als de sleutels van de HTTP API. Deze kaart gebruikt MQTT niet en niets hiervan is getest.",
+  a_address: "Adres",
+  a_type: "Type",
+  a_access: "Toegang",
+  a_point: "Meetpunt",
+  a_name: "Naam bij Indevolt",
+  a_topic: "Topic",
+  a_direction: "Richting",
+  a_writable: "schrijfbaar",
+  a_t_solar: "Zon, totaal",
+  a_t_bypass: "Bypass en stekker",
+  a_t_write: "Schrijven, niet lezen",
+  a_t_topics: "Topics",
+  a_write_note: "Verandert de accu",
+  a_topics_note: "Standaard, aan te passen",
+  a_mppt_note: "MPPT 1 tot 4",
+  a_topic_data: "Gegevens",
+  a_topic_control: "Opdrachten",
+  a_topic_ack: "Antwoorden",
+  a_from_battery: "van de accu",
+  a_to_battery: "naar de accu",
+  a_ac_input_energy: "Energie AC-ingang",
+  a_ac_output_second_key: "AC-uitgang, tweede sleutel",
+  a_backup_charge: "Reservelading",
+  a_calibration: "Kalibratie",
+  a_calibration_power: "Kalibratievermogen",
+  a_charging_time: "Laadtijd",
+  a_clock: "Klok",
+  a_cloud_connection: "Cloudverbinding",
+  a_cluster_mode: "Clustermodus",
+  a_coldest_cell: "Koudste cel",
+  a_counter_current_charging: "Laden met tegenstroom",
+  a_current_second_key: "Stroom, tweede sleutel",
+  a_deep_sleep_end: "Diepe slaap, einde",
+  a_deep_sleep_start: "Diepe slaap, begin",
+  a_deep_sleep_start_and_end: "Diepe slaap, begin en einde",
+  a_discharging_time: "Ontlaadtijd",
+  a_firmware_modbus: "Firmware Modbus",
+  a_full_charge_calibration: "Kalibratie bij volle lading",
+  a_grid_standard: "Netnorm",
+  a_highest_active_power: "Hoogste werkelijk vermogen",
+  a_highest_charging_power: "Hoogste laadvermogen",
+  a_highest_discharging_power: "Hoogste ontlaadvermogen",
+  a_highest_number_of_strings: "Hoogste aantal strings",
+  a_home_use: "Verbruik thuis",
+  a_inverter_current: "Stroom omvormer",
+  a_inverter_voltage: "Spanning omvormer",
+  a_key_load: "Belangrijke verbruiker",
+  a_load: "Verbruiker",
+  a_load_points_1_to_48: "Verbruikspunten 1 tot 48",
+  a_module_reset: "Herstart module",
+  a_number_of_inputs: "Aantal ingangen",
+  a_off_grid_output_today: "Uitvoer zonder net vandaag",
+  a_off_grid_output_total: "Uitvoer zonder net totaal",
+  a_off_grid_rated_frequency: "Nominale frequentie zonder net",
+  a_off_grid_rated_power: "Nominaal vermogen zonder net",
+  a_off_grid_rated_voltage: "Nominale spanning zonder net",
+  a_off_grid_reserve: "Reserve zonder net",
+  a_on_grid_output_today: "Uitvoer naar net vandaag",
+  a_on_grid_rated_power: "Nominaal vermogen met net",
+  a_own_periods_1_to_24: "Eigen perioden 1 tot 24",
+  a_power_second_key: "Vermogen, tweede sleutel",
+  a_rated_output: "Nominaal uitgangsvermogen",
+  a_rated_power: "Nominaal vermogen",
+  a_real_time_command: "Directe opdracht",
+  a_real_time_control: "Directe aansturing",
+  a_real_time_end_charge: "Directe eindlading",
+  a_real_time_power: "Direct vermogen",
+  a_shutdowns: "Aantal keer uitgeschakeld",
+  a_smart_socket: "Slimme stekker",
+  a_smart_socket_power: "Vermogen slimme stekker",
+  a_standby_timeout: "Tijd tot stand-by",
+  a_state_old_key: "Status, oude sleutel",
+  a_system_state: "Status systeem",
+  a_time_since_full: "Tijd sinds vol",
 };
 
 // --- src/i18n/card.js ---
@@ -1248,6 +1718,7 @@ const DYNAMIS_ICONS = {
   loop: '<path d="M4 9h14M14 5l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
   wave: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
   plug: '<path d="M8 3v5M16 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
+  table: '<rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M3 9.5h18M9 9.5v10"/>',
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15.5 15.5 5 5"/>',
   warn: '<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17.2v.1"/>',
 };
@@ -1657,7 +2128,27 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 .zh .ic{width:18px;height:18px;stroke-width:2.5}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .traces{position:relative;min-width:0}
-.foot{display:flex;font-size:var(--t-c1);color:var(--label2)}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:var(--t-c1);color:var(--label2)}
+.lnk{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-14px 0 -14px auto;padding:0;border:0;
+  background:none;color:var(--accent);font:inherit;font-size:var(--t-foot);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lnk .ic{width:17px;height:17px}.lnk .ic:last-child{width:13px;height:13px;stroke-width:2.5;transition:transform .2s}
+.lnk.on .ic:last-child{transform:rotate(180deg)}
+
+/* The API reference below the data view. */
+.api{padding-top:16px;border-top:var(--hair) solid var(--sep)}
+.ah{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;padding:0 4px}
+.ah .at{margin:0;font-size:var(--t-head);font-weight:600}
+.ah .tools{display:flex;flex-wrap:wrap;gap:10px 12px}
+[data-mode="compact"] .ah .tools{flex-direction:column-reverse;width:100%}[data-mode="compact"] .ah .seg{display:grid}
+[data-mode="compact"] .ah{padding:0}[data-mode="compact"] .ah .at{padding:0 4px}
+.an{max-width:80em;margin:10px 4px 16px;font-size:var(--t-c1);line-height:1.45;color:var(--label2)}
+.o-a_t_topics{margin-bottom:20px}.o-a_t_solar{order:4}.o-a_t_bypass{order:7}.o-a_t_write{order:10}
+.nums small{display:block;margin-top:1px;font-size:var(--t-c2,11px);font-weight:400;color:var(--label2);white-space:normal}
+.nums .ky{padding-block:7px;color:var(--label);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nums td.dim{white-space:normal}.nums .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--t-c1)}.nums .mono small{font-family:var(--font,inherit)}
+[data-mode="compact"] .mx table{font-size:11px}[data-mode="compact"] .mx th,[data-mode="compact"] .mx td{padding-inline:3px}
+[data-mode="compact"] .mx tbody th{min-width:0}[data-mode="compact"] .mx tr>:first-child{padding-inline-start:10px}
+[data-mode="compact"] .mx tr>:last-child{padding-inline-end:10px}
 .status{display:flex;flex-direction:column;align-items:center;gap:6px;padding:32px 16px;text-align:center}
 .status .ic{width:34px;height:34px;margin-bottom:6px;color:var(--label2)}
 .status .st{font-size:var(--t-head);font-weight:600}
@@ -1902,7 +2393,7 @@ class DynamisCard extends HTMLElement {
   /* ------------------------------------------------------------------ shell and environment */
 
   _buildShell() {
-    const parts = ["head", "sum", "ctl", "main", "stats", "foot"];
+    const parts = ["head", "sum", "ctl", "main", "stats", "foot", "api"];
     this.shadowRoot.innerHTML =
       `<style id="tok"></style><style>${DYNAMIS_CSS}</style><ha-card><div class="dynamis" id="root">` +
       parts.map((p) => `<div class="r ${p}" id="${p}"></div>`).join("") +
@@ -2584,15 +3075,9 @@ class DynamisCardCalculate {
 // The controls: mode, view, and filter. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardControls {
-  /**
-   * Builds the controls only when the set of controls or the language changes, and updates them in place otherwise, so
-   * the thumb of a segmented control can move and the filter keeps its focus.
-   */
-  _renderControls(ok) {
-    const c = this._config;
-    const advanced = this._mode() === "advanced";
-    // An option is a value, or a value with its text and, for an icon, its name.
-    const seg = (key, label, options) =>
+  /** A segmented control. An option is a value, or a value with its text and, for an icon, its name. */
+  _seg(key, label, options) {
+    return (
       `<div class="seg" role="radiogroup" aria-label="${this._th(label)}" data-g="${key}" ` +
       `style="--n:${options.length}"><span class="th"></span>` +
       options
@@ -2603,7 +3088,29 @@ class DynamisCardControls {
             `${name ? ` aria-label="${name}" title="${name}"` : ""}>${text}</button>`,
         )
         .join("") +
-      `</div>`;
+      `</div>`
+    );
+  }
+
+  /** Shows the present choice in the segmented controls of a part. */
+  _syncSegs(part, cur) {
+    part.querySelectorAll(".seg").forEach((el) => {
+      const btns = [...el.querySelectorAll("button")];
+      const idx = btns.findIndex((b) => b.dataset.v === cur[el.dataset.g]);
+      btns.forEach((b, i) => b.setAttribute("aria-checked", String(i === idx)));
+      dynamisRadioTabs(btns, idx);
+      el.style.setProperty("--i", Math.max(0, idx));
+    });
+  }
+
+  /**
+   * Builds the controls only when the set of controls or the language changes, and updates them in place otherwise, so
+   * the thumb of a segmented control can move and the filter keeps its focus.
+   */
+  _renderControls(ok) {
+    const c = this._config;
+    const advanced = this._mode() === "advanced";
+    const seg = (key, label, options) => this._seg(key, label, options);
     const mode = c.show_mode_button ? seg("mode", "g_mode", DYNAMIS_MODES) : "";
     const view = advanced && c.show_view_button ? seg("view", "g_view", DYNAMIS_VIEWS) : "";
     const filter =
@@ -2625,13 +3132,7 @@ class DynamisCardControls {
       cur.res = this._step(this._span());
       cur.chart_style = this._ui.chart_style || c.chart_style;
     }
-    this._el.ctl.querySelectorAll(".seg").forEach((el) => {
-      const btns = [...el.querySelectorAll("button")];
-      const idx = btns.findIndex((b) => b.dataset.v === cur[el.dataset.g]);
-      btns.forEach((b, i) => b.setAttribute("aria-checked", String(i === idx)));
-      dynamisRadioTabs(btns, idx);
-      el.style.setProperty("--i", Math.max(0, idx));
-    });
+    this._syncSegs(this._el.ctl, cur);
     this._syncPeriod();
   }
 
@@ -2689,6 +3190,7 @@ class DynamisCardRender {
       this._put("main", this._statusHtml(status));
       this._put("stats", "");
       this._put("foot", "");
+      this._renderApi(false);
       return;
     }
     const m = this._model();
@@ -2713,7 +3215,11 @@ class DynamisCardRender {
     // The charts and the tables stand alone, without the tiles.
     this._put("stats", c.show_stats && !data && !traces ? this._statsHtml(m, advanced) : "");
     const at = this._updated();
-    this._put("foot", at ? `<span>${this._th("updated", { t: this._time(at) })}</span>` : "");
+    // The API reference belongs to the data view. A kiosk has no buttons.
+    const api = data && c.show_controls && this._el.root.dataset.mode !== "kiosk";
+    const last = at ? `<span>${this._th("updated", { t: this._time(at) })}</span>` : "";
+    this._put("foot", last + (api ? this._apiButton() : ""));
+    this._renderApi(api);
     this._scheduleHold();
   }
 
@@ -3291,6 +3797,160 @@ class DynamisCardTables {
       .filter(Boolean)
       .map((c) => `<div>${c}</div>`)
       .join("")}</div>`;
+  }
+}
+
+// --- src/card/reference.js ---
+
+// The API reference below the data view: the keys that the card uses, and the numbers in the documentation of Indevolt
+// for the HTTP API, Modbus, and MQTT. Mixed into DynamisCard (see card/assemble.js).
+
+class DynamisCardReference {
+  /** The button in the footer. Its text stays the same; the arrow and `aria-expanded` tell whether the list is open. */
+  _apiButton() {
+    return (
+      `<button type="button" class="lnk${this._ui.api ? " on" : ""}" data-act="api" data-f="api" ` +
+      `aria-expanded="${!!this._ui.api}" aria-controls="api">${dynamisIcon("table")}<span>${this._th("a_show")}</span>` +
+      `${dynamisIcon("down")}</button>`
+    );
+  }
+
+  /** Renders the reference when it is open. The lists never change, so they are built only for another choice. */
+  _renderApi(show) {
+    if (!show || !this._ui.api) {
+      this._put("api", "");
+      return;
+    }
+    const cur = { api_tab: this._ui.api_tab || "http", api_keys: this._ui.api_keys || "tested" };
+    const key = [cur.api_tab, cur.api_keys, this._filter, this._lang(), this._el.root.dataset.mode].join("|");
+    if (this._apiKey !== key) {
+      this._apiKey = key;
+      this._apiText = this._apiHtml(cur);
+    }
+    this._put("api", this._apiText);
+    this._syncSegs(this._el.api, cur);
+  }
+
+  _apiHtml({ api_tab: tab, api_keys: keys }) {
+    const option = (list) => list.map((v) => [v, this._th(`a_${v}`)]);
+    const tested = tab === "http" && keys === "tested";
+    const note = tab === "http" ? keys : tab;
+    const parts = tested ? this._apiTested() : this._apiDocs(tab);
+    const body = parts.map((c) => c.filter(Boolean).join(""));
+    return (
+      `<header class="ah"><h3 class="at">${this._th("a_title")}</h3><div class="tools">` +
+      `${tab === "http" ? this._seg("api_keys", "g_keys", option(["tested", "docs"])) : ""}` +
+      `${this._seg("api_tab", "g_api", option(["http", "modbus", "mqtt"]))}</div></header>` +
+      `<p class="an">${this._th(`a_note_${note}`)}</p>${tab === "mqtt" ? this._apiTopics() : ""}` +
+      (body.some(Boolean)
+        ? `<div class="tables${body.every(Boolean) ? "" : " one"}">${body.map((c) => (c ? `<div>${c}</div>` : "")).join("")}</div>`
+        : `<div class="status" role="status"><div class="sd">${this._th("no_match")}</div></div>`)
+    );
+  }
+
+  /** The keys that the card reads, from the same lists as the tables. */
+  _apiTested() {
+    const units = { voltage: "p_voltage", current: "p_current", power: "p_power", temperature: "p_temperature" };
+    const packs = Object.entries(DYNAMIS_PACK_KEYS).map(([field, list]) => [`p_${field}`, list]);
+    const inputs = Object.entries(DYNAMIS_MPPT_KEYS).map(([field, list]) => [units[field] || "h_event", list]);
+    const list = (name) =>
+      this._apiList(
+        `t_${name}`,
+        DYNAMIS_TABLES[name].map(([sensor, key]) => [`r_${sensor}`, String(key)]),
+        ["key"],
+      );
+    return [
+      [this._apiPacks(packs), this._apiInputs(inputs), list("grid"), list("bypass")],
+      [list("battery"), list("energy"), list("limits"), list("system")],
+    ];
+  }
+
+  /** Everything in the documentation of Indevolt. The points of MQTT are the keys of the HTTP API. */
+  _apiDocs(tab) {
+    const modbus = tab === "modbus";
+    const { packs, inputs, lists, write } = modbus ? DYNAMIS_API.modbus : DYNAMIS_API.http;
+    const head = modbus ? ["a_address", "a_type", "a_access"] : [tab === "mqtt" ? "a_point" : "key", "a_name"];
+    const list = (name) => (lists[name] ? this._apiList(name, lists[name], head) : "");
+    return [
+      [
+        this._apiPacks(packs),
+        this._apiInputs(inputs),
+        ...["t_bypass", "a_t_bypass", "t_system"].map(list),
+        write ? this._apiList("a_t_write", write, head, "a_write_note") : "",
+      ],
+      ["t_battery", "t_energy", "a_t_solar", "t_grid", "t_limits"].map(list),
+    ];
+  }
+
+  _apiTopics() {
+    return this._apiList("a_t_topics", DYNAMIS_API.topics, ["a_topic", "a_direction"], "a_topics_note");
+  }
+
+  /** True when a row fits the filter. A number also finds the range that holds it, such as 26010 in 26000–26047. */
+  _apiMatch(name, more, numbers) {
+    const text = [name, more, numbers].flat().join(" ").toLowerCase();
+    const ranges = [...String(numbers).matchAll(/(\d+)–(\d+)/g)].map((r) => [Number(r[1]), Number(r[2])]);
+    return this._filter
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean)
+      .every((w) => text.includes(w) || (/^\d+$/.test(w) && ranges.some(([a, b]) => w >= a && w <= b)));
+  }
+
+  _apiSection(title, note, table, cls) {
+    return (
+      `<section class="tbl nums o-${title} ${cls}"><header><h4 class="tt">${this._th(title)}</h4>` +
+      `<span class="ts">${note ? this._th(note) : ""}</span></header>${table}</section>`
+    );
+  }
+
+  /** The label of a row, with its unit and a second line. */
+  _apiLabel(name, small) {
+    return `<th scope="row">${dynamisEsc(name)}${small ? `<small>${dynamisEsc(small)}</small>` : ""}</th>`;
+  }
+
+  /** A table with a column for every pack or input. */
+  _apiMatrix(title, note, names, rows) {
+    const html = rows
+      .map(([key, numbers, small = "", unit = ""]) => {
+        const name = this._t(key) + (unit ? `, ${unit}` : "");
+        if (!this._apiMatch(name, small, numbers)) return "";
+        const cells = numbers.map((n) => `<td class="${n === null ? "dim" : "ky"}">${n === null ? "–" : n}</td>`);
+        return `<tr>${this._apiLabel(name, small)}${cells.join("")}</tr>`;
+      })
+      .join("");
+    return html ? this._apiSection(title, note, this._table(title, ["", ...names], html), "mx") : "";
+  }
+
+  _apiPacks(rows) {
+    return this._apiMatrix("t_packs", "", [this._th("main"), 1, 2, 3, 4, 5], rows);
+  }
+
+  _apiInputs(rows) {
+    return this._apiMatrix("t_mppt", "a_mppt_note", [1, 2, 3, 4], rows);
+  }
+
+  /** A table with one number in a row. On a smartphone, everything after the number stands below it. */
+  _apiList(title, rows, head, note) {
+    const small = this._el.root.dataset.mode === "compact";
+    const html = rows
+      .map(([key, number, second, unit, access]) => {
+        const topic = title === "a_t_topics";
+        const name = this._t(key) + (unit && !topic ? `, ${unit}` : "");
+        const more = topic ? this._t(second) : second;
+        if (!this._apiMatch(name, more || "", number)) return "";
+        const below = small && more ? more + (access === "RW" ? ` · ${this._t("a_writable")}` : "") : "";
+        const rest = small ? [] : [more, access].slice(0, head.length - 1);
+        return (
+          `<tr>${this._apiLabel(name)}<td class="ky${topic ? " mono" : ""}">${dynamisEsc(number)}` +
+          `${below ? `<small>${dynamisEsc(below)}</small>` : ""}</td>` +
+          `${rest.map((v) => `<td class="dim">${dynamisEsc(v)}</td>`).join("")}</tr>`
+        );
+      })
+      .join("");
+    if (!html) return "";
+    const names = (small ? head.slice(0, 1) : head).map((k) => this._th(k));
+    return this._apiSection(title, note, this._table(title, ["", ...names], html), "");
   }
 }
 
@@ -5264,9 +5924,12 @@ class DynamisCardInput {
     }
   }
 
-  /** The buttons of the traces. */
+  /** The buttons of the traces, and the button of the API reference. */
   _act(name) {
-    if (name === "now") this._choosePeriod("day");
+    if (name === "api") {
+      this._ui.api = !this._ui.api;
+      this._update();
+    } else if (name === "now") this._choosePeriod("day");
     else if (name === "back" || name === "forward") this._stepPeriod(name === "back" ? -1 : 1);
     else if (name === "unzoom") {
       this._applyZoom(0, 1);
@@ -5315,6 +5978,7 @@ dynamisMix(
   DynamisCardRender,
   DynamisCardFlow,
   DynamisCardTables,
+  DynamisCardReference,
   DynamisCardPeriod,
   DynamisCardCalendar,
   DynamisCardHistory,

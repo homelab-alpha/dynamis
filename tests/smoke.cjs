@@ -224,6 +224,102 @@ async function testData() {
   });
 }
 
+async function testReference() {
+  const act = async (page, sel) => {
+    await page.evaluate((x) => window.card.shadowRoot.querySelector(x).click(), sel);
+    await page.waitForTimeout(60);
+  };
+  const root = (page, fn, arg) =>
+    page.evaluate(`((r, a) => (${fn})(r, a))(window.card.shadowRoot, ${JSON.stringify(arg)})`);
+  const numbers = (page) =>
+    root(page, (r) =>
+      [...r.querySelectorAll("#api .ky")].flatMap((c) =>
+        (c.firstChild.nodeValue.match(/\d+(–\d+)?/g) || []).map(String),
+      ),
+    );
+  const button = (page) =>
+    root(page, (r) => {
+      const b = r.querySelector('[data-act="api"]');
+      return b ? `${b.textContent.trim()} ${b.getAttribute("aria-expanded")}` : "none";
+    });
+  await withCard("API reference", DATA, {}, 1100, async (page) => {
+    check("the reference is closed at first", (await text(page, "#api")) === "", await text(page, "#api"));
+    check("its button is below the tables", (await button(page)) === "Show API reference false", await button(page));
+    await act(page, '[data-act="api"]');
+    check(
+      "the text of the button stays the same",
+      (await button(page)) === "Show API reference true",
+      await button(page),
+    );
+    const tested = new Set(await numbers(page));
+    check("it opens with the 169 keys of the card", tested.size === 169 && tested.has("7636"), String(tested.size));
+    await act(page, '[data-k="api_keys"][data-v="docs"]');
+    const docs = await numbers(page);
+    const read = await root(page, (r) =>
+      [...r.querySelectorAll("#api section:not(.o-a_t_write) .ky")].map((c) => c.firstChild.nodeValue),
+    );
+    check("the docs have 200 keys and one range to read", new Set(read).size === 201, String(new Set(read).size));
+    check("and keys that only write", docs.includes("47005") && docs.includes("12197–12244"));
+    await act(page, '[data-k="api_tab"][data-v="modbus"]');
+    const modbus = await numbers(page);
+    check("Modbus has its own addresses", modbus.includes("7593") && !modbus.includes("9016"), String(modbus.length));
+    check("Modbus has no choice of keys", !(await root(page, (r) => !!r.querySelector('[data-g="api_keys"]'))));
+    const row = await root(page, (r) =>
+      [...r.querySelectorAll("#api tr")]
+        .map((t) => [...t.children].map((c) => c.textContent).join("|"))
+        .filter((t) => t.startsWith("Reserve"))
+        .join(),
+    );
+    check("Modbus shows the type and the access", row === "Reserve, %|1142|uint16|RW", row);
+    await act(page, '[data-k="api_tab"][data-v="mqtt"]');
+    const mqtt = await text(page, "#api");
+    check("MQTT shows the topics", mqtt.includes("/test/subtopic/control_ack") && mqtt.includes("not use MQTT"));
+    await root(page, (r) => r.querySelector('[data-k="api_tab"][data-v="mqtt"]').focus());
+    await page.keyboard.press("ArrowLeft");
+    const focus = await root(page, (r) => r.activeElement.dataset.v + r.activeElement.getAttribute("aria-checked"));
+    check("the arrow keys choose a tab and keep the focus", focus === "modbustrue", focus);
+    await setStates(page, { battery_power: -300 });
+    check("a new value keeps the reference open", (await button(page)).endsWith("true"));
+    const found = async (word) => {
+      await page.evaluate((w) => {
+        const el = window.card.shadowRoot.getElementById("flt");
+        el.value = w;
+        el.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+      }, word);
+      return String(await numbers(page));
+    };
+    check("the filter searches the reference", (await found("7599")) === "7599", await found("7599"));
+    check("a number finds its range", (await found("7100")) === "7080–7127", await found("7100"));
+    await found("xyz");
+    check("no result says so", (await text(page, "#api")).endsWith("Nothing matches this filter."));
+    await found("");
+    await act(page, '[data-act="api"]');
+    check("the button closes it again", (await text(page, "#api")) === "");
+    await act(page, '[data-k="view"][data-v="schematic"]');
+    check("only the data view has the button", (await button(page)) === "none", await button(page));
+  });
+  for (const [name, config, width] of [
+    ["a kiosk", { ...DATA, kiosk: true }, 1920],
+    ["a card without controls", { ...DATA, show_controls: false }, 1100],
+  ]) {
+    await withCard(name, config, {}, width, async (page) =>
+      check(`${name} has no button for the reference`, (await button(page)) === "none", await button(page)),
+    );
+  }
+  await withCard("reference on a smartphone", DATA, {}, 390, async (page) => {
+    await act(page, '[data-act="api"]');
+    for (const [tab, keys] of [["http", "tested"], ["http", "docs"], ["modbus"], ["mqtt"]]) {
+      await act(page, `[data-k="api_tab"][data-v="${tab}"]`);
+      if (keys) await act(page, `[data-k="api_keys"][data-v="${keys}"]`);
+      const wide = await root(
+        page,
+        (r) => [...r.querySelectorAll("#api .tw")].filter((t) => t.scrollWidth > t.clientWidth + 1).length,
+      );
+      check(`every table fits on a smartphone, ${tab} ${keys || ""}`.trim(), wide === 0, String(wide));
+    }
+  });
+}
+
 async function testLimits() {
   const cases = [
     ["battery_pack_1_soc", 40],
@@ -1572,6 +1668,7 @@ async function testEditor() {
     testSchematic,
     testPacks,
     testData,
+    testReference,
     testLimits,
     testUnavailable,
     testCalculated,

@@ -16,13 +16,13 @@
     - name: "Indevolt API - Battery Pack 3 Serial Number"
       unique_id: "indevolt_api_battery_pack_3_serial_number"
       value_template: "{{ value_json['9070'] }}"
-      availability: "{{ value_json['9070'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9070'] is defined }}"
       icon: mdi:identifier
 
     - name: "Indevolt API - Battery Pack 3 SoC"
       unique_id: "indevolt_api_battery_pack_3_soc"
       value_template: "{{ value_json['9054'] }}"
-      availability: "{{ value_json['9054'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9054'] is defined }}"
       device_class: battery
       state_class: measurement
       unit_of_measurement: "%"
@@ -30,7 +30,7 @@
     - name: "Indevolt API - Battery Pack 3 SoH"
       unique_id: "indevolt_api_battery_pack_3_soh"
       value_template: "{{ value_json['9056'] }}"
-      availability: "{{ value_json['9056'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9056'] is defined }}"
       device_class: battery
       state_class: measurement
       unit_of_measurement: "%"
@@ -38,7 +38,7 @@
     - name: "Indevolt API - Battery Pack 3 Voltage"
       unique_id: "indevolt_api_battery_pack_3_voltage"
       value_template: "{{ value_json['9058'] }}"
-      availability: "{{ value_json['9058'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9058'] is defined }}"
       device_class: voltage
       state_class: measurement
       unit_of_measurement: "V"
@@ -46,7 +46,7 @@
     - name: "Indevolt API - Battery Pack 3 Current"
       unique_id: "indevolt_api_battery_pack_3_current"
       value_template: "{{ value_json['19175'] }}"
-      availability: "{{ value_json['19175'] is defined }}"
+      availability: "{{ value_json is defined and value_json['19175'] is defined }}"
       device_class: current
       state_class: measurement
       unit_of_measurement: "A"
@@ -54,7 +54,7 @@
     - name: "Indevolt API - Battery Pack 3 Temperature"
       unique_id: "indevolt_api_battery_pack_3_temperature"
       value_template: "{{ value_json['9068'] }}"
-      availability: "{{ value_json['9068'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9068'] is defined }}"
       device_class: temperature
       state_class: measurement
       unit_of_measurement: "°C"
@@ -62,7 +62,7 @@
     - name: "Indevolt API - Battery Pack 3 Temperature (MOS)"
       unique_id: "indevolt_api_battery_pack_3_temperature_mos"
       value_template: "{{ value_json['9117'] }}"
-      availability: "{{ value_json['9117'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9117'] is defined }}"
       device_class: temperature
       state_class: measurement
       unit_of_measurement: "°C"
@@ -71,7 +71,7 @@
     - name: "Indevolt API - Battery Pack 3 Cell 1 Voltage"
       unique_id: "indevolt_api_battery_pack_3_cell_1_voltage"
       value_template: "{{ value_json['9059'] }}"
-      availability: "{{ value_json['9059'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9059'] is defined }}"
       device_class: voltage
       state_class: measurement
       unit_of_measurement: "V"
@@ -79,7 +79,7 @@
     - name: "Indevolt API - Battery Pack 3 Cell 2 Voltage"
       unique_id: "indevolt_api_battery_pack_3_cell_2_voltage"
       value_template: "{{ value_json['9061'] }}"
-      availability: "{{ value_json['9061'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9061'] is defined }}"
       device_class: voltage
       state_class: measurement
       unit_of_measurement: "V"
@@ -87,7 +87,7 @@
     - name: "Indevolt API - Battery Pack 3 Charge Cycle"
       unique_id: "indevolt_api_battery_pack_3_charge_cycle"
       value_template: "{{ value_json['9057'] }}"
-      availability: "{{ value_json['9057'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9057'] is defined }}"
       unit_of_measurement: "cycles"
       icon: mdi:counter
 
@@ -98,13 +98,13 @@
           0: 'OFF',
           1: 'ON'
         } %} {{ states.get(value_json['9128'] | int, 'Unknown') }}
-      availability: "{{ value_json['9128'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9128'] is defined }}"
       icon: mdi:radiator
 
     - name: "Indevolt API - Battery Pack 3 Electric Heating Power"
       unique_id: "indevolt_api_battery_pack_3_electric_heating_power"
       value_template: "{{ value_json['9130'] }}"
-      availability: "{{ value_json['9130'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9130'] is defined }}"
       device_class: power
       state_class: measurement
       unit_of_measurement: "W"
@@ -112,7 +112,7 @@
     - name: "Indevolt API - Battery Pack 3 Electric Heating Temperature"
       unique_id: "indevolt_api_battery_pack_3_electric_heating_temperature"
       value_template: "{{ value_json['9129'] }}"
-      availability: "{{ value_json['9129'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9129'] is defined }}"
       device_class: temperature
       state_class: measurement
       unit_of_measurement: "°C"
@@ -127,20 +127,20 @@
           2: 'Discharging',
           3: 'Protection'
         } %} {{ states.get(value_json['9127'] | int, 'Unknown') }}
-      availability: "{{ value_json['9127'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9127'] is defined }}"
       icon: mdi:battery-sync
 
     # Battery Pack 4
     - name: "Indevolt API - Battery Pack 4 Serial Number"
       unique_id: "indevolt_api_battery_pack_4_serial_number"
       value_template: "{{ value_json['9165'] }}"
-      availability: "{{ value_json['9165'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9165'] is defined }}"
       icon: mdi:identifier
 
     - name: "Indevolt API - Battery Pack 4 SoC"
       unique_id: "indevolt_api_battery_pack_4_soc"
       value_template: "{{ value_json['9149'] }}"
-      availability: "{{ value_json['9149'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9149'] is defined }}"
       device_class: battery
       state_class: measurement
       unit_of_measurement: "%"
@@ -148,7 +148,7 @@
     - name: "Indevolt API - Battery Pack 4 SoH"
       unique_id: "indevolt_api_battery_pack_4_soh"
       value_template: "{{ value_json['9151'] }}"
-      availability: "{{ value_json['9151'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9151'] is defined }}"
       device_class: battery
       state_class: measurement
       unit_of_measurement: "%"
@@ -156,7 +156,7 @@
     - name: "Indevolt API - Battery Pack 4 Voltage"
       unique_id: "indevolt_api_battery_pack_4_voltage"
       value_template: "{{ value_json['9153'] }}"
-      availability: "{{ value_json['9153'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9153'] is defined }}"
       device_class: voltage
       state_class: measurement
       unit_of_measurement: "V"
@@ -164,7 +164,7 @@
     - name: "Indevolt API - Battery Pack 4 Current"
       unique_id: "indevolt_api_battery_pack_4_current"
       value_template: "{{ value_json['19176'] }}"
-      availability: "{{ value_json['19176'] is defined }}"
+      availability: "{{ value_json is defined and value_json['19176'] is defined }}"
       device_class: current
       state_class: measurement
       unit_of_measurement: "A"
@@ -172,7 +172,7 @@
     - name: "Indevolt API - Battery Pack 4 Temperature"
       unique_id: "indevolt_api_battery_pack_4_temperature"
       value_template: "{{ value_json['9163'] }}"
-      availability: "{{ value_json['9163'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9163'] is defined }}"
       device_class: temperature
       state_class: measurement
       unit_of_measurement: "°C"
@@ -180,7 +180,7 @@
     - name: "Indevolt API - Battery Pack 4 Temperature (MOS)"
       unique_id: "indevolt_api_battery_pack_4_temperature_mos"
       value_template: "{{ value_json['9133'] }}"
-      availability: "{{ value_json['9133'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9133'] is defined }}"
       device_class: temperature
       state_class: measurement
       unit_of_measurement: "°C"
@@ -189,7 +189,7 @@
     - name: "Indevolt API - Battery Pack 4 Cell 1 Voltage"
       unique_id: "indevolt_api_battery_pack_4_cell_1_voltage"
       value_template: "{{ value_json['9154'] }}"
-      availability: "{{ value_json['9154'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9154'] is defined }}"
       device_class: voltage
       state_class: measurement
       unit_of_measurement: "V"
@@ -197,7 +197,7 @@
     - name: "Indevolt API - Battery Pack 4 Cell 2 Voltage"
       unique_id: "indevolt_api_battery_pack_4_cell_2_voltage"
       value_template: "{{ value_json['9156'] }}"
-      availability: "{{ value_json['9156'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9156'] is defined }}"
       device_class: voltage
       state_class: measurement
       unit_of_measurement: "V"
@@ -205,7 +205,7 @@
     - name: "Indevolt API - Battery Pack 4 Charge Cycle"
       unique_id: "indevolt_api_battery_pack_4_charge_cycle"
       value_template: "{{ value_json['9152'] }}"
-      availability: "{{ value_json['9152'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9152'] is defined }}"
       unit_of_measurement: "cycles"
       icon: mdi:counter
 
@@ -216,13 +216,13 @@
           0: 'OFF',
           1: 'ON'
         } %} {{ states.get(value_json['9144'] | int, 'Unknown') }}
-      availability: "{{ value_json['9144'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9144'] is defined }}"
       icon: mdi:radiator
 
     - name: "Indevolt API - Battery Pack 4 Electric Heating Power"
       unique_id: "indevolt_api_battery_pack_4_electric_heating_power"
       value_template: "{{ value_json['9146'] }}"
-      availability: "{{ value_json['9146'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9146'] is defined }}"
       device_class: power
       state_class: measurement
       unit_of_measurement: "W"
@@ -230,7 +230,7 @@
     - name: "Indevolt API - Battery Pack 4 Electric Heating Temperature"
       unique_id: "indevolt_api_battery_pack_4_electric_heating_temperature"
       value_template: "{{ value_json['9145'] }}"
-      availability: "{{ value_json['9145'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9145'] is defined }}"
       device_class: temperature
       state_class: measurement
       unit_of_measurement: "°C"
@@ -245,20 +245,20 @@
           2: 'Discharging',
           3: 'Protection'
         } %} {{ states.get(value_json['9143'] | int, 'Unknown') }}
-      availability: "{{ value_json['9143'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9143'] is defined }}"
       icon: mdi:battery-sync
 
     # Battery Pack 5
     - name: "Indevolt API - Battery Pack 5 Serial Number"
       unique_id: "indevolt_api_battery_pack_5_serial_number"
       value_template: "{{ value_json['9218'] }}"
-      availability: "{{ value_json['9218'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9218'] is defined }}"
       icon: mdi:identifier
 
     - name: "Indevolt API - Battery Pack 5 SoC"
       unique_id: "indevolt_api_battery_pack_5_soc"
       value_template: "{{ value_json['9202'] }}"
-      availability: "{{ value_json['9202'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9202'] is defined }}"
       device_class: battery
       state_class: measurement
       unit_of_measurement: "%"
@@ -266,7 +266,7 @@
     - name: "Indevolt API - Battery Pack 5 SoH"
       unique_id: "indevolt_api_battery_pack_5_soh"
       value_template: "{{ value_json['9204'] }}"
-      availability: "{{ value_json['9204'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9204'] is defined }}"
       device_class: battery
       state_class: measurement
       unit_of_measurement: "%"
@@ -274,7 +274,7 @@
     - name: "Indevolt API - Battery Pack 5 Voltage"
       unique_id: "indevolt_api_battery_pack_5_voltage"
       value_template: "{{ value_json['9206'] }}"
-      availability: "{{ value_json['9206'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9206'] is defined }}"
       device_class: voltage
       state_class: measurement
       unit_of_measurement: "V"
@@ -282,7 +282,7 @@
     - name: "Indevolt API - Battery Pack 5 Current"
       unique_id: "indevolt_api_battery_pack_5_current"
       value_template: "{{ value_json['19177'] }}"
-      availability: "{{ value_json['19177'] is defined }}"
+      availability: "{{ value_json is defined and value_json['19177'] is defined }}"
       device_class: current
       state_class: measurement
       unit_of_measurement: "A"
@@ -290,7 +290,7 @@
     - name: "Indevolt API - Battery Pack 5 Temperature"
       unique_id: "indevolt_api_battery_pack_5_temperature"
       value_template: "{{ value_json['9216'] }}"
-      availability: "{{ value_json['9216'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9216'] is defined }}"
       device_class: temperature
       state_class: measurement
       unit_of_measurement: "°C"
@@ -298,7 +298,7 @@
     - name: "Indevolt API - Battery Pack 5 Temperature (MOS)"
       unique_id: "indevolt_api_battery_pack_5_temperature_mos"
       value_template: "{{ value_json['9270'] }}"
-      availability: "{{ value_json['9270'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9270'] is defined }}"
       device_class: temperature
       state_class: measurement
       unit_of_measurement: "°C"
@@ -307,7 +307,7 @@
     - name: "Indevolt API - Battery Pack 5 Cell 1 Voltage"
       unique_id: "indevolt_api_battery_pack_5_cell_1_voltage"
       value_template: "{{ value_json['9219'] }}"
-      availability: "{{ value_json['9219'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9219'] is defined }}"
       device_class: voltage
       state_class: measurement
       unit_of_measurement: "V"
@@ -315,7 +315,7 @@
     - name: "Indevolt API - Battery Pack 5 Cell 2 Voltage"
       unique_id: "indevolt_api_battery_pack_5_cell_2_voltage"
       value_template: "{{ value_json['9222'] }}"
-      availability: "{{ value_json['9222'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9222'] is defined }}"
       device_class: voltage
       state_class: measurement
       unit_of_measurement: "V"
@@ -323,7 +323,7 @@
     - name: "Indevolt API - Battery Pack 5 Charge Cycle"
       unique_id: "indevolt_api_battery_pack_5_charge_cycle"
       value_template: "{{ value_json['9205'] }}"
-      availability: "{{ value_json['9205'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9205'] is defined }}"
       unit_of_measurement: "cycles"
       icon: mdi:counter
 
@@ -334,13 +334,13 @@
           0: 'OFF',
           1: 'ON'
         } %} {{ states.get(value_json['9279'] | int, 'Unknown')}}
-      availability: "{{ value_json['9279'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9279'] is defined }}"
       icon: mdi:radiator
 
     - name: "Indevolt API - Battery Pack 5 Electric Heating Power"
       unique_id: "indevolt_api_battery_pack_5_electric_heating_power"
       value_template: "{{ value_json['9281'] }}"
-      availability: "{{ value_json['9281'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9281'] is defined }}"
       device_class: power
       state_class: measurement
       unit_of_measurement: "W"
@@ -348,7 +348,7 @@
     - name: "Indevolt API - Battery Pack 5 Electric Heating Temperature"
       unique_id: "indevolt_api_battery_pack_5_electric_heating_temperature"
       value_template: "{{ value_json['9280'] }}"
-      availability: "{{ value_json['9280'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9280'] is defined }}"
       device_class: temperature
       state_class: measurement
       unit_of_measurement: "°C"
@@ -363,5 +363,5 @@
           2: 'Discharging',
           3: 'Protection'
         } %} {{ states.get(value_json['9278'] | int, 'Unknown') }}
-      availability: "{{ value_json['9278'] is defined }}"
+      availability: "{{ value_json is defined and value_json['9278'] is defined }}"
       icon: mdi:battery-sync

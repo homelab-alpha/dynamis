@@ -41,7 +41,7 @@
       unique_id: "indevolt_api_template_sensor"
 
       value_template: "{{ value_json['0'] }}"
-      availability: "{{ value_json['0'] is defined }}"
+      availability: "{{ value_json is defined and value_json['0'] is defined }}"
 
       icon: mdi:transmission-tower
 
@@ -74,7 +74,7 @@
       unique_id: "indevolt_api_template_binary_sensor"
 
       value_template: "{{ value_json['online'] }}"
-      availability: "{{ value_json['online'] is defined }}"
+      availability: "{{ value_json is defined and value_json['online'] is defined }}"
 
       device_class: connectivity # Examples: connectivity, power, problem, motion
 

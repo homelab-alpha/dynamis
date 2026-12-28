@@ -21,7 +21,7 @@ class DynamisCard extends HTMLElement {
     // The days that Home Assistant has only in steps of an hour.
     this._coarseDays = new Set();
     this._cal = null;
-    this._zooms = {};
+    this._zoom = null;
     this._zoomRaf = 0;
     // The chosen step of the traces, and whether it stays; the fingers on the charts.
     this._at = this._pin = null;

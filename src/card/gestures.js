@@ -9,42 +9,27 @@ class DynamisCardGestures {
     return ((clientX - r.left) * (this._geo.W / (r.width || 1)) - this._geo.ml) / this._geo.pw;
   }
 
-  /** The pointer is on the charts, and not on a zoom bar. */
-  _onPlot(e) {
-    return !!e.target.closest(".plot") && !e.target.closest(".zb");
-  }
-
-  /** The step of a chart under the pointer, or null outside the charts and where there is no data yet. */
-  _stepAt(n, clientX, clamp) {
+  /** The step under the pointer, or null outside the charts and where there is no data yet. */
+  _stepAt(clientX, clamp) {
     const d = this._drawn;
     let f = this._fraction(clientX);
     if (!clamp && (f < -0.01 || f > 1.01)) return null;
     f = dynamisClamp(f, 0, 1);
-    const { v0, v1 } = this._geo.charts[n];
+    const { v0, v1 } = this._geo;
     return d.last < 0 ? null : dynamisClamp(this._stepOf(d.starts, v0 + f * (v1 - v0)), 0, d.last);
-  }
-
-  /** The chart at the height of the pointer: its number. */
-  _chartAt(e) {
-    const all = [...this._el.main.querySelectorAll(".tc")];
-    const n = all.findIndex((el) => e.clientY <= el.getBoundingClientRect().bottom);
-    return n < 0 ? all.length - 1 : n;
   }
 
   _onDown(e) {
     if (this._barDown(e)) return;
     const plot = e.target.closest(".plot");
-    if (!this._onPlot(e) || !this._geo || (e.pointerType === "mouse" && (e.button !== 0 || e.ctrlKey))) return;
-    // A second finger can touch another chart; the gesture stays with the chart it began on.
-    const n = this._tap && e.pointerType !== "mouse" ? this._tap.n : this._chartAt(e);
-    const { id } = this._series[n];
+    if (!plot || !this._geo || (e.pointerType === "mouse" && (e.button !== 0 || e.ctrlKey))) return;
     try {
       plot.setPointerCapture(e.pointerId);
     } catch (err) {
       // The pointer is already gone.
     }
     if (e.pointerType === "mouse") {
-      this._drag = { n, id, x: e.clientX, f: dynamisClamp(this._fraction(e.clientX), 0, 1), moved: false };
+      this._drag = { x: e.clientX, f: dynamisClamp(this._fraction(e.clientX), 0, 1), moved: false };
       return;
     }
     this._touch.set(e.pointerId, e.clientX);
@@ -52,10 +37,10 @@ class DynamisCardGestures {
       // Two fingers: the moments under them stay under them.
       this._tap = null;
       this._choose(null);
-      this._pinch = { id, at: this._fingers().map((x) => this._place(id, x)) };
+      this._pinch = this._fingers().map((x) => this._place(x));
     } else if (this._touch.size === 1) {
-      const i = this._stepAt(n, e.clientX);
-      this._tap = { id: e.pointerId, n, x: e.clientX, y: e.clientY, i, was: this._pin, moved: false };
+      const i = this._stepAt(e.clientX);
+      this._tap = { id: e.pointerId, x: e.clientX, y: e.clientY, i, was: this._pin, moved: false };
       if (i !== null) this._choose(i, false);
     }
   }
@@ -66,24 +51,23 @@ class DynamisCardGestures {
   }
 
   /** A place of the pointer as a part of the whole period. */
-  _place(id, clientX) {
-    const z = this._zoomOf(id);
+  _place(clientX) {
+    const z = this._zoom || { a: 0, b: 1 };
     return z.a + this._fraction(clientX) * (z.b - z.a);
   }
 
   _pinchTo() {
     const [f, g] = this._fingers().map((x) => this._fraction(x));
-    const { id } = this._pinch;
-    const [a, b] = this._pinch.at;
+    const [a, b] = this._pinch;
     if (g - f < 0.02 || b - a <= 0) return;
     const w = dynamisClamp((b - a) / (g - f), this._minZoom(), 1);
-    this._applyZoom(id, (a + b) / 2 - ((f + g) / 2) * w, w);
+    this._applyZoom((a + b) / 2 - ((f + g) / 2) * w, w);
   }
 
   _onMove(e) {
     if (this._barMove(e)) return;
     if (!this._geo) return;
-    if (!this._onPlot(e)) {
+    if (!e.target.closest(".plot")) {
       this._onLeave(e);
       return;
     }
@@ -99,7 +83,7 @@ class DynamisCardGestures {
       }
       if (g) this._endDrag();
       if (this._pin !== null) return;
-      const i = this._stepAt(this._chartAt(e), e.clientX);
+      const i = this._stepAt(e.clientX);
       if (i !== null || this._at !== null) this._choose(i, false);
       return;
     }
@@ -112,15 +96,15 @@ class DynamisCardGestures {
     const t = this._tap;
     if (!t || t.id !== e.pointerId) return;
     if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 6) t.moved = true;
-    const i = this._stepAt(t.n, e.clientX, true);
+    const i = this._stepAt(e.clientX, true);
     if (i !== null) this._choose(i, false);
   }
 
-  /** The part that the mouse selects in a chart; without `g` it goes away. */
+  /** The part that the mouse selects, in every chart; without `g` it goes away. */
   _showSelection(g) {
     const { ml, pw } = this._geo;
-    this._el.main.querySelectorAll("svg.c .sel").forEach((el, n) => {
-      const [a, b] = g && g.n === n ? [g.f, g.to].sort((x, y) => x - y) : [0, 0];
+    this._el.main.querySelectorAll("svg.c .sel").forEach((el) => {
+      const [a, b] = g ? [g.f, g.to].sort((x, y) => x - y) : [0, 0];
       el.setAttribute("x", (ml + a * pw).toFixed(1));
       el.setAttribute("width", ((b - a) * pw).toFixed(1));
     });
@@ -143,14 +127,12 @@ class DynamisCardGestures {
       this._endDrag();
       if (cancelled) return;
       if (g.moved) {
-        const z = this._zoomOf(g.id);
+        const z = this._zoom || { a: 0, b: 1 };
         const [a, b] = [g.f, g.to].sort((x, y) => x - y);
-        if ((b - a) * this._geo.pw >= DYNAMIS_DRAG_PX) {
-          this._applyZoom(g.id, z.a + a * (z.b - z.a), (b - a) * (z.b - z.a));
-        }
+        if ((b - a) * this._geo.pw >= DYNAMIS_DRAG_PX) this._applyZoom(z.a + a * (z.b - z.a), (b - a) * (z.b - z.a));
         return;
       }
-      const i = this._stepAt(g.n, e.clientX);
+      const i = this._stepAt(e.clientX);
       if (i !== null) this._choose(this._pin === i ? null : i, this._pin !== i);
       return;
     }
@@ -166,12 +148,12 @@ class DynamisCardGestures {
     this._lastTap = null;
     if (!cancelled && !t.moved) {
       const now = e.timeStamp;
-      if (last && last.n === t.n && now - last.now < 350 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 32) {
+      if (last && now - last.now < 350 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 32) {
         this._choose(null);
-        this._zoomToggle(this._series[t.n].id, e.clientX);
+        this._zoomToggle(e.clientX);
         return;
       }
-      this._lastTap = { now, n: t.n, x: e.clientX, y: e.clientY };
+      this._lastTap = { now, x: e.clientX, y: e.clientY };
     }
     if (cancelled || t.moved || t.i === null || t.was === t.i) this._choose(null);
     else this._choose(t.i, true);
@@ -183,9 +165,9 @@ class DynamisCardGestures {
 
   _onDouble(e) {
     // Touch has its own double tap, because not every browser sends this event.
-    if (!this._geo || !this._onPlot(e) || this._coarse()) return;
+    if (!this._geo || !e.target.closest(".plot") || this._coarse()) return;
     this._choose(null);
-    this._zoomToggle(this._series[this._chartAt(e)].id, e.clientX);
+    this._zoomToggle(e.clientX);
   }
 
   /**
@@ -193,32 +175,30 @@ class DynamisCardGestures {
    * Everything else scrolls the page.
    */
   _onWheel(e) {
-    if (!this._geo || !this._onPlot(e)) return;
-    const { id } = this._series[this._chartAt(e)];
+    if (!this._geo || !e.target.closest(".plot")) return;
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
-    const z = this._zooms[id];
+    const z = this._zoom;
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault();
       // A pinch on a trackpad sends small steps, a wheel large ones.
       const dy = dynamisClamp(e.deltaY * unit, -60, 60);
-      this._zoomBy(id, Math.exp(dy * 0.008), dynamisClamp(this._fraction(e.clientX), 0, 1));
+      this._zoomBy(Math.exp(dy * 0.008), dynamisClamp(this._fraction(e.clientX), 0, 1));
       return;
     }
     const by = (e.shiftKey ? e.deltaX || e.deltaY : e.deltaX) * unit;
     if (!z || !by || (!e.shiftKey && Math.abs(e.deltaX) < Math.abs(e.deltaY))) return;
     e.preventDefault();
-    this._applyZoom(id, z.a + (by / this._geo.pw) * (z.b - z.a), z.b - z.a);
+    this._applyZoom(z.a + (by / this._geo.pw) * (z.b - z.a), z.b - z.a);
   }
 
-  /** The keys on a chart: arrows, Page, Home, and End choose a moment; + - 0 zoom that chart. */
+  /** The keys on the charts: arrows, Page, Home, and End choose a moment; + - 0 zoom. */
   _plotKey(e) {
     const d = this._drawn;
-    const id = e.target.dataset.chart;
-    if (!id || !d || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.id !== "plot" || !d || e.ctrlKey || e.metaKey || e.altKey) return;
     if (["+", "=", "-", "_", "0"].includes(e.key)) {
       e.preventDefault();
-      if (e.key === "0") this._applyZoom(id, 0, 1);
-      else this._zoomStep(id, e.key === "+" || e.key === "=" ? 0.5 : 2);
+      if (e.key === "0") this._applyZoom(0, 1);
+      else this._zoomStep(e.key === "+" || e.key === "=" ? 0.5 : 2);
       return;
     }
     if (e.key === "Escape") {
@@ -242,7 +222,7 @@ class DynamisCardGestures {
     e.preventDefault();
     // The first key shows the latest moment, so nothing is skipped.
     const i = this._at === null && e.key.startsWith("Arrow") ? from : dynamisClamp(to, 0, d.last);
-    this._reveal(id, i);
+    this._reveal(i);
     this._choose(i, true, true);
   }
 }

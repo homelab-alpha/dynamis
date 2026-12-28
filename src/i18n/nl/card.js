@@ -75,7 +75,6 @@ const DYNAMIS_I18N_NL = {
   discharged: "Ontladen",
   c_charge: "Lading",
   c_cells: "Celspanning",
-  c_spread: "Celverschil",
   c_temperature: "Temperatuur",
   charge: "Lading",
   highest: "Hoogste",

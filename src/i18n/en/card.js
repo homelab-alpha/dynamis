@@ -75,7 +75,6 @@ const DYNAMIS_I18N_EN = {
   discharged: "Discharged",
   c_charge: "Charge",
   c_cells: "Cell voltage",
-  c_spread: "Cell spread",
   c_temperature: "Temperature",
   charge: "Charge",
   highest: "Highest",

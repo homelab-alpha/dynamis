@@ -21,13 +21,15 @@ class DynamisCardMarks {
   }
 
   /** The points of one run, flat to the edges of its first and last step. With `steps`, every step is flat. */
-  _points(values, [a, b], { x0, x1, x, y }, steps) {
+  _points(values, [a, b], { x0, x1, x, y, now }, steps) {
+    // The step of this moment is not over, so its line ends at now.
+    const end = (i) => (now !== null && x0(i) <= now ? Math.min(x1(i), now) : x1(i));
     const list = steps ? [] : [[x0(a), y(values[a])]];
     for (let i = a; i <= b; i += 1) {
-      if (steps) list.push([x0(i), y(values[i])], [x1(i), y(values[i])]);
-      else list.push([x(i), y(values[i])]);
+      if (steps) list.push([x0(i), y(values[i])], [end(i), y(values[i])]);
+      else if (x(i) < end(i)) list.push([x(i), y(values[i])]);
     }
-    if (!steps) list.push([x1(b), y(values[b])]);
+    if (!steps) list.push([end(b), y(values[b])]);
     return list;
   }
 
@@ -58,8 +60,10 @@ class DynamisCardMarks {
       `<clipPath id="${name}"><rect x="${ml}" y="${from.toFixed(1)}" width="${pw}" height="${Math.max(0, to - from).toFixed(1)}"/></clipPath>`;
     const path = (pts) =>
       chart.steps ? `M${pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("L")}` : dynamisCurve(pts);
-    const line = (d, tone, dash) =>
-      d ? `<path class="li" d="${d}" ${paint(tone, "stroke")}${dash ? ` stroke-dasharray="${dash}"` : ""}/>` : "";
+    const line = (d, tone, dash, thin) =>
+      d
+        ? `<path class="li${thin ? " th" : ""}" d="${d}" ${paint(tone, "stroke")}${dash ? ` stroke-dasharray="${dash}"` : ""}/>`
+        : "";
     let defs = clip(id, 0, H);
     let html = "";
     const solid = this._opacity("bar_opacity");
@@ -77,8 +81,8 @@ class DynamisCardMarks {
     const soft = this._opacity("line_opacity");
     const fade = (name, tone, from, to) =>
       `<linearGradient id="${name}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${from.toFixed(1)}" ` +
-      `y2="${to.toFixed(1)}"><stop offset="0" stop-opacity="${Math.min(0.9, soft + 0.15).toFixed(2)}" ` +
-      `${paint(tone, "stop-color")}/><stop offset="1" stop-opacity=".03" ${paint(tone, "stop-color")}/></linearGradient>`;
+      `y2="${to.toFixed(1)}"><stop offset="0" stop-opacity="${(soft * 0.75).toFixed(2)}" ` +
+      `${paint(tone, "stop-color")}/><stop offset="1" stop-opacity=".02" ${paint(tone, "stop-color")}/></linearGradient>`;
     chart.areas.forEach((a, n) => {
       const { hi, lo } = this._extremes([a.v], i0, i1);
       if (!hi) return;
@@ -110,7 +114,7 @@ class DynamisCardMarks {
       const runs = this._runs(high, i0, i1).map((r) => [high, low].map((v) => this._points(v, r, c, chart.steps)));
       const d = runs.map(([up, down]) => `${path(up)}L${path(down.reverse()).slice(1)}Z`).join("");
       if (d && o) html += `<path class="bd" d="${d}" fill-opacity="${o.toFixed(2)}" ${paint("green", "fill")}/>`;
-      if (edge) html += [0, 1].map((n) => line(runs.map((r) => path(r[n])).join(""), "green")).join("");
+      if (edge) html += [0, 1].map((n) => line(runs.map((r) => path(r[n])).join(""), "green", "", n)).join("");
     }
     for (const l of chart.lines) {
       const d = this._runs(l.v, i0, i1)
@@ -150,7 +154,7 @@ class DynamisCardMarks {
     if (!this._config.show_extremes || !hi || hi.v === lo.v) return "";
     return [hi, lo]
       .map((e) => {
-        const text = this._num(e.v, chart.axis === undefined ? chart.dec : chart.axis);
+        const text = this._num(e.v, chart.dec);
         const w = (text.length * 6.8 + 10) * k;
         const [px, py] = [x(e.i), y(e.v)];
         const lx = dynamisClamp(px, ml + w / 2, ml + pw - w / 2);

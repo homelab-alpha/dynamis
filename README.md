@@ -346,8 +346,9 @@ A blue line with the label **Now** marks the present moment, as in
 [Kairos](https://github.com/homelab-alpha/kairos). In steps of a day or longer,
 it stands in the middle of the bar of now.
 
-The charts grow in height with the width of the card. With the option `kiosk`
-the height is fixed, because a wall display does not scroll.
+All charts have the same height, and they grow with the width of the card. With
+the option `kiosk` the height is fixed, because a wall display does not scroll.
+There the charts have the full width, and the summary stands next to the title.
 
 **Bars and lines.** Power, solar, and charge are bars: a higher bar has more
 color. The cells and the temperature are lines. When bars would be too thin, for
@@ -434,7 +435,7 @@ type: custom:dynamis-card
 | `mode`                   | `standard`             | The mode in which the card starts: `standard` or `advanced`                            |
 | `view`                   | `schematic`            | The view in which the advanced mode starts: `schematic`, `data`, or `traces`           |
 | `show_summary`           | `true`                 | The charge, the state, and the time that remains                                       |
-| `show_stats`             | `true`                 | The tiles below the diagram                                                            |
+| `show_stats`             | `true`                 | The tiles below the diagram. The traces do not have them                               |
 | `show_serials`           | `false`                | The serial numbers in the data view                                                    |
 | `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                |
 | `resolution`             | `15min`                | The step in which a day starts: `1min`, `5min`, or `15min`                             |

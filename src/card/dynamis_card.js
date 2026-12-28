@@ -274,13 +274,12 @@ class DynamisCard extends HTMLElement {
     const need = (advanced ? (this._big ? 780 : 860) : this._big ? 620 : 680) * rem * scale;
     const data = advanced && this._view() === "data";
     const side =
-      this._big &&
-      !data &&
-      (cfg.show_summary || cfg.show_stats) &&
-      ((inner - 32) * 13) / 18 >= (traces ? 620 * rem * scale : need);
+      this._big && !data && !traces && (cfg.show_summary || cfg.show_stats) && ((inner - 32) * 13) / 18 >= need;
     this._wide = mode !== "compact" && (!w || side || inner >= need);
     root.dataset.flow = this._wide ? "wide" : "tall";
     root.dataset.side = String(side);
+    // The traces have no tiles, so there the charts get the full width and the summary stands next to the title.
+    root.dataset.band = String(this._big && traces);
     // The room for the charts, and the scale of their text.
     this._room = (side ? ((inner - 32) * 13) / 18 : inner) || 600;
     this._k = rem * scale;

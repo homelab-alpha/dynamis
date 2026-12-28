@@ -65,7 +65,7 @@ const DYNAMIS_ED_EN = {
     mode: "The mode in which the card starts.",
     view: "The view in which the advanced mode starts.",
     show_summary: "Charge, state, and the time that remains.",
-    show_stats: "Totals of today and the efficiency, below the diagram.",
+    show_stats: "Totals of today and the efficiency, below the diagram. Not in the traces.",
     show_serials: "Shows the serial numbers in the data view.",
     period: "The period in which the traces start.",
     resolution: "A longer period has its own steps, such as an hour or a day.",

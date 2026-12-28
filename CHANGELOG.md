@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- feat(card): add an API reference [52a0beb](https://github.com/homelab-alpha/dynamis/commit/52a0beb20020232fb97ad2ecb71a16c55dc5ba7b) by [@homelab-alpha](https://github.com/homelab-alpha)
+
+### Changed
+
+- docs(roadmap): plan a new wall display [019b255](https://github.com/homelab-alpha/dynamis/commit/019b2557e2b1444433d0407c0c1d23e6c42b029e) by [@homelab-alpha](https://github.com/homelab-alpha)
+
+### Fixed
+
+- fix(card): improve values in the data view [1d5ca40](https://github.com/homelab-alpha/dynamis/commit/1d5ca401c6c503608591790db877e9567a7275d3) by [@homelab-alpha](https://github.com/homelab-alpha)
+
 ## [0.5.0] - 2026-12-28
 
 ### Added

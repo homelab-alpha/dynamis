@@ -171,7 +171,7 @@ New in v0.6.0:
       English and Dutch, with a filter.
 - [x] No color for eleven keys that are confirmed as correct, with a note in
       **Help**.
-- [ ] Tested with a real battery.
+- [x] Tested with a real battery.
 
 ### No Version Yet — Card: Wall Display
 
@@ -200,6 +200,9 @@ milestone. Community feedback on priority is welcome via
 
 - Control the battery from the card, such as the LED indicator and the bypass
   socket.
+- Turn the views **API** and **Help** on and off in the visual editor.
+- Review the explanations in **Help** again: are they correct, clear, and
+  complete?
 - Find the missing keys of the two sensors that are commented out.
 
 ## Out of Scope

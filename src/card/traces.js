@@ -75,12 +75,15 @@ class DynamisCardTraces {
     return this._traceData(span, this._step(span), this._traceSensors(), {});
   }
 
-  /** Round steps for the vertical axis: the values of the lines and their decimals. */
-  _ticks(lo, hi, most) {
+  /**
+   * Round steps for the vertical axis: the values of the lines and their decimals. The axis never has more decimals than
+   * the values of its chart (`dec`).
+   */
+  _ticks(lo, hi, most, dec) {
     const rough = (hi - lo) / Math.max(1, most - 1);
     const mag = 10 ** Math.floor(Math.log10(rough));
-    const norm = rough / mag;
-    const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+    const fits = (n) => n * mag >= rough * (1 - 1e-9) && Number.isInteger(Number((n * mag * 10 ** dec).toFixed(6)));
+    const step = ([1, 2, 2.5, 5, 10].find(fits) || 10 ** -dec / mag) * mag;
     const ticks = [];
     for (let i = Math.floor(lo / step + 1e-9); i <= Math.ceil(hi / step - 1e-9); i += 1) {
       ticks.push(Number((i * step).toFixed(6)));
@@ -106,7 +109,7 @@ class DynamisCardTraces {
       lo -= short / 2;
       hi += short / 2;
     }
-    return this._ticks(lo, hi, most);
+    return this._ticks(lo, hi, most, chart.dec);
   }
 
   /** The time under the axis: the hour, with the minutes and AM or PM as the options say. */
@@ -492,7 +495,7 @@ class DynamisCardTraces {
     if (!say) return;
     const parts = this._series.map((c) =>
       [...c.values, ...c.small]
-        .filter((x) => x.get)
+        .filter((x) => x.get && !x.still)
         .map((x) => `${this._legendName(x, i)} ${this._legendValue(c, x, i)} ${x.unit || c.unit}`)
         .join(", "),
     );

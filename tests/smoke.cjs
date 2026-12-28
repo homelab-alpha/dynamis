@@ -10,7 +10,13 @@ const { launch, installMock, installEditor, setStates, battery, pack } = require
 const NOW = "2026-12-27T10:45:00+01:00";
 const ADVANCED = { mode: "advanced" };
 const DATA = { mode: "advanced", view: "data" };
-const TRACES = { mode: "advanced", view: "traces" };
+// Steps of 15 minutes, so the tests have few bars. "steps of a day" tests the defaults.
+const TRACES = {
+  mode: "advanced",
+  view: "traces",
+  resolution_today: "15min",
+  resolution_other_days: "15min",
+};
 const STATISTICS = "2026-11-20T00:00:00Z";
 
 let failed = 0;
@@ -504,7 +510,7 @@ async function testTraces() {
     check("with that label the corner of a tile is empty", (await corner(page)) === "");
     const all = await values(page);
     check("charging is a positive power", /^Charging 6\d\d,Solar 7\d\d,Charge 68\.\d,Reserve 10,/.test(all), all);
-    check("the cells show the highest and the lowest", /,Cell voltage 3\.298 – 3\.308,/.test(all), all);
+    check("the cells show the highest and the lowest", /,Cell voltage 3\.30 – 3\.31,/.test(all), all);
     check("every pack has a temperature", /Main 21\.9,Pack 1 19\.9,Pack 2 17\.9$/.test(all), all);
     const asks = () =>
       page.evaluate(() =>
@@ -529,7 +535,7 @@ async function testTraces() {
     const say = await text(page, "#say");
     check(
       "a chosen moment is read out",
-      /^13:15 – 13:30: Charging \d+ W\. Solar \d+ W\. .*Cell voltage 3\.\d{3} – 3\.\d{3} V/.test(say),
+      /^13:15 – 13:30: Charging \d+ W\. Solar \d+ W\. .*Cell voltage 3\.\d{2} – 3\.\d{2} V/.test(say),
       say,
     );
     const cursors = await page.evaluate(() =>
@@ -857,7 +863,25 @@ async function testCharts() {
     await page.evaluate((x) => window.card.shadowRoot.querySelector(x).click(), sel);
     await page.waitForTimeout(80);
   };
-  await withCard("a minute", { ...TRACES, resolution: "1min" }, time, 1100, async (page) => {
+  await withCard("steps of a day", { mode: "advanced", view: "traces" }, time, 1100, async (page) => {
+    const step = () => page.evaluate(() => `${window.card._drawn.res} ${window.card._drawn.count}`);
+    check("today opens with steps of 1 minute", (await step()) === "1min 1440", await step());
+    await act(page, '[data-act="back"]');
+    check("another day opens with steps of 5 minutes", (await step()) === "5min 288", await step());
+    await act(page, '[data-act="forward"]');
+    check("and today has 1 minute again", (await step()) === "1min 1440", await step());
+    await act(page, '[data-k="res"][data-v="15min"]');
+    await act(page, '[data-act="back"]');
+    check("a chosen step stays for another day", (await step()) === "15min 96", await step());
+  });
+  const own = { mode: "advanced", view: "traces", resolution_today: "5min", resolution_other_days: "1min" };
+  await withCard("own steps of a day", own, time, 1100, async (page) => {
+    const step = () => page.evaluate(() => window.card._drawn.res);
+    check("the option for today applies", (await step()) === "5min", await step());
+    await act(page, '[data-act="back"]');
+    check("the option for other days applies", (await step()) === "1min", await step());
+  });
+  await withCard("a minute", { ...TRACES, resolution_today: "1min" }, time, 1100, async (page) => {
     const state = () =>
       page.evaluate(() => {
         const d = window.card._drawn;
@@ -999,7 +1023,7 @@ async function testCharts() {
     const after = await height();
     check("the charts grow when the card becomes wider", after > before + 50, `${before} ${after}`);
   });
-  await withCard("small steps", { ...TRACES, resolution: "5min" }, time, 402, async (page) => {
+  await withCard("small steps", { ...TRACES, resolution_today: "5min" }, time, 402, async (page) => {
     check("bars that are too thin become a line", (await count(page, ".ba")) === 0);
   });
   await withCard("kiosk", { ...TRACES, kiosk: true }, time, 1920, async (page) => {
@@ -1053,6 +1077,57 @@ async function testCharts() {
     );
     const mean = await charts(".ref");
     check("only cells and temperature have an average", mean === "cells,temperature", mean);
+    const values = await page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".lg")]
+        .map((e) => e.textContent.replace(/\s+/g, " ").trim())
+        .filter((t) => t.startsWith("Average")),
+    );
+    check(
+      "the values above the charts have that average",
+      /^Average ?3\.2\d V,Average ?1\d\.\d$/.test(values.join()),
+      values.join(),
+    );
+    const line = await page.evaluate(() => {
+      const g = window.card._geo.charts[4];
+      const ref = window.card.shadowRoot.querySelector('[data-chart="temperature"] .ref').getAttribute("d");
+      const text = [...window.card.shadowRoot.querySelectorAll(".tc:last-child .lg b")].pop().textContent;
+      return Math.abs(g.y(Number(text)) - Number(ref.split(" ")[1].split("H")[0])) < 1.5;
+    });
+    check("that value is the place of the line", line);
+    const volt = await page.evaluate(() => {
+      const card = window.card;
+      const root = card.shadowRoot.querySelector('[data-chart="cells"]');
+      // A small range, as after zooming in: the axis keeps two decimals, and no value is there twice.
+      const near = [3.34, 3.341, 3.342];
+      const small = card._axis({ lines: [{ v: near }], bars: [], areas: [], span: 0.02, dec: 2 }, 0, 2, 200);
+      const axis = [...root.querySelectorAll('.ax[text-anchor="end"]')].map((e) => e.textContent);
+      return {
+        labels: [...root.querySelectorAll(".lbl")].map((e) => e.textContent).join(),
+        axis: axis.every((t) => /^\d\.\d{1,2}$/.test(t)),
+        small: small.dec === 2 && new Set(small.ticks.map((t) => t.toFixed(2))).size === small.ticks.length,
+      };
+    });
+    check(
+      "the cell voltage has two decimals",
+      /^3\.\d\d,3\.\d\d$/.test(volt.labels) && volt.axis,
+      JSON.stringify(volt),
+    );
+    check("its axis has no value twice", volt.small, JSON.stringify(volt));
+    const zoomed = await page.evaluate(async () => {
+      const card = window.card;
+      card._applyZoom(0, 0.1);
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const inside = [...card.shadowRoot.querySelectorAll(".ref")].map((e, n) => {
+        const at = Number(e.getAttribute("d").split(" ")[1].split("H")[0]);
+        const { top, bottom } = card._geo.charts[3 + n];
+        return at >= top && at <= bottom;
+      });
+      const value = [...card.shadowRoot.querySelectorAll(".tc:last-child .lg b")].pop().textContent;
+      card._applyZoom(0, 1);
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      return `${inside.join()} ${value}`;
+    });
+    check("after zooming in the average is of the part that shows", zoomed === "true,true 15.0", zoomed);
     check(
       "without a fill the bars keep their outline",
       (await count(page, ".bo")) > 5 && (await count(page, ".ba")) === 0,
@@ -1380,7 +1455,8 @@ async function testConfig() {
       { limit_cell_spread: 0 },
       { period: "decade" },
       { calendar_value: "grid" },
-      { resolution: "day" },
+      { resolution_today: "day" },
+      { resolution_other_days: "1h" },
       { chart_style: "pie" },
       { average_line_size: 3 },
       { bar_opacity: 101 },

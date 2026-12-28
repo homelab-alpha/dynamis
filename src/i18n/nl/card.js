@@ -92,6 +92,8 @@ const DYNAMIS_I18N_NL = {
   w_standby: "W stand-by",
   ready: "Beschikbaar",
   reserve: "Reserve",
+  average: "Gemiddeld",
+  average_short: "Gem.",
   above_reserve: "boven de reserve",
   solar_today: "Zon vandaag",
   charged_today: "Geladen vandaag",

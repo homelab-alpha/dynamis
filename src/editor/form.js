@@ -50,7 +50,8 @@ const DYNAMIS_FORM = [
     title: "Traces",
     rows: [
       { k: "period", t: "seg", o: DYNAMIS_PERIODS },
-      { k: "resolution", t: "seg", o: DYNAMIS_RESOLUTIONS },
+      { k: "resolution_today", t: "seg", o: DYNAMIS_RESOLUTIONS },
+      { k: "resolution_other_days", t: "seg", o: DYNAMIS_RESOLUTIONS },
       { k: "chart_style", t: "seg", o: DYNAMIS_CHART_STYLES },
       { k: "calendar_value", t: "seg", o: Object.keys(DYNAMIS_CALENDAR) },
       { k: "show_mppt", t: "bool" },

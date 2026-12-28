@@ -384,12 +384,13 @@ Assistant:
 **Data.** The card reads what Home Assistant keeps, so it needs no other sensors
 and no other settings. The buttons at the top choose the step:
 
-| Period                | Steps                              | Opens with                       |
-| :-------------------- | :--------------------------------- | :------------------------------- |
-| One day               | 1 minute, 5 minutes, or 15 minutes | 15 minutes, or your `resolution` |
-| A week, up to 14 days | 15 minutes, 1 hour, or a day       | 1 hour                           |
-| A month               | 1 hour, a day, or a week           | A day                            |
-| A quarter or a year   | A day, a week, or a month          | A week                           |
+| Period                | Steps                              | Opens with                          |
+| :-------------------- | :--------------------------------- | :---------------------------------- |
+| Today                 | 1 minute, 5 minutes, or 15 minutes | 1 minute (`resolution_today`)       |
+| Another day           | 1 minute, 5 minutes, or 15 minutes | 5 minutes (`resolution_other_days`) |
+| A week, up to 14 days | 15 minutes, 1 hour, or a day       | 1 hour                              |
+| A month               | 1 hour, a day, or a week           | A day                               |
+| A quarter or a year   | A day, a week, or a month          | A week                              |
 
 Steps up to an hour show the average power in W. Longer steps show energy in
 kWh, and the average charge.
@@ -401,6 +402,7 @@ the present hour shows when it is over.
 
 Steps of 1 minute come from the history, because Home Assistant has no
 statistics of a minute. That is much more data, so they can take longer to load.
+On a slow system, choose `5min` or `15min` for `resolution_today`.
 
 The battery reports no energy per solar input. For a day, a week, or a month the
 card divides the energy of the sun over the inputs by their average power.
@@ -439,14 +441,15 @@ type: custom:dynamis-card
 | `show_stats`             | `true`                 | The tiles below the diagram. The traces do not have them                               |
 | `show_serials`           | `false`                | The serial numbers in the data view                                                    |
 | `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                |
-| `resolution`             | `15min`                | The step in which a day starts: `1min`, `5min`, or `15min`                             |
+| `resolution_today`       | `1min`                 | The step in which today starts: `1min`, `5min`, or `15min`                             |
+| `resolution_other_days`  | `5min`                 | The step in which another day starts: `1min`, `5min`, or `15min`                       |
 | `chart_style`            | `bars`                 | `bars`, or `line` for lines in all charts                                              |
 | `calendar_value`         | `discharged`           | The energy of each day in the calendar: `discharged`, `charged`, or `solar`            |
 | `show_mppt`              | `false`                | Every solar input (MPPT) that gave power, next to the total                            |
 | `show_hour_grid`         | `false`                | Vertical lines at the hours or days in the charts                                      |
 | `show_now_marker`        | `true`                 | The line at the present moment, with its label                                         |
 | `show_extremes`          | `false`                | Labels at the highest and the lowest cell voltage and temperature                      |
-| `show_average_line`      | `false`                | The average cell voltage and temperature of the period as a dashed line                |
+| `show_average_line`      | `false`                | The average cell voltage and temperature of the part that shows, with its value        |
 | `average_line_size`      | `medium`               | The thickness of that line: `small`, `medium`, or `large`                              |
 | `show_legend`            | `true`                 | The names and values above each chart                                                  |
 | `show_controls`          | `true`                 | All buttons of the card; the next five options hide one group                          |

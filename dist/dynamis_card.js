@@ -32,7 +32,8 @@
  *     show_serials             Serial numbers in the data view (false by default).
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
- *     resolution               1min | 5min | 15min (default): the steps in which a day starts.
+ *     resolution_today         1min (default) | 5min | 15min: the steps in which today starts.
+ *     resolution_other_days    1min | 5min (default) | 15min: the steps in which another day starts.
  *     chart_style              bars (default) | line. Bars that are too thin become a line.
  *     calendar_value           discharged (default) | charged | solar: the energy of each day in the calendar.
  *     show_mppt                Every solar input (MPPT) that gave power, next to the total (false by default).
@@ -78,7 +79,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.0.15";
+const DYNAMIS_VERSION = "0.5.0.18";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
@@ -167,7 +168,8 @@ const DYNAMIS_DEFAULTS = {
   show_serials: false,
   // Traces
   period: "day",
-  resolution: "15min",
+  resolution_today: "1min",
+  resolution_other_days: "5min",
   chart_style: "bars",
   calendar_value: "discharged",
   show_mppt: false,
@@ -708,6 +710,8 @@ const DYNAMIS_I18N_EN = {
   w_standby: "W standby",
   ready: "Ready to use",
   reserve: "Reserve",
+  average: "Average",
+  average_short: "Avg",
   above_reserve: "above the reserve",
   solar_today: "Solar today",
   charged_today: "Charged today",
@@ -986,6 +990,8 @@ const DYNAMIS_I18N_NL = {
   w_standby: "W stand-by",
   ready: "Beschikbaar",
   reserve: "Reserve",
+  average: "Gemiddeld",
+  average_short: "Gem.",
   above_reserve: "boven de reserve",
   solar_today: "Zon vandaag",
   charged_today: "Geladen vandaag",
@@ -1740,7 +1746,8 @@ class DynamisCard extends HTMLElement {
     oneOf("mode", DYNAMIS_MODES);
     oneOf("view", DYNAMIS_VIEWS);
     oneOf("period", DYNAMIS_PERIODS);
-    oneOf("resolution", DYNAMIS_RESOLUTIONS);
+    oneOf("resolution_today", DYNAMIS_RESOLUTIONS);
+    oneOf("resolution_other_days", DYNAMIS_RESOLUTIONS);
     oneOf("chart_style", DYNAMIS_CHART_STYLES);
     oneOf("average_line_size", DYNAMIS_LINE_SIZES);
     oneOf("calendar_value", Object.keys(DYNAMIS_CALENDAR));
@@ -1766,7 +1773,12 @@ class DynamisCard extends HTMLElement {
     const old = this._config;
     this._config = { ...DYNAMIS_DEFAULTS, ...config };
     if (!this._config.entity_prefix) this._config.entity_prefix = DYNAMIS_DEFAULTS.entity_prefix;
-    if (!old || ["mode", "view", "period", "resolution", "chart_style"].some((k) => old[k] !== this._config[k]))
+    if (
+      !old ||
+      ["mode", "view", "period", "resolution_today", "resolution_other_days", "chart_style"].some(
+        (k) => old[k] !== this._config[k],
+      )
+    )
       this._ui = {};
     this._trace = null;
     this._asked = "";
@@ -3688,11 +3700,12 @@ class DynamisCardHistory {
     return days <= 366 ? ["day", "week", "month"] : ["week", "month"];
   }
 
-  /** The chosen step, or the one with which the period opens. */
+  /** The chosen step, or the one with which the period opens. Today has its own option. */
   _step(span) {
-    const { days } = span;
+    const { days, current } = span;
+    const day = this._config[current ? "resolution_today" : "resolution_other_days"];
     const steps = this._steps(span);
-    const first = days === 1 ? this._config.resolution : days <= 14 ? "hour" : days <= 31 ? "day" : "week";
+    const first = days === 1 ? day : days <= 14 ? "hour" : days <= 31 ? "day" : "week";
     return [this._ui.res, first].find((r) => steps.includes(r)) || steps[0];
   }
 
@@ -3905,8 +3918,8 @@ class DynamisCardCharts {
    * - `values`: the large values above the chart: a name (`t`), a color, and the value at a step. `state` gives the name
    *   and the color at a step.
    * - `small`: the small values, with a key: a name (`t` or `name`), a color, and a dash. `short` is the name on a
-   *   smartphone, and `box` makes the key a block while the chart has bars. `inline` puts them next to the large value,
-   *   and `after` is their unit.
+   *   smartphone, and `box` makes the key a block while the chart has bars. `still` is a value that is the same at every
+   *   moment. `inline` puts them next to the large value, and `after` is their unit.
    * - `bars`: values, a color, and optionally `down` (the color below zero), `base` (the other end), and `full`, the
    *   value of a bar with its full color. A lower bar is paler.
    * - `areas`: a filled line, with a color above and one below zero.
@@ -4019,21 +4032,25 @@ class DynamisCardCharts {
 
   /** The band goes from the lowest to the highest cell, so its height is the spread. */
   _cellsChart({ s }) {
+    const main = [s.cell_high, s.cell_low];
     return {
       id: "cells",
       title: "c_cells",
+      inline: true,
       unit: "V",
-      dec: 3,
+      dec: 2,
       span: 0.02,
       band: { low: s.cell_low, high: s.cell_high, o: 0.47 * this._opacity("line_opacity") },
       values: [{ t: "c_cells", c: "green", get: (i) => s.cell_low[i], to: (i) => s.cell_high[i] }],
-      main: [s.cell_high, s.cell_low],
+      small: this._averageValue(main, "V"),
+      main,
     };
   }
 
   /** Always lines: bars of several packs next to each other would be too thin to read. */
   _temperatureChart({ s, packs }) {
     const lines = packs.map((i) => ({ i, v: s[`temp_${i}`], c: `p${i}`, dash: DYNAMIS_DASH[i] }));
+    const main = lines.map((l) => l.v);
     return {
       id: "temperature",
       title: "c_temperature",
@@ -4043,15 +4060,25 @@ class DynamisCardCharts {
       span: 4,
       lines,
       values: [{ t: "c_temperature", c: "label2" }],
-      small: lines.map(({ i, v, c, dash }) => ({
-        name: this._packTitle(i),
-        short: i ? `P${i}` : undefined,
-        c,
-        dash,
-        get: (x) => v[x],
-      })),
-      main: lines.map((l) => l.v),
+      small: [
+        ...lines.map(({ i, v, c, dash }) => ({
+          name: this._packTitle(i),
+          short: i ? `P${i}` : undefined,
+          c,
+          dash,
+          get: (x) => v[x],
+        })),
+        ...this._averageValue(main),
+      ],
+      main,
     };
+  }
+
+  /** The value of the average line, with the dashes of that line as its key. */
+  _averageValue(lists, unit) {
+    if (!this._config.show_average_line) return [];
+    const mean = () => this._meanOf(lists, ...this._inView(this._geo));
+    return [{ t: "average", short: this._t("average_short"), c: "label", dash: "5 4", unit, still: true, get: mean }];
   }
 
   _packTitle(i) {
@@ -4072,8 +4099,9 @@ class DynamisCardCharts {
     return { hi, lo };
   }
 
-  _meanOf(lists) {
-    const all = lists.flat().filter((v) => v !== null);
+  /** The average of some lists from step `from` to step `to`. */
+  _meanOf(lists, from, to) {
+    const all = lists.flatMap((v) => v.slice(from, to + 1)).filter((v) => v !== null);
     return all.length ? all.reduce((a, b) => a + b, 0) / all.length : null;
   }
 }
@@ -4212,11 +4240,12 @@ class DynamisCardMarks {
     return { defs, html: `<g clip-path="url(#${id})">${html}</g>` };
   }
 
-  /** The average as a dashed line, in the charts that have `main`. */
-  _averageLine(chart, { ml, pw, y }) {
+  /** The average of the part that shows as a dashed line, in the charts that have `main`. */
+  _averageLine(chart, c) {
     if (!this._config.show_average_line) return "";
-    const mean = this._meanOf(chart.main);
+    const mean = this._meanOf(chart.main, ...this._inView(c));
     if (mean === null) return "";
+    const { ml, pw, y } = c;
     const width = { small: 1.25, medium: 2.5, large: 4 }[this._config.average_line_size];
     return `<path class="ref" d="M${ml} ${y(mean).toFixed(1)}H${ml + pw}" style="stroke-width:${width}"/>`;
   }
@@ -4331,12 +4360,15 @@ class DynamisCardTraces {
     return this._traceData(span, this._step(span), this._traceSensors(), {});
   }
 
-  /** Round steps for the vertical axis: the values of the lines and their decimals. */
-  _ticks(lo, hi, most) {
+  /**
+   * Round steps for the vertical axis: the values of the lines and their decimals. The axis never has more decimals than
+   * the values of its chart (`dec`).
+   */
+  _ticks(lo, hi, most, dec) {
     const rough = (hi - lo) / Math.max(1, most - 1);
     const mag = 10 ** Math.floor(Math.log10(rough));
-    const norm = rough / mag;
-    const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+    const fits = (n) => n * mag >= rough * (1 - 1e-9) && Number.isInteger(Number((n * mag * 10 ** dec).toFixed(6)));
+    const step = ([1, 2, 2.5, 5, 10].find(fits) || 10 ** -dec / mag) * mag;
     const ticks = [];
     for (let i = Math.floor(lo / step + 1e-9); i <= Math.ceil(hi / step - 1e-9); i += 1) {
       ticks.push(Number((i * step).toFixed(6)));
@@ -4362,7 +4394,7 @@ class DynamisCardTraces {
       lo -= short / 2;
       hi += short / 2;
     }
-    return this._ticks(lo, hi, most);
+    return this._ticks(lo, hi, most, chart.dec);
   }
 
   /** The time under the axis: the hour, with the minutes and AM or PM as the options say. */
@@ -4748,7 +4780,7 @@ class DynamisCardTraces {
     if (!say) return;
     const parts = this._series.map((c) =>
       [...c.values, ...c.small]
-        .filter((x) => x.get)
+        .filter((x) => x.get && !x.still)
         .map((x) => `${this._legendName(x, i)} ${this._legendValue(c, x, i)} ${x.unit || c.unit}`)
         .join(", "),
     );
@@ -5283,7 +5315,8 @@ const DYNAMIS_ED_EN = {
     show_stats: "Tiles",
     show_serials: "Serial numbers",
     period: "Start period",
-    resolution: "Time step of a day",
+    resolution_today: "Time step of today",
+    resolution_other_days: "Time step of other days",
     chart_style: "Chart style",
     calendar_value: "Value in the calendar",
     show_mppt: "Solar per MPPT",
@@ -5334,7 +5367,8 @@ const DYNAMIS_ED_EN = {
     show_stats: "Totals of today and the efficiency, below the diagram. Not in the traces.",
     show_serials: "Shows the serial numbers in the data view.",
     period: "The period in which the traces start.",
-    resolution: "A longer period has its own steps, such as an hour or a day.",
+    resolution_today: "Steps of 1 minute are a line, until you zoom in.",
+    resolution_other_days: "For one day in the past. A longer period has its own steps.",
     chart_style:
       "Bars, with lines for the cells and the temperature, or lines only. Bars that are too thin become a line.",
     calendar_value: "The energy that every day shows.",
@@ -5342,7 +5376,7 @@ const DYNAMIS_ED_EN = {
     show_hour_grid: "Vertical lines at the hours or days.",
     show_now_marker: "The line at the present moment.",
     show_extremes: "The highest and the lowest value, for the cell voltage and the temperature.",
-    show_average_line: "The average of the period as a dashed line, for the cell voltage and the temperature.",
+    show_average_line: "The average as a dashed line, with its value, for the cell voltage and the temperature.",
     average_line_size: "The thickness of the average line.",
     show_legend: "The names and values above every chart.",
     show_controls: "All buttons of the card. The display mode Kiosk never shows them.",
@@ -5430,7 +5464,8 @@ const DYNAMIS_ED_NL = {
     show_stats: "Tegels",
     show_serials: "Serienummers",
     period: "Startperiode",
-    resolution: "Tijdstap van een dag",
+    resolution_today: "Tijdstap van vandaag",
+    resolution_other_days: "Tijdstap van andere dagen",
     chart_style: "Grafiekstijl",
     calendar_value: "Waarde in de kalender",
     show_mppt: "Zon per MPPT",
@@ -5481,7 +5516,8 @@ const DYNAMIS_ED_NL = {
     show_stats: "Totalen van vandaag en het rendement, onder het schema. Niet bij Verloop.",
     show_serials: "Toont de serienummers in de weergave Gegevens.",
     period: "De periode waarin het verloop start.",
-    resolution: "Een langere periode heeft eigen stappen, zoals een uur of een dag.",
+    resolution_today: "Stappen van 1 minuut zijn een lijn, tot je inzoomt.",
+    resolution_other_days: "Voor één dag in het verleden. Een langere periode heeft eigen stappen.",
     chart_style:
       "Balken, met lijnen voor de cellen en de temperatuur, of alleen lijnen. Te smalle balken worden een lijn.",
     calendar_value: "De energie die bij elke dag staat.",
@@ -5489,7 +5525,7 @@ const DYNAMIS_ED_NL = {
     show_hour_grid: "Verticale lijnen bij de uren of dagen.",
     show_now_marker: "De lijn op het huidige moment.",
     show_extremes: "De hoogste en de laagste waarde, bij de celspanning en de temperatuur.",
-    show_average_line: "Het gemiddelde van de periode als stippellijn, bij de celspanning en de temperatuur.",
+    show_average_line: "Het gemiddelde als stippellijn, met de waarde, bij de celspanning en de temperatuur.",
     average_line_size: "De dikte van de gemiddelde lijn.",
     show_legend: "De namen en waarden boven elke grafiek.",
     show_controls: "Alle knoppen van de kaart. De weergavemodus Kiosk toont ze nooit.",
@@ -5636,7 +5672,8 @@ const DYNAMIS_FORM = [
     title: "Traces",
     rows: [
       { k: "period", t: "seg", o: DYNAMIS_PERIODS },
-      { k: "resolution", t: "seg", o: DYNAMIS_RESOLUTIONS },
+      { k: "resolution_today", t: "seg", o: DYNAMIS_RESOLUTIONS },
+      { k: "resolution_other_days", t: "seg", o: DYNAMIS_RESOLUTIONS },
       { k: "chart_style", t: "seg", o: DYNAMIS_CHART_STYLES },
       { k: "calendar_value", t: "seg", o: Object.keys(DYNAMIS_CALENDAR) },
       { k: "show_mppt", t: "bool" },

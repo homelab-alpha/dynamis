@@ -27,7 +27,8 @@
  *     show_serials             Serial numbers in the data view (false by default).
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
- *     resolution               1min | 5min | 15min (default): the steps in which a day starts.
+ *     resolution_today         1min (default) | 5min | 15min: the steps in which today starts.
+ *     resolution_other_days    1min | 5min (default) | 15min: the steps in which another day starts.
  *     chart_style              bars (default) | line. Bars that are too thin become a line.
  *     calendar_value           discharged (default) | charged | solar: the energy of each day in the calendar.
  *     show_mppt                Every solar input (MPPT) that gave power, next to the total (false by default).
@@ -73,7 +74,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.0.15";
+const DYNAMIS_VERSION = "0.5.0.18";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];

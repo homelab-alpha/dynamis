@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - feat(card): add the views API and Help [c2e05b5](https://github.com/homelab-alpha/dynamis/commit/c2e05b5d8af147cdec6258e79d68e11f70b609fe) by [@homelab-alpha](https://github.com/homelab-alpha)
 
+### Changed
+
+- docs(roadmap): plan options for API and Help [f4d95a1](https://github.com/homelab-alpha/dynamis/commit/f4d95a124ea002e3c33b559f596b4641c20ed559) by [@homelab-alpha](https://github.com/homelab-alpha)
+
 ## [0.6.0] - 2026-12-28
 
 ### Added

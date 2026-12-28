@@ -25,7 +25,8 @@ shift or new milestones are defined.
       4. [v0.4.0 — Card: Limits and Wall Displays](#v040--card-limits-and-wall-displays)
       5. [v0.5.0 — Card: Traces](#v050--card-traces)
       6. [v0.5.1 — Card: Data View](#v051--card-data-view)
-      7. [v1.0.0 — First Stable Release](#v100--first-stable-release)
+      7. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
+      8. [v1.0.0 — First Stable Release](#v100--first-stable-release)
    4. [Backlog](#backlog)
    5. [Out of Scope](#out-of-scope)
    6. [Contributing to the Roadmap](#contributing-to-the-roadmap)
@@ -43,7 +44,7 @@ sensors read the local API of the battery without overloading it.
 ## Current Status
 
 **Phase:** Early development. The sensors, the brand, and the card are ready and
-tested with a real battery. The traces of v0.5.0 are in release candidates.
+tested with a real battery. The wall display gets a new design.
 
 | Area                   | Status      |
 | :--------------------- | :---------- |
@@ -51,8 +52,9 @@ tested with a real battery. The traces of v0.5.0 are in release candidates.
 | Brand                  | ✅ Complete |
 | Sensors                | ✅ Complete |
 | Card: diagrams         | ✅ Complete |
-| Card: traces           | 🚧 Testing  |
+| Card: traces           | ✅ Complete |
 | Card: better data view | ⏳ Planned  |
+| Card: wall display     | ⏳ Redesign |
 | Visual editor          | 🚧 Testing  |
 | First stable release   | ⏳ Planned  |
 
@@ -124,14 +126,23 @@ tested with a real battery. The traces of v0.5.0 are in release candidates.
 - [x] Separate time steps for today and for other days.
 - [x] The average, the highest, and the lowest cell voltage and temperature.
 - [x] Tested with a real battery on a desktop.
-- [ ] Tested on a smartphone.
-- [ ] Tested on a wall display.
+- [x] Tested on a smartphone.
 
 ### v0.5.1 — Card: Data View
 
 **Goal:** Improve the data view. More points follow.
 
 - [ ] Two decimals for the average cell voltage, the same as in the traces.
+
+### No Version Yet — Card: Wall Display
+
+**Goal:** A new design for a wall display (`kiosk`), because the present one
+does not work as intended yet. It gets a version when the design is clear.
+
+- [ ] Decide what a wall display has to show, and how.
+- [ ] Design it again, from the start.
+- [ ] Build the new design.
+- [ ] Tested on a real wall display.
 
 ### v1.0.0 — First Stable Release
 

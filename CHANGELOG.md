@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - feat(card): add an API reference [52a0beb](https://github.com/homelab-alpha/dynamis/commit/52a0beb20020232fb97ad2ecb71a16c55dc5ba7b) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat: compare keys with the docs, add sensors [93ff3a9](https://github.com/homelab-alpha/dynamis/commit/93ff3a9501cf30876e25fe5754605f159b20d2f7) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ### Changed
 

@@ -77,7 +77,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.5.0.8";
+const DYNAMIS_VERSION = "0.5.0.9";
 const DYNAMIS_MODES = ["standard", "advanced"];
 const DYNAMIS_VIEWS = ["schematic", "data", "traces"];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
@@ -4336,9 +4336,14 @@ class DynamisCardTraces {
     const k = this._k;
     const mode = this._el.root.dataset.mode;
     const charts = this._charts(d, this._chartStyle(d.count));
-    // The first chart is the largest. On a kiosk all of them fit on a screen of 1080 pixels high.
-    const [big, small] = { compact: [114, 62], regular: [144, 76], large: [120, 66] }[mode] || [84, 53];
     const W = Math.max(200, Math.floor(this._room));
+    // The first chart is the largest. The height grows with the width, because a wide and low chart hides the changes.
+    // A wall display does not scroll, so there the heights are fixed. The mode kiosk fits on 1080 pixels.
+    const wide = W / k;
+    const [big, small] =
+      cfg.kiosk || mode === "kiosk"
+        ? { compact: [114, 62], regular: [144, 76], large: [120, 66], kiosk: [84, 53] }[mode]
+        : [dynamisClamp(wide * 0.19, 160, 340), dynamisClamp(wide * 0.115, 100, 210)];
     const sizes = charts.map((c, n) => (n ? small : big) * k);
     const range = this._timeScale(d, 0, W);
     const axes = charts.map((c, n) => this._axis(c, range.i0, range.i1, sizes[n]));

@@ -817,6 +817,30 @@ async function testCharts() {
     });
     check("a line ends with a dot at the present moment", ends < 1, String(ends));
   });
+  const heights = {};
+  for (const width of [402, 1100, 1800]) {
+    await withCard(`height ${width}`, TRACES, time, width, async (page) => {
+      heights[width] = await page.evaluate(() =>
+        [...window.card.shadowRoot.querySelectorAll("svg.c")].map((e) => e.getBoundingClientRect().height),
+      );
+    });
+  }
+  check(
+    "a wider card has higher charts",
+    heights[402][1] < heights[1100][1] && heights[1100][1] < heights[1800][1] && heights[1800][1] > 200,
+    JSON.stringify(heights),
+  );
+  await withCard("height after a resize", TRACES, time, 1100, async (page) => {
+    const height = () =>
+      page.evaluate(() => window.card.shadowRoot.querySelector("svg.c").getBoundingClientRect().height);
+    const before = await height();
+    await page.evaluate(() => {
+      window.card.style.width = "1700px";
+    });
+    await page.waitForTimeout(400);
+    const after = await height();
+    check("the charts grow when the card becomes wider", after > before + 50, `${before} ${after}`);
+  });
   await withCard("small steps", { ...TRACES, chart_style: "auto", resolution: "5min" }, time, 402, async (page) => {
     check("automatic shows steps when bars are too thin", (await count(page, ".ba")) === 0);
   });

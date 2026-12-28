@@ -14,10 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - docs(roadmap): plan a new wall display [019b255](https://github.com/homelab-alpha/dynamis/commit/019b2557e2b1444433d0407c0c1d23e6c42b029e) by [@homelab-alpha](https://github.com/homelab-alpha)
+- docs: match the documentation with the code [d31ffcc](https://github.com/homelab-alpha/dynamis/commit/d31ffcc4c36953b757c6abda70306f361e21eb78) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ### Fixed
 
 - fix(card): improve values in the data view [1d5ca40](https://github.com/homelab-alpha/dynamis/commit/1d5ca401c6c503608591790db877e9567a7275d3) by [@homelab-alpha](https://github.com/homelab-alpha)
+- fix(card): add key 1501 to the tested keys [24af6a2](https://github.com/homelab-alpha/dynamis/commit/24af6a2c743daaf1dc5ab0981fdaec09080fbafc) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ## [0.5.0] - 2026-12-28
 

@@ -298,8 +298,7 @@ class DynamisCardTraces {
       const [lo, hi] = [ticks[0], ticks[ticks.length - 1]];
       const y = (v) => bottom - ((v - lo) / (hi - lo)) * h;
       const zero = y(dynamisClamp(0, lo, hi));
-      const widest = (mode === "compact" ? 28 : 56) * k;
-      const all = { ...scale, y, zero, top, bottom, H, k, now: this._geo.now, widest, energy: d.energy };
+      const all = { ...scale, y, zero, top, bottom, H, k, now: this._geo.now, energy: d.energy };
       const ends = this._extremes(c.main, ...this._inView(scale));
       this._geo.charts.push({ ...all, id: `k${n}` });
       const right = ml + pw;
@@ -413,6 +412,14 @@ class DynamisCardTraces {
     return x.to ? `${text} – ${this._num(i < 0 ? null : x.to(i), dec)}` : text;
   }
 
+  /** The latest step with values. After zooming in, it is the last one that shows, so the values fit the chart. */
+  _lastStep() {
+    const { last } = this._drawn;
+    const g = this._geo;
+    if (!this._zoom || last < 0 || g.starts[last] < g.v1) return last;
+    return Math.min(last, this._inView(g)[1]);
+  }
+
   /** Shows the values of the chosen moment above the charts, or the latest values when no moment is chosen. */
   _showAt() {
     const d = this._drawn;
@@ -420,15 +427,16 @@ class DynamisCardTraces {
     if (!d || !g || !this._series) return;
     const main = this._el.main;
     const chosen = this._at !== null;
-    const i = chosen ? this._at : d.last;
+    const i = chosen ? this._at : this._lastStep();
     const { from, days } = d.span;
     const long = { weekday: "long", year: "numeric", month: "long", day: "numeric" };
     main.querySelector("#when").textContent = days === 1 ? this._dayText("full", long, from) : this._spanText(d.span);
     // The label of now tells the time of the latest values. Without it, the corner of the tile does.
-    const live = d.span.current && !d.energy;
+    const live = d.span.current && !d.energy && i === d.last;
     const when = i < 0 ? "" : chosen || !live ? this._stepShort(i) : g.seen ? "" : this._t("now");
     // The step of this moment is not over: its dot stands at now, at the end of the line.
-    const ends = !chosen && i >= 0 ? Math.min(g.x1(i), g.now === null ? Infinity : g.now) : 0;
+    const edge = i < d.last ? g.ml + g.pw : Infinity;
+    const ends = !chosen && i >= 0 ? Math.min(g.x1(i), g.now === null ? Infinity : g.now, edge) : 0;
     const px = i < 0 ? -1 : chosen ? g.x(i) : ends;
     const seen = px >= g.ml - 0.5 && px <= g.ml + g.pw + 0.5;
     main.querySelectorAll(".tc").forEach((el, n) => {

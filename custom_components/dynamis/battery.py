@@ -56,7 +56,8 @@ class Battery:
         self._failures = 0
         self._was_calm = False
         self._unknown: set[tuple[str, str]] = set()
-        self.schedule: Schedule | None = None
+        # Without requests, until async_connect knows the battery packs.
+        self.schedule = Schedule({}, self._intervals, 0.0)
         self.values: dict[int, Any] = {}
         self.packs: set[int] = set()
         self.is_away = False

@@ -68,6 +68,9 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
 - The API of the battery accepts at most 60 keys in one request. The integration
   sends one request at a time, with at most 30 keys (`schedule.py`).
 - Never commit a real address or serial number of a battery.
+- `custom_components/dynamis/quality_scale.yaml` compares the integration with
+  the rules of Home Assistant. Update it with every change that touches a rule,
+  and mark a rule `done` only when it is met. The manifest stays `custom`.
 - Log with `log_event` (`log.py`), in the form of `.github/policies/logs.md`,
   and never log an address or a serial number. Measured values are only for the
   level trace.

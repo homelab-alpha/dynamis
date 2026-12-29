@@ -16,6 +16,9 @@
         "description": "Home Assistant already has {count} sensors of this battery, from the RESTful files. What do you want to do?",
         "data": {
           "mode": "Sensors"
+        },
+        "data_description": {
+          "mode": "Choose the test to compare the sensors first. You can take the old sensors over later, in the settings of Dynamis."
         }
       },
       "reconfigure": {
@@ -35,6 +38,9 @@
       "config_invalid": "The configuration of Home Assistant has an error. Fix it first.",
       "restful_in_config": "The RESTful files are still in the configuration of Home Assistant. Remove the files, restart Home Assistant, and try again. Do not remove the sensors.",
       "restart_first": "The RESTful sensors are still active. Restart Home Assistant and try again."
+    },
+    "abort": {
+      "reconfigure_successful": "The address is changed."
     }
   },
   "options": {
@@ -90,6 +96,11 @@
       "refresh": {
         "name": "Refresh all values"
       }
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "The battery does not answer: {reason}"
     }
   },
   "issues": {

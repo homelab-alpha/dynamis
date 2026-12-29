@@ -45,6 +45,7 @@ A Home Assistant integration and dashboard card for Indevolt home batteries.
       2. [Install Dynamis](#install-dynamis)
       3. [Upgrade from v0.7.1 or Earlier](#upgrade-from-v071-or-earlier)
       4. [Adjust the Card to Your System](#adjust-the-card-to-your-system)
+      5. [Remove Dynamis](#remove-dynamis)
    5. [Card](#card)
       1. [Standard](#standard)
       2. [Advanced](#advanced)
@@ -58,7 +59,10 @@ A Home Assistant integration and dashboard card for Indevolt home batteries.
       1. [Time Schedule](#time-schedule)
       2. [Values to Know](#values-to-know)
       3. [Battery Packs](#battery-packs)
-      4. [Debug Logging](#debug-logging)
+      4. [Automations](#automations)
+      5. [Known Limitations](#known-limitations)
+      6. [Troubleshooting](#troubleshooting)
+      7. [Debug Logging](#debug-logging)
    7. [Register Scanner](#register-scanner)
    8. [Development](#development)
    9. [Project Structure](#project-structure)
@@ -93,12 +97,19 @@ integration with two parts:
   charts of the past. The card calculates the rest itself, such as averages and
   efficiencies.
 
-You can also use the sensors without the card.
+You can also use the sensors without the card, for example:
+
+- in the energy dashboard of Home Assistant, with the energy that the battery
+  charges and discharges;
+- in an automation that reacts to the charge or the state of the battery;
+- in a chart that compares the solar inputs or the battery packs.
 
 The name comes from the Greek _dynamis_ (δύναμις), power. It is the power that a
 home battery holds and gives back.
 
-Dynamis is made for the Indevolt SolidFlex 2000.
+Dynamis is made for the Indevolt SolidFlex 2000, and tested with one that has
+two extra battery packs. Other batteries of Indevolt are not tested, and
+batteries of other brands do not work.
 
 > [!NOTE]
 >
@@ -310,6 +321,18 @@ fits your system:
   default is 8000, with one cycle a day.
 
 The card finds the battery packs by itself.
+
+### Remove Dynamis
+
+1. Remove the card **Dynamis** from your dashboards.
+2. Open **Settings**, **Devices & services**, **Dynamis**, the menu with the
+   three dots, and select **Delete**. This also removes the sensors.
+3. Remove Dynamis from the Marketplace or HACS. Did you install it by hand? Then
+   delete the folder `custom_components/dynamis/`.
+4. Restart Home Assistant.
+
+Dynamis does not change the battery, so there is nothing to undo there. Home
+Assistant keeps the long-term statistics of the sensors until you delete them.
 
 ## Card
 
@@ -654,6 +677,66 @@ After an [upgrade](#upgrade-from-v071-or-earlier) you can have sensors of packs
 that you do not have. They are unavailable. To remove them, open the settings of
 the integration, and select **Remove sensors of battery packs that are not
 installed**.
+
+### Automations
+
+This automation tells you when the battery is almost full:
+
+```yaml
+alias: The home battery is almost full
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.indevolt_api_battery_soc_total
+    above: 95
+actions:
+  - action: persistent_notification.create
+    data:
+      title: Home battery
+      message: >
+        The battery is at {{ states("sensor.indevolt_api_battery_soc_total")
+        }}%.
+```
+
+And this one when the battery does not answer for ten minutes:
+
+```yaml
+alias: The home battery does not answer
+triggers:
+  - trigger: state
+    entity_id: sensor.indevolt_api_battery_operating_state
+    to: unavailable
+    for: "00:10:00"
+actions:
+  - action: persistent_notification.create
+    data:
+      title: Home battery
+      message: The battery does not answer. Check its network connection.
+```
+
+`sensor.indevolt_api_battery_operating_state` is `Standby`, `Charging`, or
+`Discharging`.
+
+### Known Limitations
+
+- Dynamis only reads. It cannot change a setting of the battery.
+- It supports one battery.
+- It does not find the battery by itself; you fill in its address.
+- The names of the sensors are only in English.
+- The API is slow. When another program reads the same battery at the same time,
+  such as another integration, timeouts are likely.
+- [Values to Know](#values-to-know) lists the values that are missing or that
+  differ from the documentation.
+
+### Troubleshooting
+
+| Problem                                       | What to do                                                                                                                                                |
+| :-------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "The battery does not answer" during setup    | Check the address, and check that the local API is on in the Indevolt app, with the protocol HTTP                                                         |
+| All sensors are unavailable                   | Check that the battery is on and in the network. Did its address change? Use **Reconfigure**                                                              |
+| Values are late, or the log shows timeouts    | Stop other programs that read the battery, or make the intervals longer in the settings                                                                   |
+| The sensors of a battery pack are unavailable | Do you not have this pack? See [Battery Packs](#battery-packs)                                                                                            |
+| The card is not in the list, or it is old     | Reload the browser without its cache. Look in **Settings**, **System**, **Repairs** for a message about an old card                                       |
+| Something else                                | Turn on [Debug Logging](#debug-logging), select **Download diagnostics**, and [open an issue](https://github.com/homelab-alpha/dynamis/issues/new/choose) |
 
 ### Debug Logging
 

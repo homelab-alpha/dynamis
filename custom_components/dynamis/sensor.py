@@ -35,11 +35,10 @@ async def async_setup_entry(
             entity = DynamisSensor(entry, battery, definition)
             # A pack that is not installed gets no sensors, but existing sensors stay.
             wanted = definition.pack == 0 or definition.pack in battery.packs
-            if entity.unique_id in added or not (
-                wanted or registry.async_get_entity_id(Platform.SENSOR, DOMAIN, entity.unique_id)
-            ):
+            sensor_id = entity.sensor_id
+            if sensor_id in added or not (wanted or registry.async_get_entity_id(Platform.SENSOR, DOMAIN, sensor_id)):
                 continue
-            added.add(entity.unique_id)
+            added.add(sensor_id)
             entities.append(entity)
         async_add_entities(entities)
 
@@ -62,10 +61,11 @@ class DynamisSensor(SensorEntity):
         self._battery = battery
         self._definition = definition
         self._attr_name = definition.name
-        self._attr_unique_id = definition.unique_id
+        self.sensor_id = definition.unique_id
         if entry.data[CONF_MODE] == MODE_TEST:
             self._attr_name = TEST_NAME_PREFIX + definition.name.removeprefix(NAME_PREFIX)
-            self._attr_unique_id = TEST_ID_PREFIX + definition.unique_id.removeprefix(ID_PREFIX)
+            self.sensor_id = TEST_ID_PREFIX + definition.unique_id.removeprefix(ID_PREFIX)
+        self._attr_unique_id = self.sensor_id
         self.entity_id = f"{Platform.SENSOR}.{slugify(self._attr_name)}"
         self._attr_native_unit_of_measurement = definition.unit
         self._attr_device_class = SensorDeviceClass(definition.device_class) if definition.device_class else None

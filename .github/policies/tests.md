@@ -111,7 +111,16 @@ simulated battery. It compares all sensors with the RESTful sensors, lets the
 integration take them over, and checks the entity IDs, the history, and the
 statistics. It also checks that Home Assistant loads the card. Run it by hand
 after a change of the setup, the sensors, or the takeover. It takes about 15
-minutes; the start of the file lists what it needs.
+minutes; the start of the file lists what it needs. It also changes the settings
+and the address, and gives wrong answers, such as a timeout or no JSON.
+
+The integration has complete type annotations. Check them by hand in the same
+Python environment, with `mypy` installed:
+
+```bash
+mypy --strict --ignore-missing-imports --follow-imports=silent \
+  --explicit-package-bases custom_components/dynamis
+```
 
 ### What Is Not Tested
 

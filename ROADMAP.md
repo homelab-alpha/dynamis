@@ -26,7 +26,7 @@ shift or new milestones are defined.
       5. [v0.5.0 — Card: Traces](#v050--card-traces)
       6. [v0.6.0 — Card: Data View](#v060--card-data-view)
       7. [v0.7.0 — Card: API and Help](#v070--card-api-and-help)
-      8. [v0.8.0 — Sensors: Reliable Values](#v080--sensors-reliable-values)
+      8. [v0.7.1 — Sensors: Reliable Values](#v071--sensors-reliable-values)
       9. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
       10. [v1.0.0 — First Stable Release](#v100--first-stable-release)
    4. [Backlog](#backlog)
@@ -174,7 +174,7 @@ New in v0.6.0:
       **Help**.
 - [x] Tested with a real battery.
 
-### v0.8.0 — Sensors: Reliable Values
+### v0.7.1 — Sensors: Reliable Values
 
 **Goal:** Sensors that show the right state, with fewer errors in the log.
 

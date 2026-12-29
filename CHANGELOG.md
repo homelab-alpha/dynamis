@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ci: set smoke test permissions per job [6881cc1](https://github.com/homelab-alpha/dynamis/commit/6881cc15fd773527566d81b61df18ea83a945ca2) by [@homelab-alpha](https://github.com/homelab-alpha)
 - docs(branding): change the slogan [adb0b52](https://github.com/homelab-alpha/dynamis/commit/adb0b52f61d93fb59629ec4d3886f07d30522dc1) by [@homelab-alpha](https://github.com/homelab-alpha)
 - docs(roadmap): tick the Marketplace install [2eea127](https://github.com/homelab-alpha/dynamis/commit/2eea1270aac1f1238aaf9eeeb5196272f7345c41) by [@homelab-alpha](https://github.com/homelab-alpha)
+- ci: set lint permissions per job [5ec5a26](https://github.com/homelab-alpha/dynamis/commit/5ec5a260e7dd0c6bb875956b215645190f8f0a2a) by [@homelab-alpha](https://github.com/homelab-alpha)
+- docs(roadmap): add v0.9.0 [57d96df](https://github.com/homelab-alpha/dynamis/commit/57d96df5c3e3128112aa492325dce037f40bac9f) by [@homelab-alpha](https://github.com/homelab-alpha)
+- docs(readme): explain how to reload the browser [0b638c5](https://github.com/homelab-alpha/dynamis/commit/0b638c5416395e43ca400ba687e9b1b8f775792d) by [@homelab-alpha](https://github.com/homelab-alpha)
+- docs: sync the documentation for v0.9.0 [dc7cf31](https://github.com/homelab-alpha/dynamis/commit/dc7cf314ffe39e411acae79c8b7631ee9627bf2c) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ## [0.8.0] - 2026-12-29
 

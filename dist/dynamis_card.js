@@ -80,7 +80,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.7.1.1";
+const DYNAMIS_VERSION = "0.7.1";
 const DYNAMIS_MODES = ["standard", "advanced"];
 /** The views of the advanced mode in which the card can start. */
 const DYNAMIS_START_VIEWS = ["schematic", "data", "traces"];

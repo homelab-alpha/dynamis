@@ -69,7 +69,8 @@ Before contributing, make sure you have the following set up:
   `brew install bash`. On Linux, the official Node.js binaries since version 25
   need libatomic; some distributions install it separately (for example
   `sudo dnf install libatomic` or `sudo apt install libatomic1`).
-- **Python 3**: To run `npm run build` and `npm run build:check`.
+- **Python 3**: To run `npm run build` and `npm run build:check`. To run
+  `npm run test:integration`, you need Python 3.12 or higher.
 - **Chromium**: To run `npm run test:smoke`. Install it with
   `npx playwright-core install chromium`, or set `CHROMIUM_PATH` to an installed
   one.
@@ -358,7 +359,8 @@ for the full changelog conventions.
 - [ ] Your commits follow the [commit message convention](#commit-messages).
 - [ ] Your code follows the [code style guidelines](#code-style).
 - [ ] You have tested your changes locally. For a change of the card,
-      `npm run test:smoke` passes.
+      `npm run test:smoke` passes. For a change of the integration,
+      `npm run test:integration` passes.
 - [ ] After a change in `src/`, you have run `npm run build` and committed
       `custom_components/dynamis/frontend/dynamis_card.js` too.
 - [ ] You understand and have reviewed every line, and you have said in the pull

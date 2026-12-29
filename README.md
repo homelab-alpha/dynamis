@@ -252,13 +252,17 @@ Advanced mode, traces:
 2. Download Dynamis, and restart Home Assistant.
 3. Open **Settings**, **Devices & services**, **Add integration**, and select
    **Dynamis**.
-4. Fill in the IP address of the battery.
+4. Fill in the IP address of the battery. The port is 8080; add another port
+   after the address, for example `192.168.1.100:8081`.
 5. Reload the browser, and add the card **Dynamis** to a dashboard. The
    integration loads the card itself, so it needs no dashboard resource.
 
 Updates arrive as an update entity. Restart Home Assistant after each update,
 and reload the browser. The release notes of every version are on the
 [releases page](https://github.com/homelab-alpha/dynamis/releases).
+
+Did the address of the battery change? Open the menu of the integration (the
+three dots) and select **Reconfigure**. The sensors and their history stay.
 
 To install without the Marketplace, copy
 [`custom_components/dynamis/`](./custom_components/dynamis/) to
@@ -284,6 +288,9 @@ dashboard.
 5. Add the integration **Dynamis**. It finds the old sensors. Select **Take them
    over, with their history**.
 6. Reload the browser.
+
+When the old card is still loaded, Home Assistant shows the repair **Remove the
+old Dynamis card** in its settings, with the address of the resource to remove.
 
 Do you want to try it first? Keep the RESTful files, and select **Test next to
 them, with temporary names** in step 5. The names of these sensors start with

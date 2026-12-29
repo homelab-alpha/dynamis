@@ -1,12 +1,12 @@
 /**
  * Dynamis
  *
- * Home Assistant custom card (Lovelace) for an Indevolt home battery. It reads the sensors of this repository
- * (`config/`) and shows them in two modes: Standard for daily use and Advanced with a schematic, tables, traces, the
+ * Home Assistant custom card (Lovelace) for an Indevolt home battery. It reads the sensors of the integration
+ * in this repository and shows them in two modes: Standard for daily use and Advanced with a schematic, tables, traces, the
  * API keys, and help.
  *
  * Rendering: HTML and hand-written SVG inside a Shadow DOM. No runtime dependencies, no web fonts.
- * `.github/scripts/build.py` joins the files of `src/` into `dist/dynamis_card.js`.
+ * `.github/scripts/build.py` joins the files of `src/` into `custom_components/dynamis/frontend/dynamis_card.js`.
  * Layout: a ResizeObserver measures the card. The layout follows the width of the card, not of the screen.
  *
  * Configuration (all options are also available in the visual editor, in the same order):
@@ -75,7 +75,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.8.0.2";
+const DYNAMIS_VERSION = "0.8.0.5";
 const DYNAMIS_MODES = ["standard", "advanced"];
 /** The views of the advanced mode in which the card can start. */
 const DYNAMIS_START_VIEWS = ["schematic", "data", "traces"];

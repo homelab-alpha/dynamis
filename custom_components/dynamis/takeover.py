@@ -7,7 +7,7 @@ the RESTful files must be gone first.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from typing import Any
 
 from homeassistant.config import async_hass_config_yaml
@@ -79,6 +79,18 @@ def adopt_restful_sensors(hass: HomeAssistant, entry: ConfigEntry) -> None:
         count += 1
     if count:
         LOGGER.info("Took over %d RESTful sensors", count)
+
+
+@callback
+def find_unused_sensors(hass: HomeAssistant, entry: ConfigEntry, packs: Collection[int]) -> list[str]:
+    """Return the entity IDs of the sensors of battery packs that are not installed."""
+    registry = er.async_get(hass)
+    unused = {definition.unique_id for definition in SENSORS if definition.pack and definition.pack not in packs}
+    return [
+        item.entity_id
+        for item in er.async_entries_for_config_entry(registry, entry.entry_id)
+        if item.domain == Platform.SENSOR and item.unique_id in unused
+    ]
 
 
 @callback

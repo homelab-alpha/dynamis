@@ -226,13 +226,12 @@ async function testData() {
   });
 }
 
-/** The API keys of the RESTful sensors in `config/`, without the sensors that are commented out. */
+/** The API keys of all sensors of the integration, from the fixed list of the integration tests. */
 function sensorKeys() {
-  const dir = path.join(__dirname, "../config/rest/indevolt-api");
-  const text = fs.readdirSync(dir).map((name) => fs.readFileSync(path.join(dir, name), "utf8"));
-  const lines = text.join("\n").split("\n");
-  const used = lines.filter((line) => !line.trim().startsWith("#")).join("\n");
-  return [...new Set([...used.matchAll(/value_json(?:\[|\.get\()'(\d+)'/g)].map((m) => m[1]))];
+  const sensors = JSON.parse(fs.readFileSync(path.join(__dirname, "integration/sensors.json"), "utf8"));
+  return [...new Set(sensors.flatMap((sensor) => [sensor.key, sensor.old_key]).filter((key) => key !== undefined))].map(
+    String,
+  );
 }
 
 async function testReference() {

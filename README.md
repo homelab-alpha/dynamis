@@ -26,7 +26,7 @@
 
 # dynamis
 
-A Home Assistant dashboard card and sensors for Indevolt home batteries.
+A Home Assistant integration and dashboard card for Indevolt home batteries.
 
 <details>
   <summary>Table of Contents (click to expand)</summary>
@@ -42,10 +42,8 @@ A Home Assistant dashboard card and sensors for Indevolt home batteries.
    3. [Project Status](#project-status)
    4. [Getting Started](#getting-started)
       1. [Requirements](#requirements)
-      2. [Install the Sensors](#install-the-sensors)
-      3. [Install the Card](#install-the-card)
-         1. [Marketplace](#marketplace)
-         2. [By Hand](#by-hand)
+      2. [Install Dynamis](#install-dynamis)
+      3. [Upgrade from v0.7.1 or Earlier](#upgrade-from-v071-or-earlier)
       4. [Adjust the Card to Your System](#adjust-the-card-to-your-system)
    5. [Card](#card)
       1. [Standard](#standard)
@@ -57,8 +55,9 @@ A Home Assistant dashboard card and sensors for Indevolt home batteries.
       7. [Calculated Values](#calculated-values)
       8. [Values That Stand Out](#values-that-stand-out)
    6. [Sensors](#sensors)
-      1. [RESTful Sensors](#restful-sensors)
-      2. [Integration](#integration)
+      1. [Time Schedule](#time-schedule)
+      2. [Values to Know](#values-to-know)
+      3. [Battery Packs](#battery-packs)
    7. [Register Scanner](#register-scanner)
    8. [Development](#development)
    9. [Project Structure](#project-structure)
@@ -82,17 +81,18 @@ A Home Assistant dashboard card and sensors for Indevolt home batteries.
 
 ## Description
 
-**Dynamis** brings an Indevolt home battery into Home Assistant. It has two
-parts:
+**Dynamis** brings an Indevolt home battery into Home Assistant. It is one
+integration with two parts:
 
+- **Sensors** — 175 sensors that read the local API of the battery with a time
+  schedule, so the battery is not overloaded.
 - **Card** — one clear card on the dashboard with the charge, the power, the
   time that remains, the battery packs, and the solar inputs. It has a standard
   mode for daily use and an advanced mode with a schematic, every value, and
-  charts of the past.
-- **Sensors** — RESTful sensors that read the local API of the battery. The card
-  reads these sensors and calculates the rest itself, such as averages,
-  efficiencies, and the time that remains. You can also use the sensors without
-  the card.
+  charts of the past. The card calculates the rest itself, such as averages and
+  efficiencies.
+
+You can also use the sensors without the card.
 
 The name comes from the Greek _dynamis_ (δύναμις), power. It is the power that a
 home battery holds and gives back.
@@ -233,82 +233,63 @@ Advanced mode, traces:
 
 ## Getting Started
 
-Install the sensors first. The card reads them.
-
 ### Requirements
 
-- Home Assistant, on the same network as the battery. The sensors were tested in
-  Home Assistant 2026.12.3 with a simulated battery. The Marketplace installs
-  the card only in this version or a newer one.
+- Home Assistant 2026.12.3 or newer, on the same network as the battery.
 - An Indevolt SolidFlex 2000 with the local API switched on in the Indevolt app,
   with the protocol HTTP.
 - A fixed address for the battery, for example a DHCP reservation in your
   router.
 
-### Install the Sensors
+### Install Dynamis
 
-The paths below are relative to the configuration folder of Home Assistant, the
-folder that holds `configuration.yaml`.
-
-1. Copy [`config/rest/indevolt-api/`](./config/rest/indevolt-api/) to
-   `rest/indevolt-api/`.
-
-2. Add the address of the battery to your own `secrets.yaml`. Replace
-   `192.168.1.100` with the address of your battery:
-
-   ```yaml
-   indevolt_api_resource: "http://192.168.1.100:8080/rpc/Indevolt.GetData"
-   ```
-
-3. Load the folder in `configuration.yaml`, when you do not have this line yet:
-
-   ```yaml
-   rest: !include_dir_merge_list rest
-   ```
-
-4. Open **Developer tools**, **YAML**, and select **Check configuration**. Then
-   restart Home Assistant.
-
-5. Open **Developer tools**, **States**, and filter on `indevolt_api`. The list
-   has 175 sensors.
-
-### Install the Card
-
-#### Marketplace
-
-Install the card through the Home Assistant Marketplace. The Marketplace adds
-the dashboard resource and offers every new release as an update. It installs
-only the card, so [install the sensors](#install-the-sensors) by hand.
-
-[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=homelab-alpha&repository=dynamis&category=plugin)
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=homelab-alpha&repository=dynamis&category=integration)
 
 1. Select the badge above, or go to **Settings > Marketplace** and search for
    **Dynamis**. Until Dynamis is in the catalog of the Marketplace, use the
    badge; adding a repository by link needs a GitHub connection in the
-   Marketplace.
-2. Install the card.
-3. Reload the browser, and add the card **Dynamis** to a dashboard.
+   Marketplace. The category is **Integration**.
+2. Download Dynamis, and restart Home Assistant.
+3. Open **Settings**, **Devices & services**, **Add integration**, and select
+   **Dynamis**.
+4. Fill in the IP address of the battery.
+5. Reload the browser, and add the card **Dynamis** to a dashboard. The
+   integration loads the card itself, so it needs no dashboard resource.
 
-Did you install the card by hand before? Then remove the dashboard resource
-`/local/dynamis_card.js`, so the browser does not load the old file.
+Updates arrive as an update entity. Restart Home Assistant after each update,
+and reload the browser. The release notes of every version are on the
+[releases page](https://github.com/homelab-alpha/dynamis/releases).
 
-Updates arrive as an update entity. The release notes of every version are on
-the [releases page](https://github.com/homelab-alpha/dynamis/releases).
+To install without the Marketplace, copy
+[`custom_components/dynamis/`](./custom_components/dynamis/) to
+`custom_components/dynamis/` in the configuration folder of Home Assistant, and
+continue with the restart in step 2.
 
-#### By Hand
+### Upgrade from v0.7.1 or Earlier
 
-The card is one file without dependencies: `dist/dynamis_card.js`.
+Up to v0.7.1 Dynamis was a card, and RESTful files made the sensors. Both are
+now in the integration. The integration takes over your sensors, with their
+entity IDs, names, areas, and history. Your card and its options stay on the
+dashboard.
 
-1. Copy [`dist/dynamis_card.js`](./dist/dynamis_card.js) to the folder `www` in
-   the configuration folder of Home Assistant. Restart Home Assistant when you
-   made that folder just now.
-2. Open **Settings**, **Dashboards**, the menu with three dots, **Resources**,
-   and add `/local/dynamis_card.js` with the type **JavaScript module**.
-3. Reload the browser, and add the card **Dynamis** to a dashboard.
+1. Make a backup of Home Assistant.
+2. Remove Dynamis from the Marketplace or HACS. It is there as a dashboard card,
+   and a repository can have only one category. Did you install the card by
+   hand? Then remove its dashboard resource and the file.
+3. Remove the RESTful files of Dynamis from your configuration, and the address
+   `indevolt_api_resource` from `secrets.yaml`. **Do not remove the sensors in
+   Home Assistant, and do not delete their statistics.**
+4. Download Dynamis as described in [Install Dynamis](#install-dynamis), and
+   restart Home Assistant. The old sensors are now unavailable.
+5. Add the integration **Dynamis**. It finds the old sensors. Select **Take them
+   over, with their history**.
+6. Reload the browser.
 
-A card installed by hand does not update itself. After an update of the file,
-add or change a version at the end of the address of the resource, for example
-`/local/dynamis_card.js?v=0.2.0`, so the browser loads the new file.
+Do you want to try it first? Keep the RESTful files, and select **Test next to
+them, with temporary names** in step 5. The names of these sensors start with
+`Dynamis Test`. Later, remove the RESTful files, restart Home Assistant, open
+the settings of the integration (the gear icon), and select **Take over existing
+sensors**. This also removes the test sensors.
 
 ### Adjust the Card to Your System
 
@@ -559,7 +540,7 @@ When a sensor misses one request, the card keeps its last value for one minute.
 ### Calculated Values
 
 The battery does not report every value. The card calculates these from the
-RESTful sensors, with the packs that are installed:
+sensors, with the packs that are installed:
 
 | Value                             | Calculation                                                                   |
 | :-------------------------------- | :---------------------------------------------------------------------------- |
@@ -611,24 +592,34 @@ powered off.
 
 ## Sensors
 
-### RESTful Sensors
+The integration makes 175 sensors: 127 for a battery with two extra packs, and
+16 for each of the packs 3, 4, and 5. Their entity IDs start with
+`sensor.indevolt_api_`. The integration only reads; it does not change the
+battery. It supports one battery.
 
-Each file in `config/rest/indevolt-api/` is one request to the local API. The
-API accepts at most 60 keys in one request, so there are four:
+### Time Schedule
 
-| File                                  | Sensors | Contents                                       |
-| :------------------------------------ | ------: | :--------------------------------------------- |
-| `battery_operating_parameters_1.yaml` |      50 | The battery, the main unit, and packs 1 and 2  |
-| `battery_operating_parameters_2.yaml` |      42 | Packs 3, 4, and 5                              |
-| `mppt_operating_parameters.yaml`      |      25 | The solar inputs                               |
-| `system_operating_information.yaml`   |      58 | The system, the inverter, the grid, the energy |
+The API of the battery is slow and accepts at most 60 keys in one request. The
+integration sends one request at a time, with at most 30 keys. How often it
+reads a value depends on its group. Change the intervals in the settings of the
+integration (the gear icon):
 
-Home Assistant sends each request every 10 seconds, with a timeout of 2 seconds.
-Leave out `battery_operating_parameters_2.yaml` when you have no pack 3, 4,
-or 5.
+| Group  | Default   | Setting                | Values                                           |
+| :----- | :-------- | :--------------------- | :----------------------------------------------- |
+| Fast   | 5 seconds | 3 to 60 seconds        | Power, charge, current, solar inputs, and states |
+| Normal | 1 minute  | 30 seconds to 15 min   | Energy, temperatures, voltages, and events       |
+| Slow   | 1 hour    | 10 minutes to 24 hours | Serial numbers, firmware, health, and settings   |
 
-Two sensors are commented out, because their key is not known: the AC input and
-the AC output of today.
+- After a timeout the last value stays, and the integration tries again. After
+  two timeouts in a minute it reads the fast values every 10 seconds for five
+  minutes.
+- The sensors become unavailable when the battery does not answer for three
+  minutes. The integration then tries again every 30 to 60 seconds.
+- The button **Refresh all values** reads everything at once.
+- **Download diagnostics** gives a file with the number of requests and
+  failures, without the address and the serial numbers.
+
+### Values to Know
 
 The operating mode of a solar input reads two keys. Firmware V0D.00.23 and newer
 uses 26910 to 26913, and older firmware uses 7119, 7124, 7126, and 7127. The
@@ -642,62 +633,18 @@ this sensor.
 battery reports it, although its unit is kWh. The card shows it in kWh. Divide
 it by 1000 when you use it in your own dashboards.
 
-> [!NOTE]
->
-> Up to version 0.2.0 this repository also had 28 template sensors. The card now
-> calculates those values itself. Remove the files from your configuration when
-> you do not use the sensors in your own dashboards or automations. When you
-> keep them, the card opens their history.
+There is no sensor for the AC input and the AC output of today, because their
+keys are not known.
 
-### Integration
+### Battery Packs
 
-> [!WARNING]
->
-> The integration is a test version, planned for v0.8.0. Use the RESTful sensors
-> until that release. The Marketplace does not install the integration yet.
+The integration reads only the battery packs that are installed. It finds a new
+pack within about a minute, and makes its sensors.
 
-The integration in `custom_components/dynamis/` replaces the RESTful files. It
-gives the same 175 sensors, and reads the battery with a time schedule: one
-request at a time, with at most 30 keys.
-
-| Group  | Default   | Setting                | Values                                           |
-| :----- | :-------- | :--------------------- | :----------------------------------------------- |
-| Fast   | 5 seconds | 3 to 60 seconds        | Power, charge, current, solar inputs, and states |
-| Normal | 1 minute  | 30 seconds to 15 min   | Energy, temperatures, voltages, and events       |
-| Slow   | 1 hour    | 10 minutes to 24 hours | Serial numbers, firmware, health, and settings   |
-
-- After a timeout the last value stays, and the integration tries again. After
-  two timeouts in a minute it reads the fast values every 10 seconds for five
-  minutes.
-- The sensors become unavailable when the battery does not answer for three
-  minutes. The integration then tries again every 30 to 60 seconds.
-- It reads only the battery packs that are installed, and finds a new pack
-  within about a minute.
-- The button **Refresh all values** reads everything at once.
-- It only reads. It does not change the battery.
-
-To test it next to the RESTful sensors:
-
-1. Copy [`custom_components/dynamis/`](./custom_components/dynamis/) to
-   `custom_components/dynamis/` in the configuration folder of Home Assistant,
-   and restart Home Assistant.
-2. Open **Settings**, **Devices & services**, **Add integration**, and select
-   **Dynamis**.
-3. Fill in the IP address of the battery, and select **Test next to them, with
-   temporary names**. The names of these sensors start with `Dynamis Test`, and
-   their entity IDs with `sensor.dynamis_test_`.
-
-To take over the RESTful sensors, with their entity IDs, names, areas, and
-history:
-
-1. Make a backup of Home Assistant.
-2. Remove the RESTful files from the configuration, and restart Home Assistant.
-   Do not remove the sensors, and do not delete their statistics.
-3. Open **Settings**, **Devices & services**, **Dynamis**, the gear icon, and
-   select **Take over existing sensors**. This also removes the test sensors.
-
-Without RESTful sensors in Home Assistant, the integration makes the sensors
-with their normal names at once. The integration supports one battery.
+After an [upgrade](#upgrade-from-v071-or-earlier) you can have sensors of packs
+that you do not have. They are unavailable. To remove them, open the settings of
+the integration, and select **Remove sensors of battery packs that are not
+installed**.
 
 ## Register Scanner
 
@@ -723,9 +670,7 @@ bash scripts/indevolt_register_scanner.sh --host 192.168.1.100:8080 --end 100
 
 More about the API:
 [`docs/indevolt_api_curl_examples.md`](./docs/indevolt_api_curl_examples.md)
-tests it with cURL, and
-[`docs/restful_integration_template.yml`](./docs/restful_integration_template.yml)
-is a commented example of a RESTful sensor.
+tests it with cURL.
 
 > [!CAUTION]
 >
@@ -736,14 +681,15 @@ is a commented example of a RESTful sensor.
 
 The source of the card is in `src/`: plain scripts that share one scope, in the
 order of `src/build_order.txt`. The build joins them into
-`dist/dynamis_card.js`, which is committed.
+`custom_components/dynamis/frontend/dynamis_card.js`, which is committed. The
+integration is the Python in `custom_components/dynamis/`.
 
 ```bash
 npm ci                          # install the dev tooling
-npm run build                   # build dist/dynamis_card.js from src/
-npm run build:check             # fail when dist/ does not match src/
-npm run test:smoke              # test dist/ in a browser; needs Chromium
-npm run test:integration        # test the integration; needs Python 3.12 and yq
+npm run build                   # build the card from src/
+npm run build:check             # fail when the built card does not match src/
+npm run test:smoke              # test the built card in a browser; needs Chromium
+npm run test:integration        # test the integration; needs Python 3.12
 npm run lint                    # Prettier, textlint, conflict markers
 ```
 
@@ -808,7 +754,7 @@ dynamis/
 │   │   └── tests.md                             # Testing policy
 │   ├── scripts/                                 # Repository tooling (not project code)
 │   │   ├── announcement_body.py                 # Builds a release announcement from the form
-│   │   ├── build.py                             # Builds the card from src/ into dist/
+│   │   ├── build.py                             # Builds the card from src/ into the integration
 │   │   ├── copyright_year.py                    # Sets the copyright year of the holder to this year
 │   │   ├── generate_badges.py                   # Renders the README badges as SVG files
 │   │   ├── lint.sh                              # Local lint (Prettier, textlint, conflict markers)
@@ -842,11 +788,10 @@ dynamis/
 │   ├── pull_request_template.md                 # Pull request template
 │   ├── renovate.json                            # Renovate dependency automation
 │   └── super_linter.env                         # Super Linter environment configuration
-├── config/                                      # Files for the Home Assistant configuration
-│   ├── rest/indevolt-api/                       # RESTful sensors, one file per request
-│   └── secrets_example.yaml                     # Example of the address in secrets.yaml
-├── custom_components/dynamis/                   # The integration for Home Assistant (test version)
-├── dist/                                        # The built card, the file for Home Assistant
+├── custom_components/dynamis/                   # The integration for Home Assistant
+│   ├── brand/                                   # Icons for Home Assistant
+│   ├── frontend/                                # The built card
+│   └── translations/                            # English and Dutch texts
 ├── docs/                                        # Design guidelines, API examples, and pictures
 ├── scripts/                                     # Register scanner
 ├── src/                                         # Source of the card
@@ -975,7 +920,7 @@ Linting has two parts. Pull requests run `npm run lint`
 (`lint_pull_request.yml`, `.github/scripts/lint.sh`): Prettier, textlint
 terminology, and merge conflict markers, with the same configuration as Super
 Linter. The same workflow checks the dev tooling with `npm audit`, and checks
-that `dist/dynamis_card.js` matches `src/`. Pushes to `main` run the full
+that the built card matches `src/`. Pushes to `main` run the full
 [Super Linter](https://github.com/super-linter/super-linter), configured through
 `.github/super_linter.env`. The following linters are enabled by default: Bash,
 Bash Exec, Checkov, ENV, GitHub Actions (actionlint and zizmor), Gitleaks, Git

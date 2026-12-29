@@ -7,7 +7,7 @@
  * as `window.card`. The names and the texts of the states are the same as in `config/`.
  */
 
-const CARD_FILE = require("node:path").join(__dirname, "..", "..", "dist", "dynamis_card.js");
+const CARD_FILE = require("node:path").join(__dirname, "../../custom_components/dynamis/frontend/dynamis_card.js");
 const PREFIX = "sensor.indevolt_api_";
 
 /** Values of one pack, which has two cells in series; `name` is the first part of the sensor names. */

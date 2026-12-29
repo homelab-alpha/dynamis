@@ -43,7 +43,8 @@
         "title": "Dynamis",
         "menu_options": {
           "schedule": "Tijdschema",
-          "takeover": "Bestaande sensoren overnemen"
+          "takeover": "Bestaande sensoren overnemen",
+          "cleanup": "Sensoren opruimen van accu's die er niet zijn"
         }
       },
       "schedule": {
@@ -63,6 +64,10 @@
       "takeover": {
         "title": "Bestaande sensoren overnemen",
         "description": "Dynamis neemt {count} RESTful-sensoren over, met hun entiteits-ID's, namen, ruimtes, en geschiedenis. De testsensoren worden verwijderd.\n\n1. Maak een back-up.\n2. Verwijder de RESTful-bestanden, en herstart Home Assistant. Verwijder de sensoren niet.\n3. Verzend dit formulier."
+      },
+      "cleanup": {
+        "title": "Sensoren opruimen van accu's die er niet zijn",
+        "description": "Dynamis verwijdert {count} sensoren van deze extra accu's, omdat de batterij ze niet meldt: {packs}. Doe dit alleen als je deze accu's niet hebt.\n\nEen accu die je later toevoegt, krijgt vanzelf zijn sensoren."
       }
     },
     "error": {
@@ -85,6 +90,12 @@
       "refresh": {
         "name": "Alles nu verversen"
       }
+    }
+  },
+  "issues": {
+    "old_card": {
+      "title": "Verwijder de oude Dynamis-kaart",
+      "description": "De Dynamis-kaart is nu een onderdeel van de integratie, maar de kaart van een eerdere versie wordt nog geladen: `{url}`. De browser kan dan de oude kaart tonen.\n\nOpen **Instellingen**, **Dashboards**, het menu met drie puntjes, **Bronnen**, en verwijder deze bron. Is de kaart geïnstalleerd met de Marketplace of HACS, verwijder haar dan daar. Herstart daarna Home Assistant en herlaad de browser."
     }
   }
 }

@@ -3,7 +3,7 @@
 # --- Build Artifacts ---
 build/
 coverage/
-dist/
+custom_components/dynamis/frontend/
 out/
 
 # --- Dependencies ---

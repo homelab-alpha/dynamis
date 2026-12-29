@@ -47,8 +47,8 @@ sensors read the local API of the battery without overloading it.
 ## Current Status
 
 **Phase:** Early development. The sensors, the brand, and the card are ready and
-tested with a real battery. An integration that reads the battery with a time
-schedule is next. The wall display gets a new design.
+tested with a real battery. v0.8.0 puts them in one integration that reads the
+battery with a time schedule. The wall display gets a new design.
 
 | Area                   | Status      |
 | :--------------------- | :---------- |
@@ -187,8 +187,9 @@ New in v0.6.0:
 
 ### v0.8.0 — Integration
 
-**Goal:** Read the battery with an integration in place of the RESTful files,
-without timeouts, and keep every sensor and its history.
+**Goal:** One integration with the sensors and the card. It replaces the RESTful
+files, reads the battery without timeouts, and keeps every sensor and its
+history.
 
 - [x] One request at a time, with at most 30 keys.
 - [x] A time schedule: fast values every 5 seconds, normal values every minute,
@@ -204,8 +205,12 @@ without timeouts, and keep every sensor and its history.
       **Help**.
 - [x] The RESTful sensors of a real battery are taken over.
 - [ ] Tested for a day with a real battery.
-- [ ] The card is a part of the integration, and the Marketplace installs both.
-- [ ] A guide for users who have the RESTful sensors and the card.
+- [x] The card is a part of the integration.
+- [x] The RESTful files are gone. The integration takes over their sensors.
+- [x] An option that removes the sensors of battery packs that are not
+      installed.
+- [x] A guide for users who have the RESTful sensors and the card.
+- [ ] Installed through the Marketplace on a real system.
 
 ### No Version Yet — Card: Wall Display
 

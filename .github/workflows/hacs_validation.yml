@@ -1,7 +1,7 @@
 ---
 name: 🏪 HACS Validation
 
-# Validates the repository with hacs/action as a dashboard plugin, as the Home Assistant Marketplace and the
+# Validates the repository with hacs/action as an integration, as the Home Assistant Marketplace and the
 # HACS catalog (hacs/default) require. It checks hacs.json, the README and its images, the description, the
 # topics, issues, and whether the repository is archived. A catalog submission needs a passing run without
 # `ignore`, so do not skip checks here. hacs/action is an approved exception to the policy in
@@ -63,7 +63,7 @@ jobs:
       - name: 🏪 Run HACS validation
         uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main
         with:
-          category: plugin
+          category: integration
           comment: false
 
       - name: 📊 Generate summary report
@@ -80,8 +80,8 @@ jobs:
             echo ""
             echo "- **Status:** ${JOB_STATUS}"
             echo "- **Event:** ${EVENT_NAME}"
-            echo "- **Category:** plugin (Dashboard in the Home Assistant Marketplace)"
-            echo "- **Checks:** archived, description, hacsjson, images, information, issues, topics"
+            echo "- **Category:** integration"
+            echo "- **Checks:** archived, brands, description, hacsjson, images, information, integration_manifest, issues, topics"
             echo "- **Workflow run:** [View details](${SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID})"
           } >> "$GITHUB_STEP_SUMMARY"
 

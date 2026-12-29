@@ -1,7 +1,6 @@
 """Turn an answer of the battery into the state of a sensor.
 
-The states are the same as those of the templates in `config/rest/`. This file
-does not import Home Assistant, so the tests can run without it.
+This file does not import Home Assistant, so the tests can run without it.
 """
 
 from __future__ import annotations

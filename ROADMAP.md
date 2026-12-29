@@ -28,8 +28,9 @@ shift or new milestones are defined.
       7. [v0.7.0 — Card: API and Help](#v070--card-api-and-help)
       8. [v0.7.1 — Sensors: Reliable Values](#v071--sensors-reliable-values)
       9. [v0.8.0 — Integration](#v080--integration)
-      10. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
-      11. [v1.0.0 — First Stable Release](#v100--first-stable-release)
+      10. [v0.9.0 — Integration: Finding and Logging](#v090--integration-finding-and-logging)
+      11. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
+      12. [v1.0.0 — First Stable Release](#v100--first-stable-release)
    4. [Backlog](#backlog)
    5. [Out of Scope](#out-of-scope)
    6. [Contributing to the Roadmap](#contributing-to-the-roadmap)
@@ -47,8 +48,9 @@ sensors read the local API of the battery without overloading it.
 ## Current Status
 
 **Phase:** Early development. The sensors, the brand, and the card are ready and
-tested with a real battery. v0.8.0 puts them in one integration that reads the
-battery with a time schedule. The wall display gets a new design.
+tested with a real battery. Since v0.8.0 they are one integration that reads the
+battery with a time schedule. v0.9.0 finds the battery by itself and shows in
+the log how the reading goes. The wall display gets a new design.
 
 | Area                   | Status      |
 | :--------------------- | :---------- |
@@ -204,13 +206,34 @@ history.
 - [x] The right codes for the operating mode of the solar inputs, with a note in
       **Help**.
 - [x] The RESTful sensors of a real battery are taken over.
-- [ ] Tested for a day with a real battery.
 - [x] The card is a part of the integration.
 - [x] The RESTful files are gone. The integration takes over their sensors.
 - [x] An option that removes the sensors of battery packs that are not
       installed.
 - [x] A guide for users who have the RESTful sensors and the card.
 - [x] Installed through the Marketplace on a real system.
+
+### v0.9.0 — Integration: Finding and Logging
+
+**Goal:** Easier to set up, and easier to see what goes wrong. The integration
+follows the rules of Home Assistant where they do not change the sensors.
+
+- [x] Home Assistant finds the battery, so nobody has to fill in an address.
+- [x] Follow the battery to a new address, when the old one does not answer.
+- [x] Logging at every level, from `CRITICAL` to `TRACE`, without the address
+      and the serial numbers.
+- [x] The sensors become unavailable when the time schedule stops.
+- [x] A category and more facts in the manifest.
+- [x] A list that compares the integration with the
+      [quality scale](./custom_components/dynamis/quality_scale.yaml) of Home
+      Assistant.
+- [x] Complete type annotations, and tests of the settings and of wrong answers.
+- [x] Documentation about removing Dynamis, automations, known limitations, and
+      troubleshooting.
+- [x] A new slogan.
+- [x] Tested in Home Assistant with a simulated battery.
+- [ ] Home Assistant finds a real battery.
+- [ ] Tested for a day with a real battery.
 
 ### No Version Yet — Card: Wall Display
 

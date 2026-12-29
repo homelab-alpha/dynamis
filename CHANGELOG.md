@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- feat(integration): read the battery on a schedule [4eef197](https://github.com/homelab-alpha/dynamis/commit/4eef197b790704516cfd4a2b0e77d2e4a493b455) by [@homelab-alpha](https://github.com/homelab-alpha)
+
+### Fixed
+
+- fix(scripts): run the scanner on macOS [3bfc50e](https://github.com/homelab-alpha/dynamis/commit/3bfc50e2cb013b8be2ba94c1f3917756300fd3b0) by [@homelab-alpha](https://github.com/homelab-alpha)
+
 ## [0.7.1] - 2026-12-29
 
 ### Changed

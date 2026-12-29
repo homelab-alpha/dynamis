@@ -200,8 +200,10 @@ without timeouts, and keep every sensor and its history.
 - [x] Test next to the RESTful sensors, with temporary names.
 - [x] Take over the RESTful sensors with their history.
 - [x] Tested in Home Assistant with a simulated battery.
-- [ ] Tested for a day next to the RESTful sensors, with a real battery.
-- [ ] The RESTful sensors of a real battery are taken over.
+- [x] The right codes for the operating mode of the solar inputs, with a note in
+      **Help**.
+- [x] The RESTful sensors of a real battery are taken over.
+- [ ] Tested for a day with a real battery.
 - [ ] The card is a part of the integration, and the Marketplace installs both.
 - [ ] A guide for users who have the RESTful sensors and the card.
 
@@ -235,9 +237,6 @@ milestone. Community feedback on priority is welcome via
 - Turn the views **API** and **Help** on and off in the visual editor.
 - Review the explanations in **Help** again: are they correct, clear, and
   complete?
-- Find the right codes for the operating mode of the solar inputs (keys 26910 to
-  26913). The documentation of Indevolt has 1000 to 1011, but a battery gave 7,
-  1, 1, and 1 in the dark. Until then, the four sensors show "Unknown".
 - Find the missing keys of the two sensors that are commented out.
 
 ## Out of Scope

@@ -24,14 +24,15 @@ concurrency:
     }}
   cancel-in-progress: true
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   integration:
     name: 🐍 Test the Integration
     runs-on: ubuntu-26.04
     timeout-minutes: 5
+    permissions:
+      contents: read
 
     steps:
       - name: 🏁 Checkout repository source
@@ -63,6 +64,8 @@ jobs:
     name: 🧪 Run Browser Smoke Test
     runs-on: ubuntu-26.04
     timeout-minutes: 15
+    permissions:
+      contents: read
 
     steps:
       - name: 🏁 Notify start of process

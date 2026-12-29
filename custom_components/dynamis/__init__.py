@@ -1,4 +1,4 @@
-"""Dynamis: read an Indevolt home battery with a time schedule."""
+"""Dynamis: read an Indevolt home battery with a time schedule, and show it on a card."""
 
 from __future__ import annotations
 
@@ -6,21 +6,32 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
 
 from .api import DynamisClient
 from .battery import Battery
-from .const import CONF_ADDRESS, CONF_MODE, DEFAULT_OPTIONS, MODE_NORMAL, OPTION_GROUPS
+from .card import async_check_old_card, async_setup_card
+from .const import CONF_ADDRESS, CONF_MODE, DEFAULT_OPTIONS, DOMAIN, MODE_NORMAL, OPTION_GROUPS
 from .schedule import ReadError
 from .takeover import adopt_restful_sensors, remove_test_sensors
 
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.BUTTON, Platform.SENSOR]
 
 type DynamisConfigEntry = ConfigEntry[Battery]
 
 
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Load the card, also when the battery does not answer."""
+    await async_setup_card(hass)
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: DynamisConfigEntry) -> bool:
     """Connect to the battery, and start the schedule."""
+    await async_check_old_card(hass)
     options = DEFAULT_OPTIONS | dict(entry.options)
     intervals = {group: options[name] * seconds for name, (group, seconds) in OPTION_GROUPS.items()}
     client = DynamisClient(async_get_clientsession(hass, verify_ssl=False), entry.data[CONF_ADDRESS])

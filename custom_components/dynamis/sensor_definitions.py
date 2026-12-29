@@ -1,9 +1,8 @@
 """The sensors of Dynamis.
 
-Every sensor has the same name, unique ID, unit, class, icon, and states as the
-RESTful sensor in `config/rest/indevolt-api/`. Dashboards, automations, and the
-history depend on them, so do not change them. The test
-`tests/integration/test_sensor_definitions.py` compares both.
+Dashboards, automations, and the history depend on the name, unique ID, unit,
+class, icon, and states of every sensor, so do not change them. The test
+`tests/integration/test_sensor_definitions.py` compares them with a fixed list.
 
 This file does not import Home Assistant, so the tests can run without it.
 """
@@ -70,6 +69,7 @@ PACK_STATES = {
     2: "Discharging",
     3: "Protection",
 }
+# The codes of pack 5 start at 1000; the documentation of Indevolt has 0, 1, and 2.
 PACK_5_HEATING_STATES = {
     1000: "OFF",
     1001: "ON",
@@ -80,6 +80,8 @@ PACK_5_STATES = {
     1002: "Discharging",
     1003: "Protection",
 }
+# The documentation of Indevolt has the codes from 1000 for the keys 26910 to 26913, but the battery gives the codes 1
+# to 9 of the old keys. The documentation also has 7 as Fault and 8 as Standby; a panel without power gives 7.
 MPPT_MODES = {
     1: "Powered Off",
     2: "Sleep",

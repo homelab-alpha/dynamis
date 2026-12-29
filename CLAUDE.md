@@ -5,7 +5,7 @@ every session. Keep it short and update it when a rule changes.
 
 ## Project
 
-dynamis: A Home Assistant dashboard card and sensors for Indevolt home
+dynamis: A Home Assistant integration and dashboard card for Indevolt home
 batteries.
 
 More detail: [`README.md`](./README.md) (what the repository does and how it is
@@ -20,10 +20,10 @@ reviews, security, tests, and logs).
 
 ```bash
 npm ci                          # install the dev tooling
-npm run build                   # build dist/dynamis_card.js from src/
-npm run build:check             # fail when dist/ does not match src/
-npm run test:smoke              # browser test of dist/; needs Chromium
-npm run test:integration        # tests of the integration; needs Python and yq
+npm run build                   # build the card from src/
+npm run build:check             # fail when the built card does not match src/
+npm run test:smoke              # browser test of the built card; needs Chromium
+npm run test:integration        # tests of the integration; needs Python 3.12
 npm run lint                    # Prettier, textlint, conflict markers (all files)
 npm run lint -- origin/main     # the same, for the files changed since main
 npm run lint:fix                # repair formatting and terminology, then lint again
@@ -53,33 +53,29 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
 
 ## Repository specifics
 
-- The repository holds the dashboard card (`src/`) and its sensors for an
-  Indevolt home battery: RESTful files (`config/`), and the integration that
-  will replace them (`custom_components/dynamis/`). `ROADMAP.md` lists the
-  versions.
-- A sensor of the integration has the same `unique_id`, entity ID, name, unit,
-  classes, icon, and states as its RESTful sensor, otherwise users lose their
-  history. Change both together. The integration sends one request at a time.
+- The repository is one integration (`custom_components/dynamis/`) with the
+  sensors of an Indevolt home battery and the dashboard card (`src/`).
+  `ROADMAP.md` lists the versions.
+- Never change the `unique_id`, name, unit, classes, icon, or states of a
+  sensor, otherwise users lose their history. `tests/integration/sensors.json`
+  holds them. A new sensor goes in both lists.
 - `schedule.py`, `battery.py`, `values.py`, and `sensor_definitions.py` do not
   import Home Assistant, so `npm run test:integration` runs without it. Run
   `tests/integration/home_assistant.py` by hand after a change of the setup, the
   sensors, or the takeover.
 - Home Assistant 2026.12 uses `probatio` for schemas, not `voluptuous`.
-- Keep the `name` and `unique_id` of a sensor the same. The card, dashboards,
-  automations, and the history depend on them.
-- The API of the battery accepts at most 60 keys in one request. Keep the four
-  requests in `config/rest/indevolt-api/` separate.
-- The address of the battery comes from `!secret "indevolt_api_resource"`. Never
-  commit a real address or serial number.
-- `availability` in a sensor starts with `value_json is defined and`. Without
-  it, Home Assistant logs an error for every sensor when the battery gives an
-  empty answer.
+- The API of the battery accepts at most 60 keys in one request. The integration
+  sends one request at a time, with at most 30 keys (`schedule.py`).
+- Never commit a real address or serial number of a battery.
+- The sensors have no device: Home Assistant would put its name before the names
+  of the sensors.
 - Test a change of the sensors in Home Assistant with a mocked API, and say
   clearly what was not tested with a real battery.
 - `src/` holds the card as plain scripts without `import` or `export`; they
   share one scope. `src/build_order.txt` lists every file once, in load order.
-  Never edit `dist/dynamis_card.js` by hand: edit `src/`, run `npm run build`,
-  and commit both. The card has no runtime dependencies.
+  Never edit `custom_components/dynamis/frontend/dynamis_card.js` by hand: edit
+  `src/`, run `npm run build`, and commit both. `card.py` loads it on every
+  dashboard. The card has no runtime dependencies.
 - The design follows `docs/design_guidelines.md`, the same rules as the Kairos
   card. Read it before every UI change.
 - A new option needs a default (`src/core/shared.js`), a row (`form.js`), a
@@ -87,9 +83,8 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   the header comment (`src/core/base.js`), a row in `README.md`, and a test.
 - On a `dev/v<major>.<minor>.<patch>/...` branch `DYNAMIS_VERSION`
   (`src/core/base.js`) has a fourth number that every update raises (`0.2.0.1`).
-  The integration has its own version in `manifest.json`, with the same rule.
-  Set the final version before the merge; the Release Manager sets it for a
-  release.
+  `manifest.json` has the same version. Set the final version before the merge;
+  the Release Manager sets it for a release.
 - `src/core/api_reference.js` holds the numbers in the documentation of Indevolt
   (HTTP API, Modbus, and MQTT), only for the view API. Read the documentation
   twice before you change a number. The tested keys come from

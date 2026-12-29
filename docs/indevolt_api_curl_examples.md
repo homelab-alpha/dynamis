@@ -15,7 +15,6 @@ curl \
   --show-error \
   --header "content-type: application/json" \
   --header "connection: close" \
-  --header "user-agent: Home Assistant RESTful integration" \
   --data-urlencode 'config={"t":[6000,6001,6002]}' \
   --max-time 2 \
   --url "http://192.168.1.100:8080/rpc/Indevolt.GetData" \

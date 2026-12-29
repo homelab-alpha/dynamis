@@ -3,11 +3,12 @@
   "name": "Dynamis",
   "codeowners": ["@homelab-alpha"],
   "config_flow": true,
+  "dependencies": ["frontend", "http", "lovelace"],
   "documentation": "https://github.com/homelab-alpha/dynamis#readme",
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/homelab-alpha/dynamis/issues",
   "loggers": ["custom_components.dynamis"],
   "single_config_entry": true,
-  "version": "0.8.0.4"
+  "version": "0.8.0.5"
 }

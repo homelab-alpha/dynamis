@@ -39,7 +39,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Python standard library and yq only. The test with Home Assistant itself (tests/integration/home_assistant.py)
+      # Python standard library only. The test with Home Assistant itself (tests/integration/home_assistant.py)
       # takes a quarter of an hour and is run by hand.
       - name: 🐍 Run the integration tests
         run: |
@@ -96,7 +96,7 @@ jobs:
             echo "::group::📄 Changed files"
             echo "$CHANGED"
             echo "::endgroup::"
-            PATTERN='^(src/|dist/|\.github/scripts/build\.py$|tests/|package(-lock)?\.json$|\.npmrc$|\.github/workflows/smoke_test\.yml$)'
+            PATTERN='^(src/|custom_components/dynamis/frontend/|\.github/scripts/build\.py$|tests/|package(-lock)?\.json$|\.npmrc$|\.github/workflows/smoke_test\.yml$)'
             if ! grep -Eq "$PATTERN" <<< "$CHANGED"; then
               RUN=false
             fi

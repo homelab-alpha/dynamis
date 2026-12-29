@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from typing import Any, override
 
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     NumberSelector,
@@ -33,7 +34,7 @@ from .const import (
     PACK_KEYS,
 )
 from .schedule import ReadError
-from .takeover import async_takeover_problem, find_restful_sensors
+from .takeover import async_takeover_problem, find_restful_sensors, find_unused_sensors
 
 ADDRESS_SCHEMA = probatio.Schema({probatio.Required(CONF_ADDRESS): str})
 MODE_SCHEMA = probatio.Schema(
@@ -129,14 +130,26 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class DynamisOptionsFlow(OptionsFlow):
-    """Change the time schedule, or take over the RESTful sensors."""
+    """Change the time schedule, take over the RESTful sensors, or remove sensors without a battery pack."""
 
     @override
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Show the menu while the sensors have temporary names."""
+        """Show a menu when there is more to choose than the time schedule."""
+        options = ["schedule"]
         if self.config_entry.data[CONF_MODE] == MODE_TEST:
-            return self.async_show_menu(step_id="init", menu_options=["schedule", "takeover"])
-        return await self.async_step_schedule()
+            options.append("takeover")
+        if self._unused_sensors():
+            options.append("cleanup")
+        if len(options) == 1:
+            return await self.async_step_schedule()
+        return self.async_show_menu(step_id="init", menu_options=options)
+
+    def _unused_sensors(self) -> list[str]:
+        """Return the sensors of battery packs that are not installed, when the battery answers."""
+        entry = self.config_entry
+        if entry.state is not ConfigEntryState.LOADED or entry.runtime_data.is_away:
+            return []
+        return find_unused_sensors(self.hass, entry, entry.runtime_data.packs)
 
     async def async_step_schedule(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask how often to read the values."""
@@ -168,4 +181,21 @@ class DynamisOptionsFlow(OptionsFlow):
             data_schema=probatio.Schema({}),
             errors=errors,
             description_placeholders={"count": str(len(find_restful_sensors(self.hass)))},
+        )
+
+    async def async_step_cleanup(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Remove the sensors of battery packs that are not installed."""
+        unused = self._unused_sensors()
+        if user_input is not None:
+            registry = er.async_get(self.hass)
+            for entity_id in unused:
+                registry.async_remove(entity_id)
+            # Start again, so a pack that is added later gets its sensors back.
+            self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
+            return self.async_create_entry(data=dict(self.config_entry.options))
+        packs = sorted(set(PACK_KEYS) - self.config_entry.runtime_data.packs)
+        return self.async_show_form(
+            step_id="cleanup",
+            data_schema=probatio.Schema({}),
+            description_placeholders={"count": str(len(unused)), "packs": ", ".join(str(pack) for pack in packs)},
         )

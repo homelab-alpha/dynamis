@@ -324,7 +324,8 @@ quality. The following linters are active:
 Run `npm ci` and `npm run lint` locally before submitting a pull request to
 catch issues early. Pull requests targeting `main` or a `dev/**` branch run
 `npm run lint` (Prettier, textlint terminology, and merge conflict markers)
-automatically, and check that `dist/dynamis_card.js` matches `src/`. The full
+automatically, and check that
+`custom_components/dynamis/frontend/dynamis_card.js` matches `src/`. The full
 Super Linter runs on every push to `main`.
 
 ### Changelog
@@ -359,7 +360,7 @@ for the full changelog conventions.
 - [ ] You have tested your changes locally. For a change of the card,
       `npm run test:smoke` passes.
 - [ ] After a change in `src/`, you have run `npm run build` and committed
-      `dist/dynamis_card.js` too.
+      `custom_components/dynamis/frontend/dynamis_card.js` too.
 - [ ] You understand and have reviewed every line, and you have said in the pull
       request which AI tools you used, as described in the
       [AI Contribution Policy](./.github/policies/ai_contribution_policy.md).

@@ -1,15 +1,16 @@
-"""Every sensor of the integration must be the same as its RESTful sensor.
+"""Every sensor must stay as it is.
 
 Dashboards, automations, and the history depend on the names, the unique IDs,
-the units, the classes, and the states. The RESTful files are read with `yq`.
+the units, the classes, and the states. `sensors.json` holds them as they were
+released. Change a sensor in that list only when users may lose its history. A
+new sensor goes in both lists.
 """
 
 from __future__ import annotations
 
-import ast
 import json
+from pathlib import Path
 import re
-import subprocess
 import unittest
 
 from load import ROOT, load
@@ -17,85 +18,41 @@ from load import ROOT, load
 definitions = load("sensor_definitions")
 values = load("values")
 const = load("const")
-Group = definitions.Group
-Kind = definitions.Kind
 
-FIELDS = {
-    "name": "name",
-    "unit_of_measurement": "unit",
-    "device_class": "device_class",
-    "state_class": "state_class",
-    "icon": "icon",
-}
-KEY = re.compile(r"value_json(?:\.get\(|\[)'(\d+)'")
-CODES = re.compile(r"= (\{.*?\}) %\}", re.S)
-
-
-def to_json(text: str) -> list[dict]:
-    """Convert YAML with `yq`: the one of the GitHub runners, or the one written in Python."""
-    for command in (["yq", "-o=json", "."], ["yq", "."]):
-        answer = subprocess.run(command, input=text, capture_output=True, text=True, check=False)
-        if answer.returncode == 0:
-            return json.loads(answer.stdout)
-    raise RuntimeError(f"yq cannot read the file: {answer.stderr}")
-
-
-def read_restful_sensors() -> dict[str, dict]:
-    """Return the RESTful sensors by unique ID."""
-    sensors = {}
-    for path in sorted((ROOT / "config/rest/indevolt-api").glob("*.yaml")):
-        # The secret is not needed, and not every yq knows the tag.
-        text = path.read_text(encoding="utf-8").replace("!secret ", "")
-        for request in to_json(text):
-            for sensor in request["sensor"]:
-                sensors[sensor["unique_id"]] = sensor
-    return sensors
+FIELDS = ("name", "key", "old_key", "pack", "unit", "device_class", "state_class", "icon")
 
 
 class SensorDefinitionsTest(unittest.TestCase):
-    """Compare the integration with `config/rest/`."""
+    """Compare the integration with the fixed list."""
 
     @classmethod
     def setUpClass(cls) -> None:
         """Read both lists."""
-        cls.restful = read_restful_sensors()
+        text = Path(__file__).with_name("sensors.json").read_text(encoding="utf-8")
+        cls.fixed = {item["unique_id"]: item for item in json.loads(text)}
         cls.sensors = {item.unique_id: item for item in definitions.SENSORS}
 
     def test_same_sensors(self) -> None:
         """Both have the same unique IDs, each once."""
         self.assertEqual(len(self.sensors), len(definitions.SENSORS))
-        self.assertEqual(set(self.sensors), set(self.restful))
-        self.assertGreater(len(self.sensors), 170)
+        self.assertEqual(set(self.sensors), set(self.fixed))
+        self.assertGreaterEqual(len(self.sensors), 175)
 
     def test_same_properties(self) -> None:
-        """The name, unit, classes, and icon are the same."""
-        for unique_id, sensor in self.restful.items():
-            for theirs, ours in FIELDS.items():
-                with self.subTest(sensor=unique_id, field=theirs):
-                    self.assertEqual(sensor.get(theirs), getattr(self.sensors[unique_id], ours))
-
-    def test_same_keys(self) -> None:
-        """The sensors read the same API keys."""
-        for unique_id, sensor in self.restful.items():
-            with self.subTest(sensor=unique_id):
-                keys = tuple(int(key) for key in dict.fromkeys(KEY.findall(sensor["value_template"])))
-                self.assertEqual(keys, self.sensors[unique_id].keys)
+        """The name, keys, unit, classes, and icon are the same."""
+        for unique_id, fixed in self.fixed.items():
+            for field in FIELDS:
+                with self.subTest(sensor=unique_id, field=field):
+                    self.assertEqual(fixed.get(field), getattr(self.sensors[unique_id], field))
 
     def test_same_states(self) -> None:
-        """The codes have the same texts, and the template is of the same kind."""
-        for unique_id, sensor in self.restful.items():
-            template = sensor["value_template"]
-            item = self.sensors[unique_id]
+        """The codes have the same texts."""
+        for unique_id, fixed in self.fixed.items():
             with self.subTest(sensor=unique_id):
-                codes = [ast.literal_eval(text.strip()) for text in CODES.findall(template)]
-                self.assertEqual(codes, [item.codes] if item.codes else [])
-                if "hex_val" in template:
-                    kind = Kind.CLOCK
-                elif "No Events" in template:
-                    kind = Kind.EVENT
-                else:
-                    kind = Kind.CODE if codes else Kind.VALUE
-                self.assertEqual(kind, item.kind)
+                item = self.sensors[unique_id]
+                codes = {str(code): text for code, text in (item.codes or {}).items()}
+                self.assertEqual(fixed.get("codes", {}), codes)
+                self.assertEqual(fixed["kind"], item.kind)
 
     def test_packs(self) -> None:
         """Every sensor of an extra pack has its number, and the keys that find a pack exist."""
@@ -112,8 +69,19 @@ class SensorDefinitionsTest(unittest.TestCase):
         self.assertEqual(serials, set(const.SERIAL_KEYS))
 
 
+class VersionTest(unittest.TestCase):
+    """The integration and the card are released together."""
+
+    def test_same_version(self) -> None:
+        """The manifest, the source, and the built card have one version."""
+        manifest = json.loads((ROOT / "custom_components/dynamis/manifest.json").read_text(encoding="utf-8"))
+        line = f'const DYNAMIS_VERSION = "{manifest["version"]}";'
+        for path in ("src/core/base.js", "custom_components/dynamis/frontend/dynamis_card.js"):
+            self.assertIn(line, (ROOT / path).read_text(encoding="utf-8"), path)
+
+
 class ValuesTest(unittest.TestCase):
-    """The states of the answers, the same as those of the templates."""
+    """The states of the answers."""
 
     def state(self, name: str, answer: dict) -> object:
         """Return the state of a sensor, or "unavailable"."""

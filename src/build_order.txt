@@ -1,5 +1,5 @@
 # Source files of the card, in build order. .github/scripts/build.py joins them
-# into dist/dynamis_card.js. Paths are relative to src/. Every *.js file in src/
+# into custom_components/dynamis/frontend/dynamis_card.js. Paths are relative to src/. Every *.js file in src/
 # must be listed exactly once. A file may use a top-level name from a later file
 # inside a function, but not while the file itself is loaded.
 

@@ -8,7 +8,8 @@
 # Description: Tests the integration in a real Home Assistant with a simulated
 #              battery. It starts Home Assistant with the RESTful sensors, adds
 #              Dynamis next to them with temporary names, compares all sensors,
-#              removes the RESTful files, and lets Dynamis take over. After that
+#              removes the RESTful sensors from the configuration, and lets Dynamis
+#              take over. After that
 #              every sensor must have the same entity ID, name, unit, classes,
 #              icon, state, history, and statistics as before.
 #
@@ -29,6 +30,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 from datetime import UTC, datetime, timedelta
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -43,6 +45,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(Path(__file__).resolve().parent)]
 
 from mock_battery import MockBattery  # noqa: E402
+from restful import restful_config  # noqa: E402
 
 from custom_components.dynamis.sensor_definitions import SENSORS  # noqa: E402
 
@@ -58,7 +61,7 @@ logger:
   logs:
     custom_components.dynamis: debug
 """
-REST = "rest: !include_dir_merge_list rest/indevolt-api\n"
+REST = "rest: !include restful.yaml\n"
 ATTRIBUTES = ("unit_of_measurement", "device_class", "state_class", "icon", "friendly_name")
 REGISTRY = ("entity_id", "unique_id", "name", "icon", "area_id", "original_name", "original_icon", "disabled_by", "id")
 RENAMED = "indevolt_api_battery_soc_total"
@@ -93,7 +96,8 @@ class HomeAssistant:
         for _ in range(240):
             try:
                 async with self._session.get(f"{BASE}/api/onboarding") as response:
-                    if response.status == 200:
+                    # Without the page of the onboarding (404), Home Assistant is also there.
+                    if response.status in (200, 404):
                         break
             except aiohttp.ClientError:
                 pass
@@ -123,6 +127,12 @@ class HomeAssistant:
             tokens = await response.json()
         self.token = tokens["access_token"]
         self._refresh = {"grant_type": "refresh_token", "refresh_token": tokens["refresh_token"], "client_id": client}
+        for step, data in {
+            "core_config": {},
+            "analytics": {},
+            "integration": {"client_id": client, "redirect_uri": client},
+        }.items():
+            await self.post(f"/api/onboarding/{step}", data)
 
     async def renew(self) -> None:
         """Get a new token, because a token is valid for half an hour."""
@@ -133,6 +143,11 @@ class HomeAssistant:
         """Read from the REST API of Home Assistant."""
         async with self._session.get(BASE + path, headers={"Authorization": f"Bearer {self.token}"}) as response:
             return await response.json()
+
+    async def text(self, path: str) -> str:
+        """Read a page as a browser does."""
+        async with self._session.get(BASE + path) as response:
+            return await response.text()
 
     async def post(self, path: str, data: dict[str, Any]) -> Any:
         """Send to the REST API of Home Assistant."""
@@ -211,8 +226,7 @@ async def run(folder: Path, *, quick: bool) -> None:
     battery.start()
     (folder / "custom_components").mkdir()
     shutil.copytree(ROOT / "custom_components/dynamis", folder / "custom_components/dynamis")
-    shutil.copytree(ROOT / "config/rest", folder / "rest")
-    (folder / "secrets.yaml").write_text(f'indevolt_api_resource: "{battery.address}"\n')
+    (folder / "restful.yaml").write_text(restful_config(battery.address))
     (folder / "configuration.yaml").write_text(CONFIG + REST)
 
     hass = HomeAssistant(folder)
@@ -295,7 +309,7 @@ async def run(folder: Path, *, quick: bool) -> None:
 
         # The files are gone, but Home Assistant is not restarted yet.
         (folder / "configuration.yaml").write_text(CONFIG)
-        shutil.rmtree(folder / "rest")
+        (folder / "restful.yaml").unlink()
         menu = await hass.post("/api/config/config_entries/options/flow", {"handler": entry_id})
         check("the menu offers the takeover", ok=menu.get("menu_options") == ["schedule", "takeover"])
         path = f"/api/config/config_entries/options/flow/{menu['flow_id']}"
@@ -307,7 +321,7 @@ async def run(folder: Path, *, quick: bool) -> None:
         # A backup with the RESTful files, to go back to at the end.
         backup = folder.with_name(folder.name + "_backup")
         shutil.copytree(folder, backup)
-        shutil.copytree(ROOT / "config/rest", backup / "rest")
+        (backup / "restful.yaml").write_text(restful_config(battery.address))
         (backup / "configuration.yaml").write_text(CONFIG + REST)
         battery.values[1505] = 121.25
         await hass.start()
@@ -373,6 +387,48 @@ async def run(folder: Path, *, quick: bool) -> None:
         result = await hass.get(f"/api/diagnostics/config_entry/{entry_id}")
         text = str(result["data"])
         check("the diagnostics have no address or serial number", ok="TEST-" not in text and "127.0.0.1" not in text)
+
+        # The card is a part of the integration.
+        version = json.loads((ROOT / "custom_components/dynamis/manifest.json").read_text())["version"]
+        url = f"/dynamis/dynamis_card.js?v={version}"
+        check("the page of Home Assistant loads the card", ok=url in await hass.text("/"))
+        built = (ROOT / "custom_components/dynamis/frontend/dynamis_card.js").read_text(encoding="utf-8")
+        check("the card is the built file", ok=await hass.text(url) == built)
+        await hass.call("lovelace/resources/create", res_type="module", url="/local/dynamis_card.js")
+        await hass.post(f"/api/config/config_entries/entry/{entry_id}/reload", {})
+        await asyncio.sleep(8)
+        issues = (await hass.call("repairs/list_issues"))["issues"]
+        check("an old card gives a repair issue", ok="old_card" in [item["issue_id"] for item in issues])
+        old = next(item for item in await hass.call("lovelace/resources"))
+        await hass.call("lovelace/resources/delete", resource_id=old["id"])
+        await hass.post(f"/api/config/config_entries/entry/{entry_id}/reload", {})
+        await asyncio.sleep(8)
+        issues = (await hass.call("repairs/list_issues"))["issues"]
+        check("the issue is gone without the old card", ok="old_card" not in [item["issue_id"] for item in issues])
+
+        # Remove the sensors of the packs that are not installed.
+        menu = await hass.post("/api/config/config_entries/options/flow", {"handler": entry_id})
+        check("the menu offers to remove unused sensors", ok=menu.get("menu_options") == ["schedule", "cleanup"])
+        path = f"/api/config/config_entries/options/flow/{menu['flow_id']}"
+        step = await hass.post(path, {"next_step_id": "cleanup"})
+        unused = [definition for definition in SENSORS if definition.pack > 2]
+        check("the form names the packs", ok=step["description_placeholders"] == {"count": str(len(unused)), "packs": "3, 4, 5"})  # fmt: skip
+        await hass.post(path, {})
+        await asyncio.sleep(12)
+        registry = await hass.registry()
+        kept = {key[1] for key in registry if key[0] == "dynamis" and key[1].startswith("indevolt_api_")}
+        check("only the sensors of missing packs are removed",
+              kept ^ {definition.unique_id for definition in SENSORS if definition.pack <= 2})  # fmt: skip
+        menu = await hass.post("/api/config/config_entries/options/flow", {"handler": entry_id})
+        check("there is no menu any more", ok=menu.get("step_id") == "schedule")
+        battery.values |= {9054: 50, 9058: 6.6, 9059: 3.3}
+        await hass.post("/api/services/button/press", {"entity_id": "button.dynamis_refresh_all_values"})
+        await asyncio.sleep(12)
+        states = await hass.states()
+        check("a pack that is added later gets its sensors back",
+              ok=view(states.get("sensor.indevolt_api_battery_pack_3_soc"))["state"] == "50")  # fmt: skip
+        for key in (9054, 9058, 9059):
+            del battery.values[key]
 
         # Back to the backup.
         await hass.stop()

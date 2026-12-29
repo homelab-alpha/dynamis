@@ -61,8 +61,10 @@ tests/
 │   └── mock_hass.cjs                 # Mocked Home Assistant with a simulated battery
 └── integration/
     ├── test_schedule.py              # The time schedule, with a simulated battery and clock
-    ├── test_sensor_definitions.py    # Every sensor against its RESTful sensor
+    ├── test_sensor_definitions.py    # Every sensor against a fixed list
     ├── home_assistant.py             # Setup and takeover in a real Home Assistant, by hand
+    ├── sensors.json                  # The fixed list of the sensors, as they were released
+    ├── restful.py                    # The RESTful sensors up to v0.7.1, for the takeover
     ├── mock_battery.py               # Simulated battery with the local API
     └── load.py                       # Loads the integration without Home Assistant
 ```
@@ -71,10 +73,10 @@ tests/
 
 ### Browser Smoke Test
 
-`tests/smoke.cjs` opens the built card `dist/dynamis_card.js` and its visual
-editor in Chromium with Playwright (`playwright-core`). Each `test...` function
-mounts the card with a configuration and sensor values, reads the result from
-the Shadow DOM, and reports one or more checks.
+`tests/smoke.cjs` opens the built card and its visual editor in Chromium with
+Playwright (`playwright-core`). Each `test...` function mounts the card with a
+configuration and sensor values, reads the result from the Shadow DOM, and
+reports one or more checks.
 
 It covers, among others:
 
@@ -95,12 +97,11 @@ simulated battery. Tests never make real network calls.
 ### Integration Tests
 
 `npm run test:integration` tests the integration with the Python standard
-library and `yq`, without Home Assistant:
+library, without Home Assistant:
 
-- `test_sensor_definitions.py` compares every sensor with its RESTful sensor in
-  `config/rest/`: the unique ID, the name, the unit, the classes, the icon, the
-  keys, and the texts of the states. A difference would cost users their
-  history, so it fails.
+- `test_sensor_definitions.py` compares every sensor with `sensors.json`: the
+  unique ID, the name, the unit, the classes, the icon, the keys, and the texts
+  of the states. A difference would cost users their history, so it fails.
 - `test_schedule.py` runs the time schedule with a simulated clock: the rhythm,
   timeouts, errors, empty answers, a slow battery, a battery that is away, and a
   battery pack that is added.
@@ -108,8 +109,9 @@ library and `yq`, without Home Assistant:
 `tests/integration/home_assistant.py` starts a real Home Assistant with a
 simulated battery. It compares all sensors with the RESTful sensors, lets the
 integration take them over, and checks the entity IDs, the history, and the
-statistics. Run it by hand after a change of the setup, the sensors, or the
-takeover. It takes about 15 minutes; the start of the file lists what it needs.
+statistics. It also checks that Home Assistant loads the card. Run it by hand
+after a change of the setup, the sensors, or the takeover. It takes about 15
+minutes; the start of the file lists what it needs.
 
 ### What Is Not Tested
 
@@ -186,7 +188,7 @@ npm ci
 npm run build
 npm run test:smoke
 
-# Run the tests of the integration (needs Python 3.12 or higher, and yq)
+# Run the tests of the integration (needs Python 3.12 or higher)
 npm run test:integration
 
 # Use an installed Chromium instead of the Playwright one

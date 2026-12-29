@@ -58,6 +58,7 @@ A Home Assistant integration and dashboard card for Indevolt home batteries.
       1. [Time Schedule](#time-schedule)
       2. [Values to Know](#values-to-know)
       3. [Battery Packs](#battery-packs)
+      4. [Debug Logging](#debug-logging)
    7. [Register Scanner](#register-scanner)
    8. [Development](#development)
    9. [Project Structure](#project-structure)
@@ -623,8 +624,9 @@ integration (the gear icon):
 - The sensors become unavailable when the battery does not answer for three
   minutes. The integration then tries again every 30 to 60 seconds.
 - The button **Refresh all values** reads everything at once.
-- **Download diagnostics** gives a file with the number of requests and
-  failures, without the address and the serial numbers.
+- **Download diagnostics** gives a file with the number of requests and failures
+  and the last answer (ISO 8601, UTC), without the address and the serial
+  numbers.
 
 ### Values to Know
 
@@ -652,6 +654,80 @@ After an [upgrade](#upgrade-from-v071-or-earlier) you can have sensors of packs
 that you do not have. They are unavailable. To remove them, open the settings of
 the integration, and select **Remove sensors of battery packs that are not
 installed**.
+
+### Debug Logging
+
+Dynamis uses the five levels of Home Assistant, and `TRACE` below them:
+
+| Level      | Shows                                                                                                    | By default |
+| :--------- | :------------------------------------------------------------------------------------------------------- | :--------- |
+| `CRITICAL` | The time schedule stopped after an error in the program. Reload Dynamis                                  | Visible    |
+| `ERROR`    | The battery does not answer for an hour, or an error in the program while reading                        | Visible    |
+| `WARNING`  | The battery does not answer for three minutes, or a sensor is not taken over                             | Visible    |
+| `INFO`     | Dynamis starts or stops, the battery answers again, a new battery pack, or sensors taken over or removed | Hidden     |
+| `DEBUG`    | Every request, and every decision of the schedule                                                        | Hidden     |
+| `TRACE`    | Every key with its value                                                                                 | Hidden     |
+
+`FATAL` is another name for `CRITICAL`, and the log always shows `CRITICAL`.
+
+For a question or a bug report, let the log show everything:
+
+1. Open **Settings**, **Devices & services**, **Dynamis**.
+2. Open the menu with the three dots, and select **Enable debug logging**.
+3. Wait until the problem happens, or select the button **Refresh all values**.
+4. Select **Disable debug logging**. The browser downloads the log.
+
+To see the start of Home Assistant too, add this to `configuration.yaml`:
+
+```yaml
+logger:
+  logs:
+    custom_components.dynamis: debug
+```
+
+This can be every level: `info` shows everything except the requests.
+
+`TRACE` shows every key with its value, for example to compare them with the
+documentation of Indevolt. Home Assistant does not know this level, so it has a
+logger of its own, which **Enable debug logging** does not turn on. Add
+`custom_components.dynamis.trace: debug` to `logs`, or turn it on without a
+restart with the action `logger.set_level`:
+
+```yaml
+action: logger.set_level
+data:
+  custom_components.dynamis.trace: debug
+```
+
+Turn it off again with the same action and the level `info`.
+
+Every line has a sentence, and then the facts as `name=value`:
+
+```none
+2026-12-29 13:41:40.215+01:00 DEBUG (MainThread) [custom_components.dynamis] Read the battery: event=read outcome=success group=fast keys=28 duration_s=0.21
+```
+
+| Event                   | Tells                                                                         |
+| :---------------------- | :---------------------------------------------------------------------------- |
+| `schedule`, `packs`     | The requests of each group, and the extra battery packs                       |
+| `read`                  | An answer, with its time and the keys without a value, or why it failed       |
+| `values`                | The keys of an answer with their values, only at the level `TRACE`            |
+| `start`, `stop`         | Dynamis starts or stops                                                       |
+| `stopped`               | The time schedule stopped after an error in the program                       |
+| `connection`            | The battery does not answer for three minutes or an hour, or it answers again |
+| `interval`              | The fast values are read less often after timeouts, or as before              |
+| `divide`, `full_size`   | A request that keeps failing is divided, or gets its full size again          |
+| `unknown_code`          | The battery gives a code that Dynamis has no text for                         |
+| `refresh`, `pack_found` | The button is pressed, or a new battery pack is found                         |
+| `takeover`              | The RESTful sensors are taken over, or a sensor is still in use               |
+| `test_sensors_removed`  | The sensors with a temporary name are removed                                 |
+| `sensors_removed`       | The sensors of battery packs that are not installed are removed               |
+| `connection_test`       | The battery does not answer when you add it or change its address             |
+
+The times have the form of ISO 8601, with the time zone. Dynamis does not log
+the address and the serial numbers, and it logs the measured values only at the
+level `TRACE`. The file can hold lines of other integrations, so read it before
+you share it.
 
 ## Register Scanner
 

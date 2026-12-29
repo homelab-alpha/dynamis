@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -14,6 +16,7 @@ from .api import DynamisClient
 from .battery import Battery
 from .card import async_check_old_card, async_setup_card
 from .const import CONF_ADDRESS, CONF_MODE, DEFAULT_OPTIONS, DOMAIN, MODE_NORMAL, OPTION_GROUPS
+from .log import log_event
 from .schedule import ReadError
 from .takeover import adopt_restful_sensors, remove_test_sensors
 
@@ -49,12 +52,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: DynamisConfigEntry) -> b
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_create_background_task(hass, battery.async_run(), "dynamis schedule")
     entry.async_on_unload(entry.add_update_listener(_async_reload))
+    log_event(logging.INFO, "Dynamis started", "start", packs=sorted(battery.packs), mode=entry.data[CONF_MODE])
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: DynamisConfigEntry) -> bool:
     """Stop the sensors. Home Assistant cancels the schedule."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    is_unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if is_unloaded:
+        log_event(logging.INFO, "Dynamis stopped", "stop")
+    return is_unloaded
 
 
 async def _async_reload(hass: HomeAssistant, entry: DynamisConfigEntry) -> None:

@@ -112,8 +112,9 @@ simulated battery. It compares all sensors with the RESTful sensors, lets the
 integration take them over, and checks the entity IDs, the history, and the
 statistics. It also checks that Home Assistant loads the card. Run it by hand
 after a change of the setup, the sensors, or the takeover. It takes about 15
-minutes; the start of the file lists what it needs. It also changes the settings
-and the address, and gives wrong answers, such as a timeout or no JSON.
+minutes, or about four with `--quick`, which does not wait for the statistics;
+the start of the file lists what it needs. It also changes the settings and the
+address, and gives wrong answers, such as a timeout or no JSON.
 
 `tests/integration/find_battery.py` checks if Home Assistant finds a simulated
 battery that reports itself with mDNS, and if Dynamis follows a new address. Run
@@ -286,3 +287,4 @@ For more details on the linting setup, see
 | 1.2.0   | 2026-12-28 | Homelab-Alpha | Add the traces, the calculated values, the API reference, and the display modes. |
 | 1.2.1   | 2026-12-28 | Homelab-Alpha | Add the view Help.                                                               |
 | 1.3.0   | 2026-12-29 | Homelab-Alpha | Add the tests of the integration.                                                |
+| 1.4.0   | 2026-12-29 | Homelab-Alpha | Add the test that finds the battery, and the check of the type annotations.      |

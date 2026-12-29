@@ -8,11 +8,14 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable, Iterable, Mapping
+import logging
 from typing import TYPE_CHECKING, Any
 
-from .const import KEY_SERIAL, LOGGER, PACK_KEYS
+from .const import KEY_SERIAL, LOGGER, PACK_KEYS, SERIAL_KEYS
+from .log import Outcome, is_tracing, log_event, log_trace, timestamp
 from .schedule import Failure, ReadError, Request, Schedule
 from .sensor_definitions import SENSORS, Group, SensorDefinition
+from .values import UNKNOWN, state_of
 
 if TYPE_CHECKING:
     from .api import DynamisClient
@@ -22,8 +25,19 @@ type Listener = Callable[[], None]
 # Keep the last value this long without a new one, and at least three intervals of its group.
 KEEP_VALUE = 180.0
 
+# Log an error when the battery is away this long. The warning comes after KEEP_VALUE.
+LONG_AWAY = 3600.0
+
 # The time to read everything once before the sensors are added.
 FIRST_READ_TIME = 8.0
+
+
+# The sensors that show a text for a code, by key.
+WITH_CODES = [definition for definition in SENSORS if definition.codes]
+CODES = {
+    key: [definition for definition in WITH_CODES if key in definition.keys]
+    for key in {key for definition in WITH_CODES for key in definition.keys}
+}
 
 
 class Battery:
@@ -39,16 +53,22 @@ class Battery:
         self._groups: dict[int, Group] = {}
         self._wake = asyncio.Event()
         self._last_success = 0.0
+        self._failures = 0
+        self._was_calm = False
+        self._unknown: set[tuple[str, str]] = set()
         self.schedule: Schedule | None = None
         self.values: dict[int, Any] = {}
         self.packs: set[int] = set()
         self.is_away = False
+        self._is_long_away = False
         self.statistics: dict[str, Any] = {
             "requests": dict.fromkeys(Group, 0),
             "failures": dict.fromkeys(Failure, 0),
             "answer_seconds_total": 0.0,
             "answer_seconds_max": 0.0,
             "last_failure": None,
+            "last_failure_at": None,
+            "last_success_at": None,
         }
 
     @property
@@ -76,7 +96,27 @@ class Battery:
             waiting = [item for item in waiting if item is not request]
 
     async def async_run(self) -> None:
-        """Send the requests of the schedule, until the task is cancelled."""
+        """Send the requests of the schedule, until the task is cancelled.
+
+        When the schedule itself fails, nothing reads the battery any more. The sensors then become unavailable,
+        so they do not show old values.
+        """
+        try:
+            await self._async_run()
+        except Exception as err:
+            self.is_away = True
+            log_event(
+                logging.CRITICAL,
+                "The schedule stopped, so reload Dynamis",
+                "stopped",
+                Outcome.FAILURE,
+                exc_info=True,
+                reason=type(err).__name__,
+            )
+            self._notify(None)
+
+    async def _async_run(self) -> None:
+        """Send the requests of the schedule."""
         while True:
             request, wait = self.schedule.next(self._now)
             if request is not None:
@@ -91,6 +131,8 @@ class Battery:
 
     def refresh(self) -> None:
         """Read everything now."""
+        log_event(logging.DEBUG, "Reading all values now", "refresh")
+        self._log_plan()
         self.schedule.refresh(self._now)
         self._wake.set()
 
@@ -128,6 +170,20 @@ class Battery:
             if pack not in self.packs:
                 groups[Group.NORMAL] += keys
         self.schedule = Schedule(groups, self._intervals, self._now)
+        self._log_plan()
+
+    def _log_plan(self) -> None:
+        """Log the requests of the schedule."""
+        for group in Group:
+            log_event(
+                logging.DEBUG,
+                "Schedule",
+                "schedule",
+                group=group,
+                interval_s=round(self._intervals[group]),
+                keys=[len(request.keys) for request in self.schedule.requests if request.group is group],
+            )
+        log_event(logging.DEBUG, "Extra battery packs", "packs", packs=sorted(self.packs))
 
     async def _async_send(self, request: Request) -> bool:
         """Send one request and use its answer. Returns if it succeeded."""
@@ -140,15 +196,39 @@ class Battery:
             self._failed(schedule, request, err.failure, str(err))
             return False
         except Exception as err:  # noqa: BLE001 - one odd answer must not stop the schedule
-            LOGGER.exception("Unexpected error while reading the battery")
+            log_event(
+                logging.ERROR,
+                "Unexpected error while reading the battery",
+                "read",
+                Outcome.FAILURE,
+                exc_info=True,
+                group=request.group,
+                reason=type(err).__name__,
+            )
             self._failed(schedule, request, Failure.ERROR, type(err).__name__)
             return False
 
         now = self._now
         seconds = now - start
+        log_event(
+            logging.DEBUG,
+            "Read the battery",
+            "read",
+            group=request.group,
+            keys=len(request.keys),
+            duration_s=seconds,
+            missing=[key for key in request.keys if key not in values] or None,
+        )
         self.statistics["answer_seconds_total"] += seconds
         self.statistics["answer_seconds_max"] = max(self.statistics["answer_seconds_max"], seconds)
+        if is_tracing():
+            shown = {key: "REDACTED" if key in SERIAL_KEYS and value else value for key, value in values.items()}
+            log_trace("Values of the battery", "values", group=request.group, values=shown)
+        self.statistics["last_success_at"] = timestamp()
         schedule.succeeded(request, now)
+        self._failures = 0
+        self._log_calm(schedule, now)
+        away_minutes = (now - self._last_success) / 60
         self._last_success = now
         for key in request.keys:
             self._read_at[key] = now
@@ -158,11 +238,15 @@ class Battery:
                 self.values.pop(key, None)
 
         was_away, self.is_away = self.is_away, False
+        self._is_long_away = False
         if was_away:
-            LOGGER.info("The battery answers again")
+            log_event(logging.INFO, "The battery answers again", "connection", away_min=round(away_minutes))
+        if LOGGER.isEnabledFor(logging.DEBUG):
+            self._log_unknown(request.keys)
         self._notify(None if was_away else request.keys)
         self._find_new_packs()
         if self.schedule.is_worn(now):
+            log_event(logging.DEBUG, "Trying requests of the full size again", "full_size")
             self._plan()
         return True
 
@@ -171,14 +255,72 @@ class Battery:
         now = self._now
         self.statistics["failures"][failure] += 1
         self.statistics["last_failure"] = f"{request.group}, {len(request.keys)} keys: {message}"
+        self.statistics["last_failure_at"] = timestamp()
+        count = len(schedule.requests)
         schedule.failed(request, failure, now)
-        LOGGER.debug("Request failed (%s, %d keys): %s", request.group, len(request.keys), message)
+        self._failures += 1
+        log_event(
+            logging.DEBUG,
+            "Could not read the battery",
+            "read",
+            Outcome.FAILURE,
+            group=request.group,
+            keys=len(request.keys),
+            reason=failure,
+            detail=message,
+            failures_in_a_row=self._failures,
+        )
+        if len(schedule.requests) > count:
+            log_event(logging.DEBUG, "Divided a request that keeps failing", "divide", keys=len(request.keys))
+        self._log_calm(schedule, now)
         if not self.is_away and now - self._last_success >= KEEP_VALUE:
             self.is_away = True
-            LOGGER.warning("The battery does not answer: %s", message)
+            log_event(
+                logging.WARNING,
+                "The battery does not answer",
+                "connection",
+                Outcome.FAILURE,
+                reason=failure,
+                detail=message,
+            )
             self._notify(None)
+            return
+        if not self._is_long_away and now - self._last_success >= LONG_AWAY:
+            self._is_long_away = True
+            log_event(
+                logging.ERROR,
+                "The battery does not answer for an hour",
+                "connection",
+                Outcome.FAILURE,
+                reason=failure,
+                detail=message,
+            )
+        self._notify(request.keys)
+
+    def _log_calm(self, schedule: Schedule, now: float) -> None:
+        """Log when the fast values are read less often because of timeouts, and when that ends."""
+        is_calm = schedule.is_calm(now)
+        if is_calm is self._was_calm:
+            return
+        self._was_calm = is_calm
+        if is_calm:
+            text = "Reading the fast values less often, because of timeouts"
         else:
-            self._notify(request.keys)
+            text = "Reading the fast values at the normal interval again"
+        log_event(logging.DEBUG, text, "interval", interval_s=round(schedule.interval(Group.FAST, now)))
+
+    def _log_unknown(self, keys: Iterable[int]) -> None:
+        """Log every code without a text once."""
+        for key in keys:
+            for definition in CODES.get(key, ()):
+                value = self.values.get(key)
+                if value is None or (definition.unique_id, str(value)) in self._unknown:
+                    continue
+                if str(state_of(definition, self.values)).startswith(UNKNOWN):
+                    self._unknown.add((definition.unique_id, str(value)))
+                    log_event(
+                        logging.DEBUG, "Unknown code", "unknown_code", key=key, code=value, sensor=definition.unique_id
+                    )
 
     def _notify(self, keys: Iterable[int] | None) -> None:
         """Tell the sensors of the keys, or all sensors, to update."""
@@ -193,7 +335,7 @@ class Battery:
         found = {pack for pack in PACK_KEYS if pack not in self.packs and _is_installed(pack, self.values)}
         if not found:
             return
-        LOGGER.info("Found battery pack %s", ", ".join(str(pack) for pack in sorted(found)))
+        log_event(logging.INFO, "Found a battery pack", "pack_found", packs=sorted(found))
         self.packs |= found
         self._plan()
         for listener in tuple(self._pack_listeners):

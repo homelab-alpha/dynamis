@@ -37,12 +37,13 @@ signing), see [`.github/policies/github_actions.md`](./github_actions.md).
       2. [Log Levels](#log-levels)
       3. [GitHub Actions Integration](#github-actions-integration)
       4. [Structured Output](#structured-output)
-   5. [Audit Logging](#audit-logging)
+   5. [Integration Logging](#integration-logging)
+   6. [Audit Logging](#audit-logging)
       1. [Required Audit Annotations](#required-audit-annotations)
       2. [Signing Failure Logging](#signing-failure-logging)
-   6. [Log Retention](#log-retention)
-   7. [What Not to Log](#what-not-to-log)
-   8. [Revision History](#revision-history)
+   7. [Log Retention](#log-retention)
+   8. [What Not to Log](#what-not-to-log)
+   9. [Revision History](#revision-history)
 
   </p>
 </details>
@@ -277,6 +278,34 @@ def set_output(name: str, value: str) -> None:
             f.write(f"{name}={value}\n")
 ```
 
+## Integration Logging
+
+The integration (`custom_components/dynamis/`) logs through Home Assistant, with
+`log_event` in `log.py`. Home Assistant decides the format of a line and adds
+the time, the level, and the name of the logger. Do not change that format,
+because it belongs to all integrations.
+
+- **Time**: ISO 8601 with the offset, as Home Assistant writes it. A time that
+  the integration writes itself, for example in the diagnostics, comes from
+  `timestamp()`: ISO 8601 in UTC.
+- **Message**: a short sentence, and then the facts as `name=value`. Every line
+  has `event` and `outcome` (`success` or `failure`). A fact with a unit has it
+  in its name, such as `duration_s`.
+- **Level**: `DEBUG` for every request and decision, `INFO` for a change that
+  happens once, `WARNING` for a problem that can solve itself, `ERROR` for a
+  problem that lasts or an error in the program, and `CRITICAL` when nothing
+  reads the battery any more. Log a lasting problem once, not every time.
+- **Trace**: `log_trace` writes below `DEBUG`, with the logger
+  `custom_components.dynamis.trace`, because Home Assistant has no such level.
+- **Never log** an address or a serial number. Measured values are only for
+  `TRACE`.
+- Describe a new event in `README.md` ("Debug Logging").
+
+What a line holds follows the advice on event logs in ISO/IEC 27002:2022,
+control 8.15: what happened, when, and how it ended. This is not a claim of
+conformance. Storage, protection, and retention of the log belong to Home
+Assistant.
+
 ## Audit Logging
 
 Workflows that create, modify, or delete Git objects (commits, tags, branches)
@@ -352,3 +381,4 @@ environments.
 | :------ | :--------- | :------------ | :----------------------------------------- |
 | 1.0.0   | 2026-12-27 | Homelab-Alpha | Initial release.                           |
 | 1.1.0   | 2026-12-27 | Homelab-Alpha | State when `print()` is allowed in Python. |
+| 1.2.0   | 2026-12-29 | Homelab-Alpha | Add the logging of the integration.        |

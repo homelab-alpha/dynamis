@@ -103,8 +103,8 @@ library, without Home Assistant:
   unique ID, the name, the unit, the classes, the icon, the keys, and the texts
   of the states. A difference would cost users their history, so it fails.
 - `test_schedule.py` runs the time schedule with a simulated clock: the rhythm,
-  timeouts, errors, empty answers, a slow battery, a battery that is away, and a
-  battery pack that is added.
+  timeouts, errors, empty answers, a slow battery, a battery that is away, a
+  battery pack that is added, and the debug log.
 
 `tests/integration/home_assistant.py` starts a real Home Assistant with a
 simulated battery. It compares all sensors with the RESTful sensors, lets the

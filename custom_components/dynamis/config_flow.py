@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any, override
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigFlow, ConfigFlowResult, OptionsFlow
@@ -33,6 +34,7 @@ from .const import (
     OPTION_LIMITS,
     PACK_KEYS,
 )
+from .log import Outcome, log_event
 from .schedule import ReadError
 from .takeover import async_takeover_problem, find_restful_sensors, find_unused_sensors
 
@@ -120,7 +122,15 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
         client = DynamisClient(async_get_clientsession(self.hass, verify_ssl=False), self._url)
         try:
             await client.read((KEY_SERIAL, *PACK_KEYS[1]))
-        except ReadError:
+        except ReadError as err:
+            log_event(
+                logging.DEBUG,
+                "The battery does not answer",
+                "connection_test",
+                Outcome.FAILURE,
+                reason=err.failure,
+                detail=err,
+            )
             return {CONF_ADDRESS: "cannot_connect"}
         return {}
 
@@ -190,6 +200,8 @@ class DynamisOptionsFlow(OptionsFlow):
             registry = er.async_get(self.hass)
             for entity_id in unused:
                 registry.async_remove(entity_id)
+            text = "Removed the sensors of battery packs that are not installed"
+            log_event(logging.INFO, text, "sensors_removed", count=len(unused))
             # Start again, so a pack that is added later gets its sensors back.
             self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
             return self.async_create_entry(data=dict(self.config_entry.options))

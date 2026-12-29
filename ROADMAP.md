@@ -210,7 +210,7 @@ history.
 - [x] An option that removes the sensors of battery packs that are not
       installed.
 - [x] A guide for users who have the RESTful sensors and the card.
-- [ ] Installed through the Marketplace on a real system.
+- [x] Installed through the Marketplace on a real system.
 
 ### No Version Yet — Card: Wall Display
 

@@ -367,8 +367,9 @@ async def run(folder: Path, *, quick: bool) -> None:
         check("the history is the same", [key for key in ids if old_history.get(key) != new_history.get(key)])
         check("there is history for every sensor with a value", ok=len(old_history) >= count)
         new_statistics = await statistics(hass, ids, end - timedelta(days=3), end, "hour")
+        # Home Assistant adds a value when the test runs past the hour.
         check("the old statistics are the same",
-              [key for key in old_statistics if old_statistics[key] != new_statistics.get(key)])  # fmt: skip
+              [key for key, old in old_statistics.items() if new_statistics.get(key, [])[: len(old)] != old])  # fmt: skip
         check("the total has its old statistics", ok=len(new_statistics.get(TOTAL, [])) >= 48)
         if not quick:
             await wait_for_statistics()
@@ -422,6 +423,7 @@ async def run(folder: Path, *, quick: bool) -> None:
         menu = await hass.post("/api/config/config_entries/options/flow", {"handler": entry_id})
         check("there is no menu any more", ok=menu.get("step_id") == "schedule")
         battery.values |= {9054: 50, 9058: 6.6, 9059: 3.3}
+        await hass.post("/api/services/logger/set_level", {"custom_components.dynamis.trace": "debug"})
         await hass.post("/api/services/button/press", {"entity_id": "button.dynamis_refresh_all_values"})
         await asyncio.sleep(12)
         states = await hass.states()
@@ -459,6 +461,18 @@ async def run(folder: Path, *, quick: bool) -> None:
     odd = [line for line in log.splitlines()
            if (" ERROR " in line or " WARNING " in line) and "dynamis" in line and "has not been tested by" not in line]  # fmt: skip
     check("no warnings of Dynamis in the log", odd)
+    lines = [line for line in log.splitlines() if "[custom_components.dynamis" in line]
+    traces = [line for line in lines if " TRACE " in line and "event=values" in line]
+    reads = [line for line in lines if "event=read outcome=success" in line]
+    check("trace shows the values", ok=any("6000:" in line for line in traces))
+    check("trace is off until it is asked", ok=0 < len(traces) < len(reads))
+    check(
+        "the debug log has the schedule", ok=any("event=schedule outcome=success group=fast" in line for line in lines)
+    )
+    check("the log tells that Dynamis starts and stops",
+          ok=all(any(" INFO " in line and f"event={event} " in line for line in lines) for event in ("start", "stop")))  # fmt: skip
+    check("the debug log has no address or serial number",
+          [line for line in lines if "TEST-" in line or "127.0.0.1" in line])  # fmt: skip
 
 
 def main() -> None:

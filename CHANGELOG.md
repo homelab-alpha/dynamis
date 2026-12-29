@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - fix(scripts): run the scanner on macOS [3bfc50e](https://github.com/homelab-alpha/dynamis/commit/3bfc50e2cb013b8be2ba94c1f3917756300fd3b0) by [@homelab-alpha](https://github.com/homelab-alpha)
+- fix(sensors): show the state of solar inputs [dd19077](https://github.com/homelab-alpha/dynamis/commit/dd19077ef9fb59dd8eb1ba4afe6fdd824014398f) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ## [0.7.1] - 2026-12-29
 

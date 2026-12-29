@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- feat(integration)!: ship the card, drop RESTful [f3db42a](https://github.com/homelab-alpha/dynamis/commit/f3db42afc6e7519e7fd9e56000ec7725a63c9fad) by [@homelab-alpha](https://github.com/homelab-alpha)
+
 ### Added
 
 - feat(integration): read the battery on a schedule [4eef197](https://github.com/homelab-alpha/dynamis/commit/4eef197b790704516cfd4a2b0e77d2e4a493b455) by [@homelab-alpha](https://github.com/homelab-alpha)

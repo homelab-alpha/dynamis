@@ -67,12 +67,8 @@ rules:
     status: todo
     comment: Only the button has a device. A device would change the names of the sensors.
   diagnostics: done
-  discovery:
-    status: todo
-    comment: The battery is found by its address only.
-  discovery-update-info:
-    status: todo
-    comment: Needs discovery.
+  discovery: done
+  discovery-update-info: done
   docs-data-update: done
   docs-examples: done
   docs-known-limitations: done

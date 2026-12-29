@@ -63,6 +63,7 @@ tests/
     ├── test_schedule.py              # The time schedule, with a simulated battery and clock
     ├── test_sensor_definitions.py    # Every sensor against a fixed list
     ├── home_assistant.py             # Setup and takeover in a real Home Assistant, by hand
+    ├── find_battery.py               # Finding the battery in the network, by hand
     ├── sensors.json                  # The fixed list of the sensors, as they were released
     ├── restful.py                    # The RESTful sensors up to v0.7.1, for the takeover
     ├── mock_battery.py               # Simulated battery with the local API
@@ -113,6 +114,10 @@ statistics. It also checks that Home Assistant loads the card. Run it by hand
 after a change of the setup, the sensors, or the takeover. It takes about 15
 minutes; the start of the file lists what it needs. It also changes the settings
 and the address, and gives wrong answers, such as a timeout or no JSON.
+
+`tests/integration/find_battery.py` checks if Home Assistant finds a simulated
+battery that reports itself with mDNS, and if Dynamis follows a new address. Run
+it by hand after a change of the setup. It takes about four minutes.
 
 The integration has complete type annotations. Check them by hand in the same
 Python environment, with `mypy` installed:

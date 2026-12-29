@@ -1,5 +1,6 @@
 {
   "config": {
+    "flow_title": "Thuisbatterij ({address})",
     "step": {
       "user": {
         "title": "Batterij verbinden",
@@ -29,6 +30,10 @@
         "data_description": {
           "address": "Het IP-adres van de batterij, bijvoorbeeld 192.168.1.100. De poort is standaard 8080."
         }
+      },
+      "discovered": {
+        "title": "Batterij gevonden",
+        "description": "Dynamis heeft een thuisbatterij gevonden op {address}. Wil je deze toevoegen?\n\nGeef de batterij een vast IP-adres in je router. Lees dezelfde batterij niet tegelijk uit met een andere integratie, want de API is traag."
       }
     },
     "error": {
@@ -40,7 +45,10 @@
       "restart_first": "De RESTful-sensoren zijn nog actief. Herstart Home Assistant en probeer het opnieuw."
     },
     "abort": {
-      "reconfigure_successful": "Het adres is gewijzigd."
+      "already_configured": "Dynamis is al ingesteld.",
+      "cannot_connect": "De batterij antwoordt niet.",
+      "reconfigure_successful": "Het adres is gewijzigd.",
+      "single_instance_allowed": "Dynamis is al ingesteld. Het ondersteunt één batterij."
     }
   },
   "options": {

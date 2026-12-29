@@ -68,6 +68,11 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
 - The API of the battery accepts at most 60 keys in one request. The integration
   sends one request at a time, with at most 30 keys (`schedule.py`).
 - Never commit a real address or serial number of a battery.
+- The battery reports itself with mDNS: `igen_fw*` in `_http._tcp.local.`, with
+  its serial number as the hostname. `config_flow.py` allows one battery
+  itself, because `single_config_entry` in the manifest would stop a new
+  address. Run `tests/integration/find_battery.py` by hand after a change of the
+  setup.
 - `custom_components/dynamis/quality_scale.yaml` compares the integration with
   the rules of Home Assistant. Update it with every change that touches a rule,
   and mark a rule `done` only when it is met. The manifest stays `custom`.

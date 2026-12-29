@@ -34,8 +34,9 @@ VALUES: dict[int, Any] = {
 class MockBattery:
     """A battery whose values, speed, and faults a test can change."""
 
-    def __init__(self, port: int = 0) -> None:
+    def __init__(self, port: int = 0, host: str = "127.0.0.1") -> None:
         """Prepare the server on this computer."""
+        self.silent: set[str] = set()
         self.values = dict(VALUES)
         self.delay = 0.0
         self.status = 200
@@ -47,6 +48,12 @@ class MockBattery:
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self) -> None:
+                if self.connection.getsockname()[0] in battery.silent:
+                    return
+                if "GetData" not in self.path:
+                    # The integration for Indevolt of Home Assistant itself also finds the battery.
+                    self.send_error(404)
+                    return
                 start = time.monotonic()
                 keys = tuple(json.loads(parse_qs(urlparse(self.path).query)["config"][0])["t"])
                 time.sleep(battery.delay)
@@ -66,7 +73,7 @@ class MockBattery:
             def log_message(self, *args: object) -> None:
                 pass
 
-        self._server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        self._server = ThreadingHTTPServer((host, port), Handler)
         self.port = self._server.server_address[1]
 
     @property

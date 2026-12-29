@@ -166,7 +166,7 @@ New in v0.6.0:
       as sensors.
 - [x] No errors in the log of Home Assistant when the battery gives an empty
       answer.
-- [ ] Tested with a real battery.
+- [x] Tested with a real battery.
 
 ### v0.7.0 — Card: API and Help
 

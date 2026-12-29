@@ -251,8 +251,8 @@ Advanced mode, traces:
 - Home Assistant 2026.12.3 or newer, on the same network as the battery.
 - An Indevolt SolidFlex 2000 with the local API switched on in the Indevolt app,
   with the protocol HTTP.
-- A fixed address for the battery, for example a DHCP reservation in your
-  router.
+- Recommended: a fixed address for the battery, for example a DHCP reservation
+  in your router.
 
 ### Install Dynamis
 
@@ -287,8 +287,9 @@ version are on the
 
 Did the address of the battery change? When the old address does not answer any
 more and Home Assistant finds the same battery at a new address, Dynamis uses
-the new one. Otherwise, open the menu of the integration (the three dots) and
-select **Reconfigure**. The sensors and their history stay.
+the new one. That works only for an IP address: a hostname that you filled in
+stays. Otherwise, open the menu of the integration (the three dots) and select
+**Reconfigure**. The sensors and their history stay.
 
 To install without the Marketplace, copy
 [`custom_components/dynamis/`](./custom_components/dynamis/) to
@@ -677,9 +678,9 @@ integration (the gear icon):
 - The sensors become unavailable when the battery does not answer for three
   minutes. The integration then tries again every 30 to 60 seconds.
 - The button **Refresh all values** reads everything at once.
-- **Download diagnostics** gives a file with the number of requests and failures
-  and the last answer (ISO 8601, UTC), without the address and the serial
-  numbers.
+- **Download diagnostics** gives a file with the number of requests and
+  failures, the times of the last answer and the last failure (ISO 8601, UTC),
+  and the last values, without the address and the serial numbers.
 
 ### Values to Know
 
@@ -763,7 +764,7 @@ actions:
 | Problem                                       | What to do                                                                                                                                                |
 | :-------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | "The battery does not answer" during setup    | Check the address, and check that the local API is on in the Indevolt app, with the protocol HTTP                                                         |
-| All sensors are unavailable                   | Check that the battery is on and in the network. Did its address change? Use **Reconfigure**                                                              |
+| All sensors are unavailable                   | Check that the battery is on and in the network. Did its address change, and does Dynamis not find the new one? Use **Reconfigure**                       |
 | Values are late, or the log shows timeouts    | Stop other programs that read the battery, or make the intervals longer in the settings                                                                   |
 | The sensors of a battery pack are unavailable | Do you not have this pack? See [Battery Packs](#battery-packs)                                                                                            |
 | The card is not in the list, or it is old     | [Reload the browser](#reload-the-browser) without its cache. Look in **Settings**, **System**, **Repairs** for a message about an old card                |
@@ -773,18 +774,18 @@ actions:
 
 Dynamis uses the five levels of Home Assistant, and `TRACE` below them:
 
-| Level      | Shows                                                                                                    | By default |
-| :--------- | :------------------------------------------------------------------------------------------------------- | :--------- |
-| `CRITICAL` | The time schedule stopped after an error in the program. Reload Dynamis                                  | Visible    |
-| `ERROR`    | The battery does not answer for an hour, or an error in the program while reading                        | Visible    |
-| `WARNING`  | The battery does not answer for three minutes, or a sensor is not taken over                             | Visible    |
-| `INFO`     | Dynamis starts or stops, the battery answers again, a new battery pack, or sensors taken over or removed | Hidden     |
-| `DEBUG`    | Every request, and every decision of the schedule                                                        | Hidden     |
-| `TRACE`    | Every key with its value                                                                                 | Hidden     |
+| Level      | Shows                                                                                                                         | By default |
+| :--------- | :---------------------------------------------------------------------------------------------------------------------------- | :--------- |
+| `CRITICAL` | The time schedule stopped after an error in the program. Reload Dynamis                                                       | Visible    |
+| `ERROR`    | The battery does not answer for an hour, or an error in the program while reading                                             | Visible    |
+| `WARNING`  | The battery does not answer for three minutes, or a sensor is not taken over                                                  | Visible    |
+| `INFO`     | Dynamis starts or stops, the battery answers again or has a new address, a new battery pack, or sensors taken over or removed | Hidden     |
+| `DEBUG`    | Every request, and every decision of the schedule                                                                             | Hidden     |
+| `TRACE`    | Every key with its value                                                                                                      | Hidden     |
 
 `FATAL` is another name for `CRITICAL`, and the log always shows `CRITICAL`.
 
-For a question or a bug report, let the log show everything:
+For a question or a bug report, let the log show every request:
 
 1. Open **Settings**, **Devices & services**, **Dynamis**.
 2. Open the menu with the three dots, and select **Enable debug logging**.
@@ -799,7 +800,8 @@ logger:
     custom_components.dynamis: debug
 ```
 
-This can be every level: `info` shows everything except the requests.
+This can be every level of Home Assistant: `info` shows everything except the
+requests and the decisions of the schedule.
 
 `TRACE` shows every key with its value, for example to compare them with the
 documentation of Indevolt. Home Assistant does not know this level, so it has a
@@ -837,7 +839,7 @@ Every line has a sentence, and then the facts as `name=value`:
 | `test_sensors_removed`  | The sensors with a temporary name are removed                                 |
 | `sensors_removed`       | The sensors of battery packs that are not installed are removed               |
 | `address_changed`       | Dynamis uses a new address of the battery                                     |
-| `connection_test`       | The battery does not answer when you add it or change its address             |
+| `connection_test`       | The battery does not answer when it is added, or at an old or a new address   |
 
 The times have the form of ISO 8601, with the time zone. Dynamis does not log
 the address and the serial numbers, and it logs the measured values only at the

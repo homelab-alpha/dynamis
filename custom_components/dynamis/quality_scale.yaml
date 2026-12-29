@@ -59,7 +59,7 @@ rules:
   test-coverage:
     status: todo
     comment: >-
-      99% of all lines on December 29, 2026, but takeover.py has just under 95%, and the tests with Home Assistant run
+      98% of all lines on December 29, 2026, but takeover.py has just under 95%, and the tests with Home Assistant run
       by hand, not in CI.
 
   # Gold

@@ -24,14 +24,15 @@ concurrency:
     }}
   cancel-in-progress: true
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   lint:
     name: 🧹 Perform npm Linting
     runs-on: ubuntu-26.04
     timeout-minutes: 10
+    permissions:
+      contents: read
 
     steps:
       - name: 🏁 Notify start of process

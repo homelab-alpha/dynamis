@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - feat(integration): add logging at every level [ecb9762](https://github.com/homelab-alpha/dynamis/commit/ecb9762e4c2d6d611d2614f26cd261c83c1eaa25) by [@homelab-alpha](https://github.com/homelab-alpha)
 - feat(integration): add more facts to the manifest [49042bc](https://github.com/homelab-alpha/dynamis/commit/49042bc0ccb60d968ad92497f6c383c27d0e836c) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(integration): follow the quality scale [4affbeb](https://github.com/homelab-alpha/dynamis/commit/4affbebd8a65cb2385c964d265b16a896b48897c) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(integration): find the battery by itself [e56d386](https://github.com/homelab-alpha/dynamis/commit/e56d3864f7bca3372697f05f71e1799c50495f00) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ### Changed
 

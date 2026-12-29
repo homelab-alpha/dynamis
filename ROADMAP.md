@@ -242,7 +242,8 @@ milestone. Community feedback on priority is welcome via
 - Turn the views **API** and **Help** on and off in the visual editor.
 - Review the explanations in **Help** again: are they correct, clear, and
   complete?
-- Find the missing keys of the two sensors that are commented out.
+- Find the keys for the AC input and the AC output of today, and add a sensor
+  for each.
 
 ## Out of Scope
 

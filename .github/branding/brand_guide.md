@@ -1,7 +1,8 @@
 # Dynamis brand guide
 
-This guide describes the mark, the colors, and the type of Dynamis, the
-dashboard card in this repository. The SVG files in this folder follow it.
+This guide describes the mark, the colors, and the type of Dynamis, the Home
+Assistant integration and dashboard card in this repository. The SVG files in
+this folder follow it.
 
 ## Name
 

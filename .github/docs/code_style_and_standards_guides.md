@@ -259,8 +259,8 @@ Environment files (`.env`-style) are validated by Super Linter's ENV linter.
 
 ### JSON
 
-JSON is used for Renovate configuration and linter configurations such as
-`.textlintrc`.
+JSON is used for the manifest and the translations of the integration, for
+Renovate configuration, and for linter configurations such as `.textlintrc`.
 
 - Use **2-space indentation**.
 - Ensure all keys are **double-quoted**.

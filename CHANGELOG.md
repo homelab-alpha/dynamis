@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- docs(roadmap): plan the sensor fixes as v0.7.1 [c13868c](https://github.com/homelab-alpha/dynamis/commit/c13868cb201358252f382727914c8bab1b581c16) by [@homelab-alpha](https://github.com/homelab-alpha)
+- docs(roadmap): move the MPPT codes to the backlog [08ab769](https://github.com/homelab-alpha/dynamis/commit/08ab7695cf745b5b7de965220469005f34ef669f) by [@homelab-alpha](https://github.com/homelab-alpha)
+
+### Fixed
+
+- fix(config): correct the state codes of pack 5 [5b213ca](https://github.com/homelab-alpha/dynamis/commit/5b213ca3fbb2f102a5ee2c68704c9310ec9bd2ff) by [@homelab-alpha](https://github.com/homelab-alpha)
+
 ## [0.7.0] - 2026-12-28
 
 ### Added

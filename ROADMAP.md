@@ -176,12 +176,10 @@ New in v0.6.0:
 
 ### v0.7.1 — Sensors: Reliable Values
 
-**Goal:** Sensors that show the right state, with fewer errors in the log.
+**Goal:** Sensors that show the right state.
 
 - [x] The right codes for the state and the heating of pack 5, with a note in
       **Help** about the error in the documentation of Indevolt.
-- [ ] The right codes for the operating mode of the solar inputs.
-- [ ] Fewer timeouts while Home Assistant reads the battery.
 - [ ] Tested with a real battery.
 
 ### No Version Yet — Card: Wall Display
@@ -214,6 +212,9 @@ milestone. Community feedback on priority is welcome via
 - Turn the views **API** and **Help** on and off in the visual editor.
 - Review the explanations in **Help** again: are they correct, clear, and
   complete?
+- Find the right codes for the operating mode of the solar inputs (keys 26910 to
+  26913). The documentation of Indevolt has 1000 to 1011, but a battery gave 7,
+  1, 1, and 1 in the dark. Until then, the four sensors show "Unknown".
 - Find the missing keys of the two sensors that are commented out.
 
 ## Out of Scope

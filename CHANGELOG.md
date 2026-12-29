@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-29
+
 ### Breaking Changes
 
 - feat(integration)!: ship the card, drop RESTful [f3db42a](https://github.com/homelab-alpha/dynamis/commit/f3db42afc6e7519e7fd9e56000ec7725a63c9fad) by [@homelab-alpha](https://github.com/homelab-alpha)

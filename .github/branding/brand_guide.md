@@ -15,7 +15,7 @@ in the README.
 
 ## Slogan
 
-> A dashboard card for your home battery.
+> See the power you store.
 
 ## Logo
 

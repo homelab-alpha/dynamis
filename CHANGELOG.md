@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-29
+
 ### Changed
 
 - docs(roadmap): plan the sensor fixes as v0.7.1 [c13868c](https://github.com/homelab-alpha/dynamis/commit/c13868cb201358252f382727914c8bab1b581c16) by [@homelab-alpha](https://github.com/homelab-alpha)

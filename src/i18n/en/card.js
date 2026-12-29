@@ -388,6 +388,7 @@ const DYNAMIS_I18N_EN = {
   x_t_codes: "Errors in the Indevolt docs",
   x_n_pack_5_state: "State, pack 5",
   x_n_pack_5_heating: "Heating, pack 5",
+  x_n_input_state: "State, solar input",
   x_n_cells: "Cell 1, Cell 2",
   x_n_mppt: "MPPT",
   x_n_bms: "BMS",

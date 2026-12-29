@@ -303,12 +303,13 @@ const DYNAMIS_API_CONFIRMED = [
 ];
 
 /**
- * Keys with other codes than the documentation has, for a note in the view Help: the translation, the key, the codes in
+ * Keys with other codes than the documentation has, for a note in the view Help: the translation, the keys, the codes in
  * the documentation, and the codes of the battery with their state. The sensors use the codes of the battery.
  */
 const DYNAMIS_API_CODES = [
   ["x_n_pack_5_state", 9278, "0, 1, 2", { 1000: "Standby", 1001: "Charging", 1002: "Discharging", 1003: "Protection" }],
   ["x_n_pack_5_heating", 9279, "0, 1", { 1000: "OFF", 1001: "ON" }],
+  ["x_n_input_state", "26910–26913", "1000–1011", { 1: "Powered Off", 4: "Running", 7: "Standby", 8: "Fault" }],
 ];
 
 /** Tested keys that mean something else in the documentation. None was found on December 28, 2026. */

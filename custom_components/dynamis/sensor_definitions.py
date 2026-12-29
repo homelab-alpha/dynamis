@@ -46,9 +46,8 @@ class SensorDefinition:
     state_class: str | None = None
     icon: str | None = None
     codes: dict[int, str] | None = None
-    # A key and codes of older firmware, used when `key` gives no known state.
+    # The key of older firmware, used when `key` has no value.
     old_key: int | None = None
-    old_codes: dict[int, str] | None = None
 
     @property
     def keys(self) -> tuple[int, ...]:
@@ -82,6 +81,15 @@ PACK_5_STATES = {
     1003: "Protection",
 }
 MPPT_MODES = {
+    1: "Powered Off",
+    2: "Sleep",
+    3: "Starting",
+    4: "Running",
+    5: "Power-Limited Operation",
+    6: "Shutting Down",
+    7: "Standby",
+    8: "Fault",
+    9: "Test Mode",
     1000: "Connected",
     1001: "Disconnected",
     1003: "Powered Off",
@@ -93,17 +101,6 @@ MPPT_MODES = {
     1009: "Fault",
     1010: "Standby",
     1011: "Test Mode",
-}
-MPPT_MODES_OLD = {
-    1: "Powered Off",
-    2: "Sleep",
-    3: "Starting",
-    4: "Running",
-    5: "Power-Limited Operation",
-    6: "Shutting Down",
-    7: "Fault",
-    8: "Standby",
-    9: "Test Mode",
 }
 MPPT_EVENTS = {
     1: "Overvoltage",
@@ -1067,7 +1064,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         icon="mdi:state-machine",
         codes=MPPT_MODES,
         old_key=7119,
-        old_codes=MPPT_MODES_OLD,
     ),
     SensorDefinition(
         key=8138,
@@ -1121,7 +1117,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         icon="mdi:state-machine",
         codes=MPPT_MODES,
         old_key=7124,
-        old_codes=MPPT_MODES_OLD,
     ),
     SensorDefinition(
         key=8102,
@@ -1175,7 +1170,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         icon="mdi:state-machine",
         codes=MPPT_MODES,
         old_key=7126,
-        old_codes=MPPT_MODES_OLD,
     ),
     SensorDefinition(
         key=8132,
@@ -1229,7 +1223,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         icon="mdi:state-machine",
         codes=MPPT_MODES,
         old_key=7127,
-        old_codes=MPPT_MODES_OLD,
     ),
     SensorDefinition(
         key=8133,

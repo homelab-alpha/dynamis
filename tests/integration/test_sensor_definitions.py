@@ -88,7 +88,7 @@ class SensorDefinitionsTest(unittest.TestCase):
             item = self.sensors[unique_id]
             with self.subTest(sensor=unique_id):
                 codes = [ast.literal_eval(text.strip()) for text in CODES.findall(template)]
-                self.assertEqual(codes, [part for part in (item.codes, item.old_codes) if part is not None])
+                self.assertEqual(codes, [item.codes] if item.codes else [])
                 if "hex_val" in template:
                     kind = Kind.CLOCK
                 elif "No Events" in template:
@@ -146,8 +146,17 @@ class ValuesTest(unittest.TestCase):
         self.assertEqual(self.state(name, {26910: 1006}), "Running")
         self.assertEqual(self.state(name, {7119: 4}), "Running")
         self.assertEqual(self.state(name, {26910: 1006, 7119: 2}), "Running")
-        self.assertEqual(self.state(name, {26910: 7}), "Unknown")
+        self.assertEqual(self.state(name, {26910: None, 7119: 2}), "Sleep")
+        self.assertEqual(self.state(name, {26910: 99}), "Unknown")
         self.assertEqual(self.state(name, {26910: None, 7119: None}), "unavailable")
+
+    def test_solar_input_codes(self) -> None:
+        """The battery gives the codes 1 to 9 on the new keys, and 7 for a panel without power."""
+        name = "mppt_1_operating_mode"
+        self.assertEqual(self.state(name, {26910: 4}), "Running")
+        self.assertEqual(self.state(name, {26910: 1}), "Powered Off")
+        self.assertEqual(self.state(name, {26910: 7}), "Standby")
+        self.assertEqual(self.state(name, {26910: 8}), "Fault")
 
     def test_clock(self) -> None:
         """The first byte is the hour, the second byte is the minute."""

@@ -367,7 +367,7 @@ your own sensor or script.
 
 - **Tested** holds the 179 keys of the sensors, and compares them with the
   documentation of Indevolt. They are tested with a real battery, except those
-  of packs 3, 4, and 5, and of the operating mode of the solar inputs.
+  of packs 3, 4, and 5.
 - **Indevolt docs**, **Modbus**, and **MQTT** hold everything in the
   [documentation of Indevolt](https://docs.indevolt.com/nl/docs/hardware/open-data/http-api),
   as it was on December 28, 2026. Dynamis does not use Modbus and MQTT, and
@@ -385,10 +385,10 @@ compares, and the buttons above the tables show only the keys of one color:
 | Blue   | Only in the docs        |   34 | Dynamis has no sensor for this key, and it is not tested    |
 
 Eleven keys are confirmed as correct, although the documentation has a second
-key for them or does not have them. **Help** lists them, and also the two keys
-of pack 5 (9278 and 9279) that have other codes than the documentation. A range,
-such as 26000–26047, counts as one key. Keys that only write are not in
-**Tested**.
+key for them or does not have them. **Help** lists them, and also the keys that
+have other codes than the documentation: two of pack 5 (9278 and 9279), and the
+state of the solar inputs (26910 to 26913). A range, such as 26000–26047, counts
+as one key. Keys that only write are not in **Tested**.
 
 The filter finds a name or a number. A number also finds the range that holds
 it, such as 26010 in 26000–26047. A wall display in the mode `kiosk` has no
@@ -632,7 +632,11 @@ the AC output of today.
 
 The operating mode of a solar input reads two keys. Firmware V0D.00.23 and newer
 uses 26910 to 26913, and older firmware uses 7119, 7124, 7126, and 7127. The
-card does not show this sensor.
+documentation of Indevolt has the codes 1000 to 1011 for the new keys, but the
+battery gives the codes 1 to 9 of the old keys. The sensor knows both. It also
+has 7 as **Standby** and 8 as **Fault**, the other way around than the
+documentation, because a panel without power gives 7. The card does not show
+this sensor.
 
 `sensor.indevolt_api_pv_generation_total_kwh` holds the total in Wh, as the
 battery reports it, although its unit is kWh. The card shows it in kWh. Divide

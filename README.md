@@ -43,9 +43,10 @@ A Home Assistant integration and dashboard card for Indevolt home batteries.
    4. [Getting Started](#getting-started)
       1. [Requirements](#requirements)
       2. [Install Dynamis](#install-dynamis)
-      3. [Upgrade from v0.7.1 or Earlier](#upgrade-from-v071-or-earlier)
-      4. [Adjust the Card to Your System](#adjust-the-card-to-your-system)
-      5. [Remove Dynamis](#remove-dynamis)
+      3. [Reload the Browser](#reload-the-browser)
+      4. [Upgrade from v0.7.1 or Earlier](#upgrade-from-v071-or-earlier)
+      5. [Adjust the Card to Your System](#adjust-the-card-to-your-system)
+      6. [Remove Dynamis](#remove-dynamis)
    5. [Card](#card)
       1. [Standard](#standard)
       2. [Advanced](#advanced)
@@ -268,11 +269,13 @@ Advanced mode, traces:
 4. Is it not there? Select **Add integration** and **Dynamis**, and fill in the
    IP address of the battery. The port is 8080; add another port after the
    address, for example `192.168.1.100:8081`.
-5. Reload the browser, and add the card **Dynamis** to a dashboard. The
-   integration loads the card itself, so it needs no dashboard resource.
+5. [Reload the browser](#reload-the-browser), and add the card **Dynamis** to a
+   dashboard. The integration loads the card itself, so it needs no dashboard
+   resource.
 
 Updates arrive as an update entity. Restart Home Assistant after each update,
-and reload the browser. The release notes of every version are on the
+and [reload the browser](#reload-the-browser). The release notes of every
+version are on the
 [releases page](https://github.com/homelab-alpha/dynamis/releases).
 
 > [!NOTE]
@@ -292,6 +295,22 @@ To install without the Marketplace, copy
 `custom_components/dynamis/` in the configuration folder of Home Assistant, and
 continue with the restart in step 2.
 
+### Reload the Browser
+
+The browser keeps the page of Home Assistant, so after an installation or an
+update it does not know the new card yet. Reload the page on every device that
+shows the card:
+
+| Where                             | Reload    | Reload without the cache                          |
+| :-------------------------------- | :-------- | :------------------------------------------------ |
+| Safari on a Mac                   | Cmd+R     | Option+Cmd+R                                      |
+| Chrome, Edge, or Firefox on a Mac | Cmd+R     | Shift+Cmd+R                                       |
+| A browser on Windows or Linux     | Ctrl+R    | Ctrl+Shift+R                                      |
+| The app of Home Assistant         | Pull down | The settings of the app, **Reset frontend cache** |
+
+Is the card still not there, or does it look old? Then reload without the cache.
+In Safari, Shift+Cmd+R does something else: it opens the Reader.
+
 ### Upgrade from v0.7.1 or Earlier
 
 Up to v0.7.1 Dynamis was a card, and RESTful files made the sensors. Both are
@@ -310,7 +329,7 @@ dashboard.
    restart Home Assistant. The old sensors are now unavailable.
 5. Add the integration **Dynamis**, as described there. It finds the old
    sensors. Select **Take them over, with their history**.
-6. Reload the browser.
+6. [Reload the browser](#reload-the-browser).
 
 When the old card is still loaded, Home Assistant shows the repair **Remove the
 old Dynamis card** in its settings, with the address of the resource to remove.
@@ -747,7 +766,7 @@ actions:
 | All sensors are unavailable                   | Check that the battery is on and in the network. Did its address change? Use **Reconfigure**                                                              |
 | Values are late, or the log shows timeouts    | Stop other programs that read the battery, or make the intervals longer in the settings                                                                   |
 | The sensors of a battery pack are unavailable | Do you not have this pack? See [Battery Packs](#battery-packs)                                                                                            |
-| The card is not in the list, or it is old     | Reload the browser without its cache. Look in **Settings**, **System**, **Repairs** for a message about an old card                                       |
+| The card is not in the list, or it is old     | [Reload the browser](#reload-the-browser) without its cache. Look in **Settings**, **System**, **Repairs** for a message about an old card                |
 | Something else                                | Turn on [Debug Logging](#debug-logging), select **Download diagnostics**, and [open an issue](https://github.com/homelab-alpha/dynamis/issues/new/choose) |
 
 ### Debug Logging

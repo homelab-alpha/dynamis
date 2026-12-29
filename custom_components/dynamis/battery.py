@@ -172,7 +172,7 @@ class Battery:
             self._failed(schedule, request, err.failure, str(err))
             return False
         except Exception as err:  # noqa: BLE001 - one odd answer must not stop the schedule
-            LOGGER.exception("Unexpected error while reading the battery")
+            LOGGER.exception("Unexpected error while reading the battery: event=read outcome=failure reason=program")
             self._failed(schedule, request, Failure.ERROR, type(err).__name__)
             return False
 

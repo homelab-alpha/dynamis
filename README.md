@@ -657,8 +657,17 @@ installed**.
 
 ### Debug Logging
 
-The log of Home Assistant shows only problems and changes, such as a battery
-that does not answer. For a question or a bug report, let it show every request:
+Dynamis uses four levels. By default, Home Assistant shows only `WARNING` and
+`ERROR`:
+
+| Level     | Shows                                                                            |
+| :-------- | :------------------------------------------------------------------------------- |
+| `ERROR`   | An error in the program                                                          |
+| `WARNING` | The battery does not answer for three minutes, or a sensor is not taken over     |
+| `INFO`    | The battery answers again, a new battery pack, and sensors taken over or removed |
+| `DEBUG`   | Every request, and every decision of the schedule                                |
+
+For a question or a bug report, let the log show everything:
 
 1. Open **Settings**, **Devices & services**, **Dynamis**.
 2. Open the menu with the three dots, and select **Enable debug logging**.

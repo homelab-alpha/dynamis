@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- feat(integration): add logging at every level [ecb9762](https://github.com/homelab-alpha/dynamis/commit/ecb9762e4c2d6d611d2614f26cd261c83c1eaa25) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(integration): add more facts to the manifest [49042bc](https://github.com/homelab-alpha/dynamis/commit/49042bc0ccb60d968ad92497f6c383c27d0e836c) by [@homelab-alpha](https://github.com/homelab-alpha)
+
+### Changed
+
+- docs: sync the documentation with the code [023fa54](https://github.com/homelab-alpha/dynamis/commit/023fa54b6941b494194961f707ed7ec1c576f2ce) by [@homelab-alpha](https://github.com/homelab-alpha)
+- ci: set smoke test permissions per job [6881cc1](https://github.com/homelab-alpha/dynamis/commit/6881cc15fd773527566d81b61df18ea83a945ca2) by [@homelab-alpha](https://github.com/homelab-alpha)
+- docs(branding): change the slogan [adb0b52](https://github.com/homelab-alpha/dynamis/commit/adb0b52f61d93fb59629ec4d3886f07d30522dc1) by [@homelab-alpha](https://github.com/homelab-alpha)
+- docs(roadmap): tick the Marketplace install [2eea127](https://github.com/homelab-alpha/dynamis/commit/2eea1270aac1f1238aaf9eeeb5196272f7345c41) by [@homelab-alpha](https://github.com/homelab-alpha)
+
 ## [0.8.0] - 2026-12-29
 
 ### Breaking Changes

@@ -383,7 +383,7 @@ async function testHelp() {
   await withCard("Help", ADVANCED, {}, 1100, async (page) => {
     await open(page);
     const all = await words(page);
-    check("Help explains 46 words", all.length === 46 && all.includes("MOSFET"), String(all.length));
+    check("Help explains 48 words", all.length === 48 && all.includes("MOSFET"), String(all.length));
     check("a word has no unit", !all.some((w) => /, (%|°C|A|V)$/.test(w)), all.join());
     const colors = await root(page, (r) => [...r.querySelectorAll("#help .mk")].map((m) => m.className).join());
     check(
@@ -396,6 +396,9 @@ async function testHelp() {
     check("the filter finds a confirmed key", (await find(page, "11042")) === "MOSFET", await find(page, "11042"));
     const second = (await find(page, "2278")) + (await text(page, "#help"));
     check("a confirmed key names its second key", second.includes("2108 The docs also have 2278."), second);
+    const codes = ((await find(page, "9278")) + (await text(page, "#help"))).replaceAll("\u00a0", " ");
+    const own = "1000 = Standby, 1001 = Charging, 1002 = Discharging, 1003 = Protection.";
+    check("Help has the codes that are wrong in the docs", codes.includes(`Docs: 0, 1, 2. Battery: ${own}`), codes);
     check("the filter finds an explanation", (await find(page, "guards")) === "BMS", await find(page, "guards"));
     await find(page, "xyz");
     check("no word says so", (await text(page, "#help")).endsWith("Nothing matches this filter."));

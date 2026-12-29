@@ -327,12 +327,13 @@
       unit_of_measurement: "cycles"
       icon: mdi:counter
 
+    # The codes of pack 5 start at 1000; the documentation of Indevolt has 0 and 1.
     - name: "Indevolt API - Battery Pack 5 Electric Heating State"
       unique_id: "indevolt_api_battery_pack_5_electric_heating_state"
       value_template: >-
         {% set states = {
-          0: 'OFF',
-          1: 'ON'
+          1000: 'OFF',
+          1001: 'ON'
         } %} {{ states.get(value_json['9279'] | int, 'Unknown')}}
       availability: "{{ value_json is defined and value_json['9279'] is defined }}"
       icon: mdi:radiator
@@ -354,14 +355,15 @@
       unit_of_measurement: "°C"
       icon: mdi:heating-coil
 
+    # The codes of pack 5 start at 1000; the documentation of Indevolt has 0, 1, and 2.
     - name: "Indevolt API - Battery Pack 5 State"
       unique_id: "indevolt_api_battery_pack_5_state"
       value_template: >-
         {% set states = {
-          0: 'Standby',
-          1: 'Charging',
-          2: 'Discharging',
-          3: 'Protection'
+          1000: 'Standby',
+          1001: 'Charging',
+          1002: 'Discharging',
+          1003: 'Protection'
         } %} {{ states.get(value_json['9278'] | int, 'Unknown') }}
       availability: "{{ value_json is defined and value_json['9278'] is defined }}"
       icon: mdi:battery-sync

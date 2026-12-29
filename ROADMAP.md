@@ -26,8 +26,9 @@ shift or new milestones are defined.
       5. [v0.5.0 — Card: Traces](#v050--card-traces)
       6. [v0.6.0 — Card: Data View](#v060--card-data-view)
       7. [v0.7.0 — Card: API and Help](#v070--card-api-and-help)
-      8. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
-      9. [v1.0.0 — First Stable Release](#v100--first-stable-release)
+      8. [v0.8.0 — Sensors: Reliable Values](#v080--sensors-reliable-values)
+      9. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
+      10. [v1.0.0 — First Stable Release](#v100--first-stable-release)
    4. [Backlog](#backlog)
    5. [Out of Scope](#out-of-scope)
    6. [Contributing to the Roadmap](#contributing-to-the-roadmap)
@@ -55,7 +56,7 @@ tested with a real battery. The wall display gets a new design.
 | Card: diagrams         | ✅ Complete |
 | Card: traces           | ✅ Complete |
 | Card: better data view | ✅ Complete |
-| Card: API and help     | 🚧 Testing  |
+| Card: API and help     | ✅ Complete |
 | Card: wall display     | ⏳ Redesign |
 | Visual editor          | 🚧 Testing  |
 | First stable release   | ⏳ Planned  |
@@ -172,6 +173,16 @@ New in v0.6.0:
 - [x] No color for eleven keys that are confirmed as correct, with a note in
       **Help**.
 - [x] Tested with a real battery.
+
+### v0.8.0 — Sensors: Reliable Values
+
+**Goal:** Sensors that show the right state, with fewer errors in the log.
+
+- [x] The right codes for the state and the heating of pack 5, with a note in
+      **Help** about the error in the documentation of Indevolt.
+- [ ] The right codes for the operating mode of the solar inputs.
+- [ ] Fewer timeouts while Home Assistant reads the battery.
+- [ ] Tested with a real battery.
 
 ### No Version Yet — Card: Wall Display
 

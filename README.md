@@ -384,8 +384,10 @@ compares, and the buttons above the tables show only the keys of one color:
 | Blue   | Only in the docs        |   34 | Dynamis has no sensor for this key, and it is not tested    |
 
 Eleven keys are confirmed as correct, although the documentation has a second
-key for them or does not have them. **Help** lists them. A range, such as
-26000–26047, counts as one key. Keys that only write are not in **Tested**.
+key for them or does not have them. **Help** lists them, and also the two keys
+of pack 5 (9278 and 9279) that have other codes than the documentation. A range,
+such as 26000–26047, counts as one key. Keys that only write are not in
+**Tested**.
 
 The filter finds a name or a number. A number also finds the range that holds
 it, such as 26010 in 26000–26047. A wall display in the mode `kiosk` has no

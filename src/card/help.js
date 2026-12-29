@@ -4,7 +4,7 @@ class DynamisCardHelp {
   /** The tables of the tab, or the text that nothing matches the filter. */
   _helpHtml() {
     const body = DYNAMIS_HELP.map((column) => column.map(([title, rows]) => this._helpTable(title, rows)).join(""));
-    body[1] += this._helpConfirmed();
+    body[1] += this._helpConfirmed() + this._helpCodes();
     return `<div class="help" id="help"><p class="an">${this._th("x_note")}</p>` + `${this._columns(body)}</div>`;
   }
 
@@ -16,6 +16,16 @@ class DynamisCardHelp {
       return this._helpRow(this._helpWord(word), `${text}.`, keys.join(", "));
     }).join("");
     return this._helpSection("x_t_confirmed", rows, this._th("x_confirmed"));
+  }
+
+  /** The keys whose codes are wrong in the documentation. */
+  _helpCodes() {
+    const rows = DYNAMIS_API_CODES.map(([word, key, docs, codes]) => {
+      // Spaces that do not break: a code and its state stay on one line.
+      const own = Object.entries(codes).map(([code, state]) => `${code}\u00a0=\u00a0${this._state(state)}`);
+      return this._helpRow(this._t(word), this._t("x_codes", { docs, own: own.join(", ") }), String(key));
+    }).join("");
+    return this._helpSection("x_t_codes", rows, this._th("x_wrong_codes"));
   }
 
   /** A word without its unit; the unit belongs to the tables, not to an explanation. */

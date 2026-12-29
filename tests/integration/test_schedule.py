@@ -148,6 +148,18 @@ class BatteryTest(unittest.TestCase):
 
         self.simulate(test)
 
+    def test_the_solar_inputs_belong_together(self) -> None:
+        """The power, the voltage, and the current of a solar input come from the same request."""
+
+        async def test(battery: Any, client: FakeClient) -> None:
+            fast = [request for request in battery.schedule.requests if request.group is Group.FAST]
+            self.assertEqual(len(fast), 1)
+            for number in (1, 2, 3, 4):
+                keys = {SENSORS[f"mppt_{number}_{part}"].key for part in ("power", "voltage", "current")}
+                self.assertLessEqual(keys, set(fast[0].keys))
+
+        self.simulate(test)
+
     def test_the_fastest_setting(self) -> None:
         """Every 3 seconds works too, and the other values are still read."""
 

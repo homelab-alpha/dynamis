@@ -55,7 +55,7 @@
           "slow_minutes": "Slow"
         },
         "data_description": {
-          "fast_seconds": "Power, charge, and state.",
+          "fast_seconds": "Power, charge, solar inputs, and state.",
           "normal_seconds": "Energy, temperatures, and voltages.",
           "slow_minutes": "Serial numbers, firmware, and settings."
         }

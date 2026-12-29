@@ -656,11 +656,11 @@ The integration in `custom_components/dynamis/` replaces the RESTful files. It
 gives the same 175 sensors, and reads the battery with a time schedule: one
 request at a time, with at most 30 keys.
 
-| Group  | Default   | Setting                | Values                                         |
-| :----- | :-------- | :--------------------- | :--------------------------------------------- |
-| Fast   | 5 seconds | 3 to 60 seconds        | Power, charge, current, and states             |
-| Normal | 1 minute  | 30 seconds to 15 min   | Energy, temperatures, voltages, and events     |
-| Slow   | 1 hour    | 10 minutes to 24 hours | Serial numbers, firmware, health, and settings |
+| Group  | Default   | Setting                | Values                                           |
+| :----- | :-------- | :--------------------- | :----------------------------------------------- |
+| Fast   | 5 seconds | 3 to 60 seconds        | Power, charge, current, solar inputs, and states |
+| Normal | 1 minute  | 30 seconds to 15 min   | Energy, temperatures, voltages, and events       |
+| Slow   | 1 hour    | 10 minutes to 24 hours | Serial numbers, firmware, health, and settings   |
 
 - After a timeout the last value stays, and the integration tries again. After
   two timeouts in a minute it reads the fast values every 10 seconds for five

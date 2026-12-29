@@ -55,7 +55,7 @@
           "slow_minutes": "Langzaam"
         },
         "data_description": {
-          "fast_seconds": "Vermogen, laadniveau, en status.",
+          "fast_seconds": "Vermogen, laadniveau, zonnepanelen, en status.",
           "normal_seconds": "Energie, temperaturen, en spanningen.",
           "slow_minutes": "Serienummers, firmware, en instellingen."
         }

@@ -28,6 +28,37 @@ permissions:
   contents: read
 
 jobs:
+  integration:
+    name: 🐍 Test the Integration
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+
+    steps:
+      - name: 🏁 Checkout repository source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Python standard library and yq only. The test with Home Assistant itself (tests/integration/home_assistant.py)
+      # takes a quarter of an hour and is run by hand.
+      - name: 🐍 Run the integration tests
+        run: |
+          set -Eeuo pipefail
+          python3 -m unittest discover -s tests/integration 2>&1 | tee integration.log
+
+      - name: 📊 Generate summary report
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          set -Eeuo pipefail
+          {
+            echo "## 🐍 Integration Tests"
+            echo ""
+            echo "- **Status:** ${JOB_STATUS}"
+            echo "- **Result:** $(grep -E '^Ran [0-9]+ tests' integration.log || echo 'no tests ran')"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   smoke:
     name: 🧪 Run Browser Smoke Test
     runs-on: ubuntu-26.04

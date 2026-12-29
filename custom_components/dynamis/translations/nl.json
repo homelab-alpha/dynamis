@@ -1,0 +1,90 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Batterij verbinden",
+        "description": "Dynamis leest de batterij uit in je eigen netwerk. Geef de batterij een vast IP-adres in je router.",
+        "data": {
+          "address": "Adres"
+        },
+        "data_description": {
+          "address": "Het IP-adres van de batterij, bijvoorbeeld 192.168.1.100. De poort is standaard 8080."
+        }
+      },
+      "existing": {
+        "title": "Bestaande sensoren",
+        "description": "Home Assistant heeft al {count} sensoren van deze batterij, uit de RESTful-bestanden. Wat wil je doen?",
+        "data": {
+          "mode": "Sensoren"
+        }
+      },
+      "reconfigure": {
+        "title": "Adres wijzigen",
+        "data": {
+          "address": "Adres"
+        },
+        "data_description": {
+          "address": "Het IP-adres van de batterij, bijvoorbeeld 192.168.1.100. De poort is standaard 8080."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "De batterij antwoordt niet. Controleer het adres, en of de lokale API aanstaat in de app van de batterij.",
+      "invalid_address": "Dit is geen geldig adres.",
+      "still_starting": "Home Assistant is nog aan het opstarten. Probeer het over een minuut opnieuw.",
+      "config_invalid": "De configuratie van Home Assistant bevat een fout. Los die eerst op.",
+      "restful_in_config": "De RESTful-bestanden staan nog in de configuratie van Home Assistant. Verwijder de bestanden, herstart Home Assistant, en probeer het opnieuw. Verwijder de sensoren niet.",
+      "restart_first": "De RESTful-sensoren zijn nog actief. Herstart Home Assistant en probeer het opnieuw."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Dynamis",
+        "menu_options": {
+          "schedule": "Tijdschema",
+          "takeover": "Bestaande sensoren overnemen"
+        }
+      },
+      "schedule": {
+        "title": "Tijdschema",
+        "description": "Hoe vaak Dynamis de waarden uitleest. Na time-outs leest het de snelle waarden een tijdje om de 10 seconden.",
+        "data": {
+          "fast_seconds": "Snel",
+          "normal_seconds": "Normaal",
+          "slow_minutes": "Langzaam"
+        },
+        "data_description": {
+          "fast_seconds": "Vermogen, laadniveau, en status.",
+          "normal_seconds": "Energie, temperaturen, en spanningen.",
+          "slow_minutes": "Serienummers, firmware, en instellingen."
+        }
+      },
+      "takeover": {
+        "title": "Bestaande sensoren overnemen",
+        "description": "Dynamis neemt {count} RESTful-sensoren over, met hun entiteits-ID's, namen, ruimtes, en geschiedenis. De testsensoren worden verwijderd.\n\n1. Maak een back-up.\n2. Verwijder de RESTful-bestanden, en herstart Home Assistant. Verwijder de sensoren niet.\n3. Verzend dit formulier."
+      }
+    },
+    "error": {
+      "still_starting": "Home Assistant is nog aan het opstarten. Probeer het over een minuut opnieuw.",
+      "config_invalid": "De configuratie van Home Assistant bevat een fout. Los die eerst op.",
+      "restful_in_config": "De RESTful-bestanden staan nog in de configuratie van Home Assistant. Verwijder de bestanden, herstart Home Assistant, en probeer het opnieuw. Verwijder de sensoren niet.",
+      "restart_first": "De RESTful-sensoren zijn nog actief. Herstart Home Assistant en probeer het opnieuw."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "test": "Ernaast testen, met tijdelijke namen",
+        "normal": "Overnemen, met hun geschiedenis"
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "refresh": {
+        "name": "Alles nu verversen"
+      }
+    }
+  }
+}

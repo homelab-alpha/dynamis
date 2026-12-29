@@ -27,8 +27,9 @@ shift or new milestones are defined.
       6. [v0.6.0 — Card: Data View](#v060--card-data-view)
       7. [v0.7.0 — Card: API and Help](#v070--card-api-and-help)
       8. [v0.7.1 — Sensors: Reliable Values](#v071--sensors-reliable-values)
-      9. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
-      10. [v1.0.0 — First Stable Release](#v100--first-stable-release)
+      9. [v0.8.0 — Integration](#v080--integration)
+      10. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
+      11. [v1.0.0 — First Stable Release](#v100--first-stable-release)
    4. [Backlog](#backlog)
    5. [Out of Scope](#out-of-scope)
    6. [Contributing to the Roadmap](#contributing-to-the-roadmap)
@@ -46,7 +47,8 @@ sensors read the local API of the battery without overloading it.
 ## Current Status
 
 **Phase:** Early development. The sensors, the brand, and the card are ready and
-tested with a real battery. The wall display gets a new design.
+tested with a real battery. An integration that reads the battery with a time
+schedule is next. The wall display gets a new design.
 
 | Area                   | Status      |
 | :--------------------- | :---------- |
@@ -57,6 +59,7 @@ tested with a real battery. The wall display gets a new design.
 | Card: traces           | ✅ Complete |
 | Card: better data view | ✅ Complete |
 | Card: API and help     | ✅ Complete |
+| Integration            | 🚧 Testing  |
 | Card: wall display     | ⏳ Redesign |
 | Visual editor          | 🚧 Testing  |
 | First stable release   | ⏳ Planned  |
@@ -180,7 +183,27 @@ New in v0.6.0:
 
 - [x] The right codes for the state and the heating of pack 5, with a note in
       **Help** about the error in the documentation of Indevolt.
-- [ ] Tested with a real battery.
+- [x] Tested with a real battery.
+
+### v0.8.0 — Integration
+
+**Goal:** Read the battery with an integration in place of the RESTful files,
+without timeouts, and keep every sensor and its history.
+
+- [x] One request at a time, with at most 30 keys.
+- [x] A time schedule: fast values every 5 seconds, normal values every minute,
+      and slow values every hour. Each interval is a setting.
+- [x] After a timeout the last value stays, and the integration tries again.
+- [x] Only the battery packs that are installed.
+- [x] The same unique IDs, entity IDs, names, units, and states as the RESTful
+      sensors.
+- [x] Test next to the RESTful sensors, with temporary names.
+- [x] Take over the RESTful sensors with their history.
+- [x] Tested in Home Assistant with a simulated battery.
+- [ ] Tested for a day next to the RESTful sensors, with a real battery.
+- [ ] The RESTful sensors of a real battery are taken over.
+- [ ] The card is a part of the integration, and the Marketplace installs both.
+- [ ] A guide for users who have the RESTful sensors and the card.
 
 ### No Version Yet — Card: Wall Display
 
@@ -207,8 +230,8 @@ The following items are under consideration but not yet scheduled for a specific
 milestone. Community feedback on priority is welcome via
 [GitHub Discussions](https://github.com/homelab-alpha/dynamis/discussions/categories/feature-request).
 
-- Control the battery from the card, such as the LED indicator and the bypass
-  socket.
+- Control the battery with the integration and the card, such as the LED
+  indicator and the bypass socket.
 - Turn the views **API** and **Help** on and off in the visual editor.
 - Review the explanations in **Help** again: are they correct, clear, and
   complete?
@@ -221,8 +244,6 @@ milestone. Community feedback on priority is welcome via
 
 The following are explicitly **not** planned for this project:
 
-- A Home Assistant integration. Home Assistant already has an official Indevolt
-  integration.
 - Batteries of other brands.
 
 ## Contributing to the Roadmap

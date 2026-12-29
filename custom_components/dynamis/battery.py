@@ -11,8 +11,8 @@ from collections.abc import Callable, Iterable, Mapping
 import logging
 from typing import TYPE_CHECKING, Any
 
-from .const import KEY_SERIAL, LOGGER, PACK_KEYS
-from .log import Outcome, log_event, timestamp
+from .const import KEY_SERIAL, LOGGER, PACK_KEYS, SERIAL_KEYS
+from .log import Outcome, is_tracing, log_event, log_trace, timestamp
 from .schedule import Failure, ReadError, Request, Schedule
 from .sensor_definitions import SENSORS, Group, SensorDefinition
 from .values import UNKNOWN, state_of
@@ -24,6 +24,9 @@ type Listener = Callable[[], None]
 
 # Keep the last value this long without a new one, and at least three intervals of its group.
 KEEP_VALUE = 180.0
+
+# Log an error when the battery is away this long. The warning comes after KEEP_VALUE.
+LONG_AWAY = 3600.0
 
 # The time to read everything once before the sensors are added.
 FIRST_READ_TIME = 8.0
@@ -57,6 +60,7 @@ class Battery:
         self.values: dict[int, Any] = {}
         self.packs: set[int] = set()
         self.is_away = False
+        self._is_long_away = False
         self.statistics: dict[str, Any] = {
             "requests": dict.fromkeys(Group, 0),
             "failures": dict.fromkeys(Failure, 0),
@@ -92,7 +96,27 @@ class Battery:
             waiting = [item for item in waiting if item is not request]
 
     async def async_run(self) -> None:
-        """Send the requests of the schedule, until the task is cancelled."""
+        """Send the requests of the schedule, until the task is cancelled.
+
+        When the schedule itself fails, nothing reads the battery any more. The sensors then become unavailable,
+        so they do not show old values.
+        """
+        try:
+            await self._async_run()
+        except Exception as err:
+            self.is_away = True
+            log_event(
+                logging.CRITICAL,
+                "The schedule stopped, so reload Dynamis",
+                "stopped",
+                Outcome.FAILURE,
+                exc_info=True,
+                reason=type(err).__name__,
+            )
+            self._notify(None)
+
+    async def _async_run(self) -> None:
+        """Send the requests of the schedule."""
         while True:
             request, wait = self.schedule.next(self._now)
             if request is not None:
@@ -172,7 +196,15 @@ class Battery:
             self._failed(schedule, request, err.failure, str(err))
             return False
         except Exception as err:  # noqa: BLE001 - one odd answer must not stop the schedule
-            LOGGER.exception("Unexpected error while reading the battery: event=read outcome=failure reason=program")
+            log_event(
+                logging.ERROR,
+                "Unexpected error while reading the battery",
+                "read",
+                Outcome.FAILURE,
+                exc_info=True,
+                group=request.group,
+                reason=type(err).__name__,
+            )
             self._failed(schedule, request, Failure.ERROR, type(err).__name__)
             return False
 
@@ -189,6 +221,9 @@ class Battery:
         )
         self.statistics["answer_seconds_total"] += seconds
         self.statistics["answer_seconds_max"] = max(self.statistics["answer_seconds_max"], seconds)
+        if is_tracing():
+            shown = {key: "REDACTED" if key in SERIAL_KEYS and value else value for key, value in values.items()}
+            log_trace("Values of the battery", "values", group=request.group, values=shown)
         self.statistics["last_success_at"] = timestamp()
         schedule.succeeded(request, now)
         self._failures = 0
@@ -203,6 +238,7 @@ class Battery:
                 self.values.pop(key, None)
 
         was_away, self.is_away = self.is_away, False
+        self._is_long_away = False
         if was_away:
             log_event(logging.INFO, "The battery answers again", "connection", away_min=round(away_minutes))
         if LOGGER.isEnabledFor(logging.DEBUG):
@@ -248,8 +284,18 @@ class Battery:
                 detail=message,
             )
             self._notify(None)
-        else:
-            self._notify(request.keys)
+            return
+        if not self._is_long_away and now - self._last_success >= LONG_AWAY:
+            self._is_long_away = True
+            log_event(
+                logging.ERROR,
+                "The battery does not answer for an hour",
+                "connection",
+                Outcome.FAILURE,
+                reason=failure,
+                detail=message,
+            )
+        self._notify(request.keys)
 
     def _log_calm(self, schedule: Schedule, now: float) -> None:
         """Log when the fast values are read less often because of timeouts, and when that ends."""

@@ -292,9 +292,13 @@ because it belongs to all integrations.
   has `event` and `outcome` (`success` or `failure`). A fact with a unit has it
   in its name, such as `duration_s`.
 - **Level**: `DEBUG` for every request and decision, `INFO` for a change that
-  happens once, `WARNING` for a problem that the user can notice, and `ERROR`
-  for an error in the program.
-- **Never log** an address, a serial number, or a measured value.
+  happens once, `WARNING` for a problem that can solve itself, `ERROR` for a
+  problem that lasts or an error in the program, and `CRITICAL` when nothing
+  reads the battery any more. Log a lasting problem once, not every time.
+- **Trace**: `log_trace` writes below `DEBUG`, with the logger
+  `custom_components.dynamis.trace`, because Home Assistant has no such level.
+- **Never log** an address or a serial number. Measured values are only for
+  `TRACE`.
 - Describe a new event in `README.md` ("Debug Logging").
 
 What a line holds follows the advice on event logs in ISO/IEC 27002:2022,

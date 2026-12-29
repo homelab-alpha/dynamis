@@ -21,6 +21,7 @@ battery_module = load("battery")
 schedule_module = load("schedule")
 definitions = load("sensor_definitions")
 const = load("const")
+log = load("log")
 Failure = schedule_module.Failure
 Group = definitions.Group
 ReadError = schedule_module.ReadError
@@ -404,6 +405,97 @@ class BatteryTest(unittest.TestCase):
         text = "\n".join(logs.output)
         self.assertIn("event=divide outcome=success keys=28", text)
         self.assertIn("event=full_size outcome=success", text)
+
+    def levels(self, logs: Any) -> list[str]:
+        """Return the level and the event of every line above debug."""
+        return [
+            f"{record.levelname} {record.getMessage().split('event=')[1].split()[0]}"
+            for record in logs.records
+            if record.levelno > logging.DEBUG
+        ]
+
+    def test_the_levels_of_a_long_failure(self) -> None:
+        """A warning after three minutes, one error after an hour, and then the good news."""
+
+        async def test(battery: Any, client: FakeClient) -> None:
+            client.fault = lambda keys, now: Failure.TIMEOUT
+            await asyncio.sleep(3 * 3600)
+            client.fault = lambda keys, now: None
+            await asyncio.sleep(120)
+
+        logging.disable(logging.NOTSET)
+        with self.assertLogs(const.LOGGER, logging.DEBUG) as logs:
+            self.simulate(test)
+        self.assertEqual(self.levels(logs), ["WARNING connection", "ERROR connection", "INFO connection"])
+
+    def test_the_level_of_an_unexpected_error(self) -> None:
+        """An error in the program has a traceback."""
+
+        async def test(battery: Any, client: FakeClient) -> None:
+            def broken(keys: tuple[int, ...], now: float) -> None:
+                client.fault = lambda keys, now: None
+                raise RuntimeError("broken")
+
+            client.fault = broken
+            await asyncio.sleep(20)
+
+        logging.disable(logging.NOTSET)
+        with self.assertLogs(const.LOGGER, logging.INFO) as logs:
+            self.simulate(test)
+        self.assertEqual(self.levels(logs), ["ERROR read"])
+        self.assertTrue(logs.records[0].exc_info)
+
+    def test_the_level_trace(self) -> None:
+        """Trace shows the values without the serial numbers, and debug does not show them."""
+
+        async def test(battery: Any, client: FakeClient) -> None:
+            for key in const.SERIAL_KEYS:
+                client.values[key] = "SECRET"
+            client.values[6000] = 1234567
+            battery.refresh()
+            await asyncio.sleep(20)
+
+        logging.disable(logging.NOTSET)
+        with self.assertLogs(const.LOGGER, logging.DEBUG) as logs:
+            self.simulate(test)
+        self.assertNotIn("1234567", "\n".join(logs.output))
+        self.assertNotIn("TRACE", {record.levelname for record in logs.records})
+
+        with self.assertLogs(log.TRACE_LOGGER, log.TRACE) as logs:
+            self.simulate(test)
+        text = "\n".join(logs.output)
+        self.assertEqual({record.levelname for record in logs.records}, {"TRACE"})
+        self.assertIn("event=values outcome=success group=fast values=", text)
+        self.assertIn("6000:1234567", text)
+        self.assertIn("0:REDACTED", text)
+        self.assertNotIn("SECRET", text)
+
+    def test_the_schedule_stops(self) -> None:
+        """A fatal error is critical, and the sensors do not keep old values."""
+
+        async def run() -> None:
+            battery = battery_module.Battery(FakeClient(), INTERVALS)
+            await battery.async_connect()
+            sensor = SENSORS["battery_power"]
+            self.assertTrue(battery.is_recent(sensor))
+            told = []
+            battery.listen(sensor.keys, lambda: told.append(battery.is_recent(sensor)))
+
+            def broken(now: float) -> None:
+                raise RuntimeError("broken")
+
+            battery.schedule.next = broken
+            await battery.async_run()
+            self.assertEqual(told, [False])
+
+        logging.disable(logging.NOTSET)
+        with (
+            self.assertLogs(const.LOGGER, logging.INFO) as logs,
+            asyncio.Runner(loop_factory=JumpingLoop) as runner,
+        ):
+            runner.run(run())
+        self.assertEqual(self.levels(logs), ["CRITICAL stopped"])
+        self.assertTrue(logs.records[0].exc_info)
 
     def test_no_battery_at_the_start(self) -> None:
         """Home Assistant has to try again later."""

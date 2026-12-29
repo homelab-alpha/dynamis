@@ -69,7 +69,8 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   sends one request at a time, with at most 30 keys (`schedule.py`).
 - Never commit a real address or serial number of a battery.
 - Log with `log_event` (`log.py`), in the form of `.github/policies/logs.md`,
-  and never log an address, a serial number, or a measured value.
+  and never log an address or a serial number. Measured values are only for the
+  level trace.
 - The sensors have no device: Home Assistant would put its name before the names
   of the sensors.
 - Test a change of the sensors in Home Assistant with a mocked API, and say

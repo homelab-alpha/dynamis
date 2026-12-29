@@ -16,6 +16,9 @@
         "description": "Home Assistant heeft al {count} sensoren van deze batterij, uit de RESTful-bestanden. Wat wil je doen?",
         "data": {
           "mode": "Sensoren"
+        },
+        "data_description": {
+          "mode": "Kies de test om de sensoren eerst te vergelijken. Je kunt de oude sensoren later overnemen, in de instellingen van Dynamis."
         }
       },
       "reconfigure": {
@@ -35,6 +38,9 @@
       "config_invalid": "De configuratie van Home Assistant bevat een fout. Los die eerst op.",
       "restful_in_config": "De RESTful-bestanden staan nog in de configuratie van Home Assistant. Verwijder de bestanden, herstart Home Assistant, en probeer het opnieuw. Verwijder de sensoren niet.",
       "restart_first": "De RESTful-sensoren zijn nog actief. Herstart Home Assistant en probeer het opnieuw."
+    },
+    "abort": {
+      "reconfigure_successful": "Het adres is gewijzigd."
     }
   },
   "options": {
@@ -90,6 +96,11 @@
       "refresh": {
         "name": "Alles nu verversen"
       }
+    }
+  },
+  "exceptions": {
+    "no_answer": {
+      "message": "De batterij antwoordt niet: {reason}"
     }
   },
   "issues": {

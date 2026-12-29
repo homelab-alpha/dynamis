@@ -13,6 +13,9 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import DynamisConfigEntry
 from .const import DOMAIN
 
+# The button only plans the requests; the schedule sends them one at a time.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: DynamisConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback

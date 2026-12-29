@@ -1,0 +1,107 @@
+---
+# How Dynamis stands against the quality scale of Home Assistant:
+# https://contributors.home-assistant.io/core/quality-scale/
+#
+# This list is made by the project itself. Home Assistant does not grade an integration that is not a part of it, so the
+# manifest has the level `custom`. Be honest: a rule is `done` only when the whole rule is met.
+
+rules:
+  # Bronze
+  action-setup:
+    status: exempt
+    comment: The integration has no actions.
+  appropriate-polling: done
+  brands: done
+  common-modules: done
+  config-flow: done
+  config-flow-test-coverage:
+    status: todo
+    comment: The tests cover the config flow, but they need Home Assistant and run by hand, not in CI.
+  dependency-transparency:
+    status: exempt
+    comment: The integration has no requirements.
+  docs-actions:
+    status: exempt
+    comment: The integration has no actions.
+  docs-conditions:
+    status: exempt
+    comment: The integration has no conditions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: The integration has no triggers.
+  entity-event-setup: done
+  entity-unique-id: done
+  has-entity-name:
+    status: todo
+    comment: The sensors keep the full names of the RESTful sensors that they replace.
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions:
+    status: exempt
+    comment: The integration has no actions.
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done
+  parallel-updates: done
+  reauthentication-flow:
+    status: exempt
+    comment: The local API of the battery has no authentication.
+  test-coverage:
+    status: todo
+    comment: >-
+      99% of all lines on December 29, 2026, but takeover.py has just under 95%, and the tests with Home Assistant run
+      by hand, not in CI.
+
+  # Gold
+  devices:
+    status: todo
+    comment: Only the button has a device. A device would change the names of the sensors.
+  diagnostics: done
+  discovery:
+    status: todo
+    comment: The battery is found by its address only.
+  discovery-update-info:
+    status: todo
+    comment: Needs discovery.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices: done
+  entity-category:
+    status: todo
+    comment: The sensors keep the properties of the RESTful sensors, which have no category.
+  entity-device-class:
+    status: todo
+    comment: The apparent power, the reactive power, and the power factor of the inverter have no device class.
+  entity-disabled-by-default:
+    status: todo
+    comment: All sensors are on, because the card uses most of them.
+  entity-translations:
+    status: todo
+    comment: Only the button has a translated name. The sensors keep the names of the RESTful sensors.
+  exception-translations: done
+  icon-translations:
+    status: todo
+    comment: The icons are in the code, as they were in the RESTful sensors.
+  reconfiguration-flow: done
+  repair-issues: done
+  stale-devices: done
+
+  # Platinum
+  async-dependency: done
+  inject-websession: done
+  strict-typing: done

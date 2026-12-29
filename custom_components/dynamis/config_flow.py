@@ -142,7 +142,6 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
 class DynamisOptionsFlow(OptionsFlow):
     """Change the time schedule, take over the RESTful sensors, or remove sensors without a battery pack."""
 
-    @override
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show a menu when there is more to choose than the time schedule."""
         options = ["schedule"]

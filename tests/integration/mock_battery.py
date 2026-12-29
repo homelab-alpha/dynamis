@@ -40,6 +40,7 @@ class MockBattery:
         self.delay = 0.0
         self.status = 200
         self.is_empty = False
+        self.body: bytes | None = None
         self.max_keys = 60
         self.requests: list[tuple[float, float, tuple[int, ...]]] = []
         battery = self
@@ -50,7 +51,7 @@ class MockBattery:
                 keys = tuple(json.loads(parse_qs(urlparse(self.path).query)["config"][0])["t"])
                 time.sleep(battery.delay)
                 values = {str(key): battery.values[key] for key in keys if key in battery.values}
-                body = json.dumps({} if battery.is_empty else values).encode()
+                body = battery.body or json.dumps({} if battery.is_empty else values).encode()
                 status = 500 if len(keys) > battery.max_keys else battery.status
                 battery.requests.append((start, time.monotonic(), keys))
                 try:

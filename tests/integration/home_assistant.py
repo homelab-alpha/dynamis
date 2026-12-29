@@ -155,6 +155,11 @@ class HomeAssistant:
         async with self._session.post(BASE + path, headers=headers, json=data) as response:
             return await response.json()
 
+    async def delete(self, path: str) -> None:
+        """Delete with the REST API of Home Assistant."""
+        async with self._session.delete(BASE + path, headers={"Authorization": f"Bearer {self.token}"}) as response:
+            response.raise_for_status()
+
     async def call(self, kind: str, **data: Any) -> Any:
         """Send a WebSocket command, and return the result.
 
@@ -225,6 +230,79 @@ async def wait_for_statistics() -> None:
     await asyncio.sleep(seconds)
 
 
+async def check_settings(hass: HomeAssistant, battery: MockBattery, entry_id: str) -> None:
+    """Change the time schedule and the address, let the battery fail at the start, and add Dynamis again."""
+    flows = "/api/config/config_entries"
+    step = await hass.post(f"{flows}/options/flow", {"handler": entry_id})
+    schedule = {"fast_seconds": 7, "normal_seconds": 90, "slow_minutes": 30}
+    await hass.post(f"{flows}/options/flow/{step['flow_id']}", schedule)
+    await asyncio.sleep(10)
+    result = (await hass.get(f"/api/diagnostics/config_entry/{entry_id}"))["data"]
+    check("the time schedule is changed", ok=result["options"] == schedule and {7, 90, 1800} == {item["interval"] for item in result["requests"]})  # fmt: skip
+
+    step = await hass.post(f"{flows}/flow", {"handler": "dynamis"})
+    check("Dynamis is added only once", ok=step.get("reason") == "single_instance_allowed")
+
+    step = await hass.post(f"{flows}/flow", {"handler": "dynamis", "entry_id": entry_id})
+    path = f"{flows}/flow/{step['flow_id']}"
+    check("the form shows the present address", ok=step["step_id"] == "reconfigure")
+    step = await hass.post(path, {"address": "not an address"})
+    check("a wrong new address gives an error", ok=step["errors"] == {"address": "invalid_address"})
+    faults = {
+        "no address": {"address": " "},
+        "nothing at the address": {"address": "localhost:1"},
+        "a status that is not 200": {"status": 500},
+        "no answer in time": {"delay": 6.0},
+        "an empty answer": {"is_empty": True},
+        "no JSON": {"body": b"<html>"},
+        "no values": {"body": b"[1, 2]"},
+        "no text": {"body": b"\xff\xfe\x00\xd8"},
+    }
+    for name, fault in faults.items():
+        fault = dict(fault)  # noqa: PLW2901
+        address = fault.pop("address", f"localhost:{battery.port}")
+        usual = {key: getattr(battery, key) for key in fault}
+        for key, value in fault.items():
+            setattr(battery, key, value)
+        step = await hass.post(path, {"address": address})
+        for key, value in usual.items():
+            setattr(battery, key, value)
+        expected = "cannot_connect" if address.strip() else "invalid_address"
+        check(f"a new address gives an error: {name}", ok=step["errors"] == {"address": expected})
+    step = await hass.post(path, {"address": f"localhost:{battery.port}"})
+    check("the address is changed", ok=step.get("reason") == "reconfigure_successful")
+    await asyncio.sleep(10)
+    sensors = {key: item["entity_id"] for key, item in (await hass.registry()).items() if key[0] == "dynamis"}
+    check("the sensors stay with a new address", ok=("dynamis", TOTAL.removeprefix("sensor.")) in sensors
+          and (await hass.states())[TOTAL]["state"] != "unavailable")  # fmt: skip
+
+    # A value that a sensor with a unit cannot show.
+    for odd in ("abc", True):
+        usual, battery.values[6000] = battery.values[6000], odd
+        await hass.post("/api/services/button/press", {"entity_id": "button.dynamis_refresh_all_values"})
+        await asyncio.sleep(10)
+        state = (await hass.states())["sensor.indevolt_api_battery_power"]["state"]
+        battery.values[6000] = usual
+        check(f"a power of {odd!r} is unknown", ok=state == "unknown")
+
+    battery.status = 500
+    await hass.post(f"{flows}/entry/{entry_id}/reload", {})
+    await asyncio.sleep(2)
+    entry = next(item for item in await hass.get(f"{flows}/entry") if item["entry_id"] == entry_id)
+    check("a battery that does not answer at the start is tried again", ok=entry["state"] == "setup_retry"
+          and entry["reason"] == "The battery does not answer: HTTP status 500")  # fmt: skip
+    battery.status = 200
+
+    await hass.delete(f"{flows}/entry/{entry_id}")
+    registry = await hass.registry()
+    check("removing Dynamis removes its sensors", [key for key in registry if key[0] == "dynamis"])
+    step = await hass.post(f"{flows}/flow", {"handler": "dynamis"})
+    step = await hass.post(f"{flows}/flow/{step['flow_id']}", {"address": f"127.0.0.1:{battery.port}"})
+    check("without old sensors there is no question", ok=step["type"] == "create_entry")
+    await asyncio.sleep(10)
+    check("the new sensors have the usual entity IDs", ok=(await hass.states())[TOTAL]["state"] != "unavailable")
+
+
 async def run(folder: Path, *, quick: bool) -> None:
     """Run all checks."""
     battery = MockBattery()
@@ -268,9 +346,17 @@ async def run(folder: Path, *, quick: bool) -> None:
         path = f"/api/config/config_entries/flow/{flow['flow_id']}"
         step = await hass.post(path, {"address": "not an address"})
         check("a wrong address gives an error", ok=step["errors"] == {"address": "invalid_address"})
+        battery.status = 500
+        step = await hass.post(path, {"address": f"127.0.0.1:{battery.port}"})
+        check("a battery that does not answer gives an error", ok=step["errors"] == {"address": "cannot_connect"})
+        battery.status = 200
         step = await hass.post(path, {"address": f"127.0.0.1:{battery.port}"})
         check("the form finds the RESTful sensors", ok=step.get("step_id") == "existing"
               and step["description_placeholders"]["count"] == str(len(SENSORS)))  # fmt: skip
+        (folder / "configuration.yaml").write_text("sensor: [")
+        step = await hass.post(path, {"mode": "normal"})
+        check("no takeover with an error in the configuration", ok=step.get("errors") == {"base": "config_invalid"})
+        (folder / "configuration.yaml").write_text(CONFIG + REST)
         step = await hass.post(path, {"mode": "normal"})
         check("no takeover while the files are there", ok=step.get("errors") == {"base": "restful_in_config"})
         step = await hass.post(path, {"mode": "test"})
@@ -436,6 +522,8 @@ async def run(folder: Path, *, quick: bool) -> None:
               ok=view(states.get("sensor.indevolt_api_battery_pack_3_soc"))["state"] == "50")  # fmt: skip
         for key in (9054, 9058, 9059):
             del battery.values[key]
+
+        await check_settings(hass, battery, entry_id)
 
         # Back to the backup.
         await hass.stop()

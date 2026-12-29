@@ -42,7 +42,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: DynamisConfigEntry) -> b
     try:
         await battery.async_connect()
     except ReadError as err:
-        raise ConfigEntryNotReady(f"The battery does not answer: {err}") from err
+        raise ConfigEntryNotReady(
+            translation_domain=DOMAIN, translation_key="no_answer", translation_placeholders={"reason": str(err)}
+        ) from err
 
     if entry.data[CONF_MODE] == MODE_NORMAL:
         remove_test_sensors(hass, entry)

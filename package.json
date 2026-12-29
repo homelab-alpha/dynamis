@@ -13,6 +13,7 @@
     "build:check": "python3 .github/scripts/build.py --check",
     "lint": "bash .github/scripts/lint.sh",
     "lint:fix": "bash .github/scripts/lint.sh --fix",
+    "test:integration": "python3 -m unittest discover -s tests/integration",
     "test:smoke": "node tests/smoke.cjs"
   },
   "devDependencies": {

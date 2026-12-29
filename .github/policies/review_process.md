@@ -98,7 +98,7 @@ linters:
 | Merge conflicts     | `merge_conflicts.yml`   | Labels a pull request that has a merge conflict; runs on new commits in the pull request and on pushes to `main` or `dev/**`, not when it is opened                               |
 | Dependency review   | `dependency_review.yml` | Reviews the dependency changes of the pull request                                                                                                                                |
 | Code scanning       | `codeql.yml`            | CodeQL analysis of the changes                                                                                                                                                    |
-| Smoke test          | `smoke_test.yml`        | Runs the browser smoke test when the card, the tests, or the package files change                                                                                                 |
+| Smoke test          | `smoke_test.yml`        | Runs the tests of the integration, and the browser smoke test when the card, the tests, or the package files change                                                               |
 | HACS validation     | `hacs_validation.yml`   | Checks the HACS and Home Assistant Marketplace requirements                                                                                                                       |
 | Concurrency control | The checks above        | Cancels duplicate lint, dependency review, merge conflict, smoke test, and HACS validation runs for the same pull request                                                         |
 

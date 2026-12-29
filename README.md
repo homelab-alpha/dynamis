@@ -58,6 +58,7 @@ A Home Assistant dashboard card and sensors for Indevolt home batteries.
       8. [Values That Stand Out](#values-that-stand-out)
    6. [Sensors](#sensors)
       1. [RESTful Sensors](#restful-sensors)
+      2. [Integration](#integration)
    7. [Register Scanner](#register-scanner)
    8. [Development](#development)
    9. [Project Structure](#project-structure)
@@ -644,6 +645,56 @@ it by 1000 when you use it in your own dashboards.
 > you do not use the sensors in your own dashboards or automations. When you
 > keep them, the card opens their history.
 
+### Integration
+
+> [!WARNING]
+>
+> The integration is a test version, planned for v0.8.0. Use the RESTful sensors
+> until that release. The Marketplace does not install the integration yet.
+
+The integration in `custom_components/dynamis/` replaces the RESTful files. It
+gives the same 175 sensors, and reads the battery with a time schedule: one
+request at a time, with at most 30 keys.
+
+| Group  | Default   | Setting                | Values                                           |
+| :----- | :-------- | :--------------------- | :----------------------------------------------- |
+| Fast   | 5 seconds | 3 to 60 seconds        | Power, charge, current, solar inputs, and states |
+| Normal | 1 minute  | 30 seconds to 15 min   | Energy, temperatures, voltages, and events       |
+| Slow   | 1 hour    | 10 minutes to 24 hours | Serial numbers, firmware, health, and settings   |
+
+- After a timeout the last value stays, and the integration tries again. After
+  two timeouts in a minute it reads the fast values every 10 seconds for five
+  minutes.
+- The sensors become unavailable when the battery does not answer for three
+  minutes. The integration then tries again every 30 to 60 seconds.
+- It reads only the battery packs that are installed, and finds a new pack
+  within about a minute.
+- The button **Refresh all values** reads everything at once.
+- It only reads. It does not change the battery.
+
+To test it next to the RESTful sensors:
+
+1. Copy [`custom_components/dynamis/`](./custom_components/dynamis/) to
+   `custom_components/dynamis/` in the configuration folder of Home Assistant,
+   and restart Home Assistant.
+2. Open **Settings**, **Devices & services**, **Add integration**, and select
+   **Dynamis**.
+3. Fill in the IP address of the battery, and select **Test next to them, with
+   temporary names**. The names of these sensors start with `Dynamis Test`, and
+   their entity IDs with `sensor.dynamis_test_`.
+
+To take over the RESTful sensors, with their entity IDs, names, areas, and
+history:
+
+1. Make a backup of Home Assistant.
+2. Remove the RESTful files from the configuration, and restart Home Assistant.
+   Do not remove the sensors, and do not delete their statistics.
+3. Open **Settings**, **Devices & services**, **Dynamis**, the gear icon, and
+   select **Take over existing sensors**. This also removes the test sensors.
+
+Without RESTful sensors in Home Assistant, the integration makes the sensors
+with their normal names at once. The integration supports one battery.
+
 ## Register Scanner
 
 [`scripts/indevolt_register_scanner.sh`](./scripts/indevolt_register_scanner.sh)
@@ -688,6 +739,7 @@ npm ci                          # install the dev tooling
 npm run build                   # build dist/dynamis_card.js from src/
 npm run build:check             # fail when dist/ does not match src/
 npm run test:smoke              # test dist/ in a browser; needs Chromium
+npm run test:integration        # test the integration; needs Python 3.12 and yq
 npm run lint                    # Prettier, textlint, conflict markers
 ```
 
@@ -789,6 +841,7 @@ dynamis/
 ├── config/                                      # Files for the Home Assistant configuration
 │   ├── rest/indevolt-api/                       # RESTful sensors, one file per request
 │   └── secrets_example.yaml                     # Example of the address in secrets.yaml
+├── custom_components/dynamis/                   # The integration for Home Assistant (test version)
 ├── dist/                                        # The built card, the file for Home Assistant
 ├── docs/                                        # Design guidelines, API examples, and pictures
 ├── scripts/                                     # Register scanner
@@ -802,6 +855,7 @@ dynamis/
 │   ├── build_order.txt                          # The order in which the build joins the files
 │   └── register.js                              # Registers the card in Home Assistant
 ├── tests/                                       # Browser test with a simulated battery
+│   └── integration/                             # Tests of the integration
 │
 ├── .editorconfig                                # Editor settings (indent, line endings)
 ├── .gitignore                                   # Git ignore rules
@@ -855,7 +909,7 @@ automatically on push, pull request, and scheduled triggers.
 | `pull_request.yml`                   | PR events, reviews, manual             | Pull request automation and validation                                     |
 | `release_manager.yml`                | Manual                                 | Automates GitHub Releases                                                  |
 | `signing_test.yml`                   | Manual                                 | Tests API-based commit and tag signing                                     |
-| `smoke_test.yml`                     | Push to `main`, PR, manual             | Tests the card in a browser with a simulated battery                       |
+| `smoke_test.yml`                     | Push to `main`, PR, manual             | Tests the card in a browser, and the integration, with a simulated battery |
 | `stale_issues_and_pull_requests.yml` | Daily schedule, manual                 | Marks and closes stale issues and pull requests                            |
 | `sync_labels.yml`                    | Push to `main`, manual                 | Synchronizes repository labels from `.github/labels.yml`                   |
 | `unreproducible_issues.yml`          | Issue events, comments, weekly, manual | Manages issues that cannot be reproduced                                   |
@@ -908,7 +962,8 @@ and once a day. It creates the branch on its first run. The badges follow the
 colors in [`.github/branding/brand_guide.md`](./.github/branding/brand_guide.md)
 and switch to a dark variant with the system theme.
 
-CodeQL analyzes the GitHub Actions workflows and the JavaScript of the card.
+CodeQL analyzes the GitHub Actions workflows, the JavaScript of the card, and
+the Python of the integration.
 
 ### Linting
 

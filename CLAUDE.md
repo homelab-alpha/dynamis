@@ -23,6 +23,7 @@ npm ci                          # install the dev tooling
 npm run build                   # build dist/dynamis_card.js from src/
 npm run build:check             # fail when dist/ does not match src/
 npm run test:smoke              # browser test of dist/; needs Chromium
+npm run test:integration        # tests of the integration; needs Python and yq
 npm run lint                    # Prettier, textlint, conflict markers (all files)
 npm run lint -- origin/main     # the same, for the files changed since main
 npm run lint:fix                # repair formatting and terminology, then lint again
@@ -52,9 +53,18 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
 
 ## Repository specifics
 
-- The repository holds two parts: Home Assistant sensors that read the local API
-  of an Indevolt home battery (`config/`), and the dashboard card for those
-  sensors (`src/`). `ROADMAP.md` lists the versions.
+- The repository holds the dashboard card (`src/`) and its sensors for an
+  Indevolt home battery: RESTful files (`config/`), and the integration that
+  will replace them (`custom_components/dynamis/`). `ROADMAP.md` lists the
+  versions.
+- A sensor of the integration has the same `unique_id`, entity ID, name, unit,
+  classes, icon, and states as its RESTful sensor, otherwise users lose their
+  history. Change both together. The integration sends one request at a time.
+- `schedule.py`, `battery.py`, `values.py`, and `sensor_definitions.py` do not
+  import Home Assistant, so `npm run test:integration` runs without it. Run
+  `tests/integration/home_assistant.py` by hand after a change of the setup, the
+  sensors, or the takeover.
+- Home Assistant 2026.12 uses `probatio` for schemas, not `voluptuous`.
 - Keep the `name` and `unique_id` of a sensor the same. The card, dashboards,
   automations, and the history depend on them.
 - The API of the battery accepts at most 60 keys in one request. Keep the four
@@ -77,6 +87,7 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   the header comment (`src/core/base.js`), a row in `README.md`, and a test.
 - On a `dev/v<major>.<minor>.<patch>/...` branch `DYNAMIS_VERSION`
   (`src/core/base.js`) has a fourth number that every update raises (`0.2.0.1`).
+  The integration has its own version in `manifest.json`, with the same rule.
   Set the final version before the merge; the Release Manager sets it for a
   release.
 - `src/core/api_reference.js` holds the numbers in the documentation of Indevolt

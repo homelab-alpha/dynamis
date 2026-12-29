@@ -1,0 +1,90 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect the battery",
+        "description": "Dynamis reads the battery in your own network. Give the battery a fixed IP address in your router.",
+        "data": {
+          "address": "Address"
+        },
+        "data_description": {
+          "address": "The IP address of the battery, for example 192.168.1.100. The port is 8080 by default."
+        }
+      },
+      "existing": {
+        "title": "Existing sensors",
+        "description": "Home Assistant already has {count} sensors of this battery, from the RESTful files. What do you want to do?",
+        "data": {
+          "mode": "Sensors"
+        }
+      },
+      "reconfigure": {
+        "title": "Change the address",
+        "data": {
+          "address": "Address"
+        },
+        "data_description": {
+          "address": "The IP address of the battery, for example 192.168.1.100. The port is 8080 by default."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The battery does not answer. Check the address, and check that the local API is on in the app of the battery.",
+      "invalid_address": "This is not a valid address.",
+      "still_starting": "Home Assistant is still starting. Try again in a minute.",
+      "config_invalid": "The configuration of Home Assistant has an error. Fix it first.",
+      "restful_in_config": "The RESTful files are still in the configuration of Home Assistant. Remove the files, restart Home Assistant, and try again. Do not remove the sensors.",
+      "restart_first": "The RESTful sensors are still active. Restart Home Assistant and try again."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Dynamis",
+        "menu_options": {
+          "schedule": "Time schedule",
+          "takeover": "Take over existing sensors"
+        }
+      },
+      "schedule": {
+        "title": "Time schedule",
+        "description": "How often Dynamis reads the values. After timeouts it reads the fast values every 10 seconds for a while.",
+        "data": {
+          "fast_seconds": "Fast",
+          "normal_seconds": "Normal",
+          "slow_minutes": "Slow"
+        },
+        "data_description": {
+          "fast_seconds": "Power, charge, solar inputs, and state.",
+          "normal_seconds": "Energy, temperatures, and voltages.",
+          "slow_minutes": "Serial numbers, firmware, and settings."
+        }
+      },
+      "takeover": {
+        "title": "Take over existing sensors",
+        "description": "Dynamis takes over {count} RESTful sensors, with their entity IDs, names, areas, and history. The test sensors are removed.\n\n1. Make a backup.\n2. Remove the RESTful files, and restart Home Assistant. Do not remove the sensors.\n3. Submit this form."
+      }
+    },
+    "error": {
+      "still_starting": "Home Assistant is still starting. Try again in a minute.",
+      "config_invalid": "The configuration of Home Assistant has an error. Fix it first.",
+      "restful_in_config": "The RESTful files are still in the configuration of Home Assistant. Remove the files, restart Home Assistant, and try again. Do not remove the sensors.",
+      "restart_first": "The RESTful sensors are still active. Restart Home Assistant and try again."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "test": "Test next to them, with temporary names",
+        "normal": "Take them over, with their history"
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "refresh": {
+        "name": "Refresh all values"
+      }
+    }
+  }
+}

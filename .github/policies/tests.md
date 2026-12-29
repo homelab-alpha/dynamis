@@ -1,9 +1,9 @@
 # Tests
 
 - **Policy ID:** ENG-TEST-001
-- **Version:** 1.2.1
+- **Version:** 1.3.0
 - **Status:** Active
-- **Effective Date:** 2026-12-27
+- **Effective Date:** 2026-12-29
 - **Owner:** Homelab-Alpha
 - **Applies To:** All repositories using GitHub Actions within the organization
 
@@ -26,7 +26,8 @@ when adding or modifying code.
    3. [Test Types](#test-types)
       1. [Browser Smoke Test](#browser-smoke-test)
       2. [Mocked Home Assistant](#mocked-home-assistant)
-      3. [What Is Not Tested](#what-is-not-tested)
+      3. [Integration Tests](#integration-tests)
+      4. [What Is Not Tested](#what-is-not-tested)
    4. [Writing Tests](#writing-tests)
       1. [General Principles](#general-principles)
       2. [Naming Conventions](#naming-conventions)
@@ -55,9 +56,15 @@ All tests live in the `tests/` directory at the root of the repository.
 
 ```treeview
 tests/
-├── smoke.cjs            # Browser smoke test: the card and the editor in Chromium
-└── helpers/
-    └── mock_hass.cjs    # Mocked Home Assistant with a simulated battery
+├── smoke.cjs                         # Browser smoke test: the card and the editor in Chromium
+├── helpers/
+│   └── mock_hass.cjs                 # Mocked Home Assistant with a simulated battery
+└── integration/
+    ├── test_schedule.py              # The time schedule, with a simulated battery and clock
+    ├── test_sensor_definitions.py    # Every sensor against its RESTful sensor
+    ├── home_assistant.py             # Setup and takeover in a real Home Assistant, by hand
+    ├── mock_battery.py               # Simulated battery with the local API
+    └── load.py                       # Loads the integration without Home Assistant
 ```
 
 ## Test Types
@@ -85,11 +92,29 @@ It covers, among others:
 `tests/helpers/mock_hass.cjs` replaces Home Assistant and holds the values of a
 simulated battery. Tests never make real network calls.
 
+### Integration Tests
+
+`npm run test:integration` tests the integration with the Python standard
+library and `yq`, without Home Assistant:
+
+- `test_sensor_definitions.py` compares every sensor with its RESTful sensor in
+  `config/rest/`: the unique ID, the name, the unit, the classes, the icon, the
+  keys, and the texts of the states. A difference would cost users their
+  history, so it fails.
+- `test_schedule.py` runs the time schedule with a simulated clock: the rhythm,
+  timeouts, errors, empty answers, a slow battery, a battery that is away, and a
+  battery pack that is added.
+
+`tests/integration/home_assistant.py` starts a real Home Assistant with a
+simulated battery. It compares all sensors with the RESTful sensors, lets the
+integration take them over, and checks the entity IDs, the history, and the
+statistics. Run it by hand after a change of the setup, the sensors, or the
+takeover. It takes about 15 minutes; the start of the file lists what it needs.
+
 ### What Is Not Tested
 
-The smoke test does not cover the sensors in `config/`, Home Assistant itself, a
-real battery, or a real phone or tablet. A pull request says clearly what was
-not verified.
+The tests do not cover a real battery, or a real phone or tablet. A pull request
+says clearly what was not verified.
 
 ## Writing Tests
 
@@ -160,6 +185,9 @@ npm ci
 # Build the card and run the browser smoke test (needs Chromium)
 npm run build
 npm run test:smoke
+
+# Run the tests of the integration (needs Python 3.12 or higher, and yq)
+npm run test:integration
 
 # Use an installed Chromium instead of the Playwright one
 CHROMIUM_PATH=/path/to/chromium npm run test:smoke
@@ -241,3 +269,4 @@ For more details on the linting setup, see
 | 1.1.0   | 2026-12-27 | Homelab-Alpha | Describe the browser smoke test of the card.                                     |
 | 1.2.0   | 2026-12-28 | Homelab-Alpha | Add the traces, the calculated values, the API reference, and the display modes. |
 | 1.2.1   | 2026-12-28 | Homelab-Alpha | Add the view Help.                                                               |
+| 1.3.0   | 2026-12-29 | Homelab-Alpha | Add the tests of the integration.                                                |

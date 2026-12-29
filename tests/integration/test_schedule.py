@@ -355,6 +355,56 @@ class BatteryTest(unittest.TestCase):
 
         self.simulate(test)
 
+    def test_the_debug_log(self) -> None:
+        """The log tells what happens, without the serial numbers."""
+
+        async def test(battery: Any, client: FakeClient) -> None:
+            for key in const.SERIAL_KEYS:
+                client.values[key] = "SECRET"
+            battery.refresh()
+            client.values[7101] = 99
+            await asyncio.sleep(20)
+            client.fault = lambda keys, now: Failure.TIMEOUT
+            await asyncio.sleep(400)
+            client.fault = lambda keys, now: None
+            await asyncio.sleep(400)
+
+        logging.disable(logging.NOTSET)
+        with self.assertLogs(const.LOGGER, logging.DEBUG) as logs:
+            self.simulate(test)
+        text = "\n".join(logs.output)
+        for part in (
+            "Schedule: event=schedule outcome=success group=fast interval_s=5 keys=28",
+            "event=packs outcome=success packs=1,2",
+            "Read the battery: event=read outcome=success group=fast keys=28 duration_s=0.05",
+            "event=refresh outcome=success",
+            "event=unknown_code outcome=success key=7101 code=99 sensor=indevolt_api_operating_mode",
+            "event=read outcome=failure group=fast keys=28 reason=timeout detail=simulated failures_in_a_row=1",
+            "event=interval outcome=success interval_s=10",
+            "event=interval outcome=success interval_s=5",
+            f"WARNING:{const.LOGGER.name}:The battery does not answer: event=connection outcome=failure",
+            f"INFO:{const.LOGGER.name}:The battery answers again: event=connection outcome=success away_min=",
+        ):
+            self.assertIn(part, text)
+        self.assertEqual(text.count("key=7101 code=99"), 1, "an unknown code is logged once")
+        self.assertNotIn("SECRET", text)
+
+    def test_the_log_of_a_divided_request(self) -> None:
+        """The log tells when a request is divided, and when it gets its full size back."""
+
+        async def test(battery: Any, client: FakeClient) -> None:
+            client.fault = lambda keys, now: Failure.TIMEOUT if len(keys) > 20 else None
+            await asyncio.sleep(600)
+            client.fault = lambda keys, now: None
+            await asyncio.sleep(6 * 3600)
+
+        logging.disable(logging.NOTSET)
+        with self.assertLogs(const.LOGGER, logging.DEBUG) as logs:
+            self.simulate(test)
+        text = "\n".join(logs.output)
+        self.assertIn("event=divide outcome=success keys=28", text)
+        self.assertIn("event=full_size outcome=success", text)
+
     def test_no_battery_at_the_start(self) -> None:
         """Home Assistant has to try again later."""
 

@@ -459,6 +459,12 @@ async def run(folder: Path, *, quick: bool) -> None:
     odd = [line for line in log.splitlines()
            if (" ERROR " in line or " WARNING " in line) and "dynamis" in line and "has not been tested by" not in line]  # fmt: skip
     check("no warnings of Dynamis in the log", odd)
+    lines = [line for line in log.splitlines() if "[custom_components.dynamis" in line]
+    check(
+        "the debug log has the schedule", ok=any("event=schedule outcome=success group=fast" in line for line in lines)
+    )
+    check("the debug log has no address or serial number",
+          [line for line in lines if "TEST-" in line or "127.0.0.1" in line])  # fmt: skip
 
 
 def main() -> None:

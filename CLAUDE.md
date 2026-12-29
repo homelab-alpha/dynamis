@@ -59,14 +59,17 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
 - Never change the `unique_id`, name, unit, classes, icon, or states of a
   sensor, otherwise users lose their history. `tests/integration/sensors.json`
   holds them. A new sensor goes in both lists.
-- `schedule.py`, `battery.py`, `values.py`, and `sensor_definitions.py` do not
-  import Home Assistant, so `npm run test:integration` runs without it. Run
+- `schedule.py`, `battery.py`, `log.py`, `values.py`, and
+  `sensor_definitions.py` do not import Home Assistant, so
+  `npm run test:integration` runs without it. Run
   `tests/integration/home_assistant.py` by hand after a change of the setup, the
   sensors, or the takeover.
 - Home Assistant 2026.12 uses `probatio` for schemas, not `voluptuous`.
 - The API of the battery accepts at most 60 keys in one request. The integration
   sends one request at a time, with at most 30 keys (`schedule.py`).
 - Never commit a real address or serial number of a battery.
+- Log with `log_event` (`log.py`), in the form of `.github/policies/logs.md`,
+  and never log an address, a serial number, or a measured value.
 - The sensors have no device: Home Assistant would put its name before the names
   of the sensors.
 - Test a change of the sensors in Home Assistant with a mocked API, and say

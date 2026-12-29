@@ -17,7 +17,7 @@
 #    -h, --help          Show this help
 #
 #  Compatibility:
-#    Requires: bash 4.3+, curl, jq.
+#    Requires: bash 3.2+ (the version of macOS), curl, jq.
 # ==============================================================================
 
 set -Eeuo pipefail
@@ -133,6 +133,15 @@ echo ""
 TEMP_FILE=$(mktemp)
 trap 'rm -f "$TEMP_FILE"' EXIT
 
+# A full scan takes almost two hours, so Ctrl+C keeps the keys that were read.
+stop_early() {
+  echo ""
+  mv "$TEMP_FILE" "$OUTPUT_FILE"
+  warn "Stopped early. The keys that were read are in: ${OUTPUT_FILE}"
+  exit 130
+}
+trap stop_early INT TERM
+
 {
   echo "# Indevolt API Keys and Values"
   echo ""
@@ -157,7 +166,7 @@ for ((start = START; start <= END; start += BATCH)); do
     echo "${keys[*]}"
   )
 
-  info "Reading keys: ${keys[0]} to ${keys[-1]}"
+  info "Reading keys: ${keys[0]} to ${keys[${#keys[@]} - 1]}"
 
   url="http://${HOST}/rpc/Indevolt.GetData?config={\"t\":[${keylist}]}"
 

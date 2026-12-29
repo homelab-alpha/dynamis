@@ -648,7 +648,8 @@ it by 1000 when you use it in your own dashboards.
 
 [`scripts/indevolt_register_scanner.sh`](./scripts/indevolt_register_scanner.sh)
 asks the battery for a range of keys and writes the answers to a Markdown table.
-It needs Bash 4.3 or higher, `curl`, and `jq`.
+It needs `curl`, `jq`, and Bash 3.2 or higher, so it also works on macOS. A full
+scan takes almost two hours; Ctrl+C stops it and keeps the keys that were read.
 
 ```bash
 bash scripts/indevolt_register_scanner.sh --host 192.168.1.100:8080 --end 100

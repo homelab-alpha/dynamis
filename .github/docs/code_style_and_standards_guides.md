@@ -297,7 +297,7 @@ both contexts.
   Bash 3.2 by default. Workflows running on Ubuntu runners may use Bash 4+
   features freely. There are two exceptions. `.github/scripts/lint.sh`
   (`npm run lint`) needs Bash 4 or higher, and it stops with a message when Bash
-  is older. `scripts/indevolt_register_scanner.sh` needs Bash 4.3 or higher.
+  is older. `scripts/indevolt_register_scanner.sh` works with Bash 3.2.
 
 ### GitHub Actions Workflows
 

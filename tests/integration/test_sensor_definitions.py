@@ -153,11 +153,10 @@ class ValuesTest(unittest.TestCase):
     def test_solar_input_codes(self) -> None:
         """The battery gives the codes 1 to 9 on the new keys, and 7 for a panel without power."""
         name = "mppt_1_operating_mode"
-        self.assertEqual(self.state(name, {26910: 4, 8138: None}), "Running")
-        self.assertEqual(self.state(name, {26910: 1, 8138: None}), "Powered Off")
-        self.assertEqual(self.state(name, {26910: 7, 8138: None}), "Standby")
-        self.assertEqual(self.state(name, {26910: 7, 8138: 12}), "Fault")
-        self.assertEqual(self.state(name, {8138: None}), "unavailable")
+        self.assertEqual(self.state(name, {26910: 4}), "Running")
+        self.assertEqual(self.state(name, {26910: 1}), "Powered Off")
+        self.assertEqual(self.state(name, {26910: 7}), "Standby")
+        self.assertEqual(self.state(name, {26910: 8}), "Fault")
 
     def test_clock(self) -> None:
         """The first byte is the hour, the second byte is the minute."""

@@ -56,8 +56,8 @@
       icon: mdi:solar-power-variant
 
     # Key 26910 replaces key 7119 from firmware V0D.00.23. The sensor reads both, so it also works with older firmware.
-    # The documentation has the codes from 1000 for key 26910, but the battery gives the codes 1 to 9 of key 7119. Code 7
-    # is Fault there. The battery gives it for a panel without power too, so it is only Fault when key 8138 has an event.
+    # The documentation has the codes from 1000 for key 26910, but the battery gives the codes 1 to 9 of key 7119. The
+    # documentation also has 7 as Fault and 8 as Standby. That is the other way around: a panel without power gives 7.
     - name: "Indevolt API - MPPT 1 Operating Mode"
       unique_id: "indevolt_api_mppt_1_operating_mode"
       value_template: >-
@@ -68,8 +68,8 @@
           4: 'Running',
           5: 'Power-Limited Operation',
           6: 'Shutting Down',
-          7: 'Fault',
-          8: 'Standby',
+          7: 'Standby',
+          8: 'Fault',
           9: 'Test Mode',
           1000: 'Connected',
           1001: 'Disconnected',
@@ -82,9 +82,8 @@
           1009: 'Fault',
           1010: 'Standby',
           1011: 'Test Mode'
-        } %} {% set new = value_json.get('26910') %} {% set old = value_json.get('7119') %} {% set code = (old if new is
-        none else new) | int(-1) %} {{ 'Standby' if code == 7 and value_json.get('8138') is none else modes.get(code,
-        'Unknown') }}
+        } %} {% set new = value_json.get('26910') %} {% set old = value_json.get('7119') %} {{ modes.get((old if new is
+        none else new) | int(-1), 'Unknown') }}
       availability:
         "{{ value_json is defined and (value_json.get('26910') is not none or value_json.get('7119') is not none) }}"
       icon: mdi:state-machine
@@ -142,8 +141,8 @@
       icon: mdi:solar-power-variant
 
     # Key 26911 replaces key 7124 from firmware V0D.00.23. The sensor reads both, so it also works with older firmware.
-    # The documentation has the codes from 1000 for key 26911, but the battery gives the codes 1 to 9 of key 7124. Code 7
-    # is Fault there. The battery gives it for a panel without power too, so it is only Fault when key 8102 has an event.
+    # The documentation has the codes from 1000 for key 26911, but the battery gives the codes 1 to 9 of key 7124. The
+    # documentation also has 7 as Fault and 8 as Standby. That is the other way around: a panel without power gives 7.
     - name: "Indevolt API - MPPT 2 Operating Mode"
       unique_id: "indevolt_api_mppt_2_operating_mode"
       value_template: >-
@@ -154,8 +153,8 @@
           4: 'Running',
           5: 'Power-Limited Operation',
           6: 'Shutting Down',
-          7: 'Fault',
-          8: 'Standby',
+          7: 'Standby',
+          8: 'Fault',
           9: 'Test Mode',
           1000: 'Connected',
           1001: 'Disconnected',
@@ -168,9 +167,8 @@
           1009: 'Fault',
           1010: 'Standby',
           1011: 'Test Mode'
-        } %} {% set new = value_json.get('26911') %} {% set old = value_json.get('7124') %} {% set code = (old if new is
-        none else new) | int(-1) %} {{ 'Standby' if code == 7 and value_json.get('8102') is none else modes.get(code,
-        'Unknown') }}
+        } %} {% set new = value_json.get('26911') %} {% set old = value_json.get('7124') %} {{ modes.get((old if new is
+        none else new) | int(-1), 'Unknown') }}
       availability:
         "{{ value_json is defined and (value_json.get('26911') is not none or value_json.get('7124') is not none) }}"
       icon: mdi:state-machine
@@ -228,8 +226,8 @@
       icon: mdi:solar-power-variant
 
     # Key 26912 replaces key 7126 from firmware V0D.00.23. The sensor reads both, so it also works with older firmware.
-    # The documentation has the codes from 1000 for key 26912, but the battery gives the codes 1 to 9 of key 7126. Code 7
-    # is Fault there. The battery gives it for a panel without power too, so it is only Fault when key 8132 has an event.
+    # The documentation has the codes from 1000 for key 26912, but the battery gives the codes 1 to 9 of key 7126. The
+    # documentation also has 7 as Fault and 8 as Standby. That is the other way around: a panel without power gives 7.
     - name: "Indevolt API - MPPT 3 Operating Mode"
       unique_id: "indevolt_api_mppt_3_operating_mode"
       value_template: >-
@@ -240,8 +238,8 @@
           4: 'Running',
           5: 'Power-Limited Operation',
           6: 'Shutting Down',
-          7: 'Fault',
-          8: 'Standby',
+          7: 'Standby',
+          8: 'Fault',
           9: 'Test Mode',
           1000: 'Connected',
           1001: 'Disconnected',
@@ -254,9 +252,8 @@
           1009: 'Fault',
           1010: 'Standby',
           1011: 'Test Mode'
-        } %} {% set new = value_json.get('26912') %} {% set old = value_json.get('7126') %} {% set code = (old if new is
-        none else new) | int(-1) %} {{ 'Standby' if code == 7 and value_json.get('8132') is none else modes.get(code,
-        'Unknown') }}
+        } %} {% set new = value_json.get('26912') %} {% set old = value_json.get('7126') %} {{ modes.get((old if new is
+        none else new) | int(-1), 'Unknown') }}
       availability:
         "{{ value_json is defined and (value_json.get('26912') is not none or value_json.get('7126') is not none) }}"
       icon: mdi:state-machine
@@ -314,8 +311,8 @@
       icon: mdi:solar-power-variant
 
     # Key 26913 replaces key 7127 from firmware V0D.00.23. The sensor reads both, so it also works with older firmware.
-    # The documentation has the codes from 1000 for key 26913, but the battery gives the codes 1 to 9 of key 7127. Code 7
-    # is Fault there. The battery gives it for a panel without power too, so it is only Fault when key 8133 has an event.
+    # The documentation has the codes from 1000 for key 26913, but the battery gives the codes 1 to 9 of key 7127. The
+    # documentation also has 7 as Fault and 8 as Standby. That is the other way around: a panel without power gives 7.
     - name: "Indevolt API - MPPT 4 Operating Mode"
       unique_id: "indevolt_api_mppt_4_operating_mode"
       value_template: >-
@@ -326,8 +323,8 @@
           4: 'Running',
           5: 'Power-Limited Operation',
           6: 'Shutting Down',
-          7: 'Fault',
-          8: 'Standby',
+          7: 'Standby',
+          8: 'Fault',
           9: 'Test Mode',
           1000: 'Connected',
           1001: 'Disconnected',
@@ -340,9 +337,8 @@
           1009: 'Fault',
           1010: 'Standby',
           1011: 'Test Mode'
-        } %} {% set new = value_json.get('26913') %} {% set old = value_json.get('7127') %} {% set code = (old if new is
-        none else new) | int(-1) %} {{ 'Standby' if code == 7 and value_json.get('8133') is none else modes.get(code,
-        'Unknown') }}
+        } %} {% set new = value_json.get('26913') %} {% set old = value_json.get('7127') %} {{ modes.get((old if new is
+        none else new) | int(-1), 'Unknown') }}
       availability:
         "{{ value_json is defined and (value_json.get('26913') is not none or value_json.get('7127') is not none) }}"
       icon: mdi:state-machine

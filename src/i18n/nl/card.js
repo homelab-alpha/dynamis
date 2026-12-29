@@ -297,6 +297,7 @@ const DYNAMIS_I18N_NL = {
   s_microinverter_mode: "Micro-omvormer",
   s_powered_off: "Uitgeschakeld",
   s_running: "In bedrijf",
+  s_fault: "Storing",
   s_sleep: "Slaapstand",
   s_deep_sleep: "Diepe slaapstand",
   s_off_grid_deep_sleep: "Diepe slaapstand zonder net",

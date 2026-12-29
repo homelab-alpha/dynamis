@@ -14,10 +14,6 @@ from .sensor_definitions import Kind, SensorDefinition
 UNKNOWN = "Unknown"
 NO_EVENTS = "No Events"
 
-# A solar input with a panel but without power gives this code. It is only a fault when there is also an event.
-FAULT_CODE = 7
-STANDBY = "Standby"
-
 
 def has_value(definition: SensorDefinition, values: Mapping[int, Any]) -> bool:
     """Return if the battery gave an answer for this sensor.
@@ -27,7 +23,7 @@ def has_value(definition: SensorDefinition, values: Mapping[int, Any]) -> bool:
     """
     if definition.old_key is None:
         return definition.key in values
-    return any(values.get(key) is not None for key in (definition.key, definition.old_key) if key is not None)
+    return any(values.get(key) is not None for key in definition.keys)
 
 
 def state_of(definition: SensorDefinition, values: Mapping[int, Any]) -> Any:
@@ -61,8 +57,6 @@ def _code(definition: SensorDefinition, values: Mapping[int, Any]) -> str | None
         value = values.get(definition.old_key)
     if (code := _number(value)) is None:
         return None if definition.old_key is None else UNKNOWN
-    if code == FAULT_CODE and definition.event_key is not None and values.get(definition.event_key) is None:
-        return STANDBY
     return (definition.codes or {}).get(code, UNKNOWN)
 
 

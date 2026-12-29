@@ -48,13 +48,11 @@ class SensorDefinition:
     codes: dict[int, str] | None = None
     # The key of older firmware, used when `key` has no value.
     old_key: int | None = None
-    # The key with the event of a solar input. Without an event, the code 7 is not a fault.
-    event_key: int | None = None
 
     @property
     def keys(self) -> tuple[int, ...]:
         """Return the API keys that the sensor needs."""
-        return tuple(key for key in (self.key, self.old_key, self.event_key) if key is not None)
+        return (self.key,) if self.old_key is None else (self.key, self.old_key)
 
 
 BATTERY_OPERATING_STATES = {
@@ -89,8 +87,8 @@ MPPT_MODES = {
     4: "Running",
     5: "Power-Limited Operation",
     6: "Shutting Down",
-    7: "Fault",
-    8: "Standby",
+    7: "Standby",
+    8: "Fault",
     9: "Test Mode",
     1000: "Connected",
     1001: "Disconnected",
@@ -1066,7 +1064,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         icon="mdi:state-machine",
         codes=MPPT_MODES,
         old_key=7119,
-        event_key=8138,
     ),
     SensorDefinition(
         key=8138,
@@ -1120,7 +1117,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         icon="mdi:state-machine",
         codes=MPPT_MODES,
         old_key=7124,
-        event_key=8102,
     ),
     SensorDefinition(
         key=8102,
@@ -1174,7 +1170,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         icon="mdi:state-machine",
         codes=MPPT_MODES,
         old_key=7126,
-        event_key=8132,
     ),
     SensorDefinition(
         key=8132,
@@ -1228,7 +1223,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         icon="mdi:state-machine",
         codes=MPPT_MODES,
         old_key=7127,
-        event_key=8133,
     ),
     SensorDefinition(
         key=8133,

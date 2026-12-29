@@ -633,10 +633,10 @@ the AC output of today.
 The operating mode of a solar input reads two keys. Firmware V0D.00.23 and newer
 uses 26910 to 26913, and older firmware uses 7119, 7124, 7126, and 7127. The
 documentation of Indevolt has the codes 1000 to 1011 for the new keys, but the
-battery gives the codes 1 to 9 of the old keys. The sensor knows both. Code 7 is
-**Fault** in the documentation, but the battery also gives it for a panel
-without power. The sensor therefore shows **Standby**, and shows **Fault** only
-when the solar input also reports an event. The card does not show this sensor.
+battery gives the codes 1 to 9 of the old keys. The sensor knows both. It also
+has 7 as **Standby** and 8 as **Fault**, the other way around than the
+documentation, because a panel without power gives 7. The card does not show
+this sensor.
 
 `sensor.indevolt_api_pv_generation_total_kwh` holds the total in Wh, as the
 battery reports it, although its unit is kWh. The card shows it in kWh. Divide

@@ -80,7 +80,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.8.0.1";
+const DYNAMIS_VERSION = "0.8.0.2";
 const DYNAMIS_MODES = ["standard", "advanced"];
 /** The views of the advanced mode in which the card can start. */
 const DYNAMIS_START_VIEWS = ["schematic", "data", "traces"];
@@ -766,7 +766,7 @@ const DYNAMIS_API_CONFIRMED = [
 const DYNAMIS_API_CODES = [
   ["x_n_pack_5_state", 9278, "0, 1, 2", { 1000: "Standby", 1001: "Charging", 1002: "Discharging", 1003: "Protection" }],
   ["x_n_pack_5_heating", 9279, "0, 1", { 1000: "OFF", 1001: "ON" }],
-  ["x_n_input_state", "26910–26913", "1000–1011", { 1: "Powered Off", 4: "Running", 7: "Standby" }],
+  ["x_n_input_state", "26910–26913", "1000–1011", { 1: "Powered Off", 4: "Running", 7: "Standby", 8: "Fault" }],
 ];
 
 /** Tested keys that mean something else in the documentation. None was found on December 28, 2026. */
@@ -1802,6 +1802,7 @@ const DYNAMIS_I18N_NL = {
   s_microinverter_mode: "Micro-omvormer",
   s_powered_off: "Uitgeschakeld",
   s_running: "In bedrijf",
+  s_fault: "Storing",
   s_sleep: "Slaapstand",
   s_deep_sleep: "Diepe slaapstand",
   s_off_grid_deep_sleep: "Diepe slaapstand zonder net",

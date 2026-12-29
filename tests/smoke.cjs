@@ -402,7 +402,7 @@ async function testHelp() {
     const input = ((await find(page, "26910")) + (await text(page, "#help"))).replaceAll("\u00a0", " ");
     check(
       "Help has the codes of the solar inputs",
-      input.includes("Docs: 1000–1011. Battery: 1 = Powered Off, 4 = Running, 7 = Standby."),
+      input.includes("Docs: 1000–1011. Battery: 1 = Powered Off, 4 = Running, 7 = Standby, 8 = Fault."),
       input,
     );
     check("the filter finds an explanation", (await find(page, "guards")) === "BMS", await find(page, "guards"));

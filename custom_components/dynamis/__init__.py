@@ -15,7 +15,7 @@ from homeassistant.helpers.typing import ConfigType
 from .api import DynamisClient
 from .battery import Battery
 from .card import async_check_old_card, async_setup_card
-from .const import CONF_ADDRESS, CONF_MODE, DEFAULT_OPTIONS, DOMAIN, MODE_NORMAL, OPTION_GROUPS
+from .const import CONF_ADDRESS, CONF_MODE, DEFAULT_OPTIONS, DOMAIN, KEY_SERIAL, MODE_NORMAL, OPTION_GROUPS
 from .log import log_event
 from .schedule import ReadError
 from .takeover import adopt_restful_sensors, remove_test_sensors
@@ -45,6 +45,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: DynamisConfigEntry) -> b
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN, translation_key="no_answer", translation_placeholders={"reason": str(err)}
         ) from err
+
+    # The serial number tells if a battery that is found at another address is the same one.
+    serial = str(battery.values.get(KEY_SERIAL) or "")
+    if serial and entry.unique_id != serial:
+        hass.config_entries.async_update_entry(entry, unique_id=serial)
 
     if entry.data[CONF_MODE] == MODE_NORMAL:
         remove_test_sensors(hass, entry)

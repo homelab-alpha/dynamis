@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ipaddress import ip_address
 import logging
 from typing import Any, override
 
@@ -17,7 +18,9 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
 )
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 import probatio
+from yarl import URL
 
 from .api import DynamisClient, normalize_address
 from .const import (
@@ -59,6 +62,7 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         """Start without an address."""
         self._url = ""
+        self._serial: str | None = None
 
     @staticmethod
     @callback
@@ -70,18 +74,67 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
     @override
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for the address, and check it."""
+        if self._async_current_entries(include_ignore=False):
+            return self.async_abort(reason="single_instance_allowed")
         errors: dict[str, str] = {}
         if user_input is not None:
             errors = await self._async_check(user_input[CONF_ADDRESS])
             if not errors:
-                if find_restful_sensors(self.hass):
-                    return await self.async_step_existing()
-                return self._create(MODE_NORMAL)
+                return await self._async_add()
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(ADDRESS_SCHEMA, user_input),
             errors=errors,
         )
+
+    @override
+    async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> ConfigFlowResult:
+        """Handle a battery that Home Assistant finds in the network. It reports itself with its serial number."""
+        address = next((str(item) for item in discovery_info.ip_addresses if item.version == 4), None)
+        if address is None:
+            return self.async_abort(reason="cannot_connect")
+        if entries := self._async_current_entries(include_ignore=False):
+            await self._async_follow(entries[0], address)
+            return self.async_abort(reason="already_configured")
+        # A battery that the user ignores.
+        await self.async_set_unique_id(discovery_info.hostname.removesuffix(".local."))
+        self._abort_if_unique_id_configured()
+        if await self._async_check(address):
+            return self.async_abort(reason="cannot_connect")
+        self.context["title_placeholders"] = {"address": address}
+        return await self.async_step_discovered()
+
+    async def async_step_discovered(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask if the battery that was found must be added."""
+        if self._async_current_entries(include_ignore=False):
+            return self.async_abort(reason="single_instance_allowed")
+        if user_input is not None:
+            return await self._async_add()
+        self._set_confirm_only()
+        return self.async_show_form(
+            step_id="discovered", description_placeholders={"address": self.context["title_placeholders"]["address"]}
+        )
+
+    async def _async_follow(self, entry: ConfigEntry, address: str) -> None:
+        """Use the new address of the battery, when the old address does not answer any more."""
+        known = URL(entry.data[CONF_ADDRESS])
+        if known.host == address or not _is_ip_address(known.host) or entry.unique_id is None:
+            return
+        if not await self._async_check(str(known)):
+            return
+        if await self._async_check(str(known.with_host(address))) or self._serial != entry.unique_id:
+            return
+        log_event(logging.INFO, "The battery has a new address", "address_changed")
+        self.hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_ADDRESS: self._url})
+        if entry.state is not ConfigEntryState.LOADED:
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)
+
+    async def _async_add(self) -> ConfigFlowResult:
+        """Add the battery, or ask first what to do with the RESTful sensors."""
+        await self.async_set_unique_id(self._serial, raise_on_progress=False)
+        if find_restful_sensors(self.hass):
+            return await self.async_step_existing()
+        return self._create(MODE_NORMAL)
 
     async def async_step_existing(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask what to do with the RESTful sensors."""
@@ -121,7 +174,7 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
             return {CONF_ADDRESS: "invalid_address"}
         client = DynamisClient(async_get_clientsession(self.hass, verify_ssl=False), self._url)
         try:
-            await client.read((KEY_SERIAL, *PACK_KEYS[1]))
+            values = await client.read((KEY_SERIAL, *PACK_KEYS[1]))
         except ReadError as err:
             log_event(
                 logging.DEBUG,
@@ -132,11 +185,21 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
                 detail=err,
             )
             return {CONF_ADDRESS: "cannot_connect"}
+        self._serial = str(values.get(KEY_SERIAL) or "") or None
         return {}
 
     def _create(self, mode: str) -> ConfigFlowResult:
         """Add the battery."""
         return self.async_create_entry(title="Dynamis", data={CONF_ADDRESS: self._url, CONF_MODE: mode})
+
+
+def _is_ip_address(host: str | None) -> bool:
+    """Return if a host is an IP address, and not a name that the user chose."""
+    try:
+        ip_address(host or "")
+    except ValueError:
+        return False
+    return True
 
 
 class DynamisOptionsFlow(OptionsFlow):

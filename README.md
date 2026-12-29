@@ -262,10 +262,12 @@ Advanced mode, traces:
    badge; adding a repository by link needs a GitHub connection in the
    Marketplace. The category is **Integration**.
 2. Download Dynamis, and restart Home Assistant.
-3. Open **Settings**, **Devices & services**, **Add integration**, and select
-   **Dynamis**.
-4. Fill in the IP address of the battery. The port is 8080; add another port
-   after the address, for example `192.168.1.100:8081`.
+3. Open **Settings**, **Devices & services**. When Home Assistant finds the
+   battery, **Dynamis** is there under **Discovered**: select **Add**, and
+   continue with step 5.
+4. Is it not there? Select **Add integration** and **Dynamis**, and fill in the
+   IP address of the battery. The port is 8080; add another port after the
+   address, for example `192.168.1.100:8081`.
 5. Reload the browser, and add the card **Dynamis** to a dashboard. The
    integration loads the card itself, so it needs no dashboard resource.
 
@@ -273,8 +275,17 @@ Updates arrive as an update entity. Restart Home Assistant after each update,
 and reload the browser. The release notes of every version are on the
 [releases page](https://github.com/homelab-alpha/dynamis/releases).
 
-Did the address of the battery change? Open the menu of the integration (the
-three dots) and select **Reconfigure**. The sensors and their history stay.
+> [!NOTE]
+>
+> Home Assistant has an integration of its own for this battery, **Indevolt**,
+> and also shows it under **Discovered**. Do not use both at the same time,
+> because the API of the battery is slow. Select **Ignore** for the one that you
+> do not use.
+
+Did the address of the battery change? When the old address does not answer any
+more and Home Assistant finds the same battery at a new address, Dynamis uses
+the new one. Otherwise, open the menu of the integration (the three dots) and
+select **Reconfigure**. The sensors and their history stay.
 
 To install without the Marketplace, copy
 [`custom_components/dynamis/`](./custom_components/dynamis/) to
@@ -297,8 +308,8 @@ dashboard.
    Home Assistant, and do not delete their statistics.**
 4. Download Dynamis as described in [Install Dynamis](#install-dynamis), and
    restart Home Assistant. The old sensors are now unavailable.
-5. Add the integration **Dynamis**. It finds the old sensors. Select **Take them
-   over, with their history**.
+5. Add the integration **Dynamis**, as described there. It finds the old
+   sensors. Select **Take them over, with their history**.
 6. Reload the browser.
 
 When the old card is still loaded, Home Assistant shows the repair **Remove the
@@ -720,7 +731,8 @@ actions:
 
 - Dynamis only reads. It cannot change a setting of the battery.
 - It supports one battery.
-- It does not find the battery by itself; you fill in its address.
+- Home Assistant finds the battery only when both are in the same part of the
+  network, because the message of the battery (mDNS) does not go further.
 - The names of the sensors are only in English.
 - The API is slow. When another program reads the same battery at the same time,
   such as another integration, timeouts are likely.
@@ -805,6 +817,7 @@ Every line has a sentence, and then the facts as `name=value`:
 | `takeover`              | The RESTful sensors are taken over, or a sensor is still in use               |
 | `test_sensors_removed`  | The sensors with a temporary name are removed                                 |
 | `sensors_removed`       | The sensors of battery packs that are not installed are removed               |
+| `address_changed`       | Dynamis uses a new address of the battery                                     |
 | `connection_test`       | The battery does not answer when you add it or change its address             |
 
 The times have the form of ISO 8601, with the time zone. Dynamis does not log

@@ -239,8 +239,6 @@ milestone. Community feedback on priority is welcome via
 
 - Control the battery with the integration and the card, such as the LED
   indicator and the bypass socket.
-- Find the battery in the network by itself, so nobody has to fill in an
-  address.
 - Decide about a device for the sensors, with names that can be translated. The
   entity IDs and the history stay, but the names on the screen change.
 - Meet the other rules of the

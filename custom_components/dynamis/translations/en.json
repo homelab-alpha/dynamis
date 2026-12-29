@@ -1,5 +1,6 @@
 {
   "config": {
+    "flow_title": "Home battery ({address})",
     "step": {
       "user": {
         "title": "Connect the battery",
@@ -29,6 +30,10 @@
         "data_description": {
           "address": "The IP address of the battery, for example 192.168.1.100. The port is 8080 by default."
         }
+      },
+      "discovered": {
+        "title": "Battery found",
+        "description": "Dynamis found a home battery at {address}. Do you want to add it?\n\nGive the battery a fixed IP address in your router. Do not read the same battery with another integration at the same time, because its API is slow."
       }
     },
     "error": {
@@ -40,7 +45,10 @@
       "restart_first": "The RESTful sensors are still active. Restart Home Assistant and try again."
     },
     "abort": {
-      "reconfigure_successful": "The address is changed."
+      "already_configured": "Dynamis is already set up.",
+      "cannot_connect": "The battery does not answer.",
+      "reconfigure_successful": "The address is changed.",
+      "single_instance_allowed": "Dynamis is already set up. It supports one battery."
     }
   },
   "options": {

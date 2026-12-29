@@ -203,7 +203,7 @@ async def history(hass: HomeAssistant, entity_ids: list[str], start: datetime, e
 
 async def statistics(hass: HomeAssistant, entity_ids: list[str], start: datetime, end: datetime, period: str) -> Any:
     """Return the statistics of a period."""
-    return await hass.call(
+    result = await hass.call(
         "recorder/statistics_during_period",
         start_time=start.isoformat(),
         end_time=end.isoformat(),
@@ -211,6 +211,11 @@ async def statistics(hass: HomeAssistant, entity_ids: list[str], start: datetime
         period=period,
         types=["sum", "state", "mean", "min", "max"],
     )
+    # Home Assistant adds empty fields when it has made the first statistics of a sensor.
+    return {
+        entity_id: [{name: value for name, value in row.items() if value is not None} for row in rows]
+        for entity_id, rows in result.items()
+    }
 
 
 async def wait_for_statistics() -> None:

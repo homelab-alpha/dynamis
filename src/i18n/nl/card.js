@@ -416,6 +416,9 @@ const DYNAMIS_I18N_NL = {
   x_t_data: "Kleuren in Gegevens",
   x_t_confirmed: "Bevestigde sleutels",
   x_n_pack_5: "Stroom, pack 5",
+  x_t_codes: "Fouten in de docs van Indevolt",
+  x_n_pack_5_state: "Status, pack 5",
+  x_n_pack_5_heating: "Verwarming, pack 5",
   x_n_cells: "Cel 1, cel 2",
   x_n_mppt: "MPPT",
   x_n_bms: "BMS",
@@ -470,5 +473,8 @@ const DYNAMIS_I18N_NL = {
   x_absent: "De sensoren gebruiken de sleutel, maar de docs hebben hem niet.",
   x_extra: "De sleutel heeft geen sensor en is niet getest.",
   x_confirmed: "Deze sleutels zijn correct, ook al wijken de docs af. Daarom hebben ze geen kleur.",
+  x_wrong_codes:
+    "De docs hebben voor deze sleutels andere codes dan de accu. De sensoren gebruiken de codes van de accu.",
+  x_codes: "Docs: {docs}. Accu: {own}.",
   x_odd: "Een waarde die opvalt, zoals een hoge temperatuur. De grenzen kies je in de editor van de kaart.",
 };

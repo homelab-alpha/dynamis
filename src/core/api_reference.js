@@ -302,6 +302,15 @@ const DYNAMIS_API_CONFIRMED = [
   ["x_n_pack_5", [19177]],
 ];
 
+/**
+ * Keys with other codes than the documentation has, for a note in the view Help: the translation, the key, the codes in
+ * the documentation, and the codes of the battery with their state. The sensors use the codes of the battery.
+ */
+const DYNAMIS_API_CODES = [
+  ["x_n_pack_5_state", 9278, "0, 1, 2", { 1000: "Standby", 1001: "Charging", 1002: "Discharging", 1003: "Protection" }],
+  ["x_n_pack_5_heating", 9279, "0, 1", { 1000: "OFF", 1001: "ON" }],
+];
+
 /** Tested keys that mean something else in the documentation. None was found on December 28, 2026. */
 const DYNAMIS_API_WRONG = [];
 

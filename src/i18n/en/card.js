@@ -385,6 +385,9 @@ const DYNAMIS_I18N_EN = {
   x_t_data: "Colors in Data",
   x_t_confirmed: "Confirmed keys",
   x_n_pack_5: "Current, pack 5",
+  x_t_codes: "Errors in the Indevolt docs",
+  x_n_pack_5_state: "State, pack 5",
+  x_n_pack_5_heating: "Heating, pack 5",
   x_n_cells: "Cell 1, Cell 2",
   x_n_mppt: "MPPT",
   x_n_bms: "BMS",
@@ -438,5 +441,7 @@ const DYNAMIS_I18N_EN = {
   x_absent: "The sensors use the key, but the docs do not have it.",
   x_extra: "The key has no sensor and is not tested.",
   x_confirmed: "These keys are correct, although the docs differ. That is why they have no color.",
+  x_wrong_codes: "The docs have other codes for these keys than the battery. The sensors use the codes of the battery.",
+  x_codes: "Docs: {docs}. Battery: {own}.",
   x_odd: "A value that stands out, such as a high temperature. You choose the limits in the card editor.",
 };

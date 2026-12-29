@@ -80,7 +80,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.7.0";
+const DYNAMIS_VERSION = "0.8.0.1";
 const DYNAMIS_MODES = ["standard", "advanced"];
 /** The views of the advanced mode in which the card can start. */
 const DYNAMIS_START_VIEWS = ["schematic", "data", "traces"];
@@ -759,6 +759,15 @@ const DYNAMIS_API_CONFIRMED = [
   ["x_n_pack_5", [19177]],
 ];
 
+/**
+ * Keys with other codes than the documentation has, for a note in the view Help: the translation, the key, the codes in
+ * the documentation, and the codes of the battery with their state. The sensors use the codes of the battery.
+ */
+const DYNAMIS_API_CODES = [
+  ["x_n_pack_5_state", 9278, "0, 1, 2", { 1000: "Standby", 1001: "Charging", 1002: "Discharging", 1003: "Protection" }],
+  ["x_n_pack_5_heating", 9279, "0, 1", { 1000: "OFF", 1001: "ON" }],
+];
+
 /** Tested keys that mean something else in the documentation. None was found on December 28, 2026. */
 const DYNAMIS_API_WRONG = [];
 
@@ -1429,6 +1438,9 @@ const DYNAMIS_I18N_EN = {
   x_t_data: "Colors in Data",
   x_t_confirmed: "Confirmed keys",
   x_n_pack_5: "Current, pack 5",
+  x_t_codes: "Errors in the Indevolt docs",
+  x_n_pack_5_state: "State, pack 5",
+  x_n_pack_5_heating: "Heating, pack 5",
   x_n_cells: "Cell 1, Cell 2",
   x_n_mppt: "MPPT",
   x_n_bms: "BMS",
@@ -1482,6 +1494,8 @@ const DYNAMIS_I18N_EN = {
   x_absent: "The sensors use the key, but the docs do not have it.",
   x_extra: "The key has no sensor and is not tested.",
   x_confirmed: "These keys are correct, although the docs differ. That is why they have no color.",
+  x_wrong_codes: "The docs have other codes for these keys than the battery. The sensors use the codes of the battery.",
+  x_codes: "Docs: {docs}. Battery: {own}.",
   x_odd: "A value that stands out, such as a high temperature. You choose the limits in the card editor.",
 };
 
@@ -1905,6 +1919,9 @@ const DYNAMIS_I18N_NL = {
   x_t_data: "Kleuren in Gegevens",
   x_t_confirmed: "Bevestigde sleutels",
   x_n_pack_5: "Stroom, pack 5",
+  x_t_codes: "Fouten in de docs van Indevolt",
+  x_n_pack_5_state: "Status, pack 5",
+  x_n_pack_5_heating: "Verwarming, pack 5",
   x_n_cells: "Cel 1, cel 2",
   x_n_mppt: "MPPT",
   x_n_bms: "BMS",
@@ -1959,6 +1976,9 @@ const DYNAMIS_I18N_NL = {
   x_absent: "De sensoren gebruiken de sleutel, maar de docs hebben hem niet.",
   x_extra: "De sleutel heeft geen sensor en is niet getest.",
   x_confirmed: "Deze sleutels zijn correct, ook al wijken de docs af. Daarom hebben ze geen kleur.",
+  x_wrong_codes:
+    "De docs hebben voor deze sleutels andere codes dan de accu. De sensoren gebruiken de codes van de accu.",
+  x_codes: "Docs: {docs}. Accu: {own}.",
   x_odd: "Een waarde die opvalt, zoals een hoge temperatuur. De grenzen kies je in de editor van de kaart.",
 };
 
@@ -4340,7 +4360,7 @@ class DynamisCardHelp {
   /** The tables of the tab, or the text that nothing matches the filter. */
   _helpHtml() {
     const body = DYNAMIS_HELP.map((column) => column.map(([title, rows]) => this._helpTable(title, rows)).join(""));
-    body[1] += this._helpConfirmed();
+    body[1] += this._helpConfirmed() + this._helpCodes();
     return `<div class="help" id="help"><p class="an">${this._th("x_note")}</p>` + `${this._columns(body)}</div>`;
   }
 
@@ -4352,6 +4372,16 @@ class DynamisCardHelp {
       return this._helpRow(this._helpWord(word), `${text}.`, keys.join(", "));
     }).join("");
     return this._helpSection("x_t_confirmed", rows, this._th("x_confirmed"));
+  }
+
+  /** The keys whose codes are wrong in the documentation. */
+  _helpCodes() {
+    const rows = DYNAMIS_API_CODES.map(([word, key, docs, codes]) => {
+      // Spaces that do not break: a code and its state stay on one line.
+      const own = Object.entries(codes).map(([code, state]) => `${code}\u00a0=\u00a0${this._state(state)}`);
+      return this._helpRow(this._t(word), this._t("x_codes", { docs, own: own.join(", ") }), String(key));
+    }).join("");
+    return this._helpSection("x_t_codes", rows, this._th("x_wrong_codes"));
   }
 
   /** A word without its unit; the unit belongs to the tables, not to an explanation. */

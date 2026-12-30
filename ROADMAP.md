@@ -293,7 +293,7 @@ use them.
 - [x] The card and the sensors show the same values.
 - [x] No extra requests to the battery.
 - [x] Tested in Home Assistant with a simulated battery.
-- [ ] Tested with a real battery.
+- [x] Tested with a real battery.
 
 ### No Version Yet — Card: Wall Display
 
@@ -344,8 +344,10 @@ milestone. Community feedback on priority is welcome via
   for each.
 - Find out why `Battery Power Average` uses the average voltage of a cell, and
   not of a battery. A battery has two cells in series, so the result is about
-  half of the average power of a battery. The calculation stays as it is until
-  this is clear, in the card and in v0.11.0.
+  half of the average power of a battery. A real battery confirms this: the
+  power of the three batteries together is the same as `Battery Power`, and the
+  average is half of a third of it. The calculation stays as it is until this is
+  clear, in the card and in the integration.
 
 ## Out of Scope
 

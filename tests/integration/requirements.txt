@@ -1,0 +1,3 @@
+# The Python packages for the tests with Home Assistant. Home Assistant installs what its own integrations need.
+homeassistant==2026.12.4
+coverage==7.18.1

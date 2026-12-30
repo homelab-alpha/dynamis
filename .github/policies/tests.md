@@ -1,9 +1,9 @@
 # Tests
 
 - **Policy ID:** ENG-TEST-001
-- **Version:** 1.5.0
+- **Version:** 1.6.0
 - **Status:** Active
-- **Effective Date:** 2026-12-29
+- **Effective Date:** 2026-12-30
 - **Owner:** Homelab-Alpha
 - **Applies To:** All repositories using GitHub Actions within the organization
 
@@ -65,8 +65,11 @@ tests/
     ├── test_models.py                # The names of the models
     ├── test_icons.py                 # The icons, also those that follow the state
     ├── test_calculated.py            # The calculated sensors and their texts
-    ├── home_assistant.py             # Setup and takeover in a real Home Assistant, by hand
-    ├── find_battery.py               # Finding the battery in the network, by hand
+    ├── home_assistant.py             # Setup and takeover in a real Home Assistant
+    ├── find_battery.py               # Finding the battery in the network
+    ├── check_coverage.py             # Fails when the coverage of a module is too low
+    ├── coverage.ini                  # Settings of the coverage
+    ├── requirements.txt              # The Python packages for the tests with Home Assistant
     ├── sensors.json                  # The fixed list of the sensors, as they were released
     ├── calculated.json               # The fixed list of the calculated sensors
     ├── restful.py                    # The RESTful sensors up to v0.7.1, for the takeover
@@ -109,7 +112,8 @@ library, without Home Assistant:
 
 - `test_sensor_definitions.py` compares every sensor with `sensors.json`: the
   unique ID, the name, the unit, the classes, the keys, and the texts of the
-  states. A difference would cost users their history, so it fails.
+  states. A difference would cost users their history, so it fails. It also
+  checks that every sensor has a name in English and Dutch.
 - `test_schedule.py` runs the time schedule with a simulated clock: the rhythm,
   timeouts, errors, empty answers, a slow battery, a battery that is away, a
   battery pack that is added, and the debug log.
@@ -123,15 +127,20 @@ library, without Home Assistant:
 simulated battery. It compares all sensors with the RESTful sensors, lets the
 integration take them over, and checks the entity IDs, the history, and the
 statistics. It does the same with the template sensors. It also checks the
-devices, the icons, and the decimals, and that Home Assistant loads the card.
-Run it by hand after a change of the setup, the sensors, or the takeover. It
-takes about 15 minutes, or about five with `--quick`, which does not wait for
-the statistics; the start of the file lists what it needs. It also changes the
-settings and the address, and gives wrong answers, such as a timeout or no JSON.
+devices, the names in both languages, the icons, and the decimals, and that Home
+Assistant loads the card. It also changes the settings and the address, and
+gives wrong answers, such as a timeout or no JSON. It takes about 15 minutes, or
+about six with `--quick`, which does not wait for the statistics; the start of
+the file lists what it needs. CI runs it with `--quick`. Run it without
+`--quick` by hand after a change of the setup, the sensors, or the takeover.
 
 `tests/integration/find_battery.py` checks if Home Assistant finds a simulated
-battery that reports itself with mDNS, and if Dynamis follows a new address. Run
-it by hand after a change of the setup. It takes about four minutes.
+battery that reports itself with mDNS, and if Dynamis follows a new address. It
+also checks which sensors are on in a new installation. It takes about five
+minutes, and CI runs it.
+
+Both measure the coverage when `COVERAGE_FILE` is set, and `check_coverage.py`
+combines it. Its first lines show the commands.
 
 The integration has complete type annotations. Check them by hand in the same
 Python environment, with `mypy` installed:
@@ -237,6 +246,11 @@ While 100% coverage is not a strict requirement, the following guidelines apply:
 - **Examples**: Not required to have automated test coverage, but example
   scripts must be manually verified to work correctly.
 
+The integration follows the quality scale of Home Assistant: more than 95% of
+the lines of every module, and every line of the config flow. The job **Test
+with Home Assistant** in `smoke_test.yml` measures this, shows it in its
+summary, and fails when a module has less.
+
 Coverage reports should be generated as part of the test run and reviewed during
 pull request review for any significant regressions.
 
@@ -303,3 +317,4 @@ For more details on the linting setup, see
 | 1.4.0   | 2026-12-29 | Homelab-Alpha | Add the test that finds the battery, and the check of the type annotations.           |
 | 1.4.1   | 2026-12-30 | Homelab-Alpha | Add the checks of the devices.                                                        |
 | 1.5.0   | 2026-12-30 | Homelab-Alpha | Add the tests of the calculated sensors, the models, the icons, and the card sensors. |
+| 1.6.0   | 2026-12-30 | Homelab-Alpha | Run the tests with Home Assistant in CI, and check the coverage of every module.      |

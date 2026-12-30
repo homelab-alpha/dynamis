@@ -1,7 +1,7 @@
 # Tests
 
 - **Policy ID:** ENG-TEST-001
-- **Version:** 1.3.0
+- **Version:** 1.5.0
 - **Status:** Active
 - **Effective Date:** 2026-12-29
 - **Owner:** Homelab-Alpha
@@ -90,6 +90,8 @@ It covers, among others:
 - Missing battery packs, missing sensors, and a battery that does not answer.
 - The values that stand out, the calculated values, the views API and Help, and
   the filter.
+- The sensors that the card opens: each one belongs to the integration, and the
+  data view shows its key.
 - The traces: the periods, the steps, the calendar, and zooming with the mouse,
   the keyboard, and touch.
 - The display modes, and the layout on several widths, in English and Dutch.
@@ -121,11 +123,11 @@ library, without Home Assistant:
 simulated battery. It compares all sensors with the RESTful sensors, lets the
 integration take them over, and checks the entity IDs, the history, and the
 statistics. It does the same with the template sensors. It also checks the
-devices, and that Home Assistant loads the card. Run it by hand after a change
-of the setup, the sensors, or the takeover. It takes about 15 minutes, or about
-five with `--quick`, which does not wait for the statistics; the start of the
-file lists what it needs. It also changes the settings and the address, and
-gives wrong answers, such as a timeout or no JSON.
+devices, the icons, and the decimals, and that Home Assistant loads the card.
+Run it by hand after a change of the setup, the sensors, or the takeover. It
+takes about 15 minutes, or about five with `--quick`, which does not wait for
+the statistics; the start of the file lists what it needs. It also changes the
+settings and the address, and gives wrong answers, such as a timeout or no JSON.
 
 `tests/integration/find_battery.py` checks if Home Assistant finds a simulated
 battery that reports itself with mDNS, and if Dynamis follows a new address. Run
@@ -290,13 +292,14 @@ For more details on the linting setup, see
 
 ## Revision History
 
-| Version | Date       | Author        | Changes                                                                          |
-| :------ | :--------- | :------------ | :------------------------------------------------------------------------------- |
-| 1.0.0   | 2026-12-27 | Homelab-Alpha | Initial release.                                                                 |
-| 1.0.1   | 2026-12-27 | Homelab-Alpha | Correct the scope of textlint: terminology only.                                 |
-| 1.1.0   | 2026-12-27 | Homelab-Alpha | Describe the browser smoke test of the card.                                     |
-| 1.2.0   | 2026-12-28 | Homelab-Alpha | Add the traces, the calculated values, the API reference, and the display modes. |
-| 1.2.1   | 2026-12-28 | Homelab-Alpha | Add the view Help.                                                               |
-| 1.3.0   | 2026-12-29 | Homelab-Alpha | Add the tests of the integration.                                                |
-| 1.4.0   | 2026-12-29 | Homelab-Alpha | Add the test that finds the battery, and the check of the type annotations.      |
-| 1.4.1   | 2026-12-30 | Homelab-Alpha | Add the checks of the devices.                                                   |
+| Version | Date       | Author        | Changes                                                                               |
+| :------ | :--------- | :------------ | :------------------------------------------------------------------------------------ |
+| 1.0.0   | 2026-12-27 | Homelab-Alpha | Initial release.                                                                      |
+| 1.0.1   | 2026-12-27 | Homelab-Alpha | Correct the scope of textlint: terminology only.                                      |
+| 1.1.0   | 2026-12-27 | Homelab-Alpha | Describe the browser smoke test of the card.                                          |
+| 1.2.0   | 2026-12-28 | Homelab-Alpha | Add the traces, the calculated values, the API reference, and the display modes.      |
+| 1.2.1   | 2026-12-28 | Homelab-Alpha | Add the view Help.                                                                    |
+| 1.3.0   | 2026-12-29 | Homelab-Alpha | Add the tests of the integration.                                                     |
+| 1.4.0   | 2026-12-29 | Homelab-Alpha | Add the test that finds the battery, and the check of the type annotations.           |
+| 1.4.1   | 2026-12-30 | Homelab-Alpha | Add the checks of the devices.                                                        |
+| 1.5.0   | 2026-12-30 | Homelab-Alpha | Add the tests of the calculated sensors, the models, the icons, and the card sensors. |

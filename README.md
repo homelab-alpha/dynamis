@@ -413,9 +413,10 @@ and the totals of today.
 battery with each pack, the grid, the AC output, and the bypass socket. A dashed
 line means that there is no power.
 
-**Data** shows every sensor in tables, with its API key. The filter finds a row
-by its name or its key. Cell voltages have two decimals, as many as the battery
-reports, and the battery life left is in years, months, and days.
+**Data** shows the values of the sensors in tables, with their API keys. The
+filter finds a row by its name or its key. Cell voltages have two decimals, as
+many as the battery reports, and the battery life left is in years, months, and
+days.
 
 **Traces** shows the past in charts below each other: power, solar, charge, cell
 voltages, and temperatures. See [Traces](#traces).
@@ -697,11 +698,11 @@ integration sends one request at a time, with at most 30 keys. How often it
 reads a value depends on its group. Change the intervals in the settings of the
 integration (the gear icon):
 
-| Group  | Default   | Setting                | Values                                           |
-| :----- | :-------- | :--------------------- | :----------------------------------------------- |
-| Fast   | 5 seconds | 3 to 60 seconds        | Power, charge, current, solar inputs, and states |
-| Normal | 1 minute  | 30 seconds to 15 min   | Energy, temperatures, voltages, and events       |
-| Slow   | 1 hour    | 10 minutes to 24 hours | Serial numbers, firmware, health, and settings   |
+| Group  | Default   | Setting                | Values                                                                               |
+| :----- | :-------- | :--------------------- | :----------------------------------------------------------------------------------- |
+| Fast   | 5 seconds | 3 to 60 seconds        | Power, charge, current, solar inputs, and states                                     |
+| Normal | 1 minute  | 30 seconds to 15 min   | Energy, temperatures, voltages, events, and the charge and the state of each battery |
+| Slow   | 1 hour    | 10 minutes to 24 hours | Serial numbers, firmware, health, and settings                                       |
 
 - After a timeout the last value stays, and the integration tries again. After
   two timeouts in a minute it reads the fast values every 10 seconds for five
@@ -817,13 +818,28 @@ values**:
   sensor in minutes when you can.
 - When a value of the battery is missing, the sensors that need it are unknown.
 - While the battery waits, the efficiency of the inverter is unknown, the
-  minutes are 0, and the texts are `N/A` (`N.v.t.` in Dutch).
+  minutes are 0, and the time that remains and the completion time are `N/A`
+  (`N.v.t.` in Dutch). With a full battery, the completion time is
+  `Fully charged` (`Volledig geladen`).
 - The time that remains can differ a little from the card, because each
   calculates it at its own moment.
 - The conversion loss can be negative for a moment, because the battery does not
   measure all values at the same time. The card shows a dash then.
 - The round trip of the AC is too high when solar panels are connected, because
   the solar energy also leaves through the AC output.
+
+`Battery Usable Energy Status` shows the energy above the reserve, such as
+`2.44 kWh`. When the charge is low, at the reserve, or full, it has a text. The
+first row that fits counts:
+
+| Charge                  | English             | Dutch                |
+| :---------------------- | :------------------ | :------------------- |
+| 5% and lower            | `Battery Offline`   | `Accu offline`       |
+| 7% and lower            | `Shutdown Imminent` | `Schakelt bijna uit` |
+| 10% and lower           | `Critical Energy`   | `Kritiek laag`       |
+| 15% and lower           | `Low Energy`        | `Bijna leeg`         |
+| At or below the reserve | `Backup Reserve`    | `Noodreserve`        |
+| 100%                    | `Fully Charged`     | `Volledig geladen`   |
 
 ### Battery Packs
 

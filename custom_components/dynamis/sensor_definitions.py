@@ -32,6 +32,20 @@ class Kind(StrEnum):
 
 SYSTEM = "system"
 MASTER = "master"
+INVERTER = "inverter"
+GRID = "grid"
+SOLAR = "solar"
+
+# The part of a sensor, by the start of its unique ID. All other sensors belong to the system.
+ID_PREFIX = "indevolt_api_"
+PARTS_BY_ID = {
+    "master_battery_": MASTER,
+    "inverter_": INVERTER,
+    "grid_": GRID,
+    "pv_": SOLAR,
+    **{f"mppt_{number}_": f"mppt_{number}" for number in range(1, 5)},
+    **{f"battery_pack_{number}_": f"pack_{number}" for number in range(1, 6)},
+}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -61,10 +75,9 @@ class SensorDefinition:
 
     @property
     def part(self) -> str:
-        """Return the part of the battery that the sensor belongs to: the system, the master battery, or a pack."""
-        if self.pack:
-            return pack_part(self.pack)
-        return MASTER if self.unique_id.startswith("indevolt_api_master_battery_") else SYSTEM
+        """Return the part that the sensor belongs to, such as the grid or a battery pack."""
+        name = self.unique_id.removeprefix(ID_PREFIX)
+        return next((part for start, part in PARTS_BY_ID.items() if name.startswith(start)), SYSTEM)
 
 
 def pack_part(pack: int) -> str:
@@ -1602,7 +1615,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="V",
         device_class="voltage",
         state_class="measurement",
-        is_diagnostic=True,
     ),
     SensorDefinition(
         key=2612,
@@ -1611,7 +1623,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="Hz",
         device_class="frequency",
         state_class="measurement",
-        is_diagnostic=True,
     ),
     SensorDefinition(
         key=2275,

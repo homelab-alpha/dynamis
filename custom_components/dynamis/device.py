@@ -1,4 +1,4 @@
-"""The devices: the system, the master battery, and every extra battery pack.
+"""The devices: the system and its parts, such as the inverter, the grid, and the battery packs.
 
 Home Assistant puts the name of a device before the names of its sensors. When
 the name of the sensor starts with the name of the device, it leaves that part
@@ -9,7 +9,7 @@ those stay the same.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -19,7 +19,7 @@ from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, Device
 
 from .battery import Battery
 from .const import CONF_MODE, DOMAIN, KEY_SERIAL, MODE_TEST, NAME_PREFIX, PACK_KEYS, TEST_NAME_PREFIX
-from .sensor_definitions import MASTER, SYSTEM, pack_part
+from .sensor_definitions import GRID, INVERTER, MASTER, SOLAR, SYSTEM, pack_part
 
 MANUFACTURER = "Indevolt"
 # The names of the models that are tested. Another model shows its own code.
@@ -28,22 +28,32 @@ MODELS = {"CMS-SF2000": "SolidFlex 2000"}
 
 @dataclass(frozen=True, slots=True)
 class Part:
-    """A part with its own serial number and firmware, by API key."""
+    """A part with its own name. Most have a serial number and firmware, by API key."""
 
     name: str
-    serial: int
-    firmware: dict[str, int]
+    model: str
+    serial: int | None = None
+    firmware: dict[str, int] = field(default_factory=dict)
 
 
 PARTS = {
-    MASTER: Part("Master Battery", 9008, {"EMS": 1118, "BMS": 1109, "PCS": 1119, "DC-DC": 1120}),
-    pack_part(1): Part("Battery Pack 1", 9032, {"BMS": 1137, "DC-DC": 1136}),
-    pack_part(2): Part("Battery Pack 2", 9051, {"BMS": 1139, "DC-DC": 1138}),
-    pack_part(3): Part("Battery Pack 3", 9070, {"BMS": 1141, "DC-DC": 1140}),
-    pack_part(4): Part("Battery Pack 4", 9165, {"BMS": 1143, "DC-DC": 1142}),
-    pack_part(5): Part("Battery Pack 5", 9218, {"BMS": 1099, "DC-DC": 1098}),
+    MASTER: Part("Master Battery", "Master Battery", 9008, {"EMS": 1118, "BMS": 1109, "PCS": 1119, "DC-DC": 1120}),
+    pack_part(1): Part("Battery Pack 1", "Battery Pack", 9032, {"BMS": 1137, "DC-DC": 1136}),
+    pack_part(2): Part("Battery Pack 2", "Battery Pack", 9051, {"BMS": 1139, "DC-DC": 1138}),
+    pack_part(3): Part("Battery Pack 3", "Battery Pack", 9070, {"BMS": 1141, "DC-DC": 1140}),
+    pack_part(4): Part("Battery Pack 4", "Battery Pack", 9165, {"BMS": 1143, "DC-DC": 1142}),
+    pack_part(5): Part("Battery Pack 5", "Battery Pack", 9218, {"BMS": 1099, "DC-DC": 1098}),
+    # The battery reports no serial number and no firmware for these.
+    INVERTER: Part("Inverter", "Inverter"),
+    GRID: Part("Grid", "Grid"),
+    SOLAR: Part("Solar", "Solar"),
+    **{f"mppt_{number}": Part(f"MPPT {number}", "Solar Input") for number in range(1, 5)},
 }
-KEYS = (KEY_SERIAL, *(key for part in PARTS.values() for key in (part.serial, *part.firmware.values())))
+KEYS = (
+    KEY_SERIAL,
+    *(part.serial for part in PARTS.values() if part.serial is not None),
+    *(key for part in PARTS.values() for key in part.firmware.values()),
+)
 
 
 def device_identifier(entry: ConfigEntry, part: str) -> tuple[str, str]:
@@ -117,17 +127,17 @@ def _system_info(entry: ConfigEntry[Battery]) -> DeviceInfo:
 
 
 def _part_info(entry: ConfigEntry[Battery], part: str, system_id: str) -> DeviceInfo:
-    """Return the information of the master battery or a battery pack."""
+    """Return the information of a part of the system."""
     values = entry.runtime_data.values
     facts = PARTS[part]
     info = DeviceInfo(
         identifiers={device_identifier(entry, part)},
         name=f"{_name(entry)} - {facts.name}",
         manufacturer=MANUFACTURER,
-        model="Master Battery" if part == MASTER else "Battery Pack",
+        model=facts.model,
         via_device_id=system_id,
     )
-    if serial := values.get(facts.serial):
+    if facts.serial is not None and (serial := values.get(facts.serial)):
         info.serial_number = str(serial)
     versions = [f"{name} {values[key]}" for name, key in facts.firmware.items() if values.get(key) is not None]
     if versions:

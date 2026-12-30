@@ -68,6 +68,9 @@ class SensorDefinitionsTest(unittest.TestCase):
     def test_parts(self) -> None:
         """The name of a sensor starts with the name of its part, because the names of the devices need that."""
         names = {"system": "", "master": "Master Battery "} | {f"pack_{n}": f"Battery Pack {n} " for n in range(1, 6)}
+        names |= {f"mppt_{n}": f"MPPT {n} " for n in range(1, 5)}
+        # The device is "Solar", but these names start with "PV"; sensor.py makes an exception for them.
+        names |= {"inverter": "Inverter ", "grid": "Grid ", "solar": "PV "}
         self.assertEqual({item.part for item in definitions.SENSORS}, set(names))
         for item in definitions.SENSORS:
             self.assertTrue(item.name.startswith(f"Indevolt API - {names[item.part]}"), item.unique_id)

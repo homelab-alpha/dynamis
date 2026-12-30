@@ -31,7 +31,8 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:lightning-bolt-circle"
+    "icon": "mdi:lightning-bolt-circle",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_soc_total",
@@ -77,7 +78,8 @@
     "key": 9008,
     "kind": "value",
     "pack": 0,
-    "icon": "mdi:identifier"
+    "icon": "mdi:identifier",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_master_battery_soc",
@@ -96,8 +98,9 @@
     "kind": "value",
     "pack": 0,
     "unit": "%",
-    "device_class": "battery",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "icon": "mdi:battery-arrow-down",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_master_battery_soh",
@@ -107,7 +110,8 @@
     "pack": 0,
     "unit": "%",
     "device_class": "battery",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_master_battery_voltage",
@@ -138,7 +142,8 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_master_battery_temperature_mos",
@@ -148,7 +153,8 @@
     "pack": 0,
     "unit": "°C",
     "device_class": "temperature",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_master_battery_cell_1_voltage",
@@ -158,7 +164,8 @@
     "pack": 0,
     "unit": "V",
     "device_class": "voltage",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_master_battery_cell_2_voltage",
@@ -168,7 +175,8 @@
     "pack": 0,
     "unit": "V",
     "device_class": "voltage",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_master_battery_charge_cycle",
@@ -177,7 +185,8 @@
     "kind": "value",
     "pack": 0,
     "unit": "cycles",
-    "icon": "mdi:counter"
+    "icon": "mdi:counter",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_master_battery_electric_heating_state",
@@ -189,7 +198,8 @@
     "codes": {
       "0": "OFF",
       "1": "ON"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_master_battery_electric_heating_power",
@@ -199,7 +209,8 @@
     "pack": 0,
     "unit": "W",
     "device_class": "power",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_master_battery_electric_heating_temperature",
@@ -210,7 +221,8 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:heating-coil"
+    "icon": "mdi:heating-coil",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_master_battery_state",
@@ -232,7 +244,8 @@
     "key": 9032,
     "kind": "value",
     "pack": 1,
-    "icon": "mdi:identifier"
+    "icon": "mdi:identifier",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_1_soc",
@@ -252,7 +265,8 @@
     "pack": 1,
     "unit": "%",
     "device_class": "battery",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_1_voltage",
@@ -282,7 +296,8 @@
     "pack": 1,
     "unit": "°C",
     "device_class": "temperature",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_1_temperature_mos",
@@ -293,7 +308,8 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_1_cell_1_voltage",
@@ -303,7 +319,8 @@
     "pack": 1,
     "unit": "V",
     "device_class": "voltage",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_1_cell_2_voltage",
@@ -313,7 +330,8 @@
     "pack": 1,
     "unit": "V",
     "device_class": "voltage",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_1_charge_cycle",
@@ -322,7 +340,8 @@
     "kind": "value",
     "pack": 1,
     "unit": "cycles",
-    "icon": "mdi:counter"
+    "icon": "mdi:counter",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_1_electric_heating_state",
@@ -334,7 +353,8 @@
     "codes": {
       "0": "OFF",
       "1": "ON"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_1_electric_heating_power",
@@ -344,7 +364,8 @@
     "pack": 1,
     "unit": "W",
     "device_class": "power",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_1_electric_heating_temperature",
@@ -355,7 +376,8 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:heating-coil"
+    "icon": "mdi:heating-coil",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_1_state",
@@ -377,7 +399,8 @@
     "key": 9051,
     "kind": "value",
     "pack": 2,
-    "icon": "mdi:identifier"
+    "icon": "mdi:identifier",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_2_soc",
@@ -397,7 +420,8 @@
     "pack": 2,
     "unit": "%",
     "device_class": "battery",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_2_voltage",
@@ -427,7 +451,8 @@
     "pack": 2,
     "unit": "°C",
     "device_class": "temperature",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_2_temperature_mos",
@@ -438,7 +463,8 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_2_cell_1_voltage",
@@ -448,7 +474,8 @@
     "pack": 2,
     "unit": "V",
     "device_class": "voltage",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_2_cell_2_voltage",
@@ -458,7 +485,8 @@
     "pack": 2,
     "unit": "V",
     "device_class": "voltage",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_2_charge_cycle",
@@ -467,7 +495,8 @@
     "kind": "value",
     "pack": 2,
     "unit": "cycles",
-    "icon": "mdi:counter"
+    "icon": "mdi:counter",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_2_electric_heating_state",
@@ -479,7 +508,8 @@
     "codes": {
       "0": "OFF",
       "1": "ON"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_2_electric_heating_power",
@@ -489,7 +519,8 @@
     "pack": 2,
     "unit": "W",
     "device_class": "power",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_2_electric_heating_temperature",
@@ -500,7 +531,8 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:heating-coil"
+    "icon": "mdi:heating-coil",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_2_state",
@@ -522,7 +554,8 @@
     "key": 9070,
     "kind": "value",
     "pack": 3,
-    "icon": "mdi:identifier"
+    "icon": "mdi:identifier",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_3_soc",
@@ -542,7 +575,8 @@
     "pack": 3,
     "unit": "%",
     "device_class": "battery",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_3_voltage",
@@ -572,7 +606,8 @@
     "pack": 3,
     "unit": "°C",
     "device_class": "temperature",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_3_temperature_mos",
@@ -583,7 +618,8 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_3_cell_1_voltage",
@@ -593,7 +629,8 @@
     "pack": 3,
     "unit": "V",
     "device_class": "voltage",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_3_cell_2_voltage",
@@ -603,7 +640,8 @@
     "pack": 3,
     "unit": "V",
     "device_class": "voltage",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_3_charge_cycle",
@@ -612,7 +650,8 @@
     "kind": "value",
     "pack": 3,
     "unit": "cycles",
-    "icon": "mdi:counter"
+    "icon": "mdi:counter",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_3_electric_heating_state",
@@ -624,7 +663,8 @@
     "codes": {
       "0": "OFF",
       "1": "ON"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_3_electric_heating_power",
@@ -634,7 +674,8 @@
     "pack": 3,
     "unit": "W",
     "device_class": "power",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_3_electric_heating_temperature",
@@ -645,7 +686,8 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:heating-coil"
+    "icon": "mdi:heating-coil",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_3_state",
@@ -667,7 +709,8 @@
     "key": 9165,
     "kind": "value",
     "pack": 4,
-    "icon": "mdi:identifier"
+    "icon": "mdi:identifier",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_4_soc",
@@ -687,7 +730,8 @@
     "pack": 4,
     "unit": "%",
     "device_class": "battery",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_4_voltage",
@@ -717,7 +761,8 @@
     "pack": 4,
     "unit": "°C",
     "device_class": "temperature",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_4_temperature_mos",
@@ -728,7 +773,8 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_4_cell_1_voltage",
@@ -738,7 +784,8 @@
     "pack": 4,
     "unit": "V",
     "device_class": "voltage",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_4_cell_2_voltage",
@@ -748,7 +795,8 @@
     "pack": 4,
     "unit": "V",
     "device_class": "voltage",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_4_charge_cycle",
@@ -757,7 +805,8 @@
     "kind": "value",
     "pack": 4,
     "unit": "cycles",
-    "icon": "mdi:counter"
+    "icon": "mdi:counter",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_4_electric_heating_state",
@@ -769,7 +818,8 @@
     "codes": {
       "0": "OFF",
       "1": "ON"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_4_electric_heating_power",
@@ -779,7 +829,8 @@
     "pack": 4,
     "unit": "W",
     "device_class": "power",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_4_electric_heating_temperature",
@@ -790,7 +841,8 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:heating-coil"
+    "icon": "mdi:heating-coil",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_4_state",
@@ -812,7 +864,8 @@
     "key": 9218,
     "kind": "value",
     "pack": 5,
-    "icon": "mdi:identifier"
+    "icon": "mdi:identifier",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_5_soc",
@@ -832,7 +885,8 @@
     "pack": 5,
     "unit": "%",
     "device_class": "battery",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_5_voltage",
@@ -862,7 +916,8 @@
     "pack": 5,
     "unit": "°C",
     "device_class": "temperature",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_5_temperature_mos",
@@ -873,7 +928,8 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_5_cell_1_voltage",
@@ -883,7 +939,8 @@
     "pack": 5,
     "unit": "V",
     "device_class": "voltage",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_5_cell_2_voltage",
@@ -893,7 +950,8 @@
     "pack": 5,
     "unit": "V",
     "device_class": "voltage",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_5_charge_cycle",
@@ -902,7 +960,8 @@
     "kind": "value",
     "pack": 5,
     "unit": "cycles",
-    "icon": "mdi:counter"
+    "icon": "mdi:counter",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_5_electric_heating_state",
@@ -914,7 +973,8 @@
     "codes": {
       "1000": "OFF",
       "1001": "ON"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_5_electric_heating_power",
@@ -924,7 +984,8 @@
     "pack": 5,
     "unit": "W",
     "device_class": "power",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_5_electric_heating_temperature",
@@ -935,7 +996,8 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:heating-coil"
+    "icon": "mdi:heating-coil",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_5_state",
@@ -1000,7 +1062,8 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:solar-power-variant"
+    "icon": "mdi:solar-power-variant",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_mppt_1_operating_mode",
@@ -1031,7 +1094,8 @@
       "1009": "Fault",
       "1010": "Standby",
       "1011": "Test Mode"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_mppt_1_event",
@@ -1047,7 +1111,8 @@
       "13": "Low Temperature",
       "19": "Reverse Polarity",
       "21": "Undervoltage"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_mppt_2_voltage",
@@ -1088,7 +1153,8 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:solar-power-variant"
+    "icon": "mdi:solar-power-variant",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_mppt_2_operating_mode",
@@ -1119,7 +1185,8 @@
       "1009": "Fault",
       "1010": "Standby",
       "1011": "Test Mode"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_mppt_2_event",
@@ -1135,7 +1202,8 @@
       "13": "Low Temperature",
       "19": "Reverse Polarity",
       "21": "Undervoltage"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_mppt_3_voltage",
@@ -1176,7 +1244,8 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:solar-power-variant"
+    "icon": "mdi:solar-power-variant",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_mppt_3_operating_mode",
@@ -1207,7 +1276,8 @@
       "1009": "Fault",
       "1010": "Standby",
       "1011": "Test Mode"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_mppt_3_event",
@@ -1223,7 +1293,8 @@
       "13": "Low Temperature",
       "19": "Reverse Polarity",
       "21": "Undervoltage"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_mppt_4_voltage",
@@ -1264,7 +1335,8 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:solar-power-variant"
+    "icon": "mdi:solar-power-variant",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_mppt_4_operating_mode",
@@ -1295,7 +1367,8 @@
       "1009": "Fault",
       "1010": "Standby",
       "1011": "Test Mode"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_mppt_4_event",
@@ -1311,7 +1384,8 @@
       "13": "Low Temperature",
       "19": "Reverse Polarity",
       "21": "Undervoltage"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_operating_mode",
@@ -1350,7 +1424,8 @@
       "14": "Deep Sleep",
       "15": "Scheduled Full Charge (force battery charging to 100%)",
       "16": "Off-grid Deep Sleep"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_capacity",
@@ -1400,7 +1475,8 @@
     "pack": 0,
     "unit": "W",
     "device_class": "power",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_maximum_ac_output_power_limit",
@@ -1410,7 +1486,8 @@
     "pack": 0,
     "unit": "W",
     "device_class": "power",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_bypass_status",
@@ -1434,7 +1511,8 @@
     "codes": {
       "0": "EPS Mode",
       "1": "Microinverter Mode"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_backup_soc",
@@ -1443,8 +1521,9 @@
     "kind": "value",
     "pack": 0,
     "unit": "%",
-    "device_class": "battery",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "icon": "mdi:battery-lock",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_light_status_indicator",
@@ -1457,7 +1536,8 @@
       "0": "OFF",
       "1": "ON",
       "2": "ON (low-power mode)"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_calibration_interval",
@@ -1466,7 +1546,8 @@
     "kind": "value",
     "pack": 0,
     "unit": "d",
-    "device_class": "duration"
+    "device_class": "duration",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_calibration_start_time",
@@ -1474,7 +1555,8 @@
     "key": 8647,
     "kind": "clock",
     "pack": 0,
-    "icon": "mdi:clock-time-four-outline"
+    "icon": "mdi:clock-time-four-outline",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_calibration_ac_charging_power_limit",
@@ -1484,7 +1566,8 @@
     "pack": 0,
     "unit": "W",
     "device_class": "power",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_device_serial_number",
@@ -1492,7 +1575,8 @@
     "key": 0,
     "kind": "value",
     "pack": 0,
-    "icon": "mdi:identifier"
+    "icon": "mdi:identifier",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_master_battery_ems_firmware_version",
@@ -1500,7 +1584,8 @@
     "key": 1118,
     "kind": "value",
     "pack": 0,
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_master_battery_bms_firmware_version",
@@ -1508,7 +1593,8 @@
     "key": 1109,
     "kind": "value",
     "pack": 0,
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_master_battery_pcs_firmware_version",
@@ -1516,7 +1602,8 @@
     "key": 1119,
     "kind": "value",
     "pack": 0,
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_master_battery_dc_dc_firmware_version",
@@ -1524,7 +1611,8 @@
     "key": 1120,
     "kind": "value",
     "pack": 0,
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_1_dc_dc_firmware_version",
@@ -1532,7 +1620,8 @@
     "key": 1136,
     "kind": "value",
     "pack": 1,
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_1_bms_firmware_version",
@@ -1540,7 +1629,8 @@
     "key": 1137,
     "kind": "value",
     "pack": 1,
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_2_dc_dc_firmware_version",
@@ -1548,7 +1638,8 @@
     "key": 1138,
     "kind": "value",
     "pack": 2,
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_2_bms_firmware_version",
@@ -1556,7 +1647,8 @@
     "key": 1139,
     "kind": "value",
     "pack": 2,
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_3_dc_dc_firmware_version",
@@ -1564,7 +1656,8 @@
     "key": 1140,
     "kind": "value",
     "pack": 3,
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_3_bms_firmware_version",
@@ -1572,7 +1665,8 @@
     "key": 1141,
     "kind": "value",
     "pack": 3,
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_4_dc_dc_firmware_version",
@@ -1580,7 +1674,8 @@
     "key": 1142,
     "kind": "value",
     "pack": 4,
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_4_bms_firmware_version",
@@ -1588,7 +1683,8 @@
     "key": 1143,
     "kind": "value",
     "pack": 4,
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_5_dc_dc_firmware_version",
@@ -1596,7 +1692,8 @@
     "key": 1098,
     "kind": "value",
     "pack": 5,
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_battery_pack_5_bms_firmware_version",
@@ -1604,7 +1701,8 @@
     "key": 1099,
     "kind": "value",
     "pack": 5,
-    "icon": "mdi:chip"
+    "icon": "mdi:chip",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_grid_voltage",
@@ -1614,7 +1712,8 @@
     "pack": 0,
     "unit": "V",
     "device_class": "voltage",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_grid_frequency",
@@ -1624,7 +1723,8 @@
     "pack": 0,
     "unit": "Hz",
     "device_class": "frequency",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_inverter_power",
@@ -1643,7 +1743,8 @@
     "kind": "value",
     "pack": 0,
     "unit": "VA",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_inverter_reactive_power",
@@ -1652,7 +1753,8 @@
     "kind": "value",
     "pack": 0,
     "unit": "var",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_inverter_power_factor",
@@ -1661,7 +1763,8 @@
     "kind": "value",
     "pack": 0,
     "unit": "%",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_inverter_frequency",
@@ -1671,7 +1774,8 @@
     "pack": 0,
     "unit": "Hz",
     "device_class": "frequency",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_inverter_event",
@@ -1697,7 +1801,8 @@
       "19": "Off-grid Phase A Overvoltage",
       "20": "Off-grid Phase A Undervoltage",
       "21": "Off-grid Phase A Overcurrent / Overload"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_inverter_input_power_limit",
@@ -1707,7 +1812,8 @@
     "pack": 0,
     "unit": "W",
     "device_class": "power",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_cluster_role",
@@ -1720,7 +1826,8 @@
       "1000": "Master",
       "1001": "Slave",
       "1002": "Disabled"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_cluster_type",
@@ -1732,7 +1839,8 @@
     "codes": {
       "1000": "Centralized",
       "1001": "Coordinated"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_bypass_power",
@@ -1754,7 +1862,8 @@
     "codes": {
       "1000": "Connected",
       "1001": "Disconnected"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_p1_meter_power",

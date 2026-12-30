@@ -44,7 +44,7 @@ import aiohttp
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(Path(__file__).resolve().parent)]
 
-from mock_battery import MockBattery  # noqa: E402
+from mock_battery import INFO, VALUES, MockBattery  # noqa: E402
 from restful import restful_config  # noqa: E402
 
 from custom_components.dynamis.sensor_definitions import SENSORS  # noqa: E402
@@ -63,7 +63,7 @@ logger:
 """
 REST = "rest: !include restful.yaml\n"
 ATTRIBUTES = ("unit_of_measurement", "device_class", "state_class", "icon", "friendly_name")
-REGISTRY = ("entity_id", "unique_id", "name", "icon", "area_id", "original_name", "original_icon", "disabled_by", "id")
+REGISTRY = ("entity_id", "unique_id", "name", "icon", "area_id", "original_icon", "disabled_by", "id")
 RENAMED = "indevolt_api_battery_soc_total"
 TOTAL = "sensor.indevolt_api_pv_generation_total_kwh"
 
@@ -193,6 +193,68 @@ def view(state: dict[str, Any] | None) -> dict[str, Any]:
     return {"state": state["state"], **{name: state["attributes"].get(name) for name in ATTRIBUTES}}
 
 
+def shown(definition: Any, prefix: str = "Indevolt API") -> str:
+    """Return the name with the name of the device. Home Assistant leaves out the dash after the name of the system."""
+    dash = " " if definition.part == "system" else " - "
+    return prefix + dash + definition.name.removeprefix("Indevolt API - ")
+
+
+async def devices(hass: HomeAssistant, entry_id: str) -> dict[str, dict[str, Any]]:
+    """Return the devices of Dynamis by name."""
+    items = await hass.call("config/device_registry/list")
+    return {item["name"]: item for item in items if entry_id in item["config_entries"]}
+
+
+async def check_devices(hass: HomeAssistant, battery: MockBattery, entry_id: str) -> None:
+    """Check the information of the devices, and that it follows the battery."""
+    found = await devices(hass, entry_id)
+    parts = ["", " - Battery Pack 1", " - Battery Pack 2", " - Master Battery"]
+    check("there is a device for the system, the master battery, and each pack",
+          ok=[f"Indevolt API{part}" for part in parts] == sorted(found))  # fmt: skip
+    system = found["Indevolt API"]
+    check("the system has its model, firmware, serial number, and MAC address",
+          ok=[system[key] for key in ("manufacturer", "model", "model_id", "sw_version", "serial_number")]
+          == ["Indevolt", "SolidFlex 2000", "CMS-SF2000", INFO["fw"], "TEST-0"]
+          and system["connections"] == [["mac", INFO["mac"]]])  # fmt: skip
+    facts = {
+        "Indevolt API - Master Battery": ("TEST-MAIN", "EMS 10115, BMS 10049, PCS 143, DC-DC 10177"),
+        "Indevolt API - Battery Pack 1": ("TEST-PACK-1", "BMS 11049, DC-DC 10177"),
+        "Indevolt API - Battery Pack 2": ("TEST-PACK-2", "BMS 11049, DC-DC 10177"),
+    }
+    check("the master battery and the packs have their own serial number and firmware",
+          [name for name, fact in facts.items() if (found[name]["serial_number"], found[name]["sw_version"]) != fact
+           or found[name]["via_device_id"] != system["id"]])  # fmt: skip
+    ids = {item["id"]: name.removeprefix("Indevolt API").removeprefix(" - ") for name, item in found.items()}
+    registry = await hass.registry()
+    wrong = []
+    for definition in SENSORS:
+        item = registry.get(("dynamis", definition.unique_id))
+        if item is None:
+            continue
+        name = ids.get(item["device_id"], "?")
+        part = "system" if not name else "master" if name == "Master Battery" else f"pack_{name[-1]}"
+        if part != definition.part or (item["entity_category"] == "diagnostic") != definition.is_diagnostic:
+            wrong.append(definition.unique_id)
+    check("every sensor has the right device and category", wrong)
+
+    assert battery.info is not None
+    battery.info["fw"] = "V2.0.00_TEST"
+    battery.values[1137] = 12000
+    await hass.post("/api/services/button/press", {"entity_id": "button.dynamis_refresh_all_values"})
+    await asyncio.sleep(12)
+    found = await devices(hass, entry_id)
+    check("a firmware update shows on the devices", ok=found["Indevolt API"]["sw_version"] == "V2.0.00_TEST"
+          and found["Indevolt API - Battery Pack 1"]["sw_version"] == "BMS 12000, DC-DC 10177")  # fmt: skip
+    battery.info, info = {"type": "OTHER"}, battery.info
+    await hass.post("/api/services/button/press", {"entity_id": "button.dynamis_refresh_all_values"})
+    await asyncio.sleep(12)
+    system = (await devices(hass, entry_id))["Indevolt API"]
+    check("another model shows its code, and a missing fact stays",
+          ok=(system["model"], system["sw_version"]) == ("OTHER", "V2.0.00_TEST"))  # fmt: skip
+    battery.info = info
+    battery.values[1137] = VALUES[1137]
+
+
 async def history(hass: HomeAssistant, entity_ids: list[str], start: datetime, end: datetime) -> dict[str, Any]:
     """Return the states of a period."""
     return await hass.call(
@@ -296,6 +358,7 @@ async def check_settings(hass: HomeAssistant, battery: MockBattery, entry_id: st
     await hass.delete(f"{flows}/entry/{entry_id}")
     registry = await hass.registry()
     check("removing Dynamis removes its sensors", [key for key in registry if key[0] == "dynamis"])
+    check("removing Dynamis removes its devices", list(await devices(hass, entry_id)))
     step = await hass.post(f"{flows}/flow", {"handler": "dynamis"})
     step = await hass.post(f"{flows}/flow/{step['flow_id']}", {"address": f"127.0.0.1:{battery.port}"})
     check("without old sensors there is no question", ok=step["type"] == "create_entry")
@@ -306,6 +369,7 @@ async def check_settings(hass: HomeAssistant, battery: MockBattery, entry_id: st
 async def run(folder: Path, *, quick: bool) -> None:
     """Run all checks."""
     battery = MockBattery()
+    battery.info = dict(INFO)
     battery.start()
     (folder / "custom_components").mkdir()
     shutil.copytree(ROOT / "custom_components/dynamis", folder / "custom_components/dynamis")
@@ -377,8 +441,7 @@ async def run(folder: Path, *, quick: bool) -> None:
                 continue
             count += 1
             test = view(states.get(before["dynamis", test_id]["entity_id"]))
-            expected = "Dynamis Test - " + definition.name.removeprefix("Indevolt API - ")
-            if test.pop("friendly_name") != expected:
+            if test.pop("friendly_name") != shown(definition, "Dynamis Test"):
                 differences[definition.unique_id] = "friendly_name"
             restful.pop("friendly_name")
             if definition.unique_id == RENAMED:
@@ -434,12 +497,18 @@ async def run(folder: Path, *, quick: bool) -> None:
             for definition in SENSORS:
                 old = before["rest", definition.unique_id]
                 new = after.get(("dynamis", definition.unique_id), {})
-                changed = {name: (old[name], new.get(name)) for name in REGISTRY if old[name] != new.get(name)}
+                # Home Assistant leaves out the name of the device.
+                names = (old["original_name"], new.get("original_name") or "")
+                changed = {} if names[0].endswith(names[1]) and names[1] else {"original_name": names}
+                changed |= {name: (old[name], new.get(name)) for name in REGISTRY if old[name] != new.get(name)}
                 if old["options"] != new.get("options"):
                     changed["options"] = (old["options"], new.get("options"))
                 old_view, new_view = view(before_states[old["entity_id"]]), view(states.get(old["entity_id"]))
                 if definition.key == 1505:
                     old_view["state"] = "121.25"
+                old_view["friendly_name"] = shown(definition)
+                if definition.unique_id == RENAMED:
+                    old_view["friendly_name"] = "Indevolt API My battery"
                 if old_view != new_view:
                     changed["state"] = (old_view, new_view)
                 if changed:
@@ -478,7 +547,9 @@ async def run(folder: Path, *, quick: bool) -> None:
 
         result = await hass.get(f"/api/diagnostics/config_entry/{entry_id}")
         text = str(result["data"])
-        check("the diagnostics have no address or serial number", ok="TEST-" not in text and "127.0.0.1" not in text)
+        private = ("TEST-", "127.0.0.1", INFO["mac"])
+        check("the diagnostics have no address or serial number", ok=not any(word in text for word in private))
+        check("the diagnostics have the model", ok=result["data"]["battery"]["model"] == "CMS-SF2000")
 
         # The card is a part of the integration.
         version = json.loads((ROOT / "custom_components/dynamis/manifest.json").read_text())["version"]
@@ -511,6 +582,7 @@ async def run(folder: Path, *, quick: bool) -> None:
         kept = {key[1] for key in registry if key[0] == "dynamis" and key[1].startswith("indevolt_api_")}
         check("only the sensors of missing packs are removed",
               kept ^ {definition.unique_id for definition in SENSORS if definition.pack <= 2})  # fmt: skip
+        await check_devices(hass, battery, entry_id)
         menu = await hass.post("/api/config/config_entries/options/flow", {"handler": entry_id})
         check("there is no menu any more", ok=menu.get("step_id") == "schedule")
         battery.values |= {9054: 50, 9058: 6.6, 9059: 3.3}
@@ -519,7 +591,8 @@ async def run(folder: Path, *, quick: bool) -> None:
         await asyncio.sleep(12)
         states = await hass.states()
         check("a pack that is added later gets its sensors back",
-              ok=view(states.get("sensor.indevolt_api_battery_pack_3_soc"))["state"] == "50")  # fmt: skip
+              ok=view(states.get("sensor.indevolt_api_battery_pack_3_soc"))["state"] == "50"
+              and "Indevolt API - Battery Pack 3" in await devices(hass, entry_id))  # fmt: skip
         for key in (9054, 9058, 9059):
             del battery.values[key]
 
@@ -565,7 +638,7 @@ async def run(folder: Path, *, quick: bool) -> None:
     check("the log tells that Dynamis starts and stops",
           ok=all(any(" INFO " in line and f"event={event} " in line for line in lines) for event in ("start", "stop")))  # fmt: skip
     check("the debug log has no address or serial number",
-          [line for line in lines if "TEST-" in line or "127.0.0.1" in line])  # fmt: skip
+          [line for line in lines if any(word in line for word in ("TEST-", "127.0.0.1", INFO["mac"]))])  # fmt: skip
 
 
 def main() -> None:

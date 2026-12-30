@@ -19,6 +19,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Dynamis
     return {
         "mode": entry.data[CONF_MODE],
         "options": dict(entry.options),
+        "battery": {"model": battery.info.model, "firmware": battery.info.firmware},
         "packs": sorted(battery.packs),
         "is_away": battery.is_away,
         "is_calm": battery.schedule.is_calm(now),

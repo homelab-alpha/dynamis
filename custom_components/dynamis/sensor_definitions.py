@@ -30,6 +30,10 @@ class Kind(StrEnum):
     CLOCK = "clock"
 
 
+SYSTEM = "system"
+MASTER = "master"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SensorDefinition:
     """One sensor. `pack` is the number of the extra battery pack, or 0."""
@@ -47,11 +51,25 @@ class SensorDefinition:
     codes: dict[int, str] | None = None
     # The key of older firmware, used when `key` has no value.
     old_key: int | None = None
+    # Home Assistant shows facts about the hardware, the health, and the settings apart from the other sensors.
+    is_diagnostic: bool = False
 
     @property
     def keys(self) -> tuple[int, ...]:
         """Return the API keys that the sensor needs."""
         return (self.key,) if self.old_key is None else (self.key, self.old_key)
+
+    @property
+    def part(self) -> str:
+        """Return the part of the battery that the sensor belongs to: the system, the master battery, or a pack."""
+        if self.pack:
+            return pack_part(self.pack)
+        return MASTER if self.unique_id.startswith("indevolt_api_master_battery_") else SYSTEM
+
+
+def pack_part(pack: int) -> str:
+    """Return the part of an extra battery pack."""
+    return f"pack_{pack}"
 
 
 BATTERY_OPERATING_STATES = {
@@ -211,6 +229,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         device_class="temperature",
         state_class="measurement",
         icon="mdi:lightning-bolt-circle",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=6002,
@@ -250,6 +269,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Master Battery Serial Number",
         group=Group.SLOW,
         icon="mdi:identifier",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9000,
@@ -265,8 +285,9 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Master Battery DoD",
         group=Group.SLOW,
         unit="%",
-        device_class="battery",
         state_class="measurement",
+        icon="mdi:battery-arrow-down",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9002,
@@ -276,6 +297,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="%",
         device_class="battery",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9004,
@@ -302,6 +324,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         device_class="temperature",
         state_class="measurement",
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=11042,
@@ -310,6 +333,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9009,
@@ -318,6 +342,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="V",
         device_class="voltage",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9011,
@@ -326,6 +351,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="V",
         device_class="voltage",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9003,
@@ -334,6 +360,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         unit="cycles",
         icon="mdi:counter",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9080,
@@ -342,6 +369,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         kind=Kind.CODE,
         icon="mdi:radiator",
         codes=HEATING_STATES,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9082,
@@ -350,6 +378,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="W",
         device_class="power",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9081,
@@ -359,6 +388,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         device_class="temperature",
         state_class="measurement",
         icon="mdi:heating-coil",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9079,
@@ -375,6 +405,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=1,
         icon="mdi:identifier",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9016,
@@ -394,6 +425,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="%",
         device_class="battery",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9020,
@@ -422,6 +454,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9085,
@@ -432,6 +465,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         device_class="temperature",
         state_class="measurement",
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9021,
@@ -441,6 +475,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="V",
         device_class="voltage",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9023,
@@ -450,6 +485,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="V",
         device_class="voltage",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9019,
@@ -459,6 +495,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         pack=1,
         unit="cycles",
         icon="mdi:counter",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9096,
@@ -468,6 +505,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         pack=1,
         icon="mdi:radiator",
         codes=HEATING_STATES,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9098,
@@ -477,6 +515,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="W",
         device_class="power",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9097,
@@ -487,6 +526,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         device_class="temperature",
         state_class="measurement",
         icon="mdi:heating-coil",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9095,
@@ -504,6 +544,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=2,
         icon="mdi:identifier",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9035,
@@ -523,6 +564,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="%",
         device_class="battery",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9039,
@@ -551,6 +593,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9101,
@@ -561,6 +604,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         device_class="temperature",
         state_class="measurement",
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9040,
@@ -570,6 +614,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="V",
         device_class="voltage",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9042,
@@ -579,6 +624,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="V",
         device_class="voltage",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9038,
@@ -588,6 +634,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         pack=2,
         unit="cycles",
         icon="mdi:counter",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9112,
@@ -597,6 +644,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         pack=2,
         icon="mdi:radiator",
         codes=HEATING_STATES,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9114,
@@ -606,6 +654,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="W",
         device_class="power",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9113,
@@ -616,6 +665,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         device_class="temperature",
         state_class="measurement",
         icon="mdi:heating-coil",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9111,
@@ -633,6 +683,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=3,
         icon="mdi:identifier",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9054,
@@ -652,6 +703,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="%",
         device_class="battery",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9058,
@@ -680,6 +732,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9117,
@@ -690,6 +743,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         device_class="temperature",
         state_class="measurement",
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9059,
@@ -699,6 +753,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="V",
         device_class="voltage",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9061,
@@ -708,6 +763,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="V",
         device_class="voltage",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9057,
@@ -717,6 +773,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         pack=3,
         unit="cycles",
         icon="mdi:counter",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9128,
@@ -726,6 +783,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         pack=3,
         icon="mdi:radiator",
         codes=HEATING_STATES,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9130,
@@ -735,6 +793,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="W",
         device_class="power",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9129,
@@ -745,6 +804,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         device_class="temperature",
         state_class="measurement",
         icon="mdi:heating-coil",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9127,
@@ -762,6 +822,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=4,
         icon="mdi:identifier",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9149,
@@ -781,6 +842,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="%",
         device_class="battery",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9153,
@@ -809,6 +871,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9133,
@@ -819,6 +882,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         device_class="temperature",
         state_class="measurement",
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9154,
@@ -828,6 +892,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="V",
         device_class="voltage",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9156,
@@ -837,6 +902,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="V",
         device_class="voltage",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9152,
@@ -846,6 +912,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         pack=4,
         unit="cycles",
         icon="mdi:counter",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9144,
@@ -855,6 +922,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         pack=4,
         icon="mdi:radiator",
         codes=HEATING_STATES,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9146,
@@ -864,6 +932,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="W",
         device_class="power",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9145,
@@ -874,6 +943,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         device_class="temperature",
         state_class="measurement",
         icon="mdi:heating-coil",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9143,
@@ -891,6 +961,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=5,
         icon="mdi:identifier",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9202,
@@ -910,6 +981,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="%",
         device_class="battery",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9206,
@@ -938,6 +1010,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9270,
@@ -948,6 +1021,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         device_class="temperature",
         state_class="measurement",
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9219,
@@ -957,6 +1031,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="V",
         device_class="voltage",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9222,
@@ -966,6 +1041,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="V",
         device_class="voltage",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9205,
@@ -975,6 +1051,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         pack=5,
         unit="cycles",
         icon="mdi:counter",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9279,
@@ -984,6 +1061,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         pack=5,
         icon="mdi:radiator",
         codes=PACK_5_HEATING_STATES,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9281,
@@ -993,6 +1071,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="W",
         device_class="power",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9280,
@@ -1003,6 +1082,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         device_class="temperature",
         state_class="measurement",
         icon="mdi:heating-coil",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=9278,
@@ -1057,6 +1137,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         device_class="temperature",
         state_class="measurement",
         icon="mdi:solar-power-variant",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=26910,
@@ -1066,6 +1147,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         icon="mdi:state-machine",
         codes=MPPT_MODES,
         old_key=7119,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=8138,
@@ -1074,6 +1156,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         kind=Kind.EVENT,
         icon="mdi:alert-circle",
         codes=MPPT_EVENTS,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=1601,
@@ -1110,6 +1193,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         device_class="temperature",
         state_class="measurement",
         icon="mdi:solar-power-variant",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=26911,
@@ -1119,6 +1203,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         icon="mdi:state-machine",
         codes=MPPT_MODES,
         old_key=7124,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=8102,
@@ -1127,6 +1212,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         kind=Kind.EVENT,
         icon="mdi:alert-circle",
         codes=MPPT_EVENTS,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=1602,
@@ -1163,6 +1249,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         device_class="temperature",
         state_class="measurement",
         icon="mdi:solar-power-variant",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=26912,
@@ -1172,6 +1259,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         icon="mdi:state-machine",
         codes=MPPT_MODES,
         old_key=7126,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=8132,
@@ -1180,6 +1268,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         kind=Kind.EVENT,
         icon="mdi:alert-circle",
         codes=MPPT_EVENTS,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=1603,
@@ -1216,6 +1305,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         device_class="temperature",
         state_class="measurement",
         icon="mdi:solar-power-variant",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=26913,
@@ -1225,6 +1315,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         icon="mdi:state-machine",
         codes=MPPT_MODES,
         old_key=7127,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=8133,
@@ -1233,6 +1324,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         kind=Kind.EVENT,
         icon="mdi:alert-circle",
         codes=MPPT_EVENTS,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=7101,
@@ -1250,6 +1342,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         kind=Kind.EVENT,
         icon="mdi:alert-circle",
         codes=SYSTEM_EVENTS,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=142,
@@ -1293,6 +1386,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="W",
         device_class="power",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=11011,
@@ -1302,6 +1396,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="W",
         device_class="power",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=680,
@@ -1320,6 +1415,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         kind=Kind.CODE,
         icon="mdi:vector-arrange-above",
         codes=BYPASS_MODES,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=6105,
@@ -1327,8 +1423,9 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Backup Reserve SoC",
         group=Group.SLOW,
         unit="%",
-        device_class="battery",
         state_class="measurement",
+        icon="mdi:battery-lock",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=7171,
@@ -1338,6 +1435,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         kind=Kind.CODE,
         icon="mdi:led-strip",
         codes=LIGHT_STATES,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=8646,
@@ -1346,6 +1444,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         unit="d",
         device_class="duration",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=8647,
@@ -1354,6 +1453,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         kind=Kind.CLOCK,
         icon="mdi:clock-time-four-outline",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=2802,
@@ -1363,6 +1463,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="W",
         device_class="power",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=0,
@@ -1370,6 +1471,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Device Serial Number",
         group=Group.SLOW,
         icon="mdi:identifier",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=1118,
@@ -1377,6 +1479,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Master Battery EMS Firmware Version",
         group=Group.SLOW,
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=1109,
@@ -1384,6 +1487,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Master Battery BMS Firmware Version",
         group=Group.SLOW,
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=1119,
@@ -1391,6 +1495,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Master Battery PCS Firmware Version",
         group=Group.SLOW,
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=1120,
@@ -1398,6 +1503,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Master Battery DC-DC Firmware Version",
         group=Group.SLOW,
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=1136,
@@ -1406,6 +1512,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=1,
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=1137,
@@ -1414,6 +1521,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=1,
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=1138,
@@ -1422,6 +1530,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=2,
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=1139,
@@ -1430,6 +1539,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=2,
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=1140,
@@ -1438,6 +1548,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=3,
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=1141,
@@ -1446,6 +1557,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=3,
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=1142,
@@ -1454,6 +1566,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=4,
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=1143,
@@ -1462,6 +1575,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=4,
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=1098,
@@ -1470,6 +1584,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=5,
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=1099,
@@ -1478,6 +1593,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=5,
         icon="mdi:chip",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=2600,
@@ -1486,6 +1602,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="V",
         device_class="voltage",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=2612,
@@ -1494,6 +1611,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="Hz",
         device_class="frequency",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=2275,
@@ -1510,6 +1628,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Inverter Apparant Power",
         unit="VA",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=2097,
@@ -1517,6 +1636,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Inverter Reactive Power",
         unit="var",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=2099,
@@ -1524,6 +1644,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Inverter Power Factor",
         unit="%",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=2095,
@@ -1532,6 +1653,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="Hz",
         device_class="frequency",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=8100,
@@ -1540,6 +1662,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         kind=Kind.EVENT,
         icon="mdi:alert-circle",
         codes=INVERTER_EVENTS,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=11009,
@@ -1549,6 +1672,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="W",
         device_class="power",
         state_class="measurement",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=606,
@@ -1558,6 +1682,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         kind=Kind.CODE,
         icon="mdi:server-network",
         codes=CLUSTER_ROLES,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=669,
@@ -1567,6 +1692,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         kind=Kind.CODE,
         icon="mdi:server-network",
         codes=CLUSTER_TYPES,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=667,
@@ -1584,6 +1710,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         kind=Kind.CODE,
         icon="mdi:connection",
         codes=METER_CONNECTION_STATES,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=11016,

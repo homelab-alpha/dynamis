@@ -1,0 +1,135 @@
+"""The devices: the system, the master battery, and every extra battery pack.
+
+Home Assistant puts the name of a device before the names of its sensors. When
+the name of the sensor starts with the name of the device, it leaves that part
+out. The names here are thus the first part of the names of the sensors, so
+those stay the same.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo, format_mac
+
+from .battery import Battery
+from .const import CONF_MODE, DOMAIN, KEY_SERIAL, MODE_TEST, NAME_PREFIX, PACK_KEYS, TEST_NAME_PREFIX
+from .sensor_definitions import MASTER, SYSTEM, pack_part
+
+MANUFACTURER = "Indevolt"
+# The names of the models that are tested. Another model shows its own code.
+MODELS = {"CMS-SF2000": "SolidFlex 2000"}
+
+
+@dataclass(frozen=True, slots=True)
+class Part:
+    """A part with its own serial number and firmware, by API key."""
+
+    name: str
+    serial: int
+    firmware: dict[str, int]
+
+
+PARTS = {
+    MASTER: Part("Master Battery", 9008, {"EMS": 1118, "BMS": 1109, "PCS": 1119, "DC-DC": 1120}),
+    pack_part(1): Part("Battery Pack 1", 9032, {"BMS": 1137, "DC-DC": 1136}),
+    pack_part(2): Part("Battery Pack 2", 9051, {"BMS": 1139, "DC-DC": 1138}),
+    pack_part(3): Part("Battery Pack 3", 9070, {"BMS": 1141, "DC-DC": 1140}),
+    pack_part(4): Part("Battery Pack 4", 9165, {"BMS": 1143, "DC-DC": 1142}),
+    pack_part(5): Part("Battery Pack 5", 9218, {"BMS": 1099, "DC-DC": 1098}),
+}
+KEYS = (KEY_SERIAL, *(key for part in PARTS.values() for key in (part.serial, *part.firmware.values())))
+
+
+def device_identifier(entry: ConfigEntry, part: str) -> tuple[str, str]:
+    """Return what tells the device of a part from the others."""
+    return DOMAIN, entry.entry_id if part == SYSTEM else f"{entry.entry_id}_{part}"
+
+
+@callback
+def async_setup_devices(hass: HomeAssistant, entry: ConfigEntry[Battery]) -> None:
+    """Add the device of the system, and keep the information of all devices up to date."""
+    battery = entry.runtime_data
+    devices = dr.async_get(hass)
+
+    @callback
+    def update() -> None:
+        parts = [
+            part
+            for part in PARTS
+            if devices.async_get_device_by_identifier(device_identifier(entry, part), entry.entry_id)
+        ]
+        async_add_devices(hass, entry, parts)
+
+    _async_remove_unused(hass, entry)
+    update()
+    entry.async_on_unload(battery.listen(KEYS, update))
+    entry.async_on_unload(battery.listen_info(update))
+
+
+@callback
+def async_add_devices(hass: HomeAssistant, entry: ConfigEntry[Battery], parts: Iterable[str]) -> None:
+    """Add or update the system and the devices of the parts."""
+    devices = dr.async_get(hass)
+    system = devices.async_get_or_create_from_info(config_entry_id=entry.entry_id, device_info=_system_info(entry))
+    for part in parts:
+        if part != SYSTEM:
+            info = _part_info(entry, part, system.id)
+            devices.async_get_or_create_from_info(config_entry_id=entry.entry_id, device_info=info)
+
+
+@callback
+def _async_remove_unused(hass: HomeAssistant, entry: ConfigEntry[Battery]) -> None:
+    """Remove the device of a battery pack that is not installed, when its sensors are removed."""
+    devices = dr.async_get(hass)
+    entities = er.async_get(hass)
+    for pack in set(PACK_KEYS) - entry.runtime_data.packs:
+        device = devices.async_get_device_by_identifier(device_identifier(entry, pack_part(pack)), entry.entry_id)
+        if device and not er.async_entries_for_device(entities, device.id, include_disabled_entities=True):
+            devices.async_remove_device(device.id)
+
+
+def _name(entry: ConfigEntry) -> str:
+    """Return the first part of the names of the sensors."""
+    prefix = TEST_NAME_PREFIX if entry.data[CONF_MODE] == MODE_TEST else NAME_PREFIX
+    return prefix.removesuffix(" - ")
+
+
+def _system_info(entry: ConfigEntry[Battery]) -> DeviceInfo:
+    """Return the information of the system. A fact that is not known yet is left out, so the last one stays."""
+    battery = entry.runtime_data
+    info = DeviceInfo(identifiers={device_identifier(entry, SYSTEM)}, name=_name(entry), manufacturer=MANUFACTURER)
+    if serial := battery.values.get(KEY_SERIAL):
+        info.serial_number = str(serial)
+    if model := battery.info.model:
+        info.model = MODELS.get(model, model)
+        info.model_id = model
+    if firmware := battery.info.firmware:
+        info.sw_version = firmware
+    if mac := battery.info.mac:
+        info.connections = {(CONNECTION_NETWORK_MAC, format_mac(mac))}
+    return info
+
+
+def _part_info(entry: ConfigEntry[Battery], part: str, system_id: str) -> DeviceInfo:
+    """Return the information of the master battery or a battery pack."""
+    values = entry.runtime_data.values
+    facts = PARTS[part]
+    info = DeviceInfo(
+        identifiers={device_identifier(entry, part)},
+        name=f"{_name(entry)} - {facts.name}",
+        manufacturer=MANUFACTURER,
+        model="Master Battery" if part == MASTER else "Battery Pack",
+        via_device_id=system_id,
+    )
+    if serial := values.get(facts.serial):
+        info.serial_number = str(serial)
+    versions = [f"{name} {values[key]}" for name, key in facts.firmware.items() if values.get(key) is not None]
+    if versions:
+        info.sw_version = ", ".join(versions)
+    return info

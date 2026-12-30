@@ -59,11 +59,12 @@ A Home Assistant integration and dashboard card for Indevolt home batteries.
    6. [Sensors](#sensors)
       1. [Time Schedule](#time-schedule)
       2. [Values to Know](#values-to-know)
-      3. [Battery Packs](#battery-packs)
-      4. [Automations](#automations)
-      5. [Known Limitations](#known-limitations)
-      6. [Troubleshooting](#troubleshooting)
-      7. [Debug Logging](#debug-logging)
+      3. [Devices](#devices)
+      4. [Battery Packs](#battery-packs)
+      5. [Automations](#automations)
+      6. [Known Limitations](#known-limitations)
+      7. [Troubleshooting](#troubleshooting)
+      8. [Debug Logging](#debug-logging)
    7. [Register Scanner](#register-scanner)
    8. [Development](#development)
    9. [Project Structure](#project-structure)
@@ -336,10 +337,10 @@ When the old card is still loaded, Home Assistant shows the repair **Remove the
 old Dynamis card** in its settings, with the address of the resource to remove.
 
 Do you want to try it first? Keep the RESTful files, and select **Test next to
-them, with temporary names** in step 5. The names of these sensors start with
-`Dynamis Test`. Later, remove the RESTful files, restart Home Assistant, open
-the settings of the integration (the gear icon), and select **Take over existing
-sensors**. This also removes the test sensors.
+them, with temporary names** in step 5. The names of these devices and sensors
+start with `Dynamis Test`. Later, remove the RESTful files, restart Home
+Assistant, open the settings of the integration (the gear icon), and select
+**Take over existing sensors**. This also removes the test sensors.
 
 ### Adjust the Card to Your System
 
@@ -357,7 +358,7 @@ The card finds the battery packs by itself.
 
 1. Remove the card **Dynamis** from your dashboards.
 2. Open **Settings**, **Devices & services**, **Dynamis**, the menu with the
-   three dots, and select **Delete**. This also removes the sensors.
+   three dots, and select **Delete**. This also removes the devices and sensors.
 3. Remove Dynamis from the Marketplace or HACS. Did you install it by hand? Then
    delete the folder `custom_components/dynamis/`.
 4. Restart Home Assistant.
@@ -680,7 +681,8 @@ integration (the gear icon):
 - The button **Refresh all values** reads everything at once.
 - **Download diagnostics** gives a file with the number of requests and
   failures, the times of the last answer and the last failure (ISO 8601, UTC),
-  and the last values, without the address and the serial numbers.
+  the model and the firmware, and the last values, without the address, the MAC
+  address, and the serial numbers.
 
 ### Values to Know
 
@@ -699,15 +701,39 @@ it by 1000 when you use it in your own dashboards.
 There is no sensor for the AC input and the AC output of today, because their
 keys are not known.
 
+### Devices
+
+Home Assistant shows the battery as devices, each with its own sensors, serial
+number, and firmware:
+
+| Device                          | Holds                                                                       |
+| :------------------------------ | :-------------------------------------------------------------------------- |
+| `Indevolt API`                  | The system: totals, solar inputs, inverter, grid, bypass socket, and limits |
+| `Indevolt API - Master Battery` | The battery in the main unit                                                |
+| `Indevolt API - Battery Pack 1` | An extra battery pack; one device for each pack that is installed           |
+
+- The model, the firmware, and the MAC address of the system come from
+  `Sys.GetConfig` of the battery. Dynamis reads them as often as the slow
+  values, so a firmware update shows by itself.
+- Facts about the hardware, the health, the settings, and the firmware are under
+  **Diagnostic**. All sensors are on.
+- Home Assistant puts the name of the device before the name of a sensor, also
+  before a name that you gave the sensor yourself. Change the name of a device
+  on its page when you want other names. The entity IDs and the history stay.
+
+Up to v0.9.0 the sensors had no device. After the update most names look a
+little different, such as `Indevolt API Battery Power` in place of
+`Indevolt API - Battery Power`.
+
 ### Battery Packs
 
 The integration reads only the battery packs that are installed. It finds a new
-pack within about a minute, and makes its sensors.
+pack within about a minute, and makes its device and its sensors.
 
 After an [upgrade](#upgrade-from-v071-or-earlier) you can have sensors of packs
 that you do not have. They are unavailable. To remove them, open the settings of
 the integration, and select **Remove sensors of battery packs that are not
-installed**.
+installed**. This also removes the devices of those packs.
 
 ### Automations
 
@@ -827,6 +853,7 @@ Every line has a sentence, and then the facts as `name=value`:
 | :---------------------- | :---------------------------------------------------------------------------- |
 | `schedule`, `packs`     | The requests of each group, and the extra battery packs                       |
 | `read`                  | An answer, with its time and the keys without a value, or why it failed       |
+| `read_info`             | The model and the firmware, or why they could not be read                     |
 | `values`                | The keys of an answer with their values, only at the level `TRACE`            |
 | `start`, `stop`         | Dynamis starts or stops                                                       |
 | `stopped`               | The time schedule stopped after an error in the program                       |
@@ -842,9 +869,9 @@ Every line has a sentence, and then the facts as `name=value`:
 | `connection_test`       | The battery does not answer when it is added, or at an old or a new address   |
 
 The times have the form of ISO 8601, with the time zone. Dynamis does not log
-the address and the serial numbers, and it logs the measured values only at the
-level `TRACE`. The file can hold lines of other integrations, so read it before
-you share it.
+the address, the MAC address, and the serial numbers, and it logs the measured
+values only at the level `TRACE`. The file can hold lines of other integrations,
+so read it before you share it.
 
 ## Register Scanner
 

@@ -16,6 +16,7 @@ from .api import DynamisClient
 from .battery import Battery
 from .card import async_check_old_card, async_setup_card
 from .const import CONF_ADDRESS, CONF_MODE, DEFAULT_OPTIONS, DOMAIN, KEY_SERIAL, MODE_NORMAL, OPTION_GROUPS
+from .device import async_setup_devices
 from .log import log_event
 from .schedule import ReadError
 from .takeover import adopt_restful_sensors, remove_test_sensors
@@ -56,6 +57,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DynamisConfigEntry) -> b
         adopt_restful_sensors(hass, entry)
 
     entry.runtime_data = battery
+    async_setup_devices(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_create_background_task(hass, battery.async_run(), "dynamis schedule")
     entry.async_on_unload(entry.add_update_listener(_async_reload))

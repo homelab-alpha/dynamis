@@ -63,9 +63,7 @@ rules:
       by hand, not in CI.
 
   # Gold
-  devices:
-    status: todo
-    comment: Only the button has a device. A device would change the names of the sensors.
+  devices: done
   diagnostics: done
   discovery: done
   discovery-update-info: done
@@ -77,9 +75,7 @@ rules:
   docs-troubleshooting: done
   docs-use-cases: done
   dynamic-devices: done
-  entity-category:
-    status: todo
-    comment: The sensors keep the properties of the RESTful sensors, which have no category.
+  entity-category: done
   entity-device-class:
     status: todo
     comment: The apparent power, the reactive power, and the power factor of the inverter have no device class.

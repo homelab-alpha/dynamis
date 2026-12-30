@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
 import logging
 from typing import TYPE_CHECKING, Any
 
@@ -31,6 +32,10 @@ LONG_AWAY = 3600.0
 # The time to read everything once before the sensors are added.
 FIRST_READ_TIME = 8.0
 
+# Read the model and the firmware only when no other request is due within this time, and try again after a failure.
+INFO_ROOM = 1.0
+INFO_RETRY = 600.0
+
 
 # The sensors that show a text for a code, by key.
 WITH_CODES = [definition for definition in SENSORS if definition.codes]
@@ -38,6 +43,15 @@ CODES = {
     key: [definition for definition in WITH_CODES if key in definition.keys]
     for key in {key for definition in WITH_CODES for key in definition.keys}
 }
+
+
+@dataclass(frozen=True, slots=True)
+class BatteryInfo:
+    """What the battery tells about itself. The serial number is not here, because it is also a value."""
+
+    model: str | None = None
+    firmware: str | None = None
+    mac: str | None = None
 
 
 class Battery:
@@ -49,6 +63,8 @@ class Battery:
         self._intervals = dict(intervals)
         self._listeners: dict[int, set[Listener]] = {}
         self._pack_listeners: set[Listener] = set()
+        self._info_listeners: set[Listener] = set()
+        self._info_at = 0.0
         self._read_at: dict[int, float] = {}
         self._groups: dict[int, Group] = {}
         self._wake = asyncio.Event()
@@ -60,6 +76,7 @@ class Battery:
         self.schedule = Schedule({}, self._intervals, 0.0)
         self.values: dict[int, Any] = {}
         self.packs: set[int] = set()
+        self.info = BatteryInfo()
         self.is_away = False
         self._is_long_away = False
         self.statistics: dict[str, Any] = {
@@ -123,6 +140,9 @@ class Battery:
             if request is not None:
                 await self._async_send(request)
                 continue
+            if wait >= INFO_ROOM and not self._failures and self._now >= self._info_at:
+                await self._async_read_info()
+                continue
             self._wake.clear()
             try:
                 async with asyncio.timeout(wait):
@@ -135,6 +155,7 @@ class Battery:
         log_event(logging.DEBUG, "Reading all values now", "refresh")
         self._log_plan()
         self.schedule.refresh(self._now)
+        self._info_at = self._now
         self._wake.set()
 
     def listen(self, keys: Iterable[int], listener: Listener) -> Listener:
@@ -153,6 +174,11 @@ class Battery:
         """Call the listener when a battery pack is added. Returns a function that stops it."""
         self._pack_listeners.add(listener)
         return lambda: self._pack_listeners.discard(listener)
+
+    def listen_info(self, listener: Listener) -> Listener:
+        """Call the listener when the model or the firmware changes. Returns a function that stops it."""
+        self._info_listeners.add(listener)
+        return lambda: self._info_listeners.discard(listener)
 
     def is_recent(self, definition: SensorDefinition) -> bool:
         """Return if the values of a sensor are not too old."""
@@ -250,6 +276,30 @@ class Battery:
             log_event(logging.DEBUG, "Trying requests of the full size again", "full_size")
             self._plan()
         return True
+
+    async def _async_read_info(self) -> None:
+        """Read the model and the firmware, as often as the slow values. A failure does not count for the schedule."""
+        try:
+            info = await self._client.read_info()
+        except ReadError as err:
+            self._info_at = self._now + INFO_RETRY
+            text = "Could not read the model and the firmware"
+            log_event(logging.DEBUG, text, "read_info", Outcome.FAILURE, reason=err.failure, detail=err)
+            return
+        except Exception as err:  # noqa: BLE001 - one odd answer must not stop the schedule
+            self._info_at = self._now + INFO_RETRY
+            text = "Unexpected error while reading the model and the firmware"
+            log_event(logging.ERROR, text, "read_info", Outcome.FAILURE, exc_info=True, reason=type(err).__name__)
+            return
+        finally:
+            self.schedule.rest(self._now)
+        self._info_at = self._now + self._intervals[Group.SLOW]
+        text = "Read the model and the firmware"
+        log_event(logging.DEBUG, text, "read_info", model=info.model, firmware=info.firmware)
+        if info != self.info:
+            self.info = info
+            for listener in tuple(self._info_listeners):
+                listener()
 
     def _failed(self, schedule: Schedule, request: Request, failure: Failure, message: str) -> None:
         """Keep the last values, and plan the request again."""

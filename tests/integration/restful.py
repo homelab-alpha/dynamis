@@ -49,7 +49,6 @@ def restful_config(address: str) -> str:
         "unit": "unit_of_measurement",
         "device_class": "device_class",
         "state_class": "state_class",
-        "icon": "icon",
     }
     requests = []
     for start in range(0, len(SENSORS), KEYS_IN_A_REQUEST):

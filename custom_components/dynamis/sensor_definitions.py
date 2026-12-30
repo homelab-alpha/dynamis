@@ -1,8 +1,9 @@
 """The sensors of Dynamis.
 
 Dashboards, automations, and the history depend on the name, unique ID, unit,
-class, icon, and states of every sensor, so do not change them. The test
+class, and states of every sensor, so do not change them. The test
 `tests/integration/test_sensor_definitions.py` compares them with a fixed list.
+The icons are in `icons.py`.
 
 This file does not import Home Assistant, so the tests can run without it.
 """
@@ -69,7 +70,6 @@ class SensorDefinition:
     unit: str | None = None
     device_class: str | None = None
     state_class: str | None = None
-    icon: str | None = None
     codes: dict[int, str] | None = None
     # The key of older firmware, used when `key` has no value.
     old_key: int | None = None
@@ -230,7 +230,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Operating State",
         group=Group.FAST,
         kind=Kind.CODE,
-        icon="mdi:battery-sync",
         codes=BATTERY_OPERATING_STATES,
     ),
     SensorDefinition(
@@ -249,7 +248,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
-        icon="mdi:lightning-bolt-circle",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -275,7 +273,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_master_battery_serial_number",
         name="Indevolt API - Master Battery Serial Number",
         group=Group.SLOW,
-        icon="mdi:identifier",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -293,7 +290,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         unit="%",
         state_class="measurement",
-        icon="mdi:battery-arrow-down",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -330,7 +326,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -366,7 +361,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Master Battery Charge Cycle",
         group=Group.SLOW,
         unit="cycles",
-        icon="mdi:counter",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -374,7 +368,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_master_battery_electric_heating_state",
         name="Indevolt API - Master Battery Electric Heating State",
         kind=Kind.CODE,
-        icon="mdi:radiator",
         codes=HEATING_STATES,
         is_diagnostic=True,
     ),
@@ -394,7 +387,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
-        icon="mdi:heating-coil",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -402,7 +394,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_master_battery_state",
         name="Indevolt API - Master Battery State",
         kind=Kind.CODE,
-        icon="mdi:battery-sync",
         codes=PACK_STATES,
     ),
     SensorDefinition(
@@ -411,7 +402,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 1 Serial Number",
         group=Group.SLOW,
         pack=1,
-        icon="mdi:identifier",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -471,7 +461,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -501,7 +490,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=1,
         unit="cycles",
-        icon="mdi:counter",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -510,7 +498,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 1 Electric Heating State",
         kind=Kind.CODE,
         pack=1,
-        icon="mdi:radiator",
         codes=HEATING_STATES,
         is_diagnostic=True,
     ),
@@ -532,7 +519,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
-        icon="mdi:heating-coil",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -541,7 +527,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 1 State",
         kind=Kind.CODE,
         pack=1,
-        icon="mdi:battery-sync",
         codes=PACK_STATES,
     ),
     SensorDefinition(
@@ -550,7 +535,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 2 Serial Number",
         group=Group.SLOW,
         pack=2,
-        icon="mdi:identifier",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -610,7 +594,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -640,7 +623,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=2,
         unit="cycles",
-        icon="mdi:counter",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -649,7 +631,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 2 Electric Heating State",
         kind=Kind.CODE,
         pack=2,
-        icon="mdi:radiator",
         codes=HEATING_STATES,
         is_diagnostic=True,
     ),
@@ -671,7 +652,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
-        icon="mdi:heating-coil",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -680,7 +660,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 2 State",
         kind=Kind.CODE,
         pack=2,
-        icon="mdi:battery-sync",
         codes=PACK_STATES,
     ),
     SensorDefinition(
@@ -689,7 +668,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 3 Serial Number",
         group=Group.SLOW,
         pack=3,
-        icon="mdi:identifier",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -749,7 +727,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -779,7 +756,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=3,
         unit="cycles",
-        icon="mdi:counter",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -788,7 +764,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 3 Electric Heating State",
         kind=Kind.CODE,
         pack=3,
-        icon="mdi:radiator",
         codes=HEATING_STATES,
         is_diagnostic=True,
     ),
@@ -810,7 +785,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
-        icon="mdi:heating-coil",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -819,7 +793,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 3 State",
         kind=Kind.CODE,
         pack=3,
-        icon="mdi:battery-sync",
         codes=PACK_STATES,
     ),
     SensorDefinition(
@@ -828,7 +801,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 4 Serial Number",
         group=Group.SLOW,
         pack=4,
-        icon="mdi:identifier",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -888,7 +860,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -918,7 +889,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=4,
         unit="cycles",
-        icon="mdi:counter",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -927,7 +897,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 4 Electric Heating State",
         kind=Kind.CODE,
         pack=4,
-        icon="mdi:radiator",
         codes=HEATING_STATES,
         is_diagnostic=True,
     ),
@@ -949,7 +918,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
-        icon="mdi:heating-coil",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -958,7 +926,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 4 State",
         kind=Kind.CODE,
         pack=4,
-        icon="mdi:battery-sync",
         codes=PACK_STATES,
     ),
     SensorDefinition(
@@ -967,7 +934,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 5 Serial Number",
         group=Group.SLOW,
         pack=5,
-        icon="mdi:identifier",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1027,7 +993,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1057,7 +1022,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         pack=5,
         unit="cycles",
-        icon="mdi:counter",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1066,7 +1030,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 5 Electric Heating State",
         kind=Kind.CODE,
         pack=5,
-        icon="mdi:radiator",
         codes=PACK_5_HEATING_STATES,
         is_diagnostic=True,
     ),
@@ -1088,7 +1051,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
-        icon="mdi:heating-coil",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1097,7 +1059,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 5 State",
         kind=Kind.CODE,
         pack=5,
-        icon="mdi:battery-sync",
         codes=PACK_5_STATES,
     ),
     SensorDefinition(
@@ -1143,7 +1104,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
-        icon="mdi:solar-power-variant",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1151,7 +1111,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_mppt_1_operating_mode",
         name="Indevolt API - MPPT 1 Operating Mode",
         kind=Kind.CODE,
-        icon="mdi:state-machine",
         codes=MPPT_MODES,
         old_key=7119,
         is_diagnostic=True,
@@ -1161,7 +1120,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_mppt_1_event",
         name="Indevolt API - MPPT 1 Event",
         kind=Kind.EVENT,
-        icon="mdi:alert-circle",
         codes=MPPT_EVENTS,
         is_diagnostic=True,
     ),
@@ -1199,7 +1157,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
-        icon="mdi:solar-power-variant",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1207,7 +1164,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_mppt_2_operating_mode",
         name="Indevolt API - MPPT 2 Operating Mode",
         kind=Kind.CODE,
-        icon="mdi:state-machine",
         codes=MPPT_MODES,
         old_key=7124,
         is_diagnostic=True,
@@ -1217,7 +1173,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_mppt_2_event",
         name="Indevolt API - MPPT 2 Event",
         kind=Kind.EVENT,
-        icon="mdi:alert-circle",
         codes=MPPT_EVENTS,
         is_diagnostic=True,
     ),
@@ -1255,7 +1210,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
-        icon="mdi:solar-power-variant",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1263,7 +1217,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_mppt_3_operating_mode",
         name="Indevolt API - MPPT 3 Operating Mode",
         kind=Kind.CODE,
-        icon="mdi:state-machine",
         codes=MPPT_MODES,
         old_key=7126,
         is_diagnostic=True,
@@ -1273,7 +1226,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_mppt_3_event",
         name="Indevolt API - MPPT 3 Event",
         kind=Kind.EVENT,
-        icon="mdi:alert-circle",
         codes=MPPT_EVENTS,
         is_diagnostic=True,
     ),
@@ -1311,7 +1263,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="°C",
         device_class="temperature",
         state_class="measurement",
-        icon="mdi:solar-power-variant",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1319,7 +1270,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_mppt_4_operating_mode",
         name="Indevolt API - MPPT 4 Operating Mode",
         kind=Kind.CODE,
-        icon="mdi:state-machine",
         codes=MPPT_MODES,
         old_key=7127,
         is_diagnostic=True,
@@ -1329,7 +1279,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_mppt_4_event",
         name="Indevolt API - MPPT 4 Event",
         kind=Kind.EVENT,
-        icon="mdi:alert-circle",
         codes=MPPT_EVENTS,
         is_diagnostic=True,
     ),
@@ -1339,7 +1288,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Operating Mode",
         group=Group.FAST,
         kind=Kind.CODE,
-        icon="mdi:state-machine",
         codes=OPERATING_MODES,
     ),
     SensorDefinition(
@@ -1347,7 +1295,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_system_event",
         name="Indevolt API - System Event",
         kind=Kind.EVENT,
-        icon="mdi:alert-circle",
         codes=SYSTEM_EVENTS,
         is_diagnostic=True,
     ),
@@ -1357,6 +1304,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Capacity",
         group=Group.SLOW,
         unit="kWh",
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=2618,
@@ -1364,8 +1312,8 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Grid Charging Status",
         group=Group.FAST,
         kind=Kind.CODE,
-        icon="mdi:transmission-tower",
         codes=GRID_CHARGING_STATES,
+        is_diagnostic=True,
     ),
     SensorDefinition(
         key=2101,
@@ -1411,7 +1359,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Bypass Status",
         group=Group.FAST,
         kind=Kind.CODE,
-        icon="mdi:electric-switch",
         codes=BYPASS_STATES,
     ),
     SensorDefinition(
@@ -1420,7 +1367,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Bypass Operating Mode",
         group=Group.SLOW,
         kind=Kind.CODE,
-        icon="mdi:vector-arrange-above",
         codes=BYPASS_MODES,
         is_diagnostic=True,
     ),
@@ -1431,7 +1377,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         group=Group.SLOW,
         unit="%",
         state_class="measurement",
-        icon="mdi:battery-lock",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1440,7 +1385,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Light Status Indicator",
         group=Group.SLOW,
         kind=Kind.CODE,
-        icon="mdi:led-strip",
         codes=LIGHT_STATES,
         is_diagnostic=True,
     ),
@@ -1459,7 +1403,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Calibration Start Time",
         group=Group.SLOW,
         kind=Kind.CLOCK,
-        icon="mdi:clock-time-four-outline",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1477,7 +1420,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_device_serial_number",
         name="Indevolt API - Device Serial Number",
         group=Group.SLOW,
-        icon="mdi:identifier",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1485,7 +1427,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_master_battery_ems_firmware_version",
         name="Indevolt API - Master Battery EMS Firmware Version",
         group=Group.SLOW,
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1493,7 +1434,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_master_battery_bms_firmware_version",
         name="Indevolt API - Master Battery BMS Firmware Version",
         group=Group.SLOW,
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1501,7 +1441,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_master_battery_pcs_firmware_version",
         name="Indevolt API - Master Battery PCS Firmware Version",
         group=Group.SLOW,
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1509,7 +1448,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_master_battery_dc_dc_firmware_version",
         name="Indevolt API - Master Battery DC-DC Firmware Version",
         group=Group.SLOW,
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1518,7 +1456,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 1 DC-DC Firmware Version",
         group=Group.SLOW,
         pack=1,
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1527,7 +1464,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 1 BMS Firmware Version",
         group=Group.SLOW,
         pack=1,
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1536,7 +1472,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 2 DC-DC Firmware Version",
         group=Group.SLOW,
         pack=2,
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1545,7 +1480,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 2 BMS Firmware Version",
         group=Group.SLOW,
         pack=2,
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1554,7 +1488,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 3 DC-DC Firmware Version",
         group=Group.SLOW,
         pack=3,
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1563,7 +1496,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 3 BMS Firmware Version",
         group=Group.SLOW,
         pack=3,
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1572,7 +1504,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 4 DC-DC Firmware Version",
         group=Group.SLOW,
         pack=4,
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1581,7 +1512,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 4 BMS Firmware Version",
         group=Group.SLOW,
         pack=4,
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1590,7 +1520,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 5 DC-DC Firmware Version",
         group=Group.SLOW,
         pack=5,
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1599,7 +1528,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Pack 5 BMS Firmware Version",
         group=Group.SLOW,
         pack=5,
-        icon="mdi:chip",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1665,7 +1593,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_inverter_event",
         name="Indevolt API - Inverter Event",
         kind=Kind.EVENT,
-        icon="mdi:alert-circle",
         codes=INVERTER_EVENTS,
         is_diagnostic=True,
     ),
@@ -1685,7 +1612,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Cluster Role",
         group=Group.SLOW,
         kind=Kind.CODE,
-        icon="mdi:server-network",
         codes=CLUSTER_ROLES,
         is_diagnostic=True,
     ),
@@ -1695,7 +1621,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Cluster Type",
         group=Group.SLOW,
         kind=Kind.CODE,
-        icon="mdi:server-network",
         codes=CLUSTER_TYPES,
         is_diagnostic=True,
     ),
@@ -1713,7 +1638,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_p1_meter_connection_status",
         name="Indevolt API - P1 Meter Connection Status",
         kind=Kind.CODE,
-        icon="mdi:connection",
         codes=METER_CONNECTION_STATES,
         is_diagnostic=True,
     ),
@@ -1725,7 +1649,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="W",
         device_class="power",
         state_class="measurement",
-        icon="mdi:meter-electric",
     ),
     SensorDefinition(
         key=2107,

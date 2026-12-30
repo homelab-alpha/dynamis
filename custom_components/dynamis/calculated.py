@@ -292,7 +292,6 @@ class CalculatedDefinition:
     unit: str | None = None
     device_class: str | None = None
     state_class: str | None = "measurement"
-    icon: str | None = None
     digits: int | None = 2
     is_diagnostic: bool = False
 
@@ -456,7 +455,6 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         calculate=Calculator.last_day,
         sources=CYCLES,
         state_class=None,
-        icon="mdi:calendar-clock",
         is_diagnostic=True,
     ),
 )

@@ -30,6 +30,7 @@ from .const import (
     TEST_NAME_PREFIX,
 )
 from .device import PARTS, async_add_devices, device_identifier
+from .icons import icon_of
 from .sensor_definitions import BYPASS, ID_PREFIX, SENSORS, SYSTEM, SensorDefinition
 from .takeover import find_template_sensors
 from .values import has_value, state_of
@@ -100,7 +101,7 @@ class DynamisEntity(SensorEntity):
         self.part = definition.part
         self.pack = definition.pack
         self._attr_name = definition.name
-        self.sensor_id = definition.unique_id
+        self.sensor_id = self._definition_id = definition.unique_id
         if entry.data[CONF_MODE] == MODE_TEST:
             self._attr_name = TEST_NAME_PREFIX + definition.name.removeprefix(NAME_PREFIX)
             self.sensor_id = TEST_ID_PREFIX + definition.unique_id.removeprefix(ID_PREFIX)
@@ -120,7 +121,6 @@ class DynamisEntity(SensorEntity):
         self._attr_native_unit_of_measurement = definition.unit
         self._attr_device_class = SensorDeviceClass(definition.device_class) if definition.device_class else None
         self._attr_state_class = SensorStateClass(definition.state_class) if definition.state_class else None
-        self._attr_icon = definition.icon
         self._attr_entity_category = EntityCategory.DIAGNOSTIC if definition.is_diagnostic else None
         self._attr_device_info = DeviceInfo(identifiers={device_identifier(entry, definition.part)})
 
@@ -128,13 +128,19 @@ class DynamisEntity(SensorEntity):
     async def async_added_to_hass(self) -> None:
         """Follow the values of the battery."""
         self.async_on_remove(self._battery.listen(self._keys, self._handle_update))
-        self._update()
+        self._refresh()
 
     @callback
     def _handle_update(self) -> None:
         """Write the new state."""
-        self._update()
+        self._refresh()
         self.async_write_ha_state()
+
+    @callback
+    def _refresh(self) -> None:
+        """Take over the last values, with the icon that fits."""
+        self._update()
+        self._attr_icon = icon_of(self._definition_id, self.native_value if self.available else None)
 
     @callback
     def _update(self) -> None:
@@ -150,7 +156,7 @@ class DynamisSensor(DynamisEntity):
         super().__init__(entry, battery, definition)
         self._definition = definition
         self._is_numeric = bool(definition.unit or definition.device_class or definition.state_class)
-        self._update()
+        self._refresh()
 
     @override
     @callback
@@ -179,7 +185,7 @@ class CalculatedSensor(DynamisEntity):
         if definition.device_class == SensorDeviceClass.VOLTAGE:
             # Home Assistant shows a voltage without decimals, which says nothing about a cell.
             self._attr_suggested_display_precision = definition.digits
-        self._update()
+        self._refresh()
 
     @override
     @callback

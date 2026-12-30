@@ -50,6 +50,7 @@ from old_templates import TEMPLATES, template_config  # noqa: E402
 from restful import restful_config  # noqa: E402
 
 from custom_components.dynamis.calculated import CALCULATED_SENSORS  # noqa: E402
+from custom_components.dynamis.icons import icon_of  # noqa: E402
 from custom_components.dynamis.sensor_definitions import SENSORS  # noqa: E402
 
 BASE = "http://127.0.0.1:8123"
@@ -66,8 +67,8 @@ logger:
 """
 REST = "rest: !include restful.yaml\n"
 TEMPLATE = "template: !include templates.yaml\n"
-ATTRIBUTES = ("unit_of_measurement", "device_class", "state_class", "icon", "friendly_name")
-REGISTRY = ("entity_id", "unique_id", "name", "icon", "area_id", "original_icon", "disabled_by", "id")
+ATTRIBUTES = ("unit_of_measurement", "device_class", "state_class", "friendly_name")
+REGISTRY = ("entity_id", "unique_id", "name", "icon", "area_id", "disabled_by", "id")
 RENAMED = "indevolt_api_battery_soc_total"
 TOTAL = "sensor.indevolt_api_pv_generation_total_kwh"
 
@@ -256,6 +257,18 @@ async def check_devices(hass: HomeAssistant, battery: MockBattery, entry_id: str
         if part != definition.part or (item["entity_category"] == "diagnostic") != definition.is_diagnostic:
             wrong.append(definition.unique_id)
     check("every sensor has the right device and category", wrong)
+    states = await hass.states()
+    wrong = []
+    for definition in (*SENSORS, *CALCULATED_SENSORS):
+        item = registry.get(("dynamis", definition.unique_id))
+        # An icon that the user chose stays, and an unavailable sensor has the icon without a state.
+        if item is None or item["icon"]:
+            continue
+        state = states[item["entity_id"]]
+        value = None if state["state"] in ("unavailable", "unknown") else state["state"]
+        if state["attributes"].get("icon") != icon_of(definition.unique_id, value):
+            wrong.append(definition.unique_id)
+    check("every sensor has the icon of its state", wrong)
     button = next(item for item in registry.values() if item["entity_id"] == "button.dynamis_refresh_all_values")
     check("the button is under Configuration", ok=button["entity_category"] == "config")
 
@@ -363,7 +376,7 @@ async def check_templates(hass: HomeAssistant, before: dict[tuple[str, str], dic
         new = registry.get(("dynamis", definition.unique_id), {})
         state = view(states.get(old["entity_id"]))
         changed = {name: (old[name], new.get(name)) for name in REGISTRY if old[name] != new.get(name)}
-        texts = (definition.unit, definition.device_class, definition.state_class, definition.icon, shown(definition))
+        texts = (definition.unit, definition.device_class, definition.state_class, shown(definition))
         changed |= {name: (text, state.get(name)) for name, text in zip(ATTRIBUTES, texts, strict=True)
                     if text != state.get(name)}  # fmt: skip
         if state["state"] in ("MISSING", "unavailable", "An old text", "12.5"):
@@ -544,8 +557,6 @@ async def run(folder: Path, *, quick: bool) -> None:
             if test.pop("friendly_name") != shown(definition, "Dynamis Test"):
                 differences[definition.unique_id] = "friendly_name"
             restful.pop("friendly_name")
-            if definition.unique_id == RENAMED:
-                restful["icon"] = test["icon"]
             if test != restful:
                 differences[definition.unique_id] = (restful, test)
         check(f"{count} sensors give the same as the RESTful sensors", differences)

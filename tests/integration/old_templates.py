@@ -11,7 +11,7 @@ from pathlib import Path
 ALL = json.loads(Path(__file__).with_name("calculated.json").read_text(encoding="utf-8"))
 # The templates were for two battery packs.
 TEMPLATES = [sensor for sensor in ALL if sensor["pack"] <= 2]
-NAMES = {"unit": "unit_of_measurement", "device_class": "device_class", "state_class": "state_class", "icon": "icon"}
+NAMES = {"unit": "unit_of_measurement", "device_class": "device_class", "state_class": "state_class"}
 
 
 def template_config() -> str:

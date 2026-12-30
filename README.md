@@ -766,6 +766,9 @@ firmware; the battery does not report these for the other parts:
   the packs differ, or when the main unit is not a SolidFlex 2000.
 - Facts about the hardware, the health, the settings, and the firmware are under
   **Diagnostic**. All sensors are on.
+- The icon of a status follows its state: you see whether the battery charges or
+  discharges, and whether there is an event. The icon of a charge shows the
+  level. An icon that you chose yourself stays.
 - Home Assistant puts the name of the device before the name of a sensor, also
   before a name that you gave the sensor yourself. Change the name of a device
   on its page when you want other names. The entity IDs and the history stay.
@@ -781,7 +784,7 @@ little different:
 | `Indevolt API - Maximum AC Output Limit`                | `Indevolt API - AC Maximum Output Limit`           |
 | `Indevolt API - Off-grid Bypass Output (daily Wh)`      | `Indevolt API - Bypass Off-grid Output (daily Wh)` |
 | `Indevolt API - Master Battery Bypass Input (daily Wh)` | `Indevolt API - Bypass Input (daily Wh)`           |
-| `Indevolt API - PV Production Power` (template)         | `Indevolt API - Solar Power`                       |
+| `Indevolt API - PV Production Power` (template)         | `Indevolt API - Solar Production Power`            |
 
 ### Calculated Sensors
 

@@ -46,8 +46,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(Path(__file__).resolve().parent)]
 
 from mock_battery import INFO, VALUES, MockBattery  # noqa: E402
+from old_templates import TEMPLATES, template_config  # noqa: E402
 from restful import restful_config  # noqa: E402
-from template_sensors import TEMPLATES, template_config  # noqa: E402
 
 from custom_components.dynamis.calculated import CALCULATED_SENSORS  # noqa: E402
 from custom_components.dynamis.sensor_definitions import SENSORS  # noqa: E402

@@ -69,7 +69,7 @@ tests/
     ├── sensors.json                  # The fixed list of the sensors, as they were released
     ├── calculated.json               # The fixed list of the calculated sensors
     ├── restful.py                    # The RESTful sensors up to v0.7.1, for the takeover
-    ├── template_sensors.py           # The template sensors up to v0.2.0, for the takeover
+    ├── old_templates.py              # The template sensors up to v0.2.0, for the takeover
     ├── mock_battery.py               # Simulated battery with the local API
     └── load.py                       # Loads the integration without Home Assistant
 ```

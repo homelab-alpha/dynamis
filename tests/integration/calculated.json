@@ -6,7 +6,8 @@
     "pack": 0,
     "unit": "W",
     "device_class": "power",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_on_by_default": false
   },
   {
     "unique_id": "indevolt_api_battery_power_discharging",
@@ -15,7 +16,8 @@
     "pack": 0,
     "unit": "W",
     "device_class": "power",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_on_by_default": false
   },
   {
     "unique_id": "indevolt_api_master_battery_power",
@@ -76,10 +78,10 @@
     "name": "Indevolt API - PV Production Power",
     "part": "solar",
     "pack": 0,
-    "short_name": "Production Power",
     "unit": "W",
     "device_class": "power",
-    "state_class": "measurement"
+    "state_class": "measurement",
+    "is_on_by_default": false
   },
   {
     "unique_id": "indevolt_api_conversion_loss",
@@ -89,7 +91,8 @@
     "unit": "W",
     "device_class": "power",
     "state_class": "measurement",
-    "is_diagnostic": true
+    "is_diagnostic": true,
+    "is_on_by_default": false
   },
   {
     "unique_id": "indevolt_api_battery_time_remaining",
@@ -103,6 +106,7 @@
     "part": "system",
     "pack": 0,
     "unit": "min",
+    "device_class": "duration",
     "state_class": "measurement",
     "is_diagnostic": true
   },
@@ -164,6 +168,7 @@
     "part": "system",
     "pack": 0,
     "unit": "d",
+    "device_class": "duration",
     "state_class": "measurement",
     "is_diagnostic": true
   },

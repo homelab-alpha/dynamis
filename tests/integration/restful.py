@@ -8,6 +8,8 @@ from typing import Any
 
 SENSORS = json.loads(Path(__file__).with_name("sensors.json").read_text(encoding="utf-8"))
 KEYS_IN_A_REQUEST = 45
+# The classes that the sensors got in v0.12.0. The RESTful sensors did not have them.
+NEW_CLASSES = ("enum", "apparent_power", "reactive_power", "power_factor", "energy_storage")
 
 
 def _template(sensor: dict[str, Any]) -> str:
@@ -65,7 +67,11 @@ def restful_config(address: str) -> str:
                         "unique_id": sensor["unique_id"],
                         "value_template": _template(sensor),
                         "availability": _availability(sensor),
-                        **{theirs: sensor[ours] for ours, theirs in names.items() if ours in sensor},
+                        **{
+                            theirs: sensor[ours]
+                            for ours, theirs in names.items()
+                            if ours in sensor and sensor[ours] not in NEW_CLASSES
+                        },
                     }
                     for sensor in part
                 ],

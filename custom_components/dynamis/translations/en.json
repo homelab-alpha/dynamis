@@ -132,6 +132,230 @@
       "refresh": {
         "name": "Refresh all values"
       }
+    },
+    "sensor": {
+      "ac_input_power": {
+        "name": "Input"
+      },
+      "ac_input_total_kwh": {
+        "name": "Input (total kWh)"
+      },
+      "ac_output_power": {
+        "name": "Output"
+      },
+      "ac_output_total_kwh": {
+        "name": "Output (total kWh)"
+      },
+      "ac_round_trip_efficiency": {
+        "name": "AC Round Trip Efficiency"
+      },
+      "backup_soc": {
+        "name": "Backup Reserve SoC"
+      },
+      "battery_calibration_ac_charging_power_limit": {
+        "name": "Battery Calibration AC Charging Power Limit"
+      },
+      "battery_calibration_interval": {
+        "name": "Battery Calibration Interval"
+      },
+      "battery_calibration_start_time": {
+        "name": "Battery Calibration Start Time"
+      },
+      "battery_capacity": {
+        "name": "Battery Capacity"
+      },
+      "battery_charging_daily_kwh": {
+        "name": "Battery Charging (daily kWh)"
+      },
+      "battery_charging_total_kwh": {
+        "name": "Battery Charging (total kWh)"
+      },
+      "battery_completion_time": {
+        "name": "Battery Completion Time"
+      },
+      "battery_discharging_daily_kwh": {
+        "name": "Battery Discharging (daily kWh)"
+      },
+      "battery_discharging_total_kwh": {
+        "name": "Battery Discharging (total kWh)"
+      },
+      "battery_estimated_end_date": {
+        "name": "Battery Estimated End Date"
+      },
+      "battery_lifespan_remaining_days": {
+        "name": "Battery Lifespan Remaining (days)"
+      },
+      "battery_operating_state": {
+        "name": "Battery Operating State"
+      },
+      "battery_power": {
+        "name": "Battery Power"
+      },
+      "battery_power_charging": {
+        "name": "Battery Power Charging"
+      },
+      "battery_power_discharging": {
+        "name": "Battery Power Discharging"
+      },
+      "battery_soc_high_precision": {
+        "name": "Battery SoC High Precision"
+      },
+      "battery_soc_total": {
+        "name": "Battery SoC (total)"
+      },
+      "battery_time_remaining": {
+        "name": "Battery Time Remaining"
+      },
+      "battery_time_remaining_historical_data": {
+        "name": "Battery Time Remaining (historical data)"
+      },
+      "battery_usable_energy_status": {
+        "name": "Battery Usable Energy Status"
+      },
+      "bypass_operating_mode": {
+        "name": "Operating Mode"
+      },
+      "bypass_output_daily_wh": {
+        "name": "Output (daily Wh)"
+      },
+      "bypass_output_total_wh": {
+        "name": "Output (total Wh)"
+      },
+      "bypass_status": {
+        "name": "Status"
+      },
+      "cluster_role": {
+        "name": "Cluster Role"
+      },
+      "cluster_type": {
+        "name": "Cluster Type"
+      },
+      "conversion_loss": {
+        "name": "Conversion Loss"
+      },
+      "dc_round_trip_efficiency": {
+        "name": "DC Round Trip Efficiency"
+      },
+      "device_serial_number": {
+        "name": "Device Serial Number"
+      },
+      "grid_charging_status": {
+        "name": "Charging Status"
+      },
+      "grid_feed_in_power_limit": {
+        "name": "Feed-in Power Limit"
+      },
+      "inverter_efficiency": {
+        "name": "Inverter Efficiency"
+      },
+      "inverter_event": {
+        "name": "Event"
+      },
+      "inverter_input_power_limit": {
+        "name": "Input Power Limit"
+      },
+      "light_status_indicator": {
+        "name": "Light Status Indicator"
+      },
+      "master_battery_bypass_input_daily_wh": {
+        "name": "Input (daily Wh)"
+      },
+      "master_battery_bypass_input_total_wh": {
+        "name": "Input (total Wh)"
+      },
+      "maximum_ac_output_power_limit": {
+        "name": "Maximum Output Limit"
+      },
+      "mppt_event": {
+        "name": "Event"
+      },
+      "mppt_operating_mode": {
+        "name": "Operating Mode"
+      },
+      "off_grid_bypass_output_daily_wh": {
+        "name": "Off-grid Output (daily Wh)"
+      },
+      "off_grid_bypass_output_total_kwh": {
+        "name": "Off-grid Output (total kWh)"
+      },
+      "operating_mode": {
+        "name": "Operating Mode"
+      },
+      "p1_meter_connection_status": {
+        "name": "P1 Meter Connection Status"
+      },
+      "p1_meter_power": {
+        "name": "P1 Meter Power"
+      },
+      "pack_bms_firmware_version": {
+        "name": "BMS Firmware Version"
+      },
+      "pack_cell_1_voltage": {
+        "name": "Cell 1 Voltage"
+      },
+      "pack_cell_2_voltage": {
+        "name": "Cell 2 Voltage"
+      },
+      "pack_charge_cycle": {
+        "name": "Charge Cycle"
+      },
+      "pack_dc_dc_firmware_version": {
+        "name": "DC-DC Firmware Version"
+      },
+      "pack_dod": {
+        "name": "DoD"
+      },
+      "pack_electric_heating_power": {
+        "name": "Electric Heating Power"
+      },
+      "pack_electric_heating_state": {
+        "name": "Electric Heating State"
+      },
+      "pack_electric_heating_temperature": {
+        "name": "Electric Heating Temperature"
+      },
+      "pack_ems_firmware_version": {
+        "name": "EMS Firmware Version"
+      },
+      "pack_pcs_firmware_version": {
+        "name": "PCS Firmware Version"
+      },
+      "pack_serial_number": {
+        "name": "Serial Number"
+      },
+      "pack_soc": {
+        "name": "SoC"
+      },
+      "pack_soh": {
+        "name": "SoH"
+      },
+      "pack_state": {
+        "name": "State"
+      },
+      "pack_temperature_mos": {
+        "name": "Temperature (MOS)"
+      },
+      "pv_generation_daily_kwh": {
+        "name": "PV Generation (daily kWh)"
+      },
+      "pv_generation_total_kwh": {
+        "name": "PV Generation (total kWh)"
+      },
+      "pv_output_power": {
+        "name": "PV Output"
+      },
+      "pv_production_power": {
+        "name": "Production Power"
+      },
+      "solar_panels_performance": {
+        "name": "Panels Performance"
+      },
+      "system_event": {
+        "name": "System Event"
+      },
+      "transformer_temperature": {
+        "name": "Transformer Temperature"
+      }
     }
   },
   "exceptions": {

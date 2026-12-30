@@ -3,7 +3,8 @@
 Dashboards, automations, and the history depend on the name, unique ID, unit,
 class, and states of every sensor, so do not change them. The test
 `tests/integration/test_sensor_definitions.py` compares them with a fixed list.
-The icons are in `icons.py`.
+The name here gives the entity ID. The name that a user sees is in the
+translations, under the translation key. The icons are in `icons.py`.
 
 This file does not import Home Assistant, so the tests can run without it.
 """
@@ -12,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+import re
 
 
 class Group(StrEnum):
@@ -55,6 +57,20 @@ PARTS_BY_ID = {
     **{f"mppt_{number}_": f"mppt_{number}" for number in range(1, 5)},
     **{f"battery_pack_{number}_": f"pack_{number}" for number in range(1, 6)},
 }
+# The parts whose sensors have the same names, because the name of the device tells which one it is.
+SAME_NAMES = ((re.compile(r"(master_battery|battery_pack_\d)_"), "pack_"), (re.compile(r"mppt_\d_"), "mppt_"))
+
+
+def translation_key_of(unique_id: str, part: str, device_class: str | None) -> str | None:
+    """Return the key of the name in the translations, or None when Home Assistant names the sensor after its class."""
+    name = unique_id.removeprefix(ID_PREFIX)
+    field = name.removeprefix(f"{part}_")
+    if part == MASTER or part.startswith(("pack_", "mppt_")):
+        for start, key in SAME_NAMES:
+            if match := start.match(name):
+                field = name[match.end() :]
+                name = key + field
+    return None if field == device_class else name
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -75,6 +91,8 @@ class SensorDefinition:
     old_key: int | None = None
     # Home Assistant shows facts about the hardware, the health, and the settings apart from the other sensors.
     is_diagnostic: bool = False
+    # A sensor that few users need, or that changes often without telling more, is off until the user turns it on.
+    is_on_by_default: bool = True
 
     @property
     def keys(self) -> tuple[int, ...]:
@@ -86,6 +104,11 @@ class SensorDefinition:
         """Return the part that the sensor belongs to, such as the grid or a battery pack."""
         name = self.unique_id.removeprefix(ID_PREFIX)
         return next((part for start, part in PARTS_BY_ID.items() if name.startswith(start)), SYSTEM)
+
+    @property
+    def translation_key(self) -> str | None:
+        """Return the key of the name in the translations."""
+        return translation_key_of(self.unique_id, self.part, self.device_class)
 
     @property
     def decimals(self) -> int | None:
@@ -238,6 +261,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Operating State",
         group=Group.FAST,
         kind=Kind.CODE,
+        device_class="enum",
         codes=BATTERY_OPERATING_STATES,
     ),
     SensorDefinition(
@@ -376,6 +400,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_master_battery_electric_heating_state",
         name="Indevolt API - Master Battery Electric Heating State",
         kind=Kind.CODE,
+        device_class="enum",
         codes=HEATING_STATES,
         is_diagnostic=True,
     ),
@@ -402,6 +427,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_master_battery_state",
         name="Indevolt API - Master Battery State",
         kind=Kind.CODE,
+        device_class="enum",
         codes=PACK_STATES,
     ),
     SensorDefinition(
@@ -505,6 +531,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_battery_pack_1_electric_heating_state",
         name="Indevolt API - Battery Pack 1 Electric Heating State",
         kind=Kind.CODE,
+        device_class="enum",
         pack=1,
         codes=HEATING_STATES,
         is_diagnostic=True,
@@ -534,6 +561,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_battery_pack_1_state",
         name="Indevolt API - Battery Pack 1 State",
         kind=Kind.CODE,
+        device_class="enum",
         pack=1,
         codes=PACK_STATES,
     ),
@@ -638,6 +666,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_battery_pack_2_electric_heating_state",
         name="Indevolt API - Battery Pack 2 Electric Heating State",
         kind=Kind.CODE,
+        device_class="enum",
         pack=2,
         codes=HEATING_STATES,
         is_diagnostic=True,
@@ -667,6 +696,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_battery_pack_2_state",
         name="Indevolt API - Battery Pack 2 State",
         kind=Kind.CODE,
+        device_class="enum",
         pack=2,
         codes=PACK_STATES,
     ),
@@ -771,6 +801,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_battery_pack_3_electric_heating_state",
         name="Indevolt API - Battery Pack 3 Electric Heating State",
         kind=Kind.CODE,
+        device_class="enum",
         pack=3,
         codes=HEATING_STATES,
         is_diagnostic=True,
@@ -800,6 +831,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_battery_pack_3_state",
         name="Indevolt API - Battery Pack 3 State",
         kind=Kind.CODE,
+        device_class="enum",
         pack=3,
         codes=PACK_STATES,
     ),
@@ -904,6 +936,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_battery_pack_4_electric_heating_state",
         name="Indevolt API - Battery Pack 4 Electric Heating State",
         kind=Kind.CODE,
+        device_class="enum",
         pack=4,
         codes=HEATING_STATES,
         is_diagnostic=True,
@@ -933,6 +966,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_battery_pack_4_state",
         name="Indevolt API - Battery Pack 4 State",
         kind=Kind.CODE,
+        device_class="enum",
         pack=4,
         codes=PACK_STATES,
     ),
@@ -1037,6 +1071,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_battery_pack_5_electric_heating_state",
         name="Indevolt API - Battery Pack 5 Electric Heating State",
         kind=Kind.CODE,
+        device_class="enum",
         pack=5,
         codes=PACK_5_HEATING_STATES,
         is_diagnostic=True,
@@ -1066,6 +1101,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_battery_pack_5_state",
         name="Indevolt API - Battery Pack 5 State",
         kind=Kind.CODE,
+        device_class="enum",
         pack=5,
         codes=PACK_5_STATES,
     ),
@@ -1119,9 +1155,11 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_mppt_1_operating_mode",
         name="Indevolt API - MPPT 1 Operating Mode",
         kind=Kind.CODE,
+        device_class="enum",
         codes=MPPT_MODES,
         old_key=7119,
         is_diagnostic=True,
+        is_on_by_default=False,
     ),
     SensorDefinition(
         key=8138,
@@ -1172,9 +1210,11 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_mppt_2_operating_mode",
         name="Indevolt API - MPPT 2 Operating Mode",
         kind=Kind.CODE,
+        device_class="enum",
         codes=MPPT_MODES,
         old_key=7124,
         is_diagnostic=True,
+        is_on_by_default=False,
     ),
     SensorDefinition(
         key=8102,
@@ -1225,9 +1265,11 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_mppt_3_operating_mode",
         name="Indevolt API - MPPT 3 Operating Mode",
         kind=Kind.CODE,
+        device_class="enum",
         codes=MPPT_MODES,
         old_key=7126,
         is_diagnostic=True,
+        is_on_by_default=False,
     ),
     SensorDefinition(
         key=8132,
@@ -1278,9 +1320,11 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_mppt_4_operating_mode",
         name="Indevolt API - MPPT 4 Operating Mode",
         kind=Kind.CODE,
+        device_class="enum",
         codes=MPPT_MODES,
         old_key=7127,
         is_diagnostic=True,
+        is_on_by_default=False,
     ),
     SensorDefinition(
         key=8133,
@@ -1296,6 +1340,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Operating Mode",
         group=Group.FAST,
         kind=Kind.CODE,
+        device_class="enum",
         codes=OPERATING_MODES,
     ),
     SensorDefinition(
@@ -1312,6 +1357,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Battery Capacity",
         group=Group.SLOW,
         unit="kWh",
+        device_class="energy_storage",
         is_diagnostic=True,
     ),
     SensorDefinition(
@@ -1320,6 +1366,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Grid Charging Status",
         group=Group.FAST,
         kind=Kind.CODE,
+        device_class="enum",
         codes=GRID_CHARGING_STATES,
         is_diagnostic=True,
     ),
@@ -1367,6 +1414,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Bypass Status",
         group=Group.FAST,
         kind=Kind.CODE,
+        device_class="enum",
         codes=BYPASS_STATES,
     ),
     SensorDefinition(
@@ -1375,6 +1423,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Bypass Operating Mode",
         group=Group.SLOW,
         kind=Kind.CODE,
+        device_class="enum",
         codes=BYPASS_MODES,
         is_diagnostic=True,
     ),
@@ -1393,6 +1442,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Light Status Indicator",
         group=Group.SLOW,
         kind=Kind.CODE,
+        device_class="enum",
         codes=LIGHT_STATES,
         is_diagnostic=True,
     ),
@@ -1568,6 +1618,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_inverter_apparent_power",
         name="Indevolt API - Inverter Apparant Power",
         unit="VA",
+        device_class="apparent_power",
         state_class="measurement",
         is_diagnostic=True,
     ),
@@ -1576,6 +1627,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_inverter_reactive_power",
         name="Indevolt API - Inverter Reactive Power",
         unit="var",
+        device_class="reactive_power",
         state_class="measurement",
         is_diagnostic=True,
     ),
@@ -1584,6 +1636,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_inverter_power_factor",
         name="Indevolt API - Inverter Power Factor",
         unit="%",
+        device_class="power_factor",
         state_class="measurement",
         is_diagnostic=True,
     ),
@@ -1620,6 +1673,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Cluster Role",
         group=Group.SLOW,
         kind=Kind.CODE,
+        device_class="enum",
         codes=CLUSTER_ROLES,
         is_diagnostic=True,
     ),
@@ -1629,6 +1683,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         name="Indevolt API - Cluster Type",
         group=Group.SLOW,
         kind=Kind.CODE,
+        device_class="enum",
         codes=CLUSTER_TYPES,
         is_diagnostic=True,
     ),
@@ -1646,6 +1701,7 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unique_id="indevolt_api_p1_meter_connection_status",
         name="Indevolt API - P1 Meter Connection Status",
         kind=Kind.CODE,
+        device_class="enum",
         codes=METER_CONNECTION_STATES,
         is_diagnostic=True,
     ),

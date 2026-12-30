@@ -21,7 +21,12 @@ def template_config() -> str:
             "name": sensor["name"],
             "unique_id": sensor["unique_id"],
             "state": "{{ 12.5 }}" if "state_class" in sensor else "An old text",
-            **{theirs: sensor[ours] for ours, theirs in NAMES.items() if ours in sensor},
+            # The sensors got the class "duration" in v0.12.0.
+            **{
+                theirs: sensor[ours]
+                for ours, theirs in NAMES.items()
+                if ours in sensor and sensor[ours] != "duration"
+            },
         }
         for sensor in TEMPLATES
     ]

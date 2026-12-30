@@ -18,6 +18,7 @@ from load import ROOT, load
 definitions = load("sensor_definitions")
 values = load("values")
 const = load("const")
+calculated = load("calculated")
 
 FIELDS = ("name", "key", "old_key", "pack", "unit", "device_class", "state_class")
 
@@ -46,6 +47,8 @@ class SensorDefinitionsTest(unittest.TestCase):
                     self.assertEqual(fixed.get(field), getattr(self.sensors[unique_id], field))
             with self.subTest(sensor=unique_id, field="is_diagnostic"):
                 self.assertEqual(fixed.get("is_diagnostic", False), self.sensors[unique_id].is_diagnostic)
+            with self.subTest(sensor=unique_id, field="is_on_by_default"):
+                self.assertEqual(fixed.get("is_on_by_default", True), self.sensors[unique_id].is_on_by_default)
 
     def test_same_states(self) -> None:
         """The codes have the same texts."""
@@ -55,6 +58,18 @@ class SensorDefinitionsTest(unittest.TestCase):
                 codes = {str(code): text for code, text in (item.codes or {}).items()}
                 self.assertEqual(fixed.get("codes", {}), codes)
                 self.assertEqual(fixed["kind"], item.kind)
+
+    def test_options(self) -> None:
+        """A sensor with codes lists every text once, because Home Assistant refuses a state that is not in the list."""
+        for item in definitions.SENSORS:
+            options = values.options_of(item)
+            with self.subTest(sensor=item.unique_id):
+                self.assertEqual(item.device_class == "enum", options is not None)
+                if options is None:
+                    continue
+                self.assertEqual(len(options), len(set(options)))
+                for code in (*item.codes, 99999):
+                    self.assertIn(values.state_of(item, {item.key: code}), options)
 
     def test_packs(self) -> None:
         """Every sensor of an extra pack has its number, and the keys that find a pack exist."""
@@ -97,6 +112,55 @@ class SensorDefinitionsTest(unittest.TestCase):
         """The diagnostics know every serial number."""
         serials = {item.key for item in definitions.SENSORS if "serial" in item.unique_id}
         self.assertEqual(serials, set(const.SERIAL_KEYS))
+
+
+class NamesTest(unittest.TestCase):
+    """The names in the translations."""
+
+    ALL = (*definitions.SENSORS, *calculated.CALCULATED_SENSORS)
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        """Read the names in both languages."""
+        folder = ROOT / "custom_components/dynamis/translations"
+        cls.names = {
+            language: json.loads((folder / f"{language}.json").read_text(encoding="utf-8"))["entity"]["sensor"]
+            for language in ("en", "nl")
+        }
+
+    def test_every_sensor_has_a_name(self) -> None:
+        """Every key has a name in both languages, and every name belongs to a sensor."""
+        keys = {item.translation_key for item in self.ALL} - {None}
+        for language, names in self.names.items():
+            self.assertEqual(set(names), keys, language)
+            for key, texts in names.items():
+                self.assertTrue(texts["name"].strip(), key)
+                self.assertNotIn("{", texts["name"], key)
+
+    def test_name_of_the_class(self) -> None:
+        """Without a key, Home Assistant names a sensor after its class. An enumeration has no such name."""
+        for item in self.ALL:
+            if item.translation_key is None:
+                field = item.unique_id.removesuffix(f"_{item.device_class}")
+                self.assertNotEqual(field, item.unique_id)
+                self.assertNotEqual(item.device_class, "enum")
+
+    def test_names_differ(self) -> None:
+        """Two sensors of one device have different names."""
+        for language, names in self.names.items():
+            seen: set[tuple[str, str]] = set()
+            for item in self.ALL:
+                key = item.translation_key
+                name = (item.part, names[key]["name"] if key else item.device_class)
+                self.assertNotIn(name, seen, language)
+                seen.add(name)
+
+    def test_english_names(self) -> None:
+        """The English name on the device has only words of the full name."""
+        for item in self.ALL:
+            if key := item.translation_key:
+                words = set(self.names["en"][key]["name"].split())
+                self.assertLessEqual(words, set(item.name.split()), item.unique_id)
 
 
 class VersionTest(unittest.TestCase):

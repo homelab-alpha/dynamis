@@ -16,7 +16,7 @@ import math
 from typing import TYPE_CHECKING
 
 from .const import PACK_KEYS
-from .sensor_definitions import ID_PREFIX, MASTER, SENSORS, SOLAR, SYSTEM, pack_part
+from .sensor_definitions import ID_PREFIX, MASTER, SENSORS, SOLAR, SYSTEM, pack_part, translation_key_of
 from .texts import Texts, in_days
 from .values import state_of
 
@@ -278,8 +278,7 @@ def product(first: float | None, second: float | None) -> float | None:
 class CalculatedDefinition:
     """One calculated sensor.
 
-    `sources` are the sensors that it needs, without the first part of their unique IDs. `part` is the device, and
-    `short_name` is the name on that device when it is not the usual one.
+    `sources` are the sensors that it needs, without the first part of their unique IDs. `part` is the device.
     """
 
     unique_id: str
@@ -287,13 +286,18 @@ class CalculatedDefinition:
     calculate: Callable[[Calculator], State]
     sources: tuple[str, ...]
     part: str = SYSTEM
-    short_name: str | None = None
     pack: int = 0
     unit: str | None = None
     device_class: str | None = None
     state_class: str | None = "measurement"
     digits: int | None = 2
     is_diagnostic: bool = False
+    is_on_by_default: bool = True
+
+    @property
+    def translation_key(self) -> str | None:
+        """Return the key of the name in the translations."""
+        return translation_key_of(self.unique_id, self.part, self.device_class)
 
     @property
     def keys(self) -> tuple[int, ...]:
@@ -340,6 +344,7 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         unit="W",
         device_class="power",
         digits=None,
+        is_on_by_default=False,
     ),
     CalculatedDefinition(
         unique_id="indevolt_api_battery_power_discharging",
@@ -349,6 +354,7 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         unit="W",
         device_class="power",
         digits=None,
+        is_on_by_default=False,
     ),
     _power(MASTER_BATTERY, "Master Battery", 0),
     *(_power(f"battery_pack_{pack}", f"Battery Pack {pack}", pack) for pack in PACK_KEYS),
@@ -361,7 +367,7 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         unit="W",
         device_class="power",
         part=SOLAR,
-        short_name="Production Power",
+        is_on_by_default=False,
     ),
     CalculatedDefinition(
         unique_id="indevolt_api_conversion_loss",
@@ -371,6 +377,7 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         unit="W",
         device_class="power",
         is_diagnostic=True,
+        is_on_by_default=False,
     ),
     # Time.
     CalculatedDefinition(
@@ -386,6 +393,7 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         calculate=Calculator.minutes,
         sources=("battery_power", *CHARGE),
         unit="min",
+        device_class="duration",
         is_diagnostic=True,
     ),
     CalculatedDefinition(
@@ -447,6 +455,7 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         calculate=Calculator.days_left,
         sources=CYCLES,
         unit="d",
+        device_class="duration",
         is_diagnostic=True,
     ),
     CalculatedDefinition(

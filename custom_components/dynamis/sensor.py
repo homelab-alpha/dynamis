@@ -29,11 +29,11 @@ from .const import (
     TEST_ID_PREFIX,
     TEST_NAME_PREFIX,
 )
-from .device import PARTS, async_add_devices, device_identifier
+from .device import async_add_devices, device_identifier
 from .icons import icon_of
-from .sensor_definitions import BYPASS, ID_PREFIX, SENSORS, SYSTEM, SensorDefinition
+from .sensor_definitions import ID_PREFIX, SENSORS, Kind, SensorDefinition
 from .takeover import find_template_sensors
-from .values import has_value, state_of
+from .values import has_value, options_of, state_of
 
 PARALLEL_UPDATES = 0
 
@@ -90,7 +90,7 @@ class DynamisEntity(SensorEntity):
     """What all sensors have in common."""
 
     _attr_should_poll = False
-    _attr_has_entity_name = False
+    _attr_has_entity_name = True
 
     def __init__(
         self, entry: DynamisConfigEntry, battery: Battery, definition: SensorDefinition | CalculatedDefinition
@@ -100,24 +100,19 @@ class DynamisEntity(SensorEntity):
         self._keys = definition.keys
         self.part = definition.part
         self.pack = definition.pack
-        self._attr_name = definition.name
+        # The entity ID comes from the full English name, and not from the translated name, so it is always the same.
+        name = definition.name
+        is_on = definition.is_on_by_default
         self.sensor_id = self._definition_id = definition.unique_id
         if entry.data[CONF_MODE] == MODE_TEST:
-            self._attr_name = TEST_NAME_PREFIX + definition.name.removeprefix(NAME_PREFIX)
+            name = TEST_NAME_PREFIX + name.removeprefix(NAME_PREFIX)
             self.sensor_id = TEST_ID_PREFIX + definition.unique_id.removeprefix(ID_PREFIX)
+            # The test compares every sensor.
+            is_on = True
         self._attr_unique_id = self.sensor_id
-        self.entity_id = f"{Platform.SENSOR}.{slugify(self._attr_name)}"
-        short_name = definition.name.removeprefix(NAME_PREFIX)
-        if definition.part != SYSTEM and not short_name.startswith(device_name := f"{PARTS[definition.part].name} "):
-            # The name does not start with the name of the device, so give only the last part, such as "PV Output".
-            self._attr_has_entity_name = True
-            if definition.part == BYPASS:
-                # "Master Battery Bypass Input" is just the input of the bypass.
-                short_name = short_name.removeprefix("Master Battery ")
-            self._attr_name = short_name.replace(device_name, "")
-        if isinstance(definition, CalculatedDefinition) and definition.short_name:
-            self._attr_has_entity_name = True
-            self._attr_name = definition.short_name
+        self.entity_id = f"{Platform.SENSOR}.{slugify(name)}"
+        self._attr_translation_key = definition.translation_key
+        self._attr_entity_registry_enabled_default = is_on
         self._attr_native_unit_of_measurement = definition.unit
         self._attr_device_class = SensorDeviceClass(definition.device_class) if definition.device_class else None
         self._attr_state_class = SensorStateClass(definition.state_class) if definition.state_class else None
@@ -156,7 +151,10 @@ class DynamisSensor(DynamisEntity):
         super().__init__(entry, battery, definition)
         self._definition = definition
         self._attr_suggested_display_precision = definition.decimals
-        self._is_numeric = bool(definition.unit or definition.device_class or definition.state_class)
+        self._attr_options = options_of(definition)
+        self._is_numeric = definition.kind is Kind.VALUE and bool(
+            definition.unit or definition.device_class or definition.state_class
+        )
         self._refresh()
 
     @override

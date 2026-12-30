@@ -18,12 +18,11 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo, format_mac
 
 from .battery import Battery
-from .const import CONF_MODE, DOMAIN, KEY_SERIAL, MODE_TEST, NAME_PREFIX, PACK_KEYS, TEST_NAME_PREFIX
+from .const import CONF_MODE, DOMAIN, KEY_CAPACITY, KEY_SERIAL, MODE_TEST, NAME_PREFIX, PACK_KEYS, TEST_NAME_PREFIX
+from .models import model_name, pack_model
 from .sensor_definitions import AC, BYPASS, GRID, INVERTER, MASTER, SOLAR, SYSTEM, pack_part
 
 MANUFACTURER = "Indevolt"
-# The names of the models that are tested. Another model shows its own code.
-MODELS = {"CMS-SF2000": "SolidFlex 2000"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,28 +30,29 @@ class Part:
     """A part with its own name. Most have a serial number and firmware, by API key."""
 
     name: str
-    model: str
     serial: int | None = None
     firmware: dict[str, int] = field(default_factory=dict)
 
 
 PARTS = {
-    MASTER: Part("Master Battery", "Master Battery", 9008, {"EMS": 1118, "BMS": 1109, "PCS": 1119, "DC-DC": 1120}),
-    pack_part(1): Part("Battery Pack 1", "Battery Pack", 9032, {"BMS": 1137, "DC-DC": 1136}),
-    pack_part(2): Part("Battery Pack 2", "Battery Pack", 9051, {"BMS": 1139, "DC-DC": 1138}),
-    pack_part(3): Part("Battery Pack 3", "Battery Pack", 9070, {"BMS": 1141, "DC-DC": 1140}),
-    pack_part(4): Part("Battery Pack 4", "Battery Pack", 9165, {"BMS": 1143, "DC-DC": 1142}),
-    pack_part(5): Part("Battery Pack 5", "Battery Pack", 9218, {"BMS": 1099, "DC-DC": 1098}),
+    MASTER: Part("Master Battery", 9008, {"EMS": 1118, "BMS": 1109, "PCS": 1119, "DC-DC": 1120}),
+    pack_part(1): Part("Battery Pack 1", 9032, {"BMS": 1137, "DC-DC": 1136}),
+    pack_part(2): Part("Battery Pack 2", 9051, {"BMS": 1139, "DC-DC": 1138}),
+    pack_part(3): Part("Battery Pack 3", 9070, {"BMS": 1141, "DC-DC": 1140}),
+    pack_part(4): Part("Battery Pack 4", 9165, {"BMS": 1143, "DC-DC": 1142}),
+    pack_part(5): Part("Battery Pack 5", 9218, {"BMS": 1099, "DC-DC": 1098}),
     # The battery reports no serial number and no firmware for these.
-    INVERTER: Part("Inverter", "Inverter"),
-    GRID: Part("Grid", "Grid"),
-    AC: Part("AC", "AC"),
-    SOLAR: Part("Solar", "Solar"),
-    BYPASS: Part("Bypass", "Bypass Socket"),
-    **{f"mppt_{number}": Part(f"MPPT {number}", "Solar Input") for number in range(1, 5)},
+    INVERTER: Part("Inverter"),
+    GRID: Part("Grid"),
+    AC: Part("AC"),
+    SOLAR: Part("Solar"),
+    BYPASS: Part("Bypass"),
+    **{f"mppt_{number}": Part(f"MPPT {number}") for number in range(1, 5)},
 }
+PACK_PARTS = frozenset(pack_part(pack) for pack in PACK_KEYS)
 KEYS = (
     KEY_SERIAL,
+    KEY_CAPACITY,
     *(part.serial for part in PARTS.values() if part.serial is not None),
     *(key for part in PARTS.values() for key in part.firmware.values()),
 )
@@ -119,7 +119,7 @@ def _system_info(entry: ConfigEntry[Battery]) -> DeviceInfo:
     if serial := battery.values.get(KEY_SERIAL):
         info.serial_number = str(serial)
     if model := battery.info.model:
-        info.model = MODELS.get(model, model)
+        info.model = model_name(model)
         info.model_id = model
     if firmware := battery.info.firmware:
         info.sw_version = firmware
@@ -130,15 +130,21 @@ def _system_info(entry: ConfigEntry[Battery]) -> DeviceInfo:
 
 def _part_info(entry: ConfigEntry[Battery], part: str, system_id: str) -> DeviceInfo:
     """Return the information of a part of the system."""
-    values = entry.runtime_data.values
+    battery = entry.runtime_data
+    values = battery.values
     facts = PARTS[part]
     info = DeviceInfo(
         identifiers={device_identifier(entry, part)},
         name=f"{_name(entry)} - {facts.name}",
         manufacturer=MANUFACTURER,
-        model=facts.model,
         via_device_id=system_id,
     )
+    if part in PACK_PARTS:
+        if model := pack_model(battery.info.model, values.get(KEY_CAPACITY), len(battery.packs)):
+            info.model = model
+    elif model := battery.info.model:
+        # The other parts are in the main unit.
+        info.model = model_name(model)
     if facts.serial is not None and (serial := values.get(facts.serial)):
         info.serial_number = str(serial)
     versions = [f"{name} {values[key]}" for name, key in facts.firmware.items() if values.get(key) is not None]

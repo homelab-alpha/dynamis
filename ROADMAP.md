@@ -245,6 +245,7 @@ firmware, as in other integrations of Home Assistant.
       inverter, the grid with the P1 meter, the AC input and output, the bypass,
       the solar total, and each solar input.
 - [x] The model, the firmware, and the MAC address, from the battery itself.
+- [x] The model of the battery packs, from the total capacity.
 - [x] The facts about the hardware, the health, and the settings under
       **Diagnostic**, and the button **Refresh all values** under
       **Configuration**.

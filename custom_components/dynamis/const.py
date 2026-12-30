@@ -32,6 +32,7 @@ OPTION_LIMITS = {CONF_FAST: (3, 60), CONF_NORMAL: (30, 900), CONF_SLOW: (10, 144
 OPTION_GROUPS = {CONF_FAST: (Group.FAST, 1), CONF_NORMAL: (Group.NORMAL, 1), CONF_SLOW: (Group.SLOW, 60)}
 
 KEY_SERIAL = 0
+KEY_CAPACITY = 142
 
 # The state of charge and the voltage of the extra battery packs. A pack that has both is installed.
 PACK_KEYS = {1: (9016, 9020), 2: (9035, 9039), 3: (9054, 9058), 4: (9149, 9153), 5: (9202, 9206)}

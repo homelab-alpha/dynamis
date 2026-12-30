@@ -30,9 +30,10 @@ shift or new milestones are defined.
       9. [v0.8.0 — Integration](#v080--integration)
       10. [v0.9.0 — Integration: Finding and Logging](#v090--integration-finding-and-logging)
       11. [v0.10.0 — Integration: Devices](#v0100--integration-devices)
-      12. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
-      13. [No Version Yet — Integration: Debug Test](#no-version-yet--integration-debug-test)
-      14. [v1.0.0 — First Stable Release](#v100--first-stable-release)
+      12. [v0.11.0 — Integration: Calculated Values](#v0110--integration-calculated-values)
+      13. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
+      14. [No Version Yet — Integration: Debug Test](#no-version-yet--integration-debug-test)
+      15. [v1.0.0 — First Stable Release](#v100--first-stable-release)
    4. [Backlog](#backlog)
    5. [Out of Scope](#out-of-scope)
    6. [Contributing to the Roadmap](#contributing-to-the-roadmap)
@@ -52,7 +53,8 @@ sensors read the local API of the battery without overloading it.
 **Phase:** Early development. The sensors, the brand, and the card are ready and
 tested with a real battery. Since v0.8.0 they are one integration that reads the
 battery with a time schedule. v0.9.0 finds the battery by itself and shows in
-the log how the reading goes. The wall display gets a new design.
+the log how the reading goes. v0.10.0 puts the sensors in devices. v0.11.0 adds
+the values that the battery does not report. The wall display gets a new design.
 
 | Area                   | Status      |
 | :--------------------- | :---------- |
@@ -254,9 +256,43 @@ firmware, as in other integrations of Home Assistant.
       discharge.
 - [x] Tested in Home Assistant with a simulated battery, also as an update from
       v0.9.0-rc.1.
-- [ ] Tested with a real battery.
+- [x] Tested with a real battery.
 - [ ] Decide if the devices and the sensors get other names, such as
       `Master Battery SoC`.
+
+### v0.11.0 — Integration: Calculated Values
+
+**Goal:** The values that the battery does not report are sensors too, in one
+extra device with the name `Calculated`. They get a history, and automations can
+use them.
+
+- [ ] Show an example of the device and the names, and decide on it before the
+      work starts.
+- [ ] A device `Calculated` with these sensors:
+  - [ ] **Power:** the battery while it charges, the battery while it
+        discharges, the average of the battery, the master battery, each battery
+        pack, and the solar production.
+  - [ ] **Time:** the time that remains in minutes and as text, and the moment
+        at which the battery is full or at the reserve.
+  - [ ] **Energy:** the usable energy, or what is wrong when the charge is low.
+  - [ ] **Efficiency:** the inverter, the round trip of the AC and of the DC,
+        and the conversion loss.
+  - [ ] **Totals:** the voltage and the current of all batteries together.
+  - [ ] **Averages:** the voltage of the cells, and the voltage, the current,
+        the charge, the temperature, the MOSFET temperature, and the heating
+        temperature of the batteries.
+  - [ ] **Solar:** the average temperature of the solar inputs, and the
+        performance of the panels.
+  - [ ] **Lifespan:** the days that remain, and the expected end date.
+- [ ] Only the battery packs that are installed count, from none to five.
+- [ ] Settings for the installed power of the solar panels and for the number of
+      charge cycles.
+- [ ] Template sensors with the same unique IDs can be taken over, so their
+      entity IDs and history stay.
+- [ ] The card and the sensors show the same values.
+- [ ] No extra requests to the battery.
+- [ ] Tested in Home Assistant with a simulated battery.
+- [ ] Tested with a real battery.
 
 ### No Version Yet — Card: Wall Display
 

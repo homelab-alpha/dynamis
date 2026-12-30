@@ -87,6 +87,14 @@ class SensorDefinition:
         name = self.unique_id.removeprefix(ID_PREFIX)
         return next((part for start, part in PARTS_BY_ID.items() if name.startswith(start)), SYSTEM)
 
+    @property
+    def decimals(self) -> int | None:
+        """Return the decimals that Home Assistant shows, or None for its own choice.
+
+        It shows a voltage without decimals, and then all cells of a battery look the same.
+        """
+        return 2 if self.device_class == "voltage" and (self.part == MASTER or self.pack) else None
+
 
 def pack_part(pack: int) -> str:
     """Return the part of an extra battery pack."""

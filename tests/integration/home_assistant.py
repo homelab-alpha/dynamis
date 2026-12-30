@@ -269,6 +269,13 @@ async def check_devices(hass: HomeAssistant, battery: MockBattery, entry_id: str
         if state["attributes"].get("icon") != icon_of(definition.unique_id, value):
             wrong.append(definition.unique_id)
     check("every sensor has the icon of its state", wrong)
+    wrong = []
+    for definition in SENSORS:
+        item = registry.get(("dynamis", definition.unique_id))
+        shows = item["options"].get("sensor", {}).get("suggested_display_precision") if item else None
+        if item and definition.decimals is not None and shows != definition.decimals:
+            wrong.append(definition.unique_id)
+    check("the voltages of the batteries show their decimals", wrong)
     button = next(item for item in registry.values() if item["entity_id"] == "button.dynamis_refresh_all_values")
     check("the button is under Configuration", ok=button["entity_category"] == "config")
 
@@ -617,8 +624,11 @@ async def run(folder: Path, *, quick: bool) -> None:
                 names = (name, new.get("original_name") or "")
                 changed = {} if names[0].endswith(names[1]) and names[1] else {"original_name": names}
                 changed |= {name: (old[name], new.get(name)) for name in REGISTRY if old[name] != new.get(name)}
-                if old["options"] != new.get("options"):
-                    changed["options"] = (old["options"], new.get("options"))
+                options = old["options"]
+                if definition.decimals is not None:
+                    options = options | {"sensor": {"suggested_display_precision": definition.decimals}}
+                if options != new.get("options"):
+                    changed["options"] = (options, new.get("options"))
                 old_view, new_view = view(before_states[old["entity_id"]]), view(states.get(old["entity_id"]))
                 if definition.key == 1505:
                     old_view["state"] = "121.25"

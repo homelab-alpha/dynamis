@@ -284,6 +284,7 @@ use them.
   - [ ] **Solar:** the average temperature of the solar inputs, and the
         performance of the panels.
   - [ ] **Lifespan:** the days that remain, and the expected end date.
+- [ ] The texts are in English and Dutch, with a setting for the language.
 - [ ] Only the battery packs that are installed count, from none to five.
 - [ ] Settings for the installed power of the solar panels and for the number of
       charge cycles.
@@ -341,6 +342,10 @@ milestone. Community feedback on priority is welcome via
   complete?
 - Find the keys for the AC input and the AC output of today, and add a sensor
   for each.
+- Find out why `Battery Power Average` uses the average voltage of a cell, and
+  not of a battery. A battery has two cells in series, so the result is about
+  half of the average power of a battery. The calculation stays as it is until
+  this is clear, in the card and in v0.11.0.
 
 ## Out of Scope
 

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-30
+
 ### Added
 
 - feat(integration): add logging at every level [ecb9762](https://github.com/homelab-alpha/dynamis/commit/ecb9762e4c2d6d611d2614f26cd261c83c1eaa25) by [@homelab-alpha](https://github.com/homelab-alpha)
@@ -25,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - docs(readme): explain how to reload the browser [0b638c5](https://github.com/homelab-alpha/dynamis/commit/0b638c5416395e43ca400ba687e9b1b8f775792d) by [@homelab-alpha](https://github.com/homelab-alpha)
 - docs: sync the documentation for v0.9.0 [dc7cf31](https://github.com/homelab-alpha/dynamis/commit/dc7cf314ffe39e411acae79c8b7631ee9627bf2c) by [@homelab-alpha](https://github.com/homelab-alpha)
 - docs(roadmap): tick the v0.6.0 battery test [781db12](https://github.com/homelab-alpha/dynamis/commit/781db122ad5ed5091c55f5a2528b544838052b32) by [@homelab-alpha](https://github.com/homelab-alpha)
+- docs(roadmap): add a 24-hour debug test [d3057d0](https://github.com/homelab-alpha/dynamis/commit/d3057d0c3d5009f2c33c32fc441a0047c95c6e9f) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ## [0.8.0] - 2026-12-29
 

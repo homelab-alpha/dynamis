@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- feat(integration)!: move and remove sensors [3b23eda](https://github.com/homelab-alpha/dynamis/commit/3b23edadb26ae48f147bb48ae766dda25be24987) by [@homelab-alpha](https://github.com/homelab-alpha)
+
 ### Added
 
 - feat(integration): add the calculated sensors [5782487](https://github.com/homelab-alpha/dynamis/commit/5782487d62c15054e162eb4fc3521c5229ec3096) by [@homelab-alpha](https://github.com/homelab-alpha)

@@ -40,6 +40,23 @@ SOURCES: dict[str, Definitions] = {
     TEMPLATE: CALCULATED_SENSORS,
 }
 TEMPLATE_ISSUE = "template_sensors"
+# Sensors of earlier versions. `Battery Time Remaining` replaces the first two: the battery gives 9999 minutes when it
+# does not know the time, and its discharging time runs until 0 %, not until the reserve.
+REMOVED = (
+    "indevolt_api_battery_remaining_charging_time",
+    "indevolt_api_battery_remaining_discharging_time",
+    "indevolt_api_battery_packs_soc_average",
+    "indevolt_api_battery_power_average",
+    "indevolt_api_battery_cells_voltage_average",
+    "indevolt_api_battery_packs_current",
+    "indevolt_api_battery_packs_current_average",
+    "indevolt_api_battery_packs_electric_heating_temperature_average",
+    "indevolt_api_battery_packs_temperature_average",
+    "indevolt_api_battery_packs_temperature_mos_average",
+    "indevolt_api_battery_packs_voltage",
+    "indevolt_api_battery_packs_voltage_average",
+    "indevolt_api_mppt_temperature_average",
+)
 
 
 @callback
@@ -159,6 +176,21 @@ def find_unused_sensors(hass: HomeAssistant, entry: ConfigEntry, packs: Collecti
         for item in er.async_entries_for_config_entry(registry, entry.entry_id)
         if item.domain == Platform.SENSOR and item.unique_id in unused
     ]
+
+
+@callback
+def remove_old_sensors(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Remove the sensors that Dynamis does not have any more."""
+    registry = er.async_get(hass)
+    old = [
+        item.entity_id
+        for item in er.async_entries_for_config_entry(registry, entry.entry_id)
+        if item.domain == Platform.SENSOR and item.unique_id in REMOVED
+    ]
+    for entity_id in old:
+        registry.async_remove(entity_id)
+    if old:
+        log_event(logging.INFO, "Removed sensors of an earlier version", "sensors_removed", count=len(old))
 
 
 @callback

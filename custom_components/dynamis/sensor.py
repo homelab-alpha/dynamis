@@ -114,6 +114,9 @@ class DynamisEntity(SensorEntity):
                 # "Master Battery Bypass Input" is just the input of the bypass.
                 short_name = short_name.removeprefix("Master Battery ")
             self._attr_name = short_name.replace(device_name, "")
+        if isinstance(definition, CalculatedDefinition) and definition.short_name:
+            self._attr_has_entity_name = True
+            self._attr_name = definition.short_name
         self._attr_native_unit_of_measurement = definition.unit
         self._attr_device_class = SensorDeviceClass(definition.device_class) if definition.device_class else None
         self._attr_state_class = SensorStateClass(definition.state_class) if definition.state_class else None

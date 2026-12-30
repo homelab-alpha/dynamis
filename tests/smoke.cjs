@@ -261,7 +261,7 @@ async function testReference() {
         [...r.querySelectorAll(".cps button")].map((b) => `${b.dataset.v} ${b.lastChild.textContent}`).join(),
       );
     const counts = await buttons();
-    check("the buttons count the keys", counts === "all 213,same 174,several 0,wrong 0,absent 5,extra 34", counts);
+    check("the buttons count the keys", counts === "all 213,same 172,several 0,wrong 0,absent 5,extra 36", counts);
     const off = await root(page, (r) => [...r.querySelectorAll(".cps button:disabled")].map((b) => b.dataset.v).join());
     check("a state without keys has no active button", off === "several,wrong", off);
     const marks = (state) =>
@@ -282,7 +282,7 @@ async function testReference() {
     check("the arrow keys skip a button that is off", next === "absent", next);
     await act(page, '[data-v="extra"]');
     const rows = await root(page, (r) => r.querySelectorAll("#api tbody tr").length);
-    check("the docs have 34 keys without a sensor", (await marks("extra")).length === 34 && rows === 30, String(rows));
+    check("the docs have 36 keys without a sensor", (await marks("extra")).length === 36 && rows === 32, String(rows));
     // WebKit jumps to the top when the tables get other elements.
     await root(page, (r) => (window.tables = r.querySelector("#api .tables")));
     await act(page, '[data-k="api_keys"][data-v="docs"]');
@@ -571,17 +571,6 @@ async function testCalculated() {
       "Round trip DC": "90.0 %",
       "Round trip AC": "80.0 %",
       "Solar panel performance": "37.5 %",
-      "Average pack charge": "55.3 %",
-      "Average pack voltage": "6.7 V",
-      "All cell voltages together": "20.0 V",
-      "Average cell voltage": "3.34 V",
-      "Average pack current": "-39.77 A",
-      "All pack currents together": "-119.30 A",
-      "Average battery power": "-266 W",
-      "Average pack temperature": "22.7 °C",
-      "Average MOSFET temperature": "29.0 °C",
-      "Average heating element temperature": "21.0 °C",
-      "Average solar input temperature": "31.5 °C",
       "Battery life left": "21 y 6 mo 27 d",
       "Estimated end of life": "Jul 24, 2048",
     });
@@ -614,33 +603,11 @@ async function testCalculated() {
   const less = battery({ ...pack("battery_pack_2", { soc: 0, voltage: 0 }), battery_capacity: null });
   await withCard("calculated, one pack", { ...DATA, battery_cycles: 100 }, { states: less }, 1100, async (page) => {
     const got = await calculated(page);
-    same("the averages use the packs that are installed", got, {
-      "Average pack charge": "55.5 %",
-      "Average pack current": "-44.00 A",
-      "Battery life left": "0 d",
-    });
+    check("an old battery has no life left", got["Battery life left"] === "0 d");
     check("no panel performance without the installed power", got["Solar panel performance"] === undefined);
-    check(
-      "without the capacity the end time comes from the battery",
-      /in 3 h 20 min/.test(await text(page, "#sum")),
-      await text(page, "#sum"),
-    );
-    check(
-      "the times of the battery are in hours and minutes",
-      (await part(page, "battery_remaining_charging_time", "d")) === "3 h 20 min",
-    );
-    await setStates(page, { battery_remaining_charging_time: 9999 });
-    check("9999 minutes from the battery is no time", (await text(page, "#sum")).endsWith("Charging 800 W"));
-    check(
-      "9999 minutes is an en dash in the table",
-      (await part(page, "battery_remaining_charging_time", "d")) === "–",
-    );
-    await setStates(page, { battery_power: 700, battery_remaining_discharging_time: 1789 });
-    check(
-      "the discharging time of the battery, until 0 %, is not the time until the reserve",
-      (await text(page, "#sum")).endsWith("Discharging 700 W") &&
-        (await part(page, "battery_remaining_discharging_time", "d")) === "29 h 49 min",
-    );
+    check("without the capacity there is no end time", (await text(page, "#sum")).endsWith("Charging 800 W"));
+    await setStates(page, { battery_power: 700 });
+    check("also while the battery discharges", (await text(page, "#sum")).endsWith("Discharging 700 W"));
   });
 }
 

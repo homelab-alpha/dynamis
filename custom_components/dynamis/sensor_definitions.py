@@ -271,20 +271,6 @@ SENSORS: tuple[SensorDefinition, ...] = (
         state_class="measurement",
     ),
     SensorDefinition(
-        key=11019,
-        unique_id="indevolt_api_battery_remaining_charging_time",
-        name="Indevolt API - Battery Remaining Charging Time",
-        unit="min",
-        device_class="duration",
-    ),
-    SensorDefinition(
-        key=11020,
-        unique_id="indevolt_api_battery_remaining_discharging_time",
-        name="Indevolt API - Battery Remaining Discharging Time",
-        unit="min",
-        device_class="duration",
-    ),
-    SensorDefinition(
         key=9008,
         unique_id="indevolt_api_master_battery_serial_number",
         name="Indevolt API - Master Battery Serial Number",

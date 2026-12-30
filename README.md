@@ -93,9 +93,9 @@ A Home Assistant integration and dashboard card for Indevolt home batteries.
 **Dynamis** brings an Indevolt home battery into Home Assistant. It is one
 integration with two parts:
 
-- **Sensors** — 175 sensors that read the local API of the battery with a time
-  schedule, so the battery is not overloaded, and 31 sensors for values that the
-  battery does not report, such as averages and efficiencies.
+- **Sensors** — 173 sensors that read the local API of the battery with a time
+  schedule, so the battery is not overloaded, and 20 sensors for values that the
+  battery does not report, such as the time that remains and the efficiency.
 - **Card** — one clear card on the dashboard with the charge, the power, the
   time that remains, the battery packs, and the solar inputs. It has a standard
   mode for daily use and an advanced mode with a schematic, every value, and
@@ -367,8 +367,10 @@ These values change, so you can see a step in their charts:
 - The time that remains no longer counts an extra loss of 20%.
 - The efficiency of the inverter is unknown while the battery waits, not 0%.
 - A missing value no longer counts as 0.
-- The average power is that of a battery, and no longer that of a cell. A
-  battery has two cells, so it is about twice as high.
+
+The template sensors with a total or an average, such as `Battery Packs Current`
+and `MPPT Temperature Average`, have no replacement. Dynamis does not take them
+over, so remove them yourself, or keep them.
 
 ### Adjust the Card to Your System
 
@@ -439,7 +441,7 @@ your own sensor or script.
 | **Modbus**   | The registers for Modbus TCP and RTU: address, type, scale, and access         |
 | **MQTT**     | The topics and the points; the points have the same numbers as the HTTP API    |
 
-- **Tested** holds the 179 keys of the sensors, and compares them with the
+- **Tested** holds the 177 keys of the sensors, and compares them with the
   documentation of Indevolt. They are tested with a real battery, except those
   of packs 3, 4, and 5.
 - **Indevolt docs**, **Modbus**, and **MQTT** hold everything in the
@@ -452,11 +454,11 @@ compares, and the buttons above the tables show only the keys of one color:
 
 | Color  | Button                  | Keys | Meaning                                                     |
 | :----- | :---------------------- | ---: | :---------------------------------------------------------- |
-| None   | Correct                 |  174 | The documentation has the same key, or the key is confirmed |
+| None   | Correct                 |  172 | The documentation has the same key, or the key is confirmed |
 | Orange | Several keys            |    0 | The documentation has a second key for the same value       |
 | Red    | Different from the docs |    0 | The key means something else in the documentation           |
 | Purple | Not in the docs         |    5 | Only Dynamis has this key                                   |
-| Blue   | Only in the docs        |   34 | Dynamis has no sensor for this key, and it is not tested    |
+| Blue   | Only in the docs        |   36 | Dynamis has no sensor for this key                          |
 
 Eleven keys are confirmed as correct, although the documentation has a second
 key for them or does not have them. **Help** lists them, and also the keys that
@@ -635,16 +637,15 @@ When a sensor misses one request, the card keeps its last value for one minute.
 The battery does not report every value. The card calculates these from the
 sensors, with the packs that are installed:
 
-| Value                             | Calculation                                                                   |
-| :-------------------------------- | :---------------------------------------------------------------------------- |
-| Usable energy                     | Capacity × (charge − reserve), or the state when the charge is low            |
-| Time remaining, end time          | Energy until full or until the reserve ÷ the average power at the battery     |
-| System efficiency                 | Charging: battery ÷ (solar + AC input); discharging: AC output ÷ what goes in |
-| Conversion loss                   | Solar + AC input + battery − AC output                                        |
-| Round trip DC, round trip AC      | Total discharged ÷ total charged; total AC output ÷ total AC input            |
-| Solar panel performance           | Power of the solar inputs with panels ÷ their installed power                 |
-| Average and total of packs, cells | Charge, voltage, current, power, and temperatures                             |
-| Battery life left, end of life    | `battery_cycles` − charge cycles of the main unit, with one cycle a day       |
+| Value                          | Calculation                                                                   |
+| :----------------------------- | :---------------------------------------------------------------------------- |
+| Usable energy                  | Capacity × (charge − reserve), or the state when the charge is low            |
+| Time remaining, end time       | Energy until full or until the reserve ÷ the average power at the battery     |
+| System efficiency              | Charging: battery ÷ (solar + AC input); discharging: AC output ÷ what goes in |
+| Conversion loss                | Solar + AC input + battery − AC output                                        |
+| Round trip DC, round trip AC   | Total discharged ÷ total charged; total AC output ÷ total AC input            |
+| Solar panel performance        | Power of the solar inputs with panels ÷ their installed power                 |
+| Battery life left, end of life | `battery_cycles` − charge cycles of the main unit, with one cycle a day       |
 
 The power for the time that remains is measured at the battery, so the loss of
 the inverter is already in it. The card uses the average power of the last five
@@ -653,10 +654,8 @@ not make it jump. In the first minutes this can be every minute. A change
 between charging and discharging, or a new reserve, counts at once. The card
 reads the power of the last minutes from the history of Home Assistant.
 
-When a value is missing while the battery charges, the card shows the time that
-the battery reports. The discharging time that the battery reports runs until
-0%; the time on the card stops at the reserve. Above 24 hours the summary shows
-no end time, because the sun and the use of power change too much.
+When a value is missing, the card shows no time. Above 24 hours the summary
+shows no end time, because the sun and the use of power change too much.
 
 The power of the battery also decides whether the card shows charging,
 discharging, or standby. With little sun the battery itself reports standby
@@ -685,8 +684,8 @@ powered off.
 
 ## Sensors
 
-The integration makes 206 sensors: 155 for a battery with two extra packs, and
-17 for each of the packs 3, 4, and 5. Dynamis calculates 28 of the 155 itself;
+The integration makes 193 sensors: 142 for a battery with two extra packs, and
+17 for each of the packs 3, 4, and 5. Dynamis calculates 17 of the 142 itself;
 see [Calculated Sensors](#calculated-sensors). Their entity IDs start with
 `sensor.indevolt_api_`. The integration only reads; it does not change the
 battery. It supports one battery.
@@ -731,10 +730,11 @@ this sensor.
 battery reports it, although its unit is kWh. The card shows it in kWh. Divide
 it by 1000 when you use it in your own dashboards.
 
-`sensor.indevolt_api_battery_remaining_charging_time` and
-`sensor.indevolt_api_battery_remaining_discharging_time` give 9999 minutes when
-the battery does nothing. That is the default value of the battery, not a real
-time. The card shows no time then. Leave out this value in your own automations.
+There are no sensors for the charging time and the discharging time that the
+battery reports itself (keys 11019 and 11020). It gives 9999 minutes when it
+does not know the time, and its discharging time runs until 0%, not until the
+reserve. Use `sensor.indevolt_api_battery_time_remaining_historical_data`
+instead. Up to v0.10.0 Dynamis had these two sensors; an update removes them.
 
 There is no sensor for the AC input and the AC output of today, because their
 keys are not known.
@@ -756,7 +756,6 @@ firmware; the battery does not report these for the other parts:
 | `Indevolt API - Solar`          | The total of all solar inputs: the power and the energy                                          |
 | `Indevolt API - Bypass`         | The bypass socket: the state, the power, and the energy, also off-grid                           |
 | `Indevolt API - MPPT 1`         | A solar input; one device for each of the four                                                   |
-| `Indevolt API - Calculated`     | The values that the battery does not report; see [Calculated Sensors](#calculated-sensors)       |
 
 - The model, the firmware, and the MAC address of the system come from
   `Sys.GetConfig` of the battery. Dynamis reads them as often as the slow
@@ -782,22 +781,20 @@ little different:
 | `Indevolt API - Maximum AC Output Limit`                | `Indevolt API - AC Maximum Output Limit`           |
 | `Indevolt API - Off-grid Bypass Output (daily Wh)`      | `Indevolt API - Bypass Off-grid Output (daily Wh)` |
 | `Indevolt API - Master Battery Bypass Input (daily Wh)` | `Indevolt API - Bypass Input (daily Wh)`           |
+| `Indevolt API - PV Production Power` (template)         | `Indevolt API - Solar Power`                       |
 
 ### Calculated Sensors
 
-The battery does not report every value. The device `Indevolt API - Calculated`
-has 28 sensors for them with two extra packs. They ask nothing extra of the
-battery. They use the calculations of the [card](#calculated-values), so both
-show the same values.
+The battery does not report every value. Dynamis has 17 sensors for them with
+two extra packs. They ask nothing extra of the battery. They use the
+calculations of the [card](#calculated-values), so both show the same values.
+Each one is at the device that it is about:
 
-| Group           | Sensors                                                                                        |
-| :-------------- | :--------------------------------------------------------------------------------------------- |
-| Power           | Charging, discharging, average, each battery, solar production (negative), and conversion loss |
-| Time and energy | Time remaining as text and in minutes, completion time, and usable energy                      |
-| Efficiency      | Inverter, solar panels, and the round trip of the DC and the AC                                |
-| All batteries   | Total and average voltage and current, and average charge and temperatures                     |
-| Solar inputs    | Average temperature                                                                            |
-| Lifespan        | Remaining days, and the estimated end date                                                     |
+| Device                                                | Sensors                                                              | Diagnostic                                                                                                                                                                |
+| :---------------------------------------------------- | :------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Indevolt API`                                        | Charging power, discharging power, and the time that remains as text | The time that remains in minutes, completion time, usable energy, conversion loss, inverter efficiency, round trip of the DC and the AC, remaining days, and the end date |
+| `Indevolt API - Master Battery` and each battery pack | Power                                                                |                                                                                                                                                                           |
+| `Indevolt API - Solar`                                | Power, as a negative number                                          | Performance of the panels                                                                                                                                                 |
 
 Open the settings of the integration (the gear icon), and select **Calculated
 values**:
@@ -812,8 +809,7 @@ values**:
   usable energy, and the end date. All users see the same language. An
   automation that compares such a text has to use the right language; use the
   sensor in minutes when you can.
-- When a value of the battery is missing, an average uses the others. Everything
-  else is then unknown.
+- When a value of the battery is missing, the sensors that need it are unknown.
 - While the battery waits, the efficiency of the inverter is unknown, the
   minutes are 0, and the texts are `N/A` (`N.v.t.` in Dutch).
 - The time that remains can differ a little from the card, because each
@@ -822,8 +818,6 @@ values**:
   measure all values at the same time. The card shows a dash then.
 - The round trip of the AC is too high when solar panels are connected, because
   the solar energy also leaves through the AC output.
-- `Battery Power Average` is the average power of a battery, not the average
-  over time.
 
 ### Battery Packs
 
@@ -949,24 +943,24 @@ Every line has a sentence, and then the facts as `name=value`:
 2026-12-29 13:41:40.215+01:00 DEBUG (MainThread) [custom_components.dynamis] Read the battery: event=read outcome=success group=fast keys=28 duration_s=0.21
 ```
 
-| Event                   | Tells                                                                         |
-| :---------------------- | :---------------------------------------------------------------------------- |
-| `schedule`, `packs`     | The requests of each group, and the extra battery packs                       |
-| `read`                  | An answer, with its time and the keys without a value, or why it failed       |
-| `read_info`             | The model and the firmware, or why they could not be read                     |
-| `values`                | The keys of an answer with their values, only at the level `TRACE`            |
-| `start`, `stop`         | Dynamis starts or stops                                                       |
-| `stopped`               | The time schedule stopped after an error in the program                       |
-| `connection`            | The battery does not answer for three minutes or an hour, or it answers again |
-| `interval`              | The fast values are read less often after timeouts, or as before              |
-| `divide`, `full_size`   | A request that keeps failing is divided, or gets its full size again          |
-| `unknown_code`          | The battery gives a code that Dynamis has no text for                         |
-| `refresh`, `pack_found` | The button is pressed, or a new battery pack is found                         |
-| `takeover`              | The RESTful or template sensors are taken over, or a sensor is still in use   |
-| `test_sensors_removed`  | The sensors with a temporary name are removed                                 |
-| `sensors_removed`       | The sensors of battery packs that are not installed are removed               |
-| `address_changed`       | Dynamis uses a new address of the battery                                     |
-| `connection_test`       | The battery does not answer when it is added, or at an old or a new address   |
+| Event                   | Tells                                                                                      |
+| :---------------------- | :----------------------------------------------------------------------------------------- |
+| `schedule`, `packs`     | The requests of each group, and the extra battery packs                                    |
+| `read`                  | An answer, with its time and the keys without a value, or why it failed                    |
+| `read_info`             | The model and the firmware, or why they could not be read                                  |
+| `values`                | The keys of an answer with their values, only at the level `TRACE`                         |
+| `start`, `stop`         | Dynamis starts or stops                                                                    |
+| `stopped`               | The time schedule stopped after an error in the program                                    |
+| `connection`            | The battery does not answer for three minutes or an hour, or it answers again              |
+| `interval`              | The fast values are read less often after timeouts, or as before                           |
+| `divide`, `full_size`   | A request that keeps failing is divided, or gets its full size again                       |
+| `unknown_code`          | The battery gives a code that Dynamis has no text for                                      |
+| `refresh`, `pack_found` | The button is pressed, or a new battery pack is found                                      |
+| `takeover`              | The RESTful or template sensors are taken over, or a sensor is still in use                |
+| `test_sensors_removed`  | The sensors with a temporary name are removed                                              |
+| `sensors_removed`       | The sensors of battery packs that are not installed, or of an earlier version, are removed |
+| `address_changed`       | Dynamis uses a new address of the battery                                                  |
+| `connection_test`       | The battery does not answer when it is added, or at an old or a new address                |
 
 The times have the form of ISO 8601, with the time zone. Dynamis does not log
 the address, the MAC address, and the serial numbers, and it logs the measured

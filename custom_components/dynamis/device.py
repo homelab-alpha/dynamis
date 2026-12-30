@@ -18,7 +18,6 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo, format_mac
 
 from .battery import Battery
-from .calculated import CALCULATED
 from .const import CONF_MODE, DOMAIN, KEY_CAPACITY, KEY_SERIAL, MODE_TEST, NAME_PREFIX, PACK_KEYS, TEST_NAME_PREFIX
 from .models import model_name, pack_model
 from .sensor_definitions import AC, BYPASS, GRID, INVERTER, MASTER, SOLAR, SYSTEM, pack_part
@@ -48,8 +47,6 @@ PARTS = {
     AC: Part("AC"),
     SOLAR: Part("Solar"),
     BYPASS: Part("Bypass"),
-    # The values that Dynamis calculates.
-    CALCULATED: Part("Calculated"),
     **{f"mppt_{number}": Part(f"MPPT {number}") for number in range(1, 5)},
 }
 PACK_PARTS = frozenset(pack_part(pack) for pack in PACK_KEYS)
@@ -106,6 +103,18 @@ def _async_remove_unused(hass: HomeAssistant, entry: ConfigEntry[Battery]) -> No
     for pack in set(PACK_KEYS) - entry.runtime_data.packs:
         device = devices.async_get_device_by_identifier(device_identifier(entry, pack_part(pack)), entry.entry_id)
         if device and not er.async_entries_for_device(entities, device.id, include_disabled_entities=True):
+            devices.async_remove_device(device.id)
+
+
+@callback
+def async_remove_old_devices(hass: HomeAssistant, entry: ConfigEntry[Battery]) -> None:
+    """Remove a device of an earlier version, after its sensors moved. Home Assistant removes those that are left."""
+    devices = dr.async_get(hass)
+    entities = er.async_get(hass)
+    known = {device_identifier(entry, part) for part in (SYSTEM, *PARTS)}
+    for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
+        used = er.async_entries_for_device(entities, device.id, include_disabled_entities=True)
+        if not used and not known & device.identifiers:
             devices.async_remove_device(device.id)
 
 

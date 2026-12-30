@@ -55,24 +55,6 @@
     "state_class": "measurement"
   },
   {
-    "unique_id": "indevolt_api_battery_remaining_charging_time",
-    "name": "Indevolt API - Battery Remaining Charging Time",
-    "key": 11019,
-    "kind": "value",
-    "pack": 0,
-    "unit": "min",
-    "device_class": "duration"
-  },
-  {
-    "unique_id": "indevolt_api_battery_remaining_discharging_time",
-    "name": "Indevolt API - Battery Remaining Discharging Time",
-    "key": 11020,
-    "kind": "value",
-    "pack": 0,
-    "unit": "min",
-    "device_class": "duration"
-  },
-  {
     "unique_id": "indevolt_api_master_battery_serial_number",
     "name": "Indevolt API - Master Battery Serial Number",
     "key": 9008,

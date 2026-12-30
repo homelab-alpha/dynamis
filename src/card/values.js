@@ -32,7 +32,6 @@ class DynamisCardValues {
     const t = this._txt(name);
     if (t === null || t.trim() === "") return null;
     const n = Number(t);
-    if (name.startsWith("battery_remaining_") && n >= DYNAMIS_NO_TIME) return null;
     return Number.isFinite(n) ? n : null;
   }
 

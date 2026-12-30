@@ -42,8 +42,6 @@ function battery(over = {}) {
     battery_soc_total: 55,
     battery_soc_high_precision: 55.4,
     battery_capacity: 5.38,
-    battery_remaining_charging_time: 200,
-    battery_remaining_discharging_time: 0,
     transformer_temperature: 41,
     master_battery_dod: 90,
     ...pack("master_battery", {

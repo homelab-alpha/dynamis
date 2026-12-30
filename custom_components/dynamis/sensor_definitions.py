@@ -38,9 +38,10 @@ AC = "ac"
 SOLAR = "solar"
 BYPASS = "bypass"
 
-# The part of a sensor, by the start of its unique ID. All other sensors belong to the system.
+# The part of a sensor, by the start of its unique ID; the first match counts. All other sensors belong to the system.
 ID_PREFIX = "indevolt_api_"
 PARTS_BY_ID = {
+    "master_battery_bypass_": BYPASS,
     "master_battery_": MASTER,
     "inverter_": INVERTER,
     "grid_": GRID,

@@ -772,13 +772,14 @@ firmware; the battery does not report these for the other parts:
 Up to v0.9.0 the sensors had no device. After the update some names look a
 little different:
 
-| Up to v0.9.0                                       | Now                                                |
-| :------------------------------------------------- | :------------------------------------------------- |
-| `Indevolt API - Battery Power`                     | `Indevolt API Battery Power`                       |
-| `Indevolt API - PV Output`                         | `Indevolt API - Solar PV Output`                   |
-| `Indevolt API - P1 Meter Power`                    | `Indevolt API - Grid P1 Meter Power`               |
-| `Indevolt API - Maximum AC Output Limit`           | `Indevolt API - AC Maximum Output Limit`           |
-| `Indevolt API - Off-grid Bypass Output (daily Wh)` | `Indevolt API - Bypass Off-grid Output (daily Wh)` |
+| Up to v0.9.0                                            | Now                                                |
+| :------------------------------------------------------ | :------------------------------------------------- |
+| `Indevolt API - Battery Power`                          | `Indevolt API Battery Power`                       |
+| `Indevolt API - PV Output`                              | `Indevolt API - Solar PV Output`                   |
+| `Indevolt API - P1 Meter Power`                         | `Indevolt API - Grid P1 Meter Power`               |
+| `Indevolt API - Maximum AC Output Limit`                | `Indevolt API - AC Maximum Output Limit`           |
+| `Indevolt API - Off-grid Bypass Output (daily Wh)`      | `Indevolt API - Bypass Off-grid Output (daily Wh)` |
+| `Indevolt API - Master Battery Bypass Input (daily Wh)` | `Indevolt API - Bypass Input (daily Wh)`           |
 
 ### Calculated Sensors
 

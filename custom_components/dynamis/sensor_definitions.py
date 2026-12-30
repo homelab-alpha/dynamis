@@ -61,9 +61,11 @@ class SensorDefinition:
 
     @property
     def part(self) -> str:
-        """Return the part of the battery that the sensor belongs to: the system, the master battery, or a pack."""
+        """Return the part that the sensor belongs to: the system, the master battery, a pack, or a solar input."""
         if self.pack:
             return pack_part(self.pack)
+        if self.unique_id.startswith("indevolt_api_mppt_"):
+            return self.unique_id.removeprefix("indevolt_api_")[: len("mppt_1")]
         return MASTER if self.unique_id.startswith("indevolt_api_master_battery_") else SYSTEM
 
 

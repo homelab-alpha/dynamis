@@ -698,19 +698,25 @@ this sensor.
 battery reports it, although its unit is kWh. The card shows it in kWh. Divide
 it by 1000 when you use it in your own dashboards.
 
+`sensor.indevolt_api_battery_remaining_charging_time` and
+`sensor.indevolt_api_battery_remaining_discharging_time` give 9999 minutes when
+the battery does nothing. That is the default value of the battery, not a real
+time. The card shows no time then. Leave out this value in your own automations.
+
 There is no sensor for the AC input and the AC output of today, because their
 keys are not known.
 
 ### Devices
 
-Home Assistant shows the battery as devices, each with its own sensors, serial
-number, and firmware:
+Home Assistant shows the battery as devices, each with its own sensors. All
+except the solar inputs have a serial number and a firmware:
 
-| Device                          | Holds                                                                       |
-| :------------------------------ | :-------------------------------------------------------------------------- |
-| `Indevolt API`                  | The system: totals, solar inputs, inverter, grid, bypass socket, and limits |
-| `Indevolt API - Master Battery` | The battery in the main unit                                                |
-| `Indevolt API - Battery Pack 1` | An extra battery pack; one device for each pack that is installed           |
+| Device                          | Holds                                                             |
+| :------------------------------ | :---------------------------------------------------------------- |
+| `Indevolt API`                  | The system: totals, inverter, grid, bypass socket, and limits     |
+| `Indevolt API - Master Battery` | The battery in the main unit                                      |
+| `Indevolt API - Battery Pack 1` | An extra battery pack; one device for each pack that is installed |
+| `Indevolt API - MPPT 1`         | A solar input; one device for each of the four                    |
 
 - The model, the firmware, and the MAC address of the system come from
   `Sys.GetConfig` of the battery. Dynamis reads them as often as the slow

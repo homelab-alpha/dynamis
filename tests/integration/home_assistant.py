@@ -208,8 +208,14 @@ async def devices(hass: HomeAssistant, entry_id: str) -> dict[str, dict[str, Any
 async def check_devices(hass: HomeAssistant, battery: MockBattery, entry_id: str) -> None:
     """Check the information of the devices, and that it follows the battery."""
     found = await devices(hass, entry_id)
-    parts = ["", " - Battery Pack 1", " - Battery Pack 2", " - Master Battery"]
-    check("there is a device for the system, the master battery, and each pack",
+    parts = [
+        "",
+        " - Battery Pack 1",
+        " - Battery Pack 2",
+        *(f" - MPPT {number}" for number in range(1, 5)),
+        " - Master Battery",
+    ]
+    check("there is a device for the system, the master battery, each pack, and each solar input",
           ok=[f"Indevolt API{part}" for part in parts] == sorted(found))  # fmt: skip
     system = found["Indevolt API"]
     check("the system has its model, firmware, serial number, and MAC address",
@@ -224,6 +230,10 @@ async def check_devices(hass: HomeAssistant, battery: MockBattery, entry_id: str
     check("the master battery and the packs have their own serial number and firmware",
           [name for name, fact in facts.items() if (found[name]["serial_number"], found[name]["sw_version"]) != fact
            or found[name]["via_device_id"] != system["id"]])  # fmt: skip
+    solar = [found[f"Indevolt API - MPPT {number}"] for number in range(1, 5)]
+    check("a solar input has no serial number and no firmware",
+          [item["name"] for item in solar if item["serial_number"] or item["sw_version"]
+           or (item["model"], item["via_device_id"]) != ("Solar Input", system["id"])])  # fmt: skip
     ids = {item["id"]: name.removeprefix("Indevolt API").removeprefix(" - ") for name, item in found.items()}
     registry = await hass.registry()
     wrong = []
@@ -232,7 +242,9 @@ async def check_devices(hass: HomeAssistant, battery: MockBattery, entry_id: str
         if item is None:
             continue
         name = ids.get(item["device_id"], "?")
-        part = "system" if not name else "master" if name == "Master Battery" else f"pack_{name[-1]}"
+        part = {"": "system", "Master Battery": "master"}.get(
+            name, name.lower().replace("battery ", "").replace(" ", "_")
+        )
         if part != definition.part or (item["entity_category"] == "diagnostic") != definition.is_diagnostic:
             wrong.append(definition.unique_id)
     check("every sensor has the right device and category", wrong)

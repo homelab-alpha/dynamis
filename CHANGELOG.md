@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - feat(integration): add devices with their facts [d59bf36](https://github.com/homelab-alpha/dynamis/commit/d59bf3656bcb211469c6df7badadc92c71e42569) by [@homelab-alpha](https://github.com/homelab-alpha)
 - feat(integration): add devices for the parts [7b4e938](https://github.com/homelab-alpha/dynamis/commit/7b4e9388bacf6b70b0d75122e67d3c893553dbc6) by [@homelab-alpha](https://github.com/homelab-alpha)
 - feat(integration): add a device for the bypass [9c3a736](https://github.com/homelab-alpha/dynamis/commit/9c3a736ff9661863f87555ee2938f2a306c1a706) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(integration): add a device for the AC [666cbba](https://github.com/homelab-alpha/dynamis/commit/666cbba6d80150a3a35f441a229da0ddede16355) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ## [0.9.0] - 2026-12-30
 

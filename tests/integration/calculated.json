@@ -172,7 +172,6 @@
     "name": "Indevolt API - Battery Estimated End Date",
     "part": "system",
     "pack": 0,
-    "icon": "mdi:calendar-clock",
     "is_diagnostic": true
   }
 ]

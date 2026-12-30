@@ -56,12 +56,15 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
 - The repository is one integration (`custom_components/dynamis/`) with the
   sensors of an Indevolt home battery and the dashboard card (`src/`).
   `ROADMAP.md` lists the versions.
-- Never change the `unique_id`, name, unit, classes, icon, or states of a
-  sensor, otherwise users lose their history. `tests/integration/sensors.json`
-  holds them. A new sensor goes in both lists.
+- Never change the `unique_id`, name, unit, classes, or states of a sensor,
+  otherwise users lose their history. `tests/integration/sensors.json` holds
+  them. A new sensor goes in both lists.
+- `icons.py` holds the icons of the sensors, and those that follow the state. A
+  sensor needs an icon, unless the icon of its device class fits. A charge has
+  none, because the icon of Home Assistant shows the level.
 - `schedule.py`, `battery.py`, `log.py`, `values.py`, `models.py`,
-  `calculated.py`, `texts.py`, and `sensor_definitions.py` do not import Home
-  Assistant, so `npm run test:integration` runs without it. Run
+  `calculated.py`, `texts.py`, `icons.py`, and `sensor_definitions.py` do not
+  import Home Assistant, so `npm run test:integration` runs without it. Run
   `tests/integration/home_assistant.py` by hand after a change of the setup, the
   sensors, or the takeover.
 - Home Assistant 2026.12 uses `probatio` for schemas, not `voluptuous`.

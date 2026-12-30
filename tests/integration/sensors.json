@@ -5,7 +5,6 @@
     "key": 6001,
     "kind": "code",
     "pack": 0,
-    "icon": "mdi:battery-sync",
     "codes": {
       "1000": "Standby",
       "1001": "Charging",
@@ -31,7 +30,6 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:lightning-bolt-circle",
     "is_diagnostic": true
   },
   {
@@ -60,7 +58,6 @@
     "key": 9008,
     "kind": "value",
     "pack": 0,
-    "icon": "mdi:identifier",
     "is_diagnostic": true
   },
   {
@@ -81,7 +78,6 @@
     "pack": 0,
     "unit": "%",
     "state_class": "measurement",
-    "icon": "mdi:battery-arrow-down",
     "is_diagnostic": true
   },
   {
@@ -124,7 +120,6 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -167,7 +162,6 @@
     "kind": "value",
     "pack": 0,
     "unit": "cycles",
-    "icon": "mdi:counter",
     "is_diagnostic": true
   },
   {
@@ -176,7 +170,6 @@
     "key": 9080,
     "kind": "code",
     "pack": 0,
-    "icon": "mdi:radiator",
     "codes": {
       "0": "OFF",
       "1": "ON"
@@ -203,7 +196,6 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:heating-coil",
     "is_diagnostic": true
   },
   {
@@ -212,7 +204,6 @@
     "key": 9079,
     "kind": "code",
     "pack": 0,
-    "icon": "mdi:battery-sync",
     "codes": {
       "0": "Standby",
       "1": "Charging",
@@ -226,7 +217,6 @@
     "key": 9032,
     "kind": "value",
     "pack": 1,
-    "icon": "mdi:identifier",
     "is_diagnostic": true
   },
   {
@@ -290,7 +280,6 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -322,7 +311,6 @@
     "kind": "value",
     "pack": 1,
     "unit": "cycles",
-    "icon": "mdi:counter",
     "is_diagnostic": true
   },
   {
@@ -331,7 +319,6 @@
     "key": 9096,
     "kind": "code",
     "pack": 1,
-    "icon": "mdi:radiator",
     "codes": {
       "0": "OFF",
       "1": "ON"
@@ -358,7 +345,6 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:heating-coil",
     "is_diagnostic": true
   },
   {
@@ -367,7 +353,6 @@
     "key": 9095,
     "kind": "code",
     "pack": 1,
-    "icon": "mdi:battery-sync",
     "codes": {
       "0": "Standby",
       "1": "Charging",
@@ -381,7 +366,6 @@
     "key": 9051,
     "kind": "value",
     "pack": 2,
-    "icon": "mdi:identifier",
     "is_diagnostic": true
   },
   {
@@ -445,7 +429,6 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -477,7 +460,6 @@
     "kind": "value",
     "pack": 2,
     "unit": "cycles",
-    "icon": "mdi:counter",
     "is_diagnostic": true
   },
   {
@@ -486,7 +468,6 @@
     "key": 9112,
     "kind": "code",
     "pack": 2,
-    "icon": "mdi:radiator",
     "codes": {
       "0": "OFF",
       "1": "ON"
@@ -513,7 +494,6 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:heating-coil",
     "is_diagnostic": true
   },
   {
@@ -522,7 +502,6 @@
     "key": 9111,
     "kind": "code",
     "pack": 2,
-    "icon": "mdi:battery-sync",
     "codes": {
       "0": "Standby",
       "1": "Charging",
@@ -536,7 +515,6 @@
     "key": 9070,
     "kind": "value",
     "pack": 3,
-    "icon": "mdi:identifier",
     "is_diagnostic": true
   },
   {
@@ -600,7 +578,6 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -632,7 +609,6 @@
     "kind": "value",
     "pack": 3,
     "unit": "cycles",
-    "icon": "mdi:counter",
     "is_diagnostic": true
   },
   {
@@ -641,7 +617,6 @@
     "key": 9128,
     "kind": "code",
     "pack": 3,
-    "icon": "mdi:radiator",
     "codes": {
       "0": "OFF",
       "1": "ON"
@@ -668,7 +643,6 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:heating-coil",
     "is_diagnostic": true
   },
   {
@@ -677,7 +651,6 @@
     "key": 9127,
     "kind": "code",
     "pack": 3,
-    "icon": "mdi:battery-sync",
     "codes": {
       "0": "Standby",
       "1": "Charging",
@@ -691,7 +664,6 @@
     "key": 9165,
     "kind": "value",
     "pack": 4,
-    "icon": "mdi:identifier",
     "is_diagnostic": true
   },
   {
@@ -755,7 +727,6 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -787,7 +758,6 @@
     "kind": "value",
     "pack": 4,
     "unit": "cycles",
-    "icon": "mdi:counter",
     "is_diagnostic": true
   },
   {
@@ -796,7 +766,6 @@
     "key": 9144,
     "kind": "code",
     "pack": 4,
-    "icon": "mdi:radiator",
     "codes": {
       "0": "OFF",
       "1": "ON"
@@ -823,7 +792,6 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:heating-coil",
     "is_diagnostic": true
   },
   {
@@ -832,7 +800,6 @@
     "key": 9143,
     "kind": "code",
     "pack": 4,
-    "icon": "mdi:battery-sync",
     "codes": {
       "0": "Standby",
       "1": "Charging",
@@ -846,7 +813,6 @@
     "key": 9218,
     "kind": "value",
     "pack": 5,
-    "icon": "mdi:identifier",
     "is_diagnostic": true
   },
   {
@@ -910,7 +876,6 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -942,7 +907,6 @@
     "kind": "value",
     "pack": 5,
     "unit": "cycles",
-    "icon": "mdi:counter",
     "is_diagnostic": true
   },
   {
@@ -951,7 +915,6 @@
     "key": 9279,
     "kind": "code",
     "pack": 5,
-    "icon": "mdi:radiator",
     "codes": {
       "1000": "OFF",
       "1001": "ON"
@@ -978,7 +941,6 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:heating-coil",
     "is_diagnostic": true
   },
   {
@@ -987,7 +949,6 @@
     "key": 9278,
     "kind": "code",
     "pack": 5,
-    "icon": "mdi:battery-sync",
     "codes": {
       "1000": "Standby",
       "1001": "Charging",
@@ -1044,7 +1005,6 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:solar-power-variant",
     "is_diagnostic": true
   },
   {
@@ -1054,7 +1014,6 @@
     "kind": "code",
     "pack": 0,
     "old_key": 7119,
-    "icon": "mdi:state-machine",
     "codes": {
       "1": "Powered Off",
       "2": "Sleep",
@@ -1085,7 +1044,6 @@
     "key": 8138,
     "kind": "event",
     "pack": 0,
-    "icon": "mdi:alert-circle",
     "codes": {
       "1": "Overvoltage",
       "3": "Disconnected",
@@ -1135,7 +1093,6 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:solar-power-variant",
     "is_diagnostic": true
   },
   {
@@ -1145,7 +1102,6 @@
     "kind": "code",
     "pack": 0,
     "old_key": 7124,
-    "icon": "mdi:state-machine",
     "codes": {
       "1": "Powered Off",
       "2": "Sleep",
@@ -1176,7 +1132,6 @@
     "key": 8102,
     "kind": "event",
     "pack": 0,
-    "icon": "mdi:alert-circle",
     "codes": {
       "1": "Overvoltage",
       "3": "Disconnected",
@@ -1226,7 +1181,6 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:solar-power-variant",
     "is_diagnostic": true
   },
   {
@@ -1236,7 +1190,6 @@
     "kind": "code",
     "pack": 0,
     "old_key": 7126,
-    "icon": "mdi:state-machine",
     "codes": {
       "1": "Powered Off",
       "2": "Sleep",
@@ -1267,7 +1220,6 @@
     "key": 8132,
     "kind": "event",
     "pack": 0,
-    "icon": "mdi:alert-circle",
     "codes": {
       "1": "Overvoltage",
       "3": "Disconnected",
@@ -1317,7 +1269,6 @@
     "unit": "°C",
     "device_class": "temperature",
     "state_class": "measurement",
-    "icon": "mdi:solar-power-variant",
     "is_diagnostic": true
   },
   {
@@ -1327,7 +1278,6 @@
     "kind": "code",
     "pack": 0,
     "old_key": 7127,
-    "icon": "mdi:state-machine",
     "codes": {
       "1": "Powered Off",
       "2": "Sleep",
@@ -1358,7 +1308,6 @@
     "key": 8133,
     "kind": "event",
     "pack": 0,
-    "icon": "mdi:alert-circle",
     "codes": {
       "1": "Overvoltage",
       "3": "Disconnected",
@@ -1375,7 +1324,6 @@
     "key": 7101,
     "kind": "code",
     "pack": 0,
-    "icon": "mdi:state-machine",
     "codes": {
       "1": "Self-Consumption",
       "4": "Real-Time Control",
@@ -1388,7 +1336,6 @@
     "key": 11006,
     "kind": "event",
     "pack": 0,
-    "icon": "mdi:alert-circle",
     "codes": {
       "1": "Powered Off",
       "2": "Sleep",
@@ -1415,7 +1362,8 @@
     "key": 142,
     "kind": "value",
     "pack": 0,
-    "unit": "kWh"
+    "unit": "kWh",
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_grid_charging_status",
@@ -1423,11 +1371,11 @@
     "key": 2618,
     "kind": "code",
     "pack": 0,
-    "icon": "mdi:transmission-tower",
     "codes": {
       "1000": "Disabled",
       "1001": "Enabled"
-    }
+    },
+    "is_diagnostic": true
   },
   {
     "unique_id": "indevolt_api_ac_input_power",
@@ -1477,7 +1425,6 @@
     "key": 680,
     "kind": "code",
     "pack": 0,
-    "icon": "mdi:electric-switch",
     "codes": {
       "0": "Disabled",
       "1": "Enabled"
@@ -1489,7 +1436,6 @@
     "key": 11039,
     "kind": "code",
     "pack": 0,
-    "icon": "mdi:vector-arrange-above",
     "codes": {
       "0": "EPS Mode",
       "1": "Microinverter Mode"
@@ -1504,7 +1450,6 @@
     "pack": 0,
     "unit": "%",
     "state_class": "measurement",
-    "icon": "mdi:battery-lock",
     "is_diagnostic": true
   },
   {
@@ -1513,7 +1458,6 @@
     "key": 7171,
     "kind": "code",
     "pack": 0,
-    "icon": "mdi:led-strip",
     "codes": {
       "0": "OFF",
       "1": "ON",
@@ -1537,7 +1481,6 @@
     "key": 8647,
     "kind": "clock",
     "pack": 0,
-    "icon": "mdi:clock-time-four-outline",
     "is_diagnostic": true
   },
   {
@@ -1557,7 +1500,6 @@
     "key": 0,
     "kind": "value",
     "pack": 0,
-    "icon": "mdi:identifier",
     "is_diagnostic": true
   },
   {
@@ -1566,7 +1508,6 @@
     "key": 1118,
     "kind": "value",
     "pack": 0,
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -1575,7 +1516,6 @@
     "key": 1109,
     "kind": "value",
     "pack": 0,
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -1584,7 +1524,6 @@
     "key": 1119,
     "kind": "value",
     "pack": 0,
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -1593,7 +1532,6 @@
     "key": 1120,
     "kind": "value",
     "pack": 0,
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -1602,7 +1540,6 @@
     "key": 1136,
     "kind": "value",
     "pack": 1,
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -1611,7 +1548,6 @@
     "key": 1137,
     "kind": "value",
     "pack": 1,
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -1620,7 +1556,6 @@
     "key": 1138,
     "kind": "value",
     "pack": 2,
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -1629,7 +1564,6 @@
     "key": 1139,
     "kind": "value",
     "pack": 2,
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -1638,7 +1572,6 @@
     "key": 1140,
     "kind": "value",
     "pack": 3,
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -1647,7 +1580,6 @@
     "key": 1141,
     "kind": "value",
     "pack": 3,
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -1656,7 +1588,6 @@
     "key": 1142,
     "kind": "value",
     "pack": 4,
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -1665,7 +1596,6 @@
     "key": 1143,
     "kind": "value",
     "pack": 4,
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -1674,7 +1604,6 @@
     "key": 1098,
     "kind": "value",
     "pack": 5,
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -1683,7 +1612,6 @@
     "key": 1099,
     "kind": "value",
     "pack": 5,
-    "icon": "mdi:chip",
     "is_diagnostic": true
   },
   {
@@ -1763,7 +1691,6 @@
     "key": 8100,
     "kind": "event",
     "pack": 0,
-    "icon": "mdi:alert-circle",
     "codes": {
       "1": "DC Side Overvoltage",
       "2": "AC Connection Disconnected",
@@ -1801,7 +1728,6 @@
     "key": 606,
     "kind": "code",
     "pack": 0,
-    "icon": "mdi:server-network",
     "codes": {
       "1000": "Master",
       "1001": "Slave",
@@ -1815,7 +1741,6 @@
     "key": 669,
     "kind": "code",
     "pack": 0,
-    "icon": "mdi:server-network",
     "codes": {
       "1000": "Centralized",
       "1001": "Coordinated"
@@ -1838,7 +1763,6 @@
     "key": 7120,
     "kind": "code",
     "pack": 0,
-    "icon": "mdi:connection",
     "codes": {
       "1000": "Connected",
       "1001": "Disconnected"
@@ -1853,8 +1777,7 @@
     "pack": 0,
     "unit": "W",
     "device_class": "power",
-    "state_class": "measurement",
-    "icon": "mdi:meter-electric"
+    "state_class": "measurement"
   },
   {
     "unique_id": "indevolt_api_ac_input_total_kwh",

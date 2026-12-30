@@ -19,7 +19,7 @@ definitions = load("sensor_definitions")
 values = load("values")
 const = load("const")
 
-FIELDS = ("name", "key", "old_key", "pack", "unit", "device_class", "state_class", "icon")
+FIELDS = ("name", "key", "old_key", "pack", "unit", "device_class", "state_class")
 
 
 class SensorDefinitionsTest(unittest.TestCase):
@@ -39,7 +39,7 @@ class SensorDefinitionsTest(unittest.TestCase):
         self.assertGreaterEqual(len(self.sensors), 173)
 
     def test_same_properties(self) -> None:
-        """The name, keys, unit, classes, and icon are the same."""
+        """The name, keys, unit, and classes are the same."""
         for unique_id, fixed in self.fixed.items():
             for field in FIELDS:
                 with self.subTest(sensor=unique_id, field=field):

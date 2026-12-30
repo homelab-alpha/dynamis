@@ -1,8 +1,8 @@
 """Tests of the calculated sensors. Run: npm run test:integration.
 
-`calculated.json` holds the unique ID, the name, the unit, the classes, and the
-icon of each sensor. Most of them were template sensors up to v0.2.0, so a
-change would cost users their history.
+`calculated.json` holds the unique ID, the name, the unit, and the classes of
+each sensor. Most of them were template sensors up to v0.2.0, so a change would
+cost users their history.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ texts = load("texts")
 ZONE = timezone(timedelta(hours=1))
 NOON = datetime(2026, 12, 30, 12, 0, tzinfo=ZONE)
 KEYS = {item.unique_id.removeprefix("indevolt_api_"): item.key for item in definitions.SENSORS}
-FIELDS = ("name", "short_name", "part", "pack", "unit", "device_class", "state_class", "icon")
+FIELDS = ("name", "short_name", "part", "pack", "unit", "device_class", "state_class")
 
 
 def battery(name: str, soc: float, current: float, *cells: float) -> dict[str, float]:

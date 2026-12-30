@@ -63,6 +63,7 @@ tests/
     ├── test_schedule.py              # The time schedule, with a simulated battery and clock
     ├── test_sensor_definitions.py    # Every sensor against a fixed list
     ├── test_models.py                # The names of the models
+    ├── test_icons.py                 # The icons, also those that follow the state
     ├── test_calculated.py            # The calculated sensors and their texts
     ├── home_assistant.py             # Setup and takeover in a real Home Assistant, by hand
     ├── find_battery.py               # Finding the battery in the network, by hand
@@ -105,14 +106,16 @@ simulated battery. Tests never make real network calls.
 library, without Home Assistant:
 
 - `test_sensor_definitions.py` compares every sensor with `sensors.json`: the
-  unique ID, the name, the unit, the classes, the icon, the keys, and the texts
-  of the states. A difference would cost users their history, so it fails.
+  unique ID, the name, the unit, the classes, the keys, and the texts of the
+  states. A difference would cost users their history, so it fails.
 - `test_schedule.py` runs the time schedule with a simulated clock: the rhythm,
   timeouts, errors, empty answers, a slow battery, a battery that is away, a
   battery pack that is added, and the debug log.
 - `test_calculated.py` compares the calculated sensors with `calculated.json`,
   and checks every calculation, missing values, and the texts in both languages.
 - `test_models.py` finds the model of the battery packs with the total capacity.
+- `test_icons.py` checks that every sensor has a fitting icon, and that the icon
+  of a status follows its state.
 
 `tests/integration/home_assistant.py` starts a real Home Assistant with a
 simulated battery. It compares all sensors with the RESTful sensors, lets the

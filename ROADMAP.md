@@ -242,7 +242,7 @@ follows the rules of Home Assistant where they do not change the sensors.
 firmware, as in other integrations of Home Assistant.
 
 - [x] A device for the system, the master battery, each battery pack, the
-      inverter, the grid, the solar total, and each solar input.
+      inverter, the grid, the bypass, the solar total, and each solar input.
 - [x] The model, the firmware, and the MAC address, from the battery itself.
 - [x] The facts about the hardware, the health, and the settings under
       **Diagnostic**.

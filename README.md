@@ -714,12 +714,13 @@ firmware; the battery does not report these for the other parts:
 
 | Device                          | Holds                                                                              |
 | :------------------------------ | :--------------------------------------------------------------------------------- |
-| `Indevolt API`                  | The system: the charge, the energy, the AC output, the bypass socket, and settings |
+| `Indevolt API`                  | The system: the charge, the energy, the AC output, and settings                    |
 | `Indevolt API - Master Battery` | The battery in the main unit                                                       |
 | `Indevolt API - Battery Pack 1` | An extra battery pack; one device for each pack that is installed                  |
 | `Indevolt API - Inverter`       | The power, the frequency, and the input limit of the inverter                      |
 | `Indevolt API - Grid`           | The voltage and the frequency of the grid, charging from it, and the feed-in limit |
 | `Indevolt API - Solar`          | The total of all solar inputs: the power and the energy                            |
+| `Indevolt API - Bypass`         | The bypass socket: the state, the power, and the energy, also off-grid             |
 | `Indevolt API - MPPT 1`         | A solar input; one device for each of the four                                     |
 
 - The model, the firmware, and the MAC address of the system come from
@@ -731,10 +732,14 @@ firmware; the battery does not report these for the other parts:
   before a name that you gave the sensor yourself. Change the name of a device
   on its page when you want other names. The entity IDs and the history stay.
 
-Up to v0.9.0 the sensors had no device. After the update most names look a
-little different, such as `Indevolt API Battery Power` in place of
-`Indevolt API - Battery Power`, and `Indevolt API - Solar PV Output` in place of
-`Indevolt API - PV Output`.
+Up to v0.9.0 the sensors had no device. After the update some names look a
+little different:
+
+| Up to v0.9.0                                       | Now                                                |
+| :------------------------------------------------- | :------------------------------------------------- |
+| `Indevolt API - Battery Power`                     | `Indevolt API Battery Power`                       |
+| `Indevolt API - PV Output`                         | `Indevolt API - Solar PV Output`                   |
+| `Indevolt API - Off-grid Bypass Output (daily Wh)` | `Indevolt API - Bypass Off-grid Output (daily Wh)` |
 
 ### Battery Packs
 

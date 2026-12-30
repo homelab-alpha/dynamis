@@ -82,8 +82,8 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   parts, which `PARTS_BY_ID` finds with the start of the unique ID. Home
   Assistant puts the name of the device before the name of the sensor, and
   leaves it out when the sensor already starts with it. The names of the devices
-  are thus the first part of the names of the sensors. Only the device `Solar`
-  differs: its sensors start with `PV`.
+  are thus the first part of the names of the sensors. `sensor.py` shortens the
+  names that start with something else, such as `PV Output`.
 - A device shows its first sensor with the class `battery` as its charge. Do not
   give that class to a limit.
 - Test a change of the sensors in Home Assistant with a mocked API, and say

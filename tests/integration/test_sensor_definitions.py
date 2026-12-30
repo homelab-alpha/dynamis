@@ -69,11 +69,11 @@ class SensorDefinitionsTest(unittest.TestCase):
         """The name of a sensor starts with the name of its part, because the names of the devices need that."""
         names = {"system": "", "master": "Master Battery "} | {f"pack_{n}": f"Battery Pack {n} " for n in range(1, 6)}
         names |= {f"mppt_{n}": f"MPPT {n} " for n in range(1, 5)}
-        # The device is "Solar", but these names start with "PV"; sensor.py makes an exception for them.
-        names |= {"inverter": "Inverter ", "grid": "Grid ", "solar": "PV "}
+        # The names of "Solar" start with "PV", and some of "Bypass" with "Off-grid"; sensor.py shortens those names.
+        names |= {"inverter": "Inverter ", "grid": "Grid ", "solar": "PV ", "bypass": ("Bypass ", "Off-grid Bypass ")}
         self.assertEqual({item.part for item in definitions.SENSORS}, set(names))
         for item in definitions.SENSORS:
-            self.assertTrue(item.name.startswith(f"Indevolt API - {names[item.part]}"), item.unique_id)
+            self.assertTrue(item.name.removeprefix("Indevolt API - ").startswith(names[item.part]), item.unique_id)
 
     def test_battery_level(self) -> None:
         """Home Assistant shows the first battery sensor of a device as its charge, so a limit is not one."""

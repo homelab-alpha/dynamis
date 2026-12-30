@@ -159,7 +159,7 @@ class DynamisCardRender {
         value: this._num(m.roundDc, 1),
         unit: "%",
         note: t("battery_only"),
-        entity: "battery_discharging_total_kwh",
+        entity: this._sensorOr("dc_round_trip_efficiency", "battery_discharging_total_kwh"),
       },
     ];
     if (advanced) {
@@ -179,7 +179,7 @@ class DynamisCardRender {
         value: this._num(m.roundAc, 1),
         unit: "%",
         note: t("with_solar"),
-        entity: "ac_output_total_kwh",
+        entity: this._sensorOr("ac_round_trip_efficiency", "ac_output_total_kwh"),
       });
     }
     return `<div class="sgrid n${tiles.length}">${tiles.map((x) => this._tile(x)).join("")}</div>`;

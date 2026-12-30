@@ -5,6 +5,11 @@ class DynamisCardValues {
     return this._config.entity_prefix + name;
   }
 
+  /** The sensor of a value that the card calculates, or `other` while that sensor does not exist. */
+  _sensorOr(name, other) {
+    return this._hass.states[this._id(name)] ? name : other;
+  }
+
   /**
    * State of a sensor as text, or null. A sensor that became unavailable keeps its last value for DYNAMIS_HOLD_MS,
    * because the battery sometimes misses one request.

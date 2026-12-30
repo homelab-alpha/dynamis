@@ -76,7 +76,7 @@
     "name": "Indevolt API - PV Production Power",
     "part": "solar",
     "pack": 0,
-    "short_name": "Power",
+    "short_name": "Production Power",
     "unit": "W",
     "device_class": "power",
     "state_class": "measurement"

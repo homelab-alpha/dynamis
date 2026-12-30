@@ -1,6 +1,6 @@
 {
   "name": "dynamis",
-  "version": "0.10.0",
+  "version": "0.11.0-rc.3",
   "private": true,
   "description": "A Home Assistant integration and dashboard card for Indevolt home batteries.",
   "license": "Apache-2.0",

@@ -1322,7 +1322,7 @@ const DYNAMIS_I18N_EN = {
   a_tested: "Tested",
   a_docs: "Indevolt docs",
   a_note_tested:
-    "The keys of the Dynamis sensors, compared with the documentation of Indevolt. Keys that are only in the docs have no sensor. Those keys, packs 3 to 5, and the state of the solar inputs are not tested with a real battery.",
+    "The keys of the Dynamis sensors, compared with the documentation of Indevolt. Keys that are only in the docs have no sensor. Those keys and packs 3 to 5 are not tested with a real battery.",
   a_note_docs:
     "All keys in the documentation of Indevolt. The card uses a part of them, see Tested. The others are not tested.",
   a_note_modbus:
@@ -1793,7 +1793,7 @@ const DYNAMIS_I18N_NL = {
   a_tested: "Getest",
   a_docs: "Indevolt-docs",
   a_note_tested:
-    "De sleutels van de sensoren van Dynamis, vergeleken met de documentatie van Indevolt. Sleutels die alleen in de docs staan, hebben geen sensor. Die sleutels, pack 3 tot en met 5 en de status van de zonne-ingangen zijn niet getest met een echte accu.",
+    "De sleutels van de sensoren van Dynamis, vergeleken met de documentatie van Indevolt. Sleutels die alleen in de docs staan, hebben geen sensor. Die sleutels en pack 3 tot en met 5 zijn niet getest met een echte accu.",
   a_note_docs:
     "Alle sleutels in de documentatie van Indevolt. De kaart gebruikt een deel ervan, zie Getest. De andere zijn niet getest.",
   a_note_modbus:

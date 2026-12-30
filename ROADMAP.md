@@ -32,8 +32,9 @@ shift or new milestones are defined.
       11. [v0.10.0 — Integration: Devices](#v0100--integration-devices)
       12. [v0.11.0 — Integration: Calculated Values](#v0110--integration-calculated-values)
       13. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
-      14. [No Version Yet — Integration: Debug Test](#no-version-yet--integration-debug-test)
-      15. [v1.0.0 — First Stable Release](#v100--first-stable-release)
+      14. [No Version Yet — Integration: Quality Scale](#no-version-yet--integration-quality-scale)
+      15. [No Version Yet — Integration: Debug Test](#no-version-yet--integration-debug-test)
+      16. [v1.0.0 — First Stable Release](#v100--first-stable-release)
    4. [Backlog](#backlog)
    5. [Out of Scope](#out-of-scope)
    6. [Contributing to the Roadmap](#contributing-to-the-roadmap)
@@ -298,6 +299,25 @@ does not work as intended yet. It gets a version when the design is clear.
 - [ ] Build the new design.
 - [ ] Tested on a real wall display.
 
+### No Version Yet — Integration: Quality Scale
+
+**Goal:** Meet the open rules of the
+[quality scale](./custom_components/dynamis/quality_scale.yaml) of Home
+Assistant. The work starts when v0.11.0 is released.
+
+- [ ] Run the tests with Home Assistant in CI, also those of the setup
+      (`config-flow-test-coverage`).
+- [ ] Measure the coverage again, with the devices and the calculated sensors
+      (`test-coverage`).
+- [ ] Names of the sensors that belong to their device (`has-entity-name`), and
+      that can be translated (`entity-translations`).
+- [ ] A device class for the apparent power, the reactive power, and the power
+      factor of the inverter (`entity-device-class`).
+- [ ] Decide which sensors are off by default (`entity-disabled-by-default`).
+- [ ] The icons in `icons.json` (`icon-translations`).
+- [ ] The entity IDs and the history of the sensors stay the same.
+- [ ] Update the comments in the quality scale, and the documentation.
+
 ### No Version Yet — Integration: Debug Test
 
 **Goal:** Know how the integration reads a real battery during a whole day and
@@ -325,11 +345,6 @@ milestone. Community feedback on priority is welcome via
 
 - Control the battery with the integration and the card, such as the LED
   indicator and the bypass socket.
-- Names of the sensors that can be translated. The entity IDs and the history
-  stay, but the names on the screen change.
-- Meet the other rules of the
-  [quality scale](./custom_components/dynamis/quality_scale.yaml) of Home
-  Assistant, such as tests with Home Assistant in CI.
 - Turn the views **API** and **Help** on and off in the visual editor.
 - Review the explanations in **Help** again: are they correct, clear, and
   complete?
@@ -340,6 +355,7 @@ milestone. Community feedback on priority is welcome via
 
 The following are explicitly **not** planned for this project:
 
+- Batteries of Indevolt of generation 1, such as the BK1600.
 - Batteries of other brands.
 
 ## Contributing to the Roadmap

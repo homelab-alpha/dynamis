@@ -6,7 +6,7 @@ every session. Keep it short and update it when a rule changes.
 ## Project
 
 dynamis: A Home Assistant integration and dashboard card for Indevolt home
-batteries.
+batteries (gen 2). Generation 1, such as the BK1600, is not supported.
 
 More detail: [`README.md`](./README.md) (what the repository does and how it is
 organized), [`CONTRIBUTING.md`](./CONTRIBUTING.md) (branches, commits, and pull

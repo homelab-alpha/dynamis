@@ -226,6 +226,40 @@ async function testData() {
   });
 }
 
+/** The rows of the data view and the API key that each one shows, by sensor. */
+function dataKeys(page) {
+  return page.evaluate(() =>
+    [...window.card.shadowRoot.querySelectorAll(".tbl:not(.packs) tr")]
+      .filter((r) => r.querySelector("[data-e]") && r.querySelector("td.dim"))
+      .map((r) => [r.querySelector("[data-e]").dataset.e, r.querySelector("td.dim").textContent]),
+  );
+}
+
+/** Every sensor that the card can open belongs to the integration, and the data view shows its key. */
+async function testSensors() {
+  const read = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, `integration/${name}.json`), "utf8"));
+  // The same entity ID as Home Assistant makes from the name.
+  const id = (s) =>
+    `sensor.${s.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_|_$/g, "")}`;
+  const keys = new Map([...read("sensors"), ...read("calculated")].map((s) => [id(s), String(s.key)]));
+  const states = Object.fromEntries([...keys.keys()].map((k) => [k.slice("sensor.indevolt_api_".length), 20]));
+  const all = { states };
+  for (const config of [{}, ADVANCED, { ...DATA, show_serials: true, solar_power_1: 400 }]) {
+    await withCard(`sensors of ${config.view || config.mode || "standard"}`, config, all, 1100, async (page) => {
+      const opens = await page.evaluate(() =>
+        [...window.card.shadowRoot.querySelectorAll("[data-e]")].map((b) => b.dataset.e),
+      );
+      const wrong = opens.filter((e) => !keys.has(e));
+      check("the card opens only sensors of the integration", opens.length > 5 && wrong.length === 0, wrong.join());
+      const bad = (await dataKeys(page)).filter(([e, key]) => keys.get(e) !== key);
+      check("the data view shows the key of each sensor", bad.length === 0, bad.join(" | "));
+    });
+  }
+}
+
 /** The API keys of all sensors of the integration, from the fixed list of the integration tests. */
 function sensorKeys() {
   const sensors = JSON.parse(fs.readFileSync(path.join(__dirname, "integration/sensors.json"), "utf8"));
@@ -585,6 +619,32 @@ async function testCalculated() {
     check("a low charge shows what is wrong", (await calculated(page))["Usable energy"] === "Shutdown imminent");
     await setStates(page, { battery_soc_high_precision: 20, backup_reserve_soc: 50 });
     check("a charge below the reserve says so", (await calculated(page))["Usable energy"] === "Backup reserve");
+  });
+  const own = {
+    ...battery(),
+    dc_round_trip_efficiency: 90,
+    ac_round_trip_efficiency: 80,
+    master_battery_power: -380,
+    battery_pack_1_power: -210,
+  };
+  const opens = (page, sel) =>
+    page.evaluate((x) => [...window.card.shadowRoot.querySelectorAll(x)].map((b) => b.dataset.f), sel);
+  await withCard("calculated sensors", ADVANCED, { states: own }, 1100, async (page) => {
+    const tiles = (await opens(page, "#stats button")).filter((f) => f.includes("round_trip")).join();
+    check(
+      "a round trip opens its own sensor",
+      tiles === "t:dc_round_trip_efficiency,t:ac_round_trip_efficiency",
+      tiles,
+    );
+  });
+  await withCard("power of the packs", DATA, { states: own }, 1100, async (page) => {
+    const power = (await opens(page, ".o-t_packs button")).filter(
+      (f) => f.endsWith("_power") && !f.includes("heating"),
+    );
+    const want = "d:master_battery_power,d:battery_pack_1_power";
+    check("the power of a pack opens its own sensor", power.join() === want, power.join());
+    const twice = (await opens(page, ".o-t_packs button")).filter((f) => f === "d:battery_pack_2_voltage").length;
+    check("the power of a pack without a sensor opens the voltage", twice === 2, String(twice));
   });
   await withCard("life at the end of a month", DATA, { now: "2027-01-31T23:30:00+01:00" }, 1100, async (page) => {
     const got = await page.evaluate(() => [0, 1, 28, 29, 365, 7936].map((n) => window.card._durDays(n)).join(", "));
@@ -1749,6 +1809,7 @@ async function testEditor() {
     testSchematic,
     testPacks,
     testData,
+    testSensors,
     testReference,
     testHelp,
     testLimits,

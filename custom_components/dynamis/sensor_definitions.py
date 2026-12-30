@@ -34,6 +34,7 @@ SYSTEM = "system"
 MASTER = "master"
 INVERTER = "inverter"
 GRID = "grid"
+AC = "ac"
 SOLAR = "solar"
 BYPASS = "bypass"
 
@@ -43,6 +44,9 @@ PARTS_BY_ID = {
     "master_battery_": MASTER,
     "inverter_": INVERTER,
     "grid_": GRID,
+    "p1_meter_": GRID,
+    "ac_": AC,
+    "maximum_ac_output_": AC,
     "pv_": SOLAR,
     "bypass_": BYPASS,
     "off_grid_bypass_": BYPASS,

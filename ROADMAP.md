@@ -242,10 +242,12 @@ follows the rules of Home Assistant where they do not change the sensors.
 firmware, as in other integrations of Home Assistant.
 
 - [x] A device for the system, the master battery, each battery pack, the
-      inverter, the grid, the bypass, the solar total, and each solar input.
+      inverter, the grid with the P1 meter, the AC input and output, the bypass,
+      the solar total, and each solar input.
 - [x] The model, the firmware, and the MAC address, from the battery itself.
 - [x] The facts about the hardware, the health, and the settings under
-      **Diagnostic**.
+      **Diagnostic**, and the button **Refresh all values** under
+      **Configuration**.
 - [x] The same entity IDs, history, and statistics.
 - [x] The charge of a device is the charge, and not the reserve or the depth of
       discharge.

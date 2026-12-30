@@ -19,7 +19,7 @@ from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, Device
 
 from .battery import Battery
 from .const import CONF_MODE, DOMAIN, KEY_SERIAL, MODE_TEST, NAME_PREFIX, PACK_KEYS, TEST_NAME_PREFIX
-from .sensor_definitions import BYPASS, GRID, INVERTER, MASTER, SOLAR, SYSTEM, pack_part
+from .sensor_definitions import AC, BYPASS, GRID, INVERTER, MASTER, SOLAR, SYSTEM, pack_part
 
 MANUFACTURER = "Indevolt"
 # The names of the models that are tested. Another model shows its own code.
@@ -46,6 +46,7 @@ PARTS = {
     # The battery reports no serial number and no firmware for these.
     INVERTER: Part("Inverter", "Inverter"),
     GRID: Part("Grid", "Grid"),
+    AC: Part("AC", "AC"),
     SOLAR: Part("Solar", "Solar"),
     BYPASS: Part("Bypass", "Bypass Socket"),
     **{f"mppt_{number}": Part(f"MPPT {number}", "Solar Input") for number in range(1, 5)},

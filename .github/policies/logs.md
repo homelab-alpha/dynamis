@@ -297,8 +297,8 @@ because it belongs to all integrations.
   reads the battery any more. Log a lasting problem once, not every time.
 - **Trace**: `log_trace` writes below `DEBUG`, with the logger
   `custom_components.dynamis.trace`, because Home Assistant has no such level.
-- **Never log** an address or a serial number. Measured values are only for
-  `TRACE`.
+- **Never log** an address, a MAC address, or a serial number. Measured values
+  are only for `TRACE`.
 - Describe a new event in `README.md` ("Debug Logging").
 
 What a line holds follows the advice on event logs in ISO/IEC 27002:2022,

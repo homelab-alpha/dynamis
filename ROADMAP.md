@@ -29,9 +29,10 @@ shift or new milestones are defined.
       8. [v0.7.1 — Sensors: Reliable Values](#v071--sensors-reliable-values)
       9. [v0.8.0 — Integration](#v080--integration)
       10. [v0.9.0 — Integration: Finding and Logging](#v090--integration-finding-and-logging)
-      11. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
-      12. [No Version Yet — Integration: Debug Test](#no-version-yet--integration-debug-test)
-      13. [v1.0.0 — First Stable Release](#v100--first-stable-release)
+      11. [v0.10.0 — Integration: Devices](#v0100--integration-devices)
+      12. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
+      13. [No Version Yet — Integration: Debug Test](#no-version-yet--integration-debug-test)
+      14. [v1.0.0 — First Stable Release](#v100--first-stable-release)
    4. [Backlog](#backlog)
    5. [Out of Scope](#out-of-scope)
    6. [Contributing to the Roadmap](#contributing-to-the-roadmap)
@@ -235,6 +236,24 @@ follows the rules of Home Assistant where they do not change the sensors.
 - [x] Tested in Home Assistant with a simulated battery.
 - [ ] Home Assistant finds a real battery.
 
+### v0.10.0 — Integration: Devices
+
+**Goal:** Every sensor belongs to a device with its model, serial number, and
+firmware, as in other integrations of Home Assistant.
+
+- [x] A device for the system, the master battery, and each battery pack.
+- [x] The model, the firmware, and the MAC address, from the battery itself.
+- [x] The facts about the hardware, the health, and the settings under
+      **Diagnostic**.
+- [x] The same entity IDs, history, and statistics.
+- [x] The charge of a device is the charge, and not the reserve or the depth of
+      discharge.
+- [x] Tested in Home Assistant with a simulated battery, also as an update from
+      v0.9.0-rc.1.
+- [ ] Tested with a real battery.
+- [ ] Decide if the devices and the sensors get other names, such as
+      `Master Battery SoC`.
+
 ### No Version Yet — Card: Wall Display
 
 **Goal:** A new design for a wall display (`kiosk`), because the present one
@@ -272,8 +291,8 @@ milestone. Community feedback on priority is welcome via
 
 - Control the battery with the integration and the card, such as the LED
   indicator and the bypass socket.
-- Decide about a device for the sensors, with names that can be translated. The
-  entity IDs and the history stay, but the names on the screen change.
+- Names of the sensors that can be translated. The entity IDs and the history
+  stay, but the names on the screen change.
 - Meet the other rules of the
   [quality scale](./custom_components/dynamis/quality_scale.yaml) of Home
   Assistant, such as tests with Home Assistant in CI.

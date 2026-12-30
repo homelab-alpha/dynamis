@@ -29,6 +29,8 @@ VALUES: dict[int, Any] = {
     2107: 1000.5, 2104: 800.2, 11035: 0, 11034: 0, 11037: 0, 2105: 0.0, 9285: 0, 9284: 0,
     1502: 0.55, 1505: 120.25, 6004: 2.1, 6005: 1.4, 6006: 900, 6007: 810,
 }  # fmt: skip
+# The answer of Sys.GetConfig. The MAC address and the serial number are not real.
+INFO: dict[str, Any] = {"type": "CMS-SF2000", "fw": "V1.0.00_TEST", "sn": "TEST-0", "mac": "02:00:00:00:00:01"}
 
 
 class MockBattery:
@@ -38,6 +40,7 @@ class MockBattery:
         """Prepare the server on this computer."""
         self.silent: set[str] = set()
         self.values = dict(VALUES)
+        self.info: dict[str, Any] | None = None
         self.delay = 0.0
         self.status = 200
         self.is_empty = False
@@ -50,6 +53,9 @@ class MockBattery:
             def do_GET(self) -> None:
                 if self.connection.getsockname()[0] in battery.silent:
                     return
+                if "Sys.GetConfig" in self.path and battery.info is not None:
+                    self._send(200, json.dumps({"device": battery.info}).encode())
+                    return
                 if "GetData" not in self.path:
                     # The integration for Indevolt of Home Assistant itself also finds the battery.
                     self.send_error(404)
@@ -61,6 +67,9 @@ class MockBattery:
                 body = battery.body or json.dumps({} if battery.is_empty else values).encode()
                 status = 500 if len(keys) > battery.max_keys else battery.status
                 battery.requests.append((start, time.monotonic(), keys))
+                self._send(status, body)
+
+            def _send(self, status: int, body: bytes) -> None:
                 try:
                     self.send_response(status)
                     self.send_header("Content-Type", "application/json")

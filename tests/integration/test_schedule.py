@@ -67,10 +67,21 @@ class FakeClient:
         self.log: list[tuple[float, float, tuple[int, ...]]] = []
         self.active = 0
         self.most_active = 0
+        self.info = battery_module.BatteryInfo("CMS-SF2000", "V1", "02:00:00:00:00:01")
+
+    async def read_info(self) -> Any:
+        """Answer the model and the firmware. The log has this request without keys."""
+        await self._answer(())
+        return self.info
 
     async def read(self, keys: Any) -> dict[int, Any]:
-        """Answer after a while, or fail."""
+        """Answer the values of the keys."""
         keys = tuple(keys)
+        await self._answer(keys)
+        return {key: self.values[key] for key in keys if key in self.values}
+
+    async def _answer(self, keys: tuple[int, ...]) -> None:
+        """Answer after a while, or fail."""
         loop = asyncio.get_running_loop()
         start = loop.time()
         self.active += 1
@@ -83,7 +94,6 @@ class FakeClient:
         finally:
             self.active -= 1
             self.log.append((start, loop.time(), keys))
-        return {key: self.values[key] for key in keys if key in self.values}
 
     def reads(self, key: int, start: float = 0) -> list[float]:
         """Return the moments at which a key was asked."""
@@ -341,6 +351,32 @@ class BatteryTest(unittest.TestCase):
 
         self.simulate(test)
 
+    def test_the_model_and_the_firmware(self) -> None:
+        """They are read once an hour between the other requests, and again soon after a failure."""
+
+        async def test(battery: Any, client: FakeClient) -> None:
+            told = []
+            battery.listen_info(lambda: told.append(battery.info.firmware))
+            await asyncio.sleep(7200)
+            moments = [start for start, _, keys in client.log if not keys]
+            self.assertAlmostEqual(len(moments), 2, delta=1)
+            self.assertEqual(told, ["V1"])
+            rests = [after[0] - before[1] for before, after in zip(client.log[1:], client.log[2:], strict=False)]
+            self.assertGreaterEqual(min(rests), 0.49)
+
+            client.info = battery_module.BatteryInfo("CMS-SF2000", "V2")
+            client.fault = lambda keys, now: None if keys else Failure.TIMEOUT
+            battery.refresh()
+            await asyncio.sleep(20)
+            self.assertEqual(battery.info.firmware, "V1")
+            self.assertFalse(battery.is_away)
+            self.assertEqual(sum(battery.statistics["failures"].values()), 0)
+            client.fault = lambda keys, now: None
+            await asyncio.sleep(700)
+            self.assertEqual(told, ["V1", "V2"])
+
+        self.simulate(test)
+
     def test_an_unexpected_error(self) -> None:
         """The schedule goes on after an error in the program."""
 
@@ -436,14 +472,16 @@ class BatteryTest(unittest.TestCase):
                 client.fault = lambda keys, now: None
                 raise RuntimeError("broken")
 
-            client.fault = broken
-            await asyncio.sleep(20)
+            for _ in range(2):
+                client.fault = broken
+                await asyncio.sleep(20)
 
         logging.disable(logging.NOTSET)
         with self.assertLogs(const.LOGGER, logging.INFO) as logs:
             self.simulate(test)
-        self.assertEqual(self.levels(logs), ["ERROR read"])
-        self.assertTrue(logs.records[0].exc_info)
+        # The first request after the start is the one for the model and the firmware.
+        self.assertEqual(self.levels(logs), ["ERROR read_info", "ERROR read"])
+        self.assertTrue(all(record.exc_info for record in logs.records))
 
     def test_the_level_trace(self) -> None:
         """Trace shows the values without the serial numbers, and debug does not show them."""

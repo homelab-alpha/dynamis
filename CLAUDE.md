@@ -67,7 +67,7 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
 - Home Assistant 2026.12 uses `probatio` for schemas, not `voluptuous`.
 - The API of the battery accepts at most 60 keys in one request. The integration
   sends one request at a time, with at most 30 keys (`schedule.py`).
-- Never commit a real address or serial number of a battery.
+- Never commit a real address, MAC address, or serial number of a battery.
 - The battery reports itself with mDNS: `igen_fw*` in `_http._tcp.local.`, with
   its serial number as the hostname. `config_flow.py` allows one battery itself,
   because `single_config_entry` in the manifest would stop a new address. Run
@@ -76,10 +76,15 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   the rules of Home Assistant. Update it with every change that touches a rule,
   and mark a rule `done` only when it is met. The manifest stays `custom`.
 - Log with `log_event` (`log.py`), in the form of `.github/policies/logs.md`,
-  and never log an address or a serial number. Measured values are only for the
-  level trace.
-- The sensors have no device: Home Assistant would put its name before the names
-  of the sensors.
+  and never log an address, a MAC address, or a serial number. Measured values
+  are only for the level trace.
+- Every sensor belongs to a device (`device.py`): the system, the master
+  battery, or a battery pack. Home Assistant puts the name of the device before
+  the name of the sensor, and leaves it out when the sensor already starts with
+  it. The names of the devices are thus the first part of the names of the
+  sensors.
+- A device shows its first sensor with the class `battery` as its charge. Do not
+  give that class to a limit.
 - Test a change of the sensors in Home Assistant with a mocked API, and say
   clearly what was not tested with a real battery.
 - `src/` holds the card as plain scripts without `import` or `export`; they

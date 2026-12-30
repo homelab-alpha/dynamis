@@ -5,15 +5,17 @@ from __future__ import annotations
 from typing import override
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
-from homeassistant.const import Platform
+from homeassistant.const import EntityCategory, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import slugify
 
 from . import DynamisConfigEntry
 from .battery import Battery
 from .const import CONF_MODE, DOMAIN, ID_PREFIX, MODE_TEST, NAME_PREFIX, TEST_ID_PREFIX, TEST_NAME_PREFIX
+from .device import async_add_devices, device_identifier
 from .sensor_definitions import SENSORS, SensorDefinition
 from .values import has_value, state_of
 
@@ -40,6 +42,7 @@ async def async_setup_entry(
                 continue
             added.add(sensor_id)
             entities.append(entity)
+        async_add_devices(hass, entry, {entity.part for entity in entities})
         async_add_entities(entities)
 
     add()
@@ -47,11 +50,7 @@ async def async_setup_entry(
 
 
 class DynamisSensor(SensorEntity):
-    """One value of the battery.
-
-    The sensor has no device on purpose: Home Assistant would put the name of
-    the device before the name of the sensor, and the names must stay the same.
-    """
+    """One value of the battery."""
 
     _attr_should_poll = False
     _attr_has_entity_name = False
@@ -60,6 +59,7 @@ class DynamisSensor(SensorEntity):
         """Copy the properties of the sensor."""
         self._battery = battery
         self._definition = definition
+        self.part = definition.part
         self._attr_name = definition.name
         self.sensor_id = definition.unique_id
         if entry.data[CONF_MODE] == MODE_TEST:
@@ -71,6 +71,8 @@ class DynamisSensor(SensorEntity):
         self._attr_device_class = SensorDeviceClass(definition.device_class) if definition.device_class else None
         self._attr_state_class = SensorStateClass(definition.state_class) if definition.state_class else None
         self._attr_icon = definition.icon
+        self._attr_entity_category = EntityCategory.DIAGNOSTIC if definition.is_diagnostic else None
+        self._attr_device_info = DeviceInfo(identifiers={device_identifier(entry, definition.part)})
         self._is_numeric = bool(definition.unit or definition.device_class or definition.state_class)
         self._update()
 

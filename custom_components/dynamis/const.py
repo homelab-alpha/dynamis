@@ -11,6 +11,7 @@ LOGGER = logging.getLogger(__package__)
 
 DEFAULT_PORT = 8080
 API_PATH = "/rpc/Indevolt.GetData"
+INFO_PATH = "/rpc/Sys.GetConfig"
 REQUEST_TIMEOUT = 5.0
 
 # The part of the unique IDs and entity IDs before the name of the sensor, and the text before it in the names.

@@ -192,6 +192,10 @@ class Schedule:
         else:
             request.due = now + min(interval, RETRY * 2 ** min(request.failures - 1, 10))
 
+    def rest(self, now: float) -> None:
+        """Wait a moment after a request that is not in the schedule."""
+        self._free_at = max(self._free_at, now + GAP)
+
     def refresh(self, now: float) -> None:
         """Read everything now, still one request at a time."""
         self._free_at = min(self._free_at, now + GAP)

@@ -11,7 +11,8 @@ from urllib.parse import quote
 import aiohttp
 from yarl import URL
 
-from .const import API_PATH, DEFAULT_PORT, REQUEST_TIMEOUT
+from .battery import BatteryInfo
+from .const import API_PATH, DEFAULT_PORT, INFO_PATH, REQUEST_TIMEOUT
 from .schedule import Failure, ReadError
 
 HEADERS = {"Accept": "application/json", "Connection": "close"}
@@ -45,7 +46,21 @@ class DynamisClient:
         """Return the values of the keys. A key that the battery does not have is left out."""
         wanted = tuple(keys)
         query = quote(json.dumps({"t": wanted}, separators=(",", ":")), safe="")
-        url = URL(f"{self._url}?config={query}", encoded=True)
+        data = await self._get(URL(f"{self._url}?config={query}", encoded=True))
+        values = {key: data[str(key)] for key in wanted if str(key) in data}
+        if not values:
+            raise ReadError(Failure.EMPTY, "the answer is empty")
+        return values
+
+    async def read_info(self) -> BatteryInfo:
+        """Return the model, the firmware, and the MAC address."""
+        data = (await self._get(URL(self._url).with_path(INFO_PATH))).get("device")
+        if not isinstance(data, dict):
+            raise ReadError(Failure.EMPTY, "the answer has no device")
+        return BatteryInfo(model=_text(data.get("type")), firmware=_text(data.get("fw")), mac=_text(data.get("mac")))
+
+    async def _get(self, url: URL) -> dict[str, Any]:
+        """Send one request, and return the object in the answer."""
         async with self._lock:
             try:
                 async with asyncio.timeout(REQUEST_TIMEOUT), self._session.get(url, headers=HEADERS) as response:
@@ -65,7 +80,9 @@ class DynamisClient:
             raise ReadError(Failure.ERROR, "the answer is not valid JSON") from err
         if not isinstance(data, dict):
             raise ReadError(Failure.ERROR, "the answer has no values")
-        values = {key: data[str(key)] for key in wanted if str(key) in data}
-        if not values:
-            raise ReadError(Failure.EMPTY, "the answer is empty")
-        return values
+        return data
+
+
+def _text(value: Any) -> str | None:
+    """Return a text that is not empty, or None."""
+    return value.strip() or None if isinstance(value, str) else None

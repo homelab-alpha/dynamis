@@ -44,6 +44,8 @@ class SensorDefinitionsTest(unittest.TestCase):
             for field in FIELDS:
                 with self.subTest(sensor=unique_id, field=field):
                     self.assertEqual(fixed.get(field), getattr(self.sensors[unique_id], field))
+            with self.subTest(sensor=unique_id, field="is_diagnostic"):
+                self.assertEqual(fixed.get("is_diagnostic", False), self.sensors[unique_id].is_diagnostic)
 
     def test_same_states(self) -> None:
         """The codes have the same texts."""
@@ -62,6 +64,22 @@ class SensorDefinitionsTest(unittest.TestCase):
         for pack, keys in const.PACK_KEYS.items():
             names = [item.unique_id for key in keys for item in definitions.SENSORS if item.key == key]
             self.assertEqual(names, [f"indevolt_api_battery_pack_{pack}_{part}" for part in ("soc", "voltage")])
+
+    def test_parts(self) -> None:
+        """The name of a sensor starts with the name of its part, because the names of the devices need that."""
+        names = {"system": "", "master": "Master Battery "} | {f"pack_{n}": f"Battery Pack {n} " for n in range(1, 6)}
+        self.assertEqual({item.part for item in definitions.SENSORS}, set(names))
+        for item in definitions.SENSORS:
+            self.assertTrue(item.name.startswith(f"Indevolt API - {names[item.part]}"), item.unique_id)
+
+    def test_battery_level(self) -> None:
+        """Home Assistant shows the first battery sensor of a device as its charge, so a limit is not one."""
+        first = {}
+        for item in sorted(definitions.SENSORS, key=lambda item: item.name):
+            if item.device_class == "battery":
+                first.setdefault(item.part, item.unique_id.removeprefix("indevolt_api_"))
+        packs = {f"pack_{n}": f"battery_pack_{n}_soc" for n in range(1, 6)}
+        self.assertEqual(first, {"system": "battery_soc_total", "master": "master_battery_soc"} | packs)
 
     def test_serial_numbers_are_hidden(self) -> None:
         """The diagnostics know every serial number."""

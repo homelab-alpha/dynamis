@@ -3002,6 +3002,11 @@ class DynamisCardValues {
     return this._config.entity_prefix + name;
   }
 
+  /** The sensor of a value that the card calculates, or `other` while that sensor does not exist. */
+  _sensorOr(name, other) {
+    return this._hass.states[this._id(name)] ? name : other;
+  }
+
   /**
    * State of a sensor as text, or null. A sensor that became unavailable keeps its last value for DYNAMIS_HOLD_MS,
    * because the battery sometimes misses one request.
@@ -3583,7 +3588,7 @@ class DynamisCardRender {
         value: this._num(m.roundDc, 1),
         unit: "%",
         note: t("battery_only"),
-        entity: "battery_discharging_total_kwh",
+        entity: this._sensorOr("dc_round_trip_efficiency", "battery_discharging_total_kwh"),
       },
     ];
     if (advanced) {
@@ -3603,7 +3608,7 @@ class DynamisCardRender {
         value: this._num(m.roundAc, 1),
         unit: "%",
         note: t("with_solar"),
-        entity: "ac_output_total_kwh",
+        entity: this._sensorOr("ac_round_trip_efficiency", "ac_output_total_kwh"),
       });
     }
     return `<div class="sgrid n${tiles.length}">${tiles.map((x) => this._tile(x)).join("")}</div>`;
@@ -3966,11 +3971,9 @@ class DynamisCardTables {
       if (vals.every((v) => v === null)) continue;
       const cells = vals.map((v, k) => {
         const show = isText ? dynamisEsc(this._state(v)) : this._num(v, dec[field] || 0);
-        return this._cell(
-          this._packName(ids[k], field === "power" ? "voltage" : field),
-          show,
-          odd(field, v, vals, k) ? "odd" : "",
-        );
+        const name = this._packName(ids[k], field);
+        const sensor = field === "power" ? this._sensorOr(name, this._packName(ids[k], "voltage")) : name;
+        return this._cell(sensor, show, odd(field, v, vals, k) ? "odd" : "");
       });
       let spread = "–";
       const known = vals.filter((v) => v !== null);

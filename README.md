@@ -797,7 +797,7 @@ Each one is at the device that it is about:
 | :---------------------------------------------------- | :------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `Indevolt API`                                        | Charging power, discharging power, and the time that remains as text | The time that remains in minutes, completion time, usable energy, conversion loss, inverter efficiency, round trip of the DC and the AC, remaining days, and the end date |
 | `Indevolt API - Master Battery` and each battery pack | Power                                                                |                                                                                                                                                                           |
-| `Indevolt API - Solar`                                | Power, as a negative number                                          | Performance of the panels                                                                                                                                                 |
+| `Indevolt API - Solar`                                | Production power, as a negative number                               | Performance of the panels                                                                                                                                                 |
 
 Open the settings of the integration (the gear icon), and select **Calculated
 values**:

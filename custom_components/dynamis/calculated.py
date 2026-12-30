@@ -361,7 +361,7 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         unit="W",
         device_class="power",
         part=SOLAR,
-        short_name="Power",
+        short_name="Production Power",
     ),
     CalculatedDefinition(
         unique_id="indevolt_api_conversion_loss",

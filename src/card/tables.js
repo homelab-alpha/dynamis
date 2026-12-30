@@ -73,11 +73,9 @@ class DynamisCardTables {
       if (vals.every((v) => v === null)) continue;
       const cells = vals.map((v, k) => {
         const show = isText ? dynamisEsc(this._state(v)) : this._num(v, dec[field] || 0);
-        return this._cell(
-          this._packName(ids[k], field === "power" ? "voltage" : field),
-          show,
-          odd(field, v, vals, k) ? "odd" : "",
-        );
+        const name = this._packName(ids[k], field);
+        const sensor = field === "power" ? this._sensorOr(name, this._packName(ids[k], "voltage")) : name;
+        return this._cell(sensor, show, odd(field, v, vals, k) ? "odd" : "");
       });
       let spread = "–";
       const known = vals.filter((v) => v !== null);

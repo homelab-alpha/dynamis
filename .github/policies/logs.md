@@ -1,7 +1,7 @@
 # Logs
 
 - **Policy ID:** ENG-LOG-001
-- **Version:** 1.1.0
+- **Version:** 1.2.1
 - **Status:** Active
 - **Effective Date:** 2026-12-27
 - **Owner:** Homelab-Alpha
@@ -382,3 +382,4 @@ environments.
 | 1.0.0   | 2026-12-27 | Homelab-Alpha | Initial release.                           |
 | 1.1.0   | 2026-12-27 | Homelab-Alpha | State when `print()` is allowed in Python. |
 | 1.2.0   | 2026-12-29 | Homelab-Alpha | Add the logging of the integration.        |
+| 1.2.1   | 2026-12-30 | Homelab-Alpha | Never log a MAC address.                   |

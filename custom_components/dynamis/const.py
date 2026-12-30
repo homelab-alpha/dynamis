@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from .sensor_definitions import Group
 
@@ -27,8 +28,21 @@ MODE_TEST = "test"
 CONF_FAST = "fast_seconds"
 CONF_NORMAL = "normal_seconds"
 CONF_SLOW = "slow_minutes"
-DEFAULT_OPTIONS = {CONF_FAST: 5, CONF_NORMAL: 60, CONF_SLOW: 60}
+CONF_LANGUAGE = "language"
+# The installed power of the panels on each solar input.
+CONF_SOLAR_POWER = tuple(f"solar_power_{number}" for number in range(1, 5))
+CONF_BATTERY_CYCLES = "battery_cycles"
+LANGUAGE_AUTO = "auto"
+DEFAULT_OPTIONS: dict[str, Any] = {
+    CONF_FAST: 5,
+    CONF_NORMAL: 60,
+    CONF_SLOW: 60,
+    CONF_LANGUAGE: LANGUAGE_AUTO,
+    **dict.fromkeys(CONF_SOLAR_POWER, 0),
+    CONF_BATTERY_CYCLES: 8000,
+}
 OPTION_LIMITS = {CONF_FAST: (3, 60), CONF_NORMAL: (30, 900), CONF_SLOW: (10, 1440)}
+CALCULATED_LIMITS = {**dict.fromkeys(CONF_SOLAR_POWER, (0, 10000)), CONF_BATTERY_CYCLES: (1, 100000)}
 OPTION_GROUPS = {CONF_FAST: (Group.FAST, 1), CONF_NORMAL: (Group.NORMAL, 1), CONF_SLOW: (Group.SLOW, 60)}
 
 KEY_SERIAL = 0

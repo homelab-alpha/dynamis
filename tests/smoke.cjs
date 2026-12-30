@@ -570,7 +570,7 @@ async function testCalculated() {
       "Conversion loss": "80 W",
       "Round trip DC": "90.0 %",
       "Round trip AC": "80.0 %",
-      "Solar panel performance": "50.0 %",
+      "Solar panel performance": "37.5 %",
       "Average pack charge": "55.3 %",
       "Average pack voltage": "6.7 V",
       "All cell voltages together": "20.0 V",

@@ -3128,6 +3128,11 @@ class DynamisCardModel {
     return known.length ? known.reduce((a, b) => a + b, 0) : null;
   }
 
+  /** Adds the values; null when one is missing, because the total would be too low. */
+  _total(list) {
+    return list.length && list.every((x) => x !== null) ? this._sum(...list) : null;
+  }
+
   _model() {
     const v = (n) => this._val(n);
     const m = {};
@@ -3355,8 +3360,8 @@ class DynamisCardCalculate {
   }
 
   /**
-   * The rows of the table with calculated values. The names are those of the template sensors up to version 0.2.0, so
-   * the card can open their history when somebody still has them.
+   * The rows of the table with calculated values. The names are those of the calculated sensors of the integration
+   * (custom_components/dynamis/calculated.py), so the card can open their history. Keep both calculations the same.
    */
   _calculated(m) {
     const field = (name) => m.packs.map((p) => this._val(this._packName(p.i, name)));
@@ -3364,8 +3369,11 @@ class DynamisCardCalculate {
     const currents = m.packs.map((p) => p.current);
     const cell = this._average(cells);
     const current = this._average(currents);
-    const solar = this._sum(...[1, 2, 3, 4].map((n) => Number(this._config[`solar_power_${n}`])));
-    const power = this._sum(...m.mppt.map((x) => x.power));
+    // Only the solar inputs with panels count.
+    const installed = (x) => Number(this._config[`solar_power_${x.n}`]);
+    const used = m.mppt.filter((x) => installed(x) > 0);
+    const solar = used.reduce((sum, x) => sum + installed(x), 0);
+    const power = this._total(used.map((x) => x.power));
     const cycles = m.packs[0].cycles;
     const days = cycles === null ? null : Math.max(0, Math.trunc(this._config.battery_cycles - cycles));
     return {
@@ -3373,10 +3381,10 @@ class DynamisCardCalculate {
       battery_time_remaining_historical_data: m.minutes,
       battery_completion_time: m.end === null ? "–" : this._moment(new Date(m.end)),
       battery_power_average: cell === null || current === null ? null : cell * current,
-      battery_packs_voltage: this._sum(...cells),
+      battery_packs_voltage: this._total(cells),
       battery_packs_voltage_average: this._average(m.packs.map((p) => p.voltage)),
       battery_cells_voltage_average: cell,
-      battery_packs_current: this._sum(...currents),
+      battery_packs_current: this._total(currents),
       battery_packs_current_average: current,
       battery_packs_soc_average: this._average(m.packs.map((p) => p.soc)),
       battery_packs_temperature_average: this._average(m.packs.map((p) => p.temperature)),

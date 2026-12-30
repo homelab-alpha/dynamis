@@ -266,33 +266,33 @@ firmware, as in other integrations of Home Assistant.
 extra device with the name `Calculated`. They get a history, and automations can
 use them.
 
-- [ ] Show an example of the device and the names, and decide on it before the
+- [x] Show an example of the device and the names, and decide on it before the
       work starts.
-- [ ] A device `Calculated` with these sensors:
-  - [ ] **Power:** the battery while it charges, the battery while it
+- [x] A device `Calculated` with these sensors:
+  - [x] **Power:** the battery while it charges, the battery while it
         discharges, the average of the battery, the master battery, each battery
         pack, and the solar production.
-  - [ ] **Time:** the time that remains in minutes and as text, and the moment
+  - [x] **Time:** the time that remains in minutes and as text, and the moment
         at which the battery is full or at the reserve.
-  - [ ] **Energy:** the usable energy, or what is wrong when the charge is low.
-  - [ ] **Efficiency:** the inverter, the round trip of the AC and of the DC,
+  - [x] **Energy:** the usable energy, or what is wrong when the charge is low.
+  - [x] **Efficiency:** the inverter, the round trip of the AC and of the DC,
         and the conversion loss.
-  - [ ] **Totals:** the voltage and the current of all batteries together.
-  - [ ] **Averages:** the voltage of the cells, and the voltage, the current,
+  - [x] **Totals:** the voltage and the current of all batteries together.
+  - [x] **Averages:** the voltage of the cells, and the voltage, the current,
         the charge, the temperature, the MOSFET temperature, and the heating
         temperature of the batteries.
-  - [ ] **Solar:** the average temperature of the solar inputs, and the
+  - [x] **Solar:** the average temperature of the solar inputs, and the
         performance of the panels.
-  - [ ] **Lifespan:** the days that remain, and the expected end date.
-- [ ] The texts are in English and Dutch, with a setting for the language.
-- [ ] Only the battery packs that are installed count, from none to five.
-- [ ] Settings for the installed power of the solar panels and for the number of
-      charge cycles.
-- [ ] Template sensors with the same unique IDs can be taken over, so their
+  - [x] **Lifespan:** the days that remain, and the expected end date.
+- [x] The texts are in English and Dutch, with a setting for the language.
+- [x] Only the battery packs that are installed count, from none to five.
+- [x] Settings for the installed power of the panels on each solar input, and
+      for the number of charge cycles.
+- [x] Template sensors with the same unique IDs can be taken over, so their
       entity IDs and history stay.
-- [ ] The card and the sensors show the same values.
-- [ ] No extra requests to the battery.
-- [ ] Tested in Home Assistant with a simulated battery.
+- [x] The card and the sensors show the same values.
+- [x] No extra requests to the battery.
+- [x] Tested in Home Assistant with a simulated battery.
 - [ ] Tested with a real battery.
 
 ### No Version Yet — Card: Wall Display

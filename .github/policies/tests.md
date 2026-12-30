@@ -63,10 +63,13 @@ tests/
     ├── test_schedule.py              # The time schedule, with a simulated battery and clock
     ├── test_sensor_definitions.py    # Every sensor against a fixed list
     ├── test_models.py                # The names of the models
+    ├── test_calculated.py            # The calculated sensors and their texts
     ├── home_assistant.py             # Setup and takeover in a real Home Assistant, by hand
     ├── find_battery.py               # Finding the battery in the network, by hand
     ├── sensors.json                  # The fixed list of the sensors, as they were released
+    ├── calculated.json               # The fixed list of the calculated sensors
     ├── restful.py                    # The RESTful sensors up to v0.7.1, for the takeover
+    ├── old_templates.py              # The template sensors up to v0.2.0, for the takeover
     ├── mock_battery.py               # Simulated battery with the local API
     └── load.py                       # Loads the integration without Home Assistant
 ```
@@ -107,16 +110,19 @@ library, without Home Assistant:
 - `test_schedule.py` runs the time schedule with a simulated clock: the rhythm,
   timeouts, errors, empty answers, a slow battery, a battery that is away, a
   battery pack that is added, and the debug log.
+- `test_calculated.py` compares the calculated sensors with `calculated.json`,
+  and checks every calculation, missing values, and the texts in both languages.
 - `test_models.py` finds the model of the battery packs with the total capacity.
 
 `tests/integration/home_assistant.py` starts a real Home Assistant with a
 simulated battery. It compares all sensors with the RESTful sensors, lets the
 integration take them over, and checks the entity IDs, the history, and the
-statistics. It also checks the devices, and that Home Assistant loads the card.
-Run it by hand after a change of the setup, the sensors, or the takeover. It
-takes about 15 minutes, or about four with `--quick`, which does not wait for
-the statistics; the start of the file lists what it needs. It also changes the
-settings and the address, and gives wrong answers, such as a timeout or no JSON.
+statistics. It does the same with the template sensors. It also checks the
+devices, and that Home Assistant loads the card. Run it by hand after a change
+of the setup, the sensors, or the takeover. It takes about 15 minutes, or about
+five with `--quick`, which does not wait for the statistics; the start of the
+file lists what it needs. It also changes the settings and the address, and
+gives wrong answers, such as a timeout or no JSON.
 
 `tests/integration/find_battery.py` checks if Home Assistant finds a simulated
 battery that reports itself with mDNS, and if Dynamis follows a new address. Run

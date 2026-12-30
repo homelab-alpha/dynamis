@@ -18,6 +18,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo, format_mac
 
 from .battery import Battery
+from .calculated import CALCULATED
 from .const import CONF_MODE, DOMAIN, KEY_CAPACITY, KEY_SERIAL, MODE_TEST, NAME_PREFIX, PACK_KEYS, TEST_NAME_PREFIX
 from .models import model_name, pack_model
 from .sensor_definitions import AC, BYPASS, GRID, INVERTER, MASTER, SOLAR, SYSTEM, pack_part
@@ -47,6 +48,8 @@ PARTS = {
     AC: Part("AC"),
     SOLAR: Part("Solar"),
     BYPASS: Part("Bypass"),
+    # The values that Dynamis calculates.
+    CALCULATED: Part("Calculated"),
     **{f"mppt_{number}": Part(f"MPPT {number}") for number in range(1, 5)},
 }
 PACK_PARTS = frozenset(pack_part(pack) for pack in PACK_KEYS)

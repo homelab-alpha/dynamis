@@ -45,8 +45,9 @@ A Home Assistant integration and dashboard card for Indevolt home batteries.
       2. [Install Dynamis](#install-dynamis)
       3. [Reload the Browser](#reload-the-browser)
       4. [Upgrade from v0.7.1 or Earlier](#upgrade-from-v071-or-earlier)
-      5. [Adjust the Card to Your System](#adjust-the-card-to-your-system)
-      6. [Remove Dynamis](#remove-dynamis)
+      5. [Take Over the Template Sensors](#take-over-the-template-sensors)
+      6. [Adjust the Card to Your System](#adjust-the-card-to-your-system)
+      7. [Remove Dynamis](#remove-dynamis)
    5. [Card](#card)
       1. [Standard](#standard)
       2. [Advanced](#advanced)
@@ -60,11 +61,12 @@ A Home Assistant integration and dashboard card for Indevolt home batteries.
       1. [Time Schedule](#time-schedule)
       2. [Values to Know](#values-to-know)
       3. [Devices](#devices)
-      4. [Battery Packs](#battery-packs)
-      5. [Automations](#automations)
-      6. [Known Limitations](#known-limitations)
-      7. [Troubleshooting](#troubleshooting)
-      8. [Debug Logging](#debug-logging)
+      4. [Calculated Sensors](#calculated-sensors)
+      5. [Battery Packs](#battery-packs)
+      6. [Automations](#automations)
+      7. [Known Limitations](#known-limitations)
+      8. [Troubleshooting](#troubleshooting)
+      9. [Debug Logging](#debug-logging)
    7. [Register Scanner](#register-scanner)
    8. [Development](#development)
    9. [Project Structure](#project-structure)
@@ -92,12 +94,12 @@ A Home Assistant integration and dashboard card for Indevolt home batteries.
 integration with two parts:
 
 - **Sensors** — 175 sensors that read the local API of the battery with a time
-  schedule, so the battery is not overloaded.
+  schedule, so the battery is not overloaded, and 31 sensors for values that the
+  battery does not report, such as averages and efficiencies.
 - **Card** — one clear card on the dashboard with the charge, the power, the
   time that remains, the battery packs, and the solar inputs. It has a standard
   mode for daily use and an advanced mode with a schematic, every value, and
-  charts of the past. The card calculates the rest itself, such as averages and
-  efficiencies.
+  charts of the past.
 
 You can also use the sensors without the card, for example:
 
@@ -342,6 +344,30 @@ start with `Dynamis Test`. Later, remove the RESTful files, restart Home
 Assistant, open the settings of the integration (the gear icon), and select
 **Take over existing sensors**. This also removes the test sensors.
 
+### Take Over the Template Sensors
+
+Up to v0.2.0 Dynamis had template sensors for the
+[calculated sensors](#calculated-sensors). Do you still have them? Dynamis takes
+them over, with their entity IDs, names, areas, and history. Until then it does
+not add its own sensors for these values, and Home Assistant shows the repair
+**Dynamis can take over your template sensors**.
+
+1. Make a backup of Home Assistant.
+2. Remove these template sensors from your YAML files. **Do not remove the
+   sensors in Home Assistant, because that removes their history.**
+3. Restart Home Assistant. Dynamis takes the sensors over by itself.
+4. Open the settings of the integration (the gear icon), select **Calculated
+   values**, and fill in the power of your solar panels.
+
+Dynamis looks at the unique ID, such as `indevolt_api_inverter_efficiency`. Do
+you want to keep your own template sensors? Then ignore the repair.
+
+These values change, so you can see a step in their charts:
+
+- The time that remains no longer counts an extra loss of 20%.
+- The efficiency of the inverter is unknown while the battery waits, not 0%.
+- A missing value no longer counts as 0.
+
 ### Adjust the Card to Your System
 
 Open the visual editor of the card, section **Installation**, and fill in what
@@ -352,7 +378,9 @@ fits your system:
 - **Battery life in charge cycles:** for the life that the battery has left. The
   default is 8000, with one cycle a day.
 
-The card finds the battery packs by itself.
+The card finds the battery packs by itself. The
+[calculated sensors](#calculated-sensors) have these settings too, in the
+integration.
 
 ### Remove Dynamis
 
@@ -395,8 +423,8 @@ voltages, and temperatures. See [Traces](#traces).
 as MOSFET, MPPT, and reserve. The filter finds a word, also in its explanation.
 
 Select a tile, a part of the schematic, or a value to open the history of its
-sensor in Home Assistant. A calculated value has no history, because the card
-calculates it itself.
+sensor in Home Assistant. A calculated value has one too, when its
+[calculated sensor](#calculated-sensors) is there.
 
 ### API Reference
 
@@ -612,7 +640,7 @@ sensors, with the packs that are installed:
 | System efficiency                 | Charging: battery ÷ (solar + AC input); discharging: AC output ÷ what goes in |
 | Conversion loss                   | Solar + AC input + battery − AC output                                        |
 | Round trip DC, round trip AC      | Total discharged ÷ total charged; total AC output ÷ total AC input            |
-| Solar panel performance           | Power of the solar inputs ÷ installed solar power                             |
+| Solar panel performance           | Power of the solar inputs with panels ÷ their installed power                 |
 | Average and total of packs, cells | Charge, voltage, current, power, and temperatures                             |
 | Battery life left, end of life    | `battery_cycles` − charge cycles of the main unit, with one cycle a day       |
 
@@ -655,8 +683,9 @@ powered off.
 
 ## Sensors
 
-The integration makes 175 sensors: 127 for a battery with two extra packs, and
-16 for each of the packs 3, 4, and 5. Their entity IDs start with
+The integration makes 206 sensors: 155 for a battery with two extra packs, and
+17 for each of the packs 3, 4, and 5. Dynamis calculates 28 of the 155 itself;
+see [Calculated Sensors](#calculated-sensors). Their entity IDs start with
 `sensor.indevolt_api_`. The integration only reads; it does not change the
 battery. It supports one battery.
 
@@ -725,6 +754,7 @@ firmware; the battery does not report these for the other parts:
 | `Indevolt API - Solar`          | The total of all solar inputs: the power and the energy                                          |
 | `Indevolt API - Bypass`         | The bypass socket: the state, the power, and the energy, also off-grid                           |
 | `Indevolt API - MPPT 1`         | A solar input; one device for each of the four                                                   |
+| `Indevolt API - Calculated`     | The values that the battery does not report; see [Calculated Sensors](#calculated-sensors)       |
 
 - The model, the firmware, and the MAC address of the system come from
   `Sys.GetConfig` of the battery. Dynamis reads them as often as the slow
@@ -749,6 +779,49 @@ little different:
 | `Indevolt API - P1 Meter Power`                    | `Indevolt API - Grid P1 Meter Power`               |
 | `Indevolt API - Maximum AC Output Limit`           | `Indevolt API - AC Maximum Output Limit`           |
 | `Indevolt API - Off-grid Bypass Output (daily Wh)` | `Indevolt API - Bypass Off-grid Output (daily Wh)` |
+
+### Calculated Sensors
+
+The battery does not report every value. The device `Indevolt API - Calculated`
+has 28 sensors for them with two extra packs. They ask nothing extra of the
+battery. They use the calculations of the [card](#calculated-values), so both
+show the same values.
+
+| Group           | Sensors                                                                                        |
+| :-------------- | :--------------------------------------------------------------------------------------------- |
+| Power           | Charging, discharging, average, each battery, solar production (negative), and conversion loss |
+| Time and energy | Time remaining as text and in minutes, completion time, and usable energy                      |
+| Efficiency      | Inverter, solar panels, and the round trip of the DC and the AC                                |
+| All batteries   | Total and average voltage and current, and average charge and temperatures                     |
+| Solar inputs    | Average temperature                                                                            |
+| Lifespan        | Remaining days, and the estimated end date                                                     |
+
+Open the settings of the integration (the gear icon), and select **Calculated
+values**:
+
+| Setting                    | Default   | Meaning                                                                                                                              |
+| :------------------------- | :-------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| Language of the texts      | Automatic | English or Dutch. Automatic is the language of Home Assistant                                                                        |
+| Solar power on MPPT 1 to 4 | 0 W       | The installed power of the panels on each solar input. An input with 0 does not count, and without panels the performance is unknown |
+| Battery life               | 8000      | The charge cycles in the life of the battery, with one cycle a day                                                                   |
+
+- Four sensors have a text: the time that remains, the completion time, the
+  usable energy, and the end date. All users see the same language. An
+  automation that compares such a text has to use the right language; use the
+  sensor in minutes when you can.
+- When a value of the battery is missing, an average uses the others. Everything
+  else is then unknown.
+- While the battery waits, the efficiency of the inverter is unknown, the
+  minutes are 0, and the texts are `N/A` (`N.v.t.` in Dutch).
+- The time that remains can differ a little from the card, because each
+  calculates it at its own moment.
+- The conversion loss can be negative for a moment, because the battery does not
+  measure all values at the same time. The card shows a dash then.
+- The round trip of the AC is too high when solar panels are connected, because
+  the solar energy also leaves through the AC output.
+- `Battery Power Average` uses the average voltage of a cell, so it is about
+  half of the average power of a battery. The [roadmap](./ROADMAP.md#backlog)
+  has a point to look at this again.
 
 ### Battery Packs
 
@@ -887,7 +960,7 @@ Every line has a sentence, and then the facts as `name=value`:
 | `divide`, `full_size`   | A request that keeps failing is divided, or gets its full size again          |
 | `unknown_code`          | The battery gives a code that Dynamis has no text for                         |
 | `refresh`, `pack_found` | The button is pressed, or a new battery pack is found                         |
-| `takeover`              | The RESTful sensors are taken over, or a sensor is still in use               |
+| `takeover`              | The RESTful or template sensors are taken over, or a sensor is still in use   |
 | `test_sensors_removed`  | The sensors with a temporary name are removed                                 |
 | `sensors_removed`       | The sensors of battery packs that are not installed are removed               |
 | `address_changed`       | Dynamis uses a new address of the battery                                     |

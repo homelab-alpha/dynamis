@@ -26,7 +26,8 @@
 
 # dynamis
 
-A Home Assistant integration and dashboard card for Indevolt home batteries.
+A Home Assistant integration and dashboard card for Indevolt home batteries (gen
+2).
 
 <details>
   <summary>Table of Contents (click to expand)</summary>
@@ -112,8 +113,9 @@ The name comes from the Greek _dynamis_ (δύναμις), power. It is the power
 home battery holds and gives back.
 
 Dynamis is made for the Indevolt SolidFlex 2000, and tested with one that has
-two extra battery packs. Other batteries of Indevolt are not tested, and
-batteries of other brands do not work.
+two extra battery packs. Other batteries of generation 2 are not tested.
+Batteries of generation 1, such as the BK1600, and batteries of other brands are
+not supported.
 
 > [!NOTE]
 >

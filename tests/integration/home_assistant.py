@@ -10,9 +10,9 @@
 #              Dynamis next to them with temporary names, compares all sensors,
 #              removes the RESTful sensors from the configuration, and lets Dynamis
 #              take over. After that every sensor must have the same entity ID,
-#              name, unit, classes, icon, state, history, and statistics as
-#              before. It does the same with the template sensors, which Dynamis
-#              calculates.
+#              unit, classes, state, history, and statistics as before. Its name
+#              has the name of its device, and it has the icon of Dynamis. It
+#              does the same with the template sensors, which Dynamis calculates.
 #
 #              Run it by hand before a change of the integration is merged. It
 #              needs a Python environment with Home Assistant, the recorder and

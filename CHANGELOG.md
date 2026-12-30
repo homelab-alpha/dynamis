@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - docs(roadmap): add a question about the power [5c3b266](https://github.com/homelab-alpha/dynamis/commit/5c3b2664e8b0c201824ca9c6da1384ae08b5ebcf) by [@homelab-alpha](https://github.com/homelab-alpha)
+- docs(roadmap): finish v0.11.0 [2f888bc](https://github.com/homelab-alpha/dynamis/commit/2f888bce1d88b66edf77d3bc5d8a858273f84eee) by [@homelab-alpha](https://github.com/homelab-alpha)
+
+### Fixed
+
+- fix(integration): move the bypass input [e2dcced](https://github.com/homelab-alpha/dynamis/commit/e2dccedb335f7c81d8ead2e12b83e67e0d0efdae) by [@homelab-alpha](https://github.com/homelab-alpha)
+- fix(integration): correct the average power [261fd4e](https://github.com/homelab-alpha/dynamis/commit/261fd4e6edb4df7236b4295c4bd97a48da2c7e14) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ## [0.10.0] - 2026-12-30
 

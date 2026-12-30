@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-30
+
 ### Added
 
 - feat(integration): add logging at every level [ecb9762](https://github.com/homelab-alpha/dynamis/commit/ecb9762e4c2d6d611d2614f26cd261c83c1eaa25) by [@homelab-alpha](https://github.com/homelab-alpha)

@@ -71,7 +71,8 @@ class SensorDefinitionsTest(unittest.TestCase):
         names |= {f"mppt_{n}": f"MPPT {n} " for n in range(1, 5)}
         # Some names start with something else; sensor.py shortens those names.
         names |= {"inverter": "Inverter ", "solar": "PV ", "grid": ("Grid ", "P1 Meter ")}
-        names |= {"ac": ("AC ", "Maximum AC "), "bypass": ("Bypass ", "Off-grid Bypass ")}
+        names |= {"ac": ("AC ", "Maximum AC ")}
+        names |= {"bypass": ("Bypass ", "Off-grid Bypass ", "Master Battery Bypass ")}
         self.assertEqual({item.part for item in definitions.SENSORS}, set(names))
         for item in definitions.SENSORS:
             self.assertTrue(item.name.removeprefix("Indevolt API - ").startswith(names[item.part]), item.unique_id)

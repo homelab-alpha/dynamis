@@ -14,9 +14,7 @@ rules:
   brands: done
   common-modules: done
   config-flow: done
-  config-flow-test-coverage:
-    status: todo
-    comment: The tests cover the config flow, but they need Home Assistant and run by hand, not in CI.
+  config-flow-test-coverage: done
   dependency-transparency:
     status: exempt
     comment: The integration has no requirements.
@@ -34,9 +32,7 @@ rules:
     comment: The integration has no triggers.
   entity-event-setup: done
   entity-unique-id: done
-  has-entity-name:
-    status: todo
-    comment: The sensors keep the full names of the RESTful sensors that they replace.
+  has-entity-name: done
   runtime-data: done
   test-before-configure: done
   test-before-setup: done
@@ -56,11 +52,7 @@ rules:
   reauthentication-flow:
     status: exempt
     comment: The local API of the battery has no authentication.
-  test-coverage:
-    status: todo
-    comment: >-
-      98% of all lines on December 29, 2026, but takeover.py has just under 95%, and the tests with Home Assistant run
-      by hand, not in CI.
+  test-coverage: done
 
   # Gold
   devices: done
@@ -76,19 +68,16 @@ rules:
   docs-use-cases: done
   dynamic-devices: done
   entity-category: done
-  entity-device-class:
-    status: todo
-    comment: The apparent power, the reactive power, and the power factor of the inverter have no device class.
-  entity-disabled-by-default:
-    status: todo
-    comment: All sensors are on, because the card uses most of them.
-  entity-translations:
-    status: todo
-    comment: Only the button has a translated name. The sensors keep the names of the RESTful sensors.
+  entity-device-class: done
+  entity-disabled-by-default: done
+  entity-translations: done
   exception-translations: done
   icon-translations:
     status: todo
-    comment: The icons are in the code (icons.py), not in icons.json.
+    comment: >-
+      The icons are in the code (icons.py). The icon of a status follows its state, and icons.json accepts only states
+      in lowercase. The states, such as "Charging", stay as they are, because automations and the history depend on
+      them.
   reconfiguration-flow: done
   repair-issues: done
   stale-devices: done

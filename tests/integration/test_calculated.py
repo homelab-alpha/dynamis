@@ -22,7 +22,7 @@ texts = load("texts")
 ZONE = timezone(timedelta(hours=1))
 NOON = datetime(2026, 12, 30, 12, 0, tzinfo=ZONE)
 KEYS = {item.unique_id.removeprefix("indevolt_api_"): item.key for item in definitions.SENSORS}
-FIELDS = ("name", "short_name", "part", "pack", "unit", "device_class", "state_class")
+FIELDS = ("name", "part", "pack", "unit", "device_class", "state_class")
 
 
 def battery(name: str, soc: float, current: float, *cells: float) -> dict[str, float]:
@@ -104,6 +104,7 @@ class CalculatedTest(unittest.TestCase):
                 with self.subTest(sensor=unique_id, field=field):
                     self.assertEqual(item.get(field), getattr(sensors[unique_id], field))
             self.assertEqual(item.get("is_diagnostic", False), sensors[unique_id].is_diagnostic, unique_id)
+            self.assertEqual(item.get("is_on_by_default", True), sensors[unique_id].is_on_by_default, unique_id)
 
     def test_sources(self) -> None:
         """A sensor listens to every value that it uses, otherwise it would not follow the battery."""

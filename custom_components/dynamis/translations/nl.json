@@ -132,6 +132,230 @@
       "refresh": {
         "name": "Alles nu verversen"
       }
+    },
+    "sensor": {
+      "ac_input_power": {
+        "name": "Ingang"
+      },
+      "ac_input_total_kwh": {
+        "name": "Ingang (totaal kWh)"
+      },
+      "ac_output_power": {
+        "name": "Uitgang"
+      },
+      "ac_output_total_kwh": {
+        "name": "Uitgang (totaal kWh)"
+      },
+      "ac_round_trip_efficiency": {
+        "name": "Rendement AC (laden en ontladen)"
+      },
+      "backup_soc": {
+        "name": "Noodreserve"
+      },
+      "battery_calibration_ac_charging_power_limit": {
+        "name": "Limiet laadvermogen kalibratie (AC)"
+      },
+      "battery_calibration_interval": {
+        "name": "Kalibratie-interval"
+      },
+      "battery_calibration_start_time": {
+        "name": "Starttijd kalibratie"
+      },
+      "battery_capacity": {
+        "name": "Batterijcapaciteit"
+      },
+      "battery_charging_daily_kwh": {
+        "name": "Batterij geladen (vandaag kWh)"
+      },
+      "battery_charging_total_kwh": {
+        "name": "Batterij geladen (totaal kWh)"
+      },
+      "battery_completion_time": {
+        "name": "Eindtijd batterij"
+      },
+      "battery_discharging_daily_kwh": {
+        "name": "Batterij ontladen (vandaag kWh)"
+      },
+      "battery_discharging_total_kwh": {
+        "name": "Batterij ontladen (totaal kWh)"
+      },
+      "battery_estimated_end_date": {
+        "name": "Geschatte einddatum batterij"
+      },
+      "battery_lifespan_remaining_days": {
+        "name": "Resterende levensduur batterij (dagen)"
+      },
+      "battery_operating_state": {
+        "name": "Status batterij"
+      },
+      "battery_power": {
+        "name": "Batterijvermogen"
+      },
+      "battery_power_charging": {
+        "name": "Batterijvermogen laden"
+      },
+      "battery_power_discharging": {
+        "name": "Batterijvermogen ontladen"
+      },
+      "battery_soc_high_precision": {
+        "name": "Batterijlading (precies)"
+      },
+      "battery_soc_total": {
+        "name": "Batterijlading (totaal)"
+      },
+      "battery_time_remaining": {
+        "name": "Resterende tijd batterij"
+      },
+      "battery_time_remaining_historical_data": {
+        "name": "Resterende tijd batterij (geschiedenis)"
+      },
+      "battery_usable_energy_status": {
+        "name": "Bruikbare energie batterij"
+      },
+      "bypass_operating_mode": {
+        "name": "Bedrijfsmodus"
+      },
+      "bypass_output_daily_wh": {
+        "name": "Uitgang (vandaag Wh)"
+      },
+      "bypass_output_total_wh": {
+        "name": "Uitgang (totaal Wh)"
+      },
+      "bypass_status": {
+        "name": "Status"
+      },
+      "cluster_role": {
+        "name": "Clusterrol"
+      },
+      "cluster_type": {
+        "name": "Clustertype"
+      },
+      "conversion_loss": {
+        "name": "Conversieverlies"
+      },
+      "dc_round_trip_efficiency": {
+        "name": "Rendement DC (laden en ontladen)"
+      },
+      "device_serial_number": {
+        "name": "Serienummer apparaat"
+      },
+      "grid_charging_status": {
+        "name": "Laden van het net"
+      },
+      "grid_feed_in_power_limit": {
+        "name": "Limiet teruglevering"
+      },
+      "inverter_efficiency": {
+        "name": "Rendement omvormer"
+      },
+      "inverter_event": {
+        "name": "Melding"
+      },
+      "inverter_input_power_limit": {
+        "name": "Limiet ingangsvermogen"
+      },
+      "light_status_indicator": {
+        "name": "Indicatielampje"
+      },
+      "master_battery_bypass_input_daily_wh": {
+        "name": "Ingang (vandaag Wh)"
+      },
+      "master_battery_bypass_input_total_wh": {
+        "name": "Ingang (totaal Wh)"
+      },
+      "maximum_ac_output_power_limit": {
+        "name": "Limiet uitgang"
+      },
+      "mppt_event": {
+        "name": "Melding"
+      },
+      "mppt_operating_mode": {
+        "name": "Bedrijfsmodus"
+      },
+      "off_grid_bypass_output_daily_wh": {
+        "name": "Uitgang zonder net (vandaag Wh)"
+      },
+      "off_grid_bypass_output_total_kwh": {
+        "name": "Uitgang zonder net (totaal kWh)"
+      },
+      "operating_mode": {
+        "name": "Bedrijfsmodus"
+      },
+      "p1_meter_connection_status": {
+        "name": "Verbinding P1-meter"
+      },
+      "p1_meter_power": {
+        "name": "Vermogen P1-meter"
+      },
+      "pack_bms_firmware_version": {
+        "name": "Firmwareversie BMS"
+      },
+      "pack_cell_1_voltage": {
+        "name": "Spanning cel 1"
+      },
+      "pack_cell_2_voltage": {
+        "name": "Spanning cel 2"
+      },
+      "pack_charge_cycle": {
+        "name": "Laadcycli"
+      },
+      "pack_dc_dc_firmware_version": {
+        "name": "Firmwareversie DC-DC"
+      },
+      "pack_dod": {
+        "name": "Ontlaaddiepte"
+      },
+      "pack_electric_heating_power": {
+        "name": "Vermogen verwarming"
+      },
+      "pack_electric_heating_state": {
+        "name": "Status verwarming"
+      },
+      "pack_electric_heating_temperature": {
+        "name": "Temperatuur verwarming"
+      },
+      "pack_ems_firmware_version": {
+        "name": "Firmwareversie EMS"
+      },
+      "pack_pcs_firmware_version": {
+        "name": "Firmwareversie PCS"
+      },
+      "pack_serial_number": {
+        "name": "Serienummer"
+      },
+      "pack_soc": {
+        "name": "Lading"
+      },
+      "pack_soh": {
+        "name": "Gezondheid"
+      },
+      "pack_state": {
+        "name": "Status"
+      },
+      "pack_temperature_mos": {
+        "name": "Temperatuur (MOS)"
+      },
+      "pv_generation_daily_kwh": {
+        "name": "PV-opbrengst (vandaag kWh)"
+      },
+      "pv_generation_total_kwh": {
+        "name": "PV-opbrengst (totaal kWh)"
+      },
+      "pv_output_power": {
+        "name": "PV-uitgang"
+      },
+      "pv_production_power": {
+        "name": "Opgewekt vermogen"
+      },
+      "solar_panels_performance": {
+        "name": "Prestatie panelen"
+      },
+      "system_event": {
+        "name": "Systeemmelding"
+      },
+      "transformer_temperature": {
+        "name": "Temperatuur transformator"
+      }
     }
   },
   "exceptions": {

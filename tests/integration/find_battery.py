@@ -9,7 +9,8 @@
 #              the network. A simulated battery reports itself with mDNS, as an
 #              Indevolt battery does, at different addresses of this computer.
 #
-#              Run it by hand after a change of the setup. It needs the same
+#              The workflow smoke_test.yml runs it. Run it by hand after a
+#              change of the setup; it takes about five minutes. It needs the same
 #              Python environment as home_assistant.py, the ports 8123 and 8080,
 #              and Linux, because it uses the addresses 127.0.0.2 and higher.
 #
@@ -25,7 +26,7 @@ import sys
 import tempfile
 from typing import Any
 
-from home_assistant import ROOT, HomeAssistant, check, results
+from home_assistant import CALCULATED_SENSORS, ROOT, SENSORS, HomeAssistant, check, results
 from mock_battery import MockBattery
 from zeroconf import IPVersion
 from zeroconf.asyncio import AsyncServiceInfo, AsyncZeroconf
@@ -111,7 +112,14 @@ async def run(folder: Path) -> None:
         check("the battery is added without an address to fill in", ok=step["type"] == "create_entry")
         await asyncio.sleep(10)
         check("the sensors have values", ok=(await hass.states())[STATE]["state"] == str(battery.values[6002]))
+        check("the unique ID of the battery is its serial number", ok=await hass.unique_id() == serial)
         check("nothing is found any more", await found())
+        registry = await hass.registry()
+        sensors = {item["unique_id"]: item for (platform, _), item in registry.items() if platform == "dynamis"}
+        installed = [item for item in (*SENSORS, *CALCULATED_SENSORS) if item.pack <= 2]
+        check("a new installation has only the usual sensors on",
+              [item.unique_id for item in installed
+               if (sensors[item.unique_id]["disabled_by"] is None) != item.is_on_by_default])  # fmt: skip
 
         step = await hass.post(f"{FLOWS}/flow", {"handler": "dynamis"})
         check("Dynamis is added only once", ok=step.get("reason") == "single_instance_allowed")
@@ -129,6 +137,14 @@ async def run(folder: Path) -> None:
         await network.report("127.0.0.5", serial)
         check("the new address of the battery is used", ok=await reads("127.0.0.5"))
         check("there is still one battery", ok=len(await entries()) == 1 and not await found())
+
+        entry_id = (await entries())[0]["entry_id"]
+        battery.silent = set()
+        step = await hass.post(f"{FLOWS}/flow", {"handler": "dynamis", "entry_id": entry_id})
+        await hass.post(f"{FLOWS}/flow/{step['flow_id']}", {"address": "localhost"})
+        await asyncio.sleep(5)
+        await network.report("127.0.0.3", serial)
+        check("a hostname stays, because the network follows it", ok=await reads("127.0.0.1"))
 
         battery.silent = set()
         await hass.delete(f"{FLOWS}/entry/{(await entries())[0]['entry_id']}")
@@ -148,6 +164,21 @@ async def run(folder: Path) -> None:
         await hass.delete(f"{FLOWS}/entry/{entry['entry_id']}")
         await network.report("127.0.0.2", "SILENT")
         check("something that does not answer is not shown", await found())
+
+        battery.silent = set()
+        await network.report("fd00::2", "NEW")
+        check("a battery without an IPv4 address is not shown", await found())
+        await network.report("127.0.0.2", "NEW")
+        flows = await found()
+        check("another battery is found", ok=len(flows) == 1)
+        # Its serial number is not the one that it reports, so Home Assistant keeps both forms.
+        step = await hass.post(f"{FLOWS}/flow", {"handler": "dynamis"})
+        step = await hass.post(f"{FLOWS}/flow/{step['flow_id']}", {"address": "127.0.0.3"})
+        check("a battery is added by hand while another form is open", ok=step["type"] == "create_entry")
+        step = await hass.post(f"{FLOWS}/flow/{flows[0]['flow_id']}", {})
+        added = [item for item in await entries() if item["source"] != "ignore"]
+        check("the form that is still open adds no second battery",
+              ok=step.get("reason") == "single_instance_allowed" and len(added) == 1)  # fmt: skip
     finally:
         await network.close()
         await hass.stop()

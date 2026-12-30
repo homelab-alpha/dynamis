@@ -25,6 +25,13 @@ def has_value(definition: SensorDefinition, values: Mapping[int, Any]) -> bool:
     return any(values.get(key) is not None for key in definition.keys)
 
 
+def options_of(definition: SensorDefinition) -> list[str] | None:
+    """Return every text that a sensor with codes can show. The texts of an event have no end, see `_event`."""
+    if definition.kind is not Kind.CODE:
+        return None
+    return list(dict.fromkeys((*(definition.codes or {}).values(), UNKNOWN)))
+
+
 def state_of(definition: SensorDefinition, values: Mapping[int, Any]) -> Any:
     """Return the state of a sensor, or None when it is unknown."""
     value = values.get(definition.key)

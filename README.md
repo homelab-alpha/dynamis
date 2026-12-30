@@ -768,7 +768,16 @@ firmware; the battery does not report these for the other parts:
   with the total capacity: `SFA1800` or `PFA2000`. It shows `Battery Pack` when
   the packs differ, or when the main unit is not a SolidFlex 2000.
 - Facts about the hardware, the health, the settings, and the firmware are under
-  **Diagnostic**. All sensors are on.
+  **Diagnostic**.
+- In a new installation eight sensors are off, because few users need them, or
+  because they change every few seconds and only repeat other values: the
+  charging power, the discharging power, the solar production power, the
+  conversion loss, and the operating mode of the four solar inputs. Turn them on
+  in the settings of the sensor. After an update your sensors stay on, and the
+  card does not need these.
+- The names of the sensors are in English or Dutch, as Home Assistant itself.
+  The entity IDs are always in English. The names of the devices are only in
+  English.
 - The icon of a status follows its state: you see whether the battery charges or
   discharges, and whether there is an event. The icon of a charge shows the
   level. An icon that you chose yourself stays.
@@ -791,6 +800,11 @@ little different:
 | `Indevolt API - Off-grid Bypass Output (daily Wh)`      | `Indevolt API - Bypass Off-grid Output (daily Wh)` |
 | `Indevolt API - Master Battery Bypass Input (daily Wh)` | `Indevolt API - Bypass Input (daily Wh)`           |
 | `Indevolt API - PV Production Power` (template)         | `Indevolt API - Solar Production Power`            |
+
+Since v0.12.0 Home Assistant itself names a sensor that is just a voltage, a
+current, or a power. In English three names changed a little:
+`Inverter Apparent power`, `Inverter Reactive power`, and
+`Inverter Power factor`.
 
 ### Calculated Sensors
 
@@ -897,7 +911,7 @@ actions:
 - It supports one battery.
 - Home Assistant finds the battery only when both are in the same part of the
   network, because the message of the battery (mDNS) does not go further.
-- The names of the sensors are only in English.
+- The names of the devices are only in English.
 - The API is slow. When another program reads the same battery at the same time,
   such as another integration, timeouts are likely.
 - [Values to Know](#values-to-know) lists the values that are missing or that
@@ -1203,7 +1217,7 @@ automatically on push, pull request, and scheduled triggers.
 | `pull_request.yml`                   | PR events, reviews, manual             | Pull request automation and validation                                     |
 | `release_manager.yml`                | Manual                                 | Automates GitHub Releases                                                  |
 | `signing_test.yml`                   | Manual                                 | Tests API-based commit and tag signing                                     |
-| `smoke_test.yml`                     | Push to `main`, PR, manual             | Tests the card in a browser, and the integration, with a simulated battery |
+| `smoke_test.yml`                     | Push to `main`, PR, manual             | Tests the card in a browser, and the integration in Home Assistant         |
 | `stale_issues_and_pull_requests.yml` | Daily schedule, manual                 | Marks and closes stale issues and pull requests                            |
 | `sync_labels.yml`                    | Push to `main`, manual                 | Synchronizes repository labels from `.github/labels.yml`                   |
 | `unreproducible_issues.yml`          | Issue events, comments, weekly, manual | Manages issues that cannot be reproduced                                   |

@@ -40,8 +40,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Python standard library only. The test with Home Assistant itself (tests/integration/home_assistant.py)
-      # takes a quarter of an hour and is run by hand.
+      # Python standard library only. The job below runs the tests with Home Assistant itself.
       - name: 🐍 Run the integration tests
         run: |
           set -Eeuo pipefail
@@ -58,6 +57,57 @@ jobs:
             echo ""
             echo "- **Status:** ${JOB_STATUS}"
             echo "- **Result:** $(grep -E '^Ran [0-9]+ tests' integration.log || echo 'no tests ran')"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  home_assistant:
+    name: 🏠 Test with Home Assistant
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - name: 🏁 Checkout repository source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 📦 Install Home Assistant
+        run: |
+          set -Eeuo pipefail
+          python3 -m venv "$RUNNER_TEMP/home_assistant"
+          "$RUNNER_TEMP/home_assistant/bin/pip" install --quiet -r tests/integration/requirements.txt
+          mkdir "$RUNNER_TEMP/coverage"
+          echo "$RUNNER_TEMP/home_assistant/bin" >> "$GITHUB_PATH"
+          echo "COVERAGE_FILE=$RUNNER_TEMP/coverage/data" >> "$GITHUB_ENV"
+
+      - name: 🐍 Measure the integration tests
+        run: python -m coverage run --rcfile=tests/integration/coverage.ini -m unittest discover -s tests/integration
+
+      # Without the statistics (--quick), because Home Assistant makes them only every 5 minutes.
+      - name: 🏠 Test the setup, the sensors, and the takeover
+        run: python tests/integration/home_assistant.py --quick
+
+      - name: 🔎 Test finding the battery in the network
+        run: python tests/integration/find_battery.py
+
+      - name: 📏 Check the coverage of every module
+        run: |
+          set -Eeuo pipefail
+          python tests/integration/check_coverage.py | tee coverage.md
+
+      - name: 📊 Generate summary report
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          set -Eeuo pipefail
+          {
+            echo "## 🏠 Tests with Home Assistant"
+            echo ""
+            echo "- **Status:** ${JOB_STATUS}"
+            echo ""
+            cat coverage.md 2>/dev/null || echo "The coverage was not measured."
           } >> "$GITHUB_STEP_SUMMARY"
 
   smoke:

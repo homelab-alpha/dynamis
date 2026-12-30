@@ -1,9 +1,7 @@
 """The devices: the system and its parts, such as the inverter, the grid, and the battery packs.
 
-Home Assistant puts the name of a device before the names of its sensors. When
-the name of the sensor starts with the name of the device, it leaves that part
-out. The names here are thus the first part of the names of the sensors, so
-those stay the same.
+Home Assistant puts the name of a device before the names of its sensors, so a
+sensor has only the last part of its name, such as "Voltage".
 """
 
 from __future__ import annotations

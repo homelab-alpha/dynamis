@@ -31,8 +31,8 @@ shift or new milestones are defined.
       10. [v0.9.0 — Integration: Finding and Logging](#v090--integration-finding-and-logging)
       11. [v0.10.0 — Integration: Devices](#v0100--integration-devices)
       12. [v0.11.0 — Integration: Calculated Values](#v0110--integration-calculated-values)
-      13. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
-      14. [No Version Yet — Integration: Quality Scale](#no-version-yet--integration-quality-scale)
+      13. [v0.12.0 — Integration: Quality Scale](#v0120--integration-quality-scale)
+      14. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
       15. [No Version Yet — Integration: Debug Test](#no-version-yet--integration-debug-test)
       16. [v1.0.0 — First Stable Release](#v100--first-stable-release)
    4. [Backlog](#backlog)
@@ -55,7 +55,8 @@ sensors read the local API of the battery without overloading it.
 tested with a real battery. Since v0.8.0 they are one integration that reads the
 battery with a time schedule. v0.9.0 finds the battery by itself and shows in
 the log how the reading goes. v0.10.0 puts the sensors in devices. v0.11.0 adds
-the values that the battery does not report. The wall display gets a new design.
+the values that the battery does not report. v0.12.0 meets more rules of the
+quality scale of Home Assistant. The wall display gets a new design.
 
 | Area                   | Status      |
 | :--------------------- | :---------- |
@@ -289,6 +290,30 @@ the device that it is about. They get a history, and automations can use them.
 - [x] Tested in Home Assistant with a simulated battery.
 - [x] Tested with a real battery.
 
+### v0.12.0 — Integration: Quality Scale
+
+**Goal:** Meet the open rules of the
+[quality scale](./custom_components/dynamis/quality_scale.yaml) of Home
+Assistant.
+
+- [x] Run the tests with Home Assistant in CI, also those of the setup
+      (`config-flow-test-coverage`).
+- [x] Measure the coverage again, with the devices and the calculated sensors,
+      and check it in CI (`test-coverage`).
+- [x] Names of the sensors that belong to their device (`has-entity-name`), and
+      that are in English and Dutch (`entity-translations`).
+- [x] A device class for the apparent power, the reactive power, the power
+      factor, the capacity, the times, and the sensors with a fixed list of
+      states (`entity-device-class`).
+- [x] Decide which sensors are off by default (`entity-disabled-by-default`).
+- [x] The entity IDs and the history of the sensors stay the same.
+- [x] Tested in Home Assistant with a simulated battery, also as an update from
+      v0.11.0.
+- [x] Decide on the icons in `icons.json` (`icon-translations`). They stay in
+      the code, because `icons.json` accepts only states in lowercase, and the
+      states do not change. This rule stays open.
+- [ ] Tested with a real battery.
+
 ### No Version Yet — Card: Wall Display
 
 **Goal:** A new design for a wall display (`kiosk`), because the present one
@@ -298,25 +323,6 @@ does not work as intended yet. It gets a version when the design is clear.
 - [ ] Design it again, from the start.
 - [ ] Build the new design.
 - [ ] Tested on a real wall display.
-
-### No Version Yet — Integration: Quality Scale
-
-**Goal:** Meet the open rules of the
-[quality scale](./custom_components/dynamis/quality_scale.yaml) of Home
-Assistant. The work starts when v0.11.0 is released.
-
-- [ ] Run the tests with Home Assistant in CI, also those of the setup
-      (`config-flow-test-coverage`).
-- [ ] Measure the coverage again, with the devices and the calculated sensors
-      (`test-coverage`).
-- [ ] Names of the sensors that belong to their device (`has-entity-name`), and
-      that can be translated (`entity-translations`).
-- [ ] A device class for the apparent power, the reactive power, and the power
-      factor of the inverter (`entity-device-class`).
-- [ ] Decide which sensors are off by default (`entity-disabled-by-default`).
-- [ ] The icons in `icons.json` (`icon-translations`).
-- [ ] The entity IDs and the history of the sensors stay the same.
-- [ ] Update the comments in the quality scale, and the documentation.
 
 ### No Version Yet — Integration: Debug Test
 

@@ -15,10 +15,13 @@
 #              does the same with the template sensors, which Dynamis calculates.
 #
 #              Run it by hand before a change of the integration is merged. It
-#              needs a Python environment with Home Assistant, the recorder and
-#              the frontend (`pip install homeassistant==<version>`), port 8123,
-#              and about 15 minutes, because Home Assistant makes the statistics
-#              every 5 minutes.
+#              needs a Python environment with Home Assistant (`pip install -r
+#              tests/integration/requirements.txt`), port 8123, and about 15
+#              minutes, because Home Assistant makes the statistics every 5
+#              minutes. The workflow smoke_test.yml runs it with --quick.
+#
+#              With COVERAGE_FILE in the environment it measures the coverage of
+#              the integration; see check_coverage.py.
 #
 # Usage:
 #   <environment>/bin/python tests/integration/home_assistant.py
@@ -32,6 +35,7 @@ import argparse
 import asyncio
 from datetime import UTC, datetime, timedelta
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -50,10 +54,12 @@ from old_templates import TEMPLATES, template_config  # noqa: E402
 from restful import restful_config  # noqa: E402
 
 from custom_components.dynamis.calculated import CALCULATED_SENSORS  # noqa: E402
+from custom_components.dynamis.device import PARTS  # noqa: E402
 from custom_components.dynamis.icons import icon_of  # noqa: E402
 from custom_components.dynamis.sensor_definitions import SENSORS  # noqa: E402
 
 BASE = "http://127.0.0.1:8123"
+COVERAGE = Path(__file__).with_name("coverage.ini")
 CONFIG = """
 frontend:
 config:
@@ -71,6 +77,39 @@ ATTRIBUTES = ("unit_of_measurement", "device_class", "state_class", "friendly_na
 REGISTRY = ("entity_id", "unique_id", "name", "icon", "area_id", "disabled_by", "id")
 RENAMED = "indevolt_api_battery_soc_total"
 TOTAL = "sensor.indevolt_api_pv_generation_total_kwh"
+# A sensor that v0.11.0 removed.
+REMOVED = "indevolt_api_battery_packs_voltage"
+# An integration that keeps Home Assistant starting for a while.
+SLOW_START = "slow_start"
+SLOW_START_CODE = """
+import asyncio
+
+async def async_setup(hass, config):
+    await asyncio.sleep(25)
+    return True
+"""
+
+# The names that Home Assistant gives a sensor without a name of its own, by the class.
+CLASS_NAMES = {
+    "en": {
+        "apparent_power": "Apparent power", "current": "Current", "frequency": "Frequency", "power": "Power",
+        "power_factor": "Power factor", "reactive_power": "Reactive power", "temperature": "Temperature",
+        "voltage": "Voltage",
+    },
+    "nl": {
+        "apparent_power": "Schijnbaar vermogen", "current": "Stroom", "frequency": "Frequentie", "power": "Vermogen",
+        "power_factor": "Vermogensfactor", "reactive_power": "Reactief vermogen", "temperature": "Temperatuur",
+        "voltage": "Spanning",
+    },
+}  # fmt: skip
+# The decimals that Home Assistant chooses for the classes that the RESTful sensors do not have.
+CLASS_DECIMALS = {"apparent_power": 0, "reactive_power": 0, "energy_storage": 2}
+NAMES = {
+    language: json.loads((ROOT / f"custom_components/dynamis/translations/{language}.json").read_text("utf-8"))[
+        "entity"
+    ]["sensor"]
+    for language in CLASS_NAMES
+}
 
 results: list[bool] = []
 
@@ -92,11 +131,14 @@ class HomeAssistant:
         self.folder = folder
         self.token = ""
 
-    async def start(self) -> None:
+    async def start(self, *, wait: bool = True) -> None:
         """Start, and wait until everything is loaded."""
         hass = Path(sys.executable).parent / "hass"
         self._log = (self.folder / "output.txt").open("a")
-        self._process = subprocess.Popen([hass, "-c", self.folder], stdout=self._log, stderr=self._log)
+        command = [hass, "-c", self.folder]
+        if "COVERAGE_FILE" in os.environ:
+            command = [sys.executable, "-m", "coverage", "run", f"--rcfile={COVERAGE}", *command]
+        self._process = subprocess.Popen(command, stdout=self._log, stderr=self._log)
         self._session = aiohttp.ClientSession()
         for _ in range(240):
             try:
@@ -109,6 +151,11 @@ class HomeAssistant:
             await asyncio.sleep(1)
         if not self.token:
             await self._onboard()
+        if wait:
+            await self.wait_until_running()
+
+    async def wait_until_running(self) -> None:
+        """Wait until everything is loaded."""
         for _ in range(120):
             if (await self.get("/api/config"))["state"] == "RUNNING":
                 break
@@ -184,6 +231,12 @@ class HomeAssistant:
         """Return all states by entity ID."""
         return {state["entity_id"]: state for state in await self.get("/api/states")}
 
+    async def unique_id(self) -> str | None:
+        """Return the unique ID of the battery that is set up. Only the file has it, and not the API."""
+        await asyncio.sleep(3)
+        entries = json.loads((self.folder / ".storage/core.config_entries").read_text())["data"]["entries"]
+        return next(item["unique_id"] for item in entries if item["domain"] == "dynamis" and item["source"] != "ignore")
+
     async def registry(self) -> dict[tuple[str, str], dict[str, Any]]:
         """Return the sensors of the registry by platform and unique ID, with all details."""
         ids = [item["entity_id"] for item in await self.call("config/entity_registry/list")]
@@ -198,17 +251,16 @@ def view(state: dict[str, Any] | None) -> dict[str, Any]:
     return {"state": state["state"], **{name: state["attributes"].get(name) for name in ATTRIBUTES}}
 
 
-def shown(definition: Any, prefix: str = "Indevolt API") -> str:
-    """Return the name with the name of the device. Home Assistant leaves out the dash after the name of the system."""
-    name = definition.name.removeprefix("Indevolt API - ")
-    if getattr(definition, "short_name", None):
-        return f"{prefix} - {definition.part.title()} {definition.short_name}"
-    if definition.part == "system":
-        return f"{prefix} {name}"
-    if definition.part == "bypass":
-        name = name.removeprefix("Master Battery ")
-    device = {"solar": "Solar ", "grid": "Grid ", "ac": "AC ", "bypass": "Bypass "}.get(definition.part, "")
-    return f"{prefix} - {device}{name.replace(device, '') if device else name}"
+def name_of(definition: Any, language: str = "en") -> str:
+    """Return the name of a sensor without the name of its device."""
+    key = definition.translation_key
+    return NAMES[language][key]["name"] if key else CLASS_NAMES[language][definition.device_class]
+
+
+def shown(definition: Any, prefix: str = "Indevolt API", language: str = "en") -> str:
+    """Return the name with the name of the device."""
+    device = "" if definition.part == "system" else f" - {PARTS[definition.part].name}"
+    return f"{prefix}{device} {name_of(definition, language)}"
 
 
 async def devices(hass: HomeAssistant, entry_id: str) -> dict[str, dict[str, Any]]:
@@ -365,10 +417,35 @@ async def check_waiting(hass: HomeAssistant, folder: Path, entry_id: str) -> Non
         check(f"an issue tells about the templates that are {moment}",
               ok=await template_issue(hass) == str(len(TEMPLATES)))  # fmt: skip
         if moment == "in the configuration":
+            (folder / "configuration.yaml").write_text("sensor: [")
+            await hass.post(f"/api/config/config_entries/entry/{entry_id}/reload", {})
+            await asyncio.sleep(10)
+            check("the templates stay when the configuration has an error",
+                  ok=await template_issue(hass) == str(len(TEMPLATES)))  # fmt: skip
             (folder / "configuration.yaml").write_text(CONFIG)
             (folder / "templates.yaml").unlink()
             await hass.post(f"/api/config/config_entries/entry/{entry_id}/reload", {})
             await asyncio.sleep(10)
+
+
+def add_removed_sensor(folder: Path) -> None:
+    """Add a sensor of an earlier version to the registry, while Home Assistant does not run."""
+    path = folder / ".storage/core.entity_registry"
+    registry = json.loads(path.read_text())
+    entities = registry["data"]["entities"]
+    usual = next(item for item in entities if item["platform"] == "dynamis" and item["unique_id"] == RENAMED)
+    entities.append(usual | {"id": "0" * 32, "unique_id": REMOVED, "entity_id": f"sensor.{REMOVED}"})
+    path.write_text(json.dumps(registry))
+
+
+def add_slow_start(folder: Path) -> None:
+    """Add an integration that keeps Home Assistant starting."""
+    path = folder / "custom_components" / SLOW_START
+    path.mkdir()
+    (path / "__init__.py").write_text(SLOW_START_CODE)
+    manifest = {"domain": SLOW_START, "name": "Slow Start", "version": "1.0.0", "codeowners": [], "requirements": []}
+    manifest |= {"documentation": "https://example.com", "iot_class": "calculated"}
+    (path / "manifest.json").write_text(json.dumps(manifest))
 
 
 async def check_templates(hass: HomeAssistant, before: dict[tuple[str, str], dict[str, Any]], start: datetime) -> None:
@@ -421,6 +498,23 @@ async def check_settings(hass: HomeAssistant, battery: MockBattery, entry_id: st
         and list(states.values())[1:] == ["2,44 kWh", "50.0", "5880"]
     ) else states)  # fmt: skip
 
+    for language in ("nl", "en"):
+        await hass.call("config/core/update", language=language)
+        await hass.post(f"{flows}/entry/{entry_id}/reload", {})
+        await asyncio.sleep(10)
+        registry = await hass.registry()
+        found = await hass.states()
+        wrong = {}
+        for definition in (*SENSORS, *CALCULATED_SENSORS):
+            item = registry.get(("dynamis", definition.unique_id))
+            if item is None or item["name"] or item["disabled_by"]:
+                continue
+            name = found[item["entity_id"]]["attributes"]["friendly_name"]
+            if name != (usual := shown(definition, language=language)):
+                wrong[definition.unique_id] = (name, usual)
+        check(f"the names of the sensors are in the language of Home Assistant: {language}", wrong)
+        check(f"the entity IDs do not follow the language: {language}", ok=TOTAL in found)
+
     step = await hass.post(f"{flows}/flow", {"handler": "dynamis"})
     check("Dynamis is added only once", ok=step.get("reason") == "single_instance_allowed")
 
@@ -472,6 +566,9 @@ async def check_settings(hass: HomeAssistant, battery: MockBattery, entry_id: st
     entry = next(item for item in await hass.get(f"{flows}/entry") if item["entry_id"] == entry_id)
     check("a battery that does not answer at the start is tried again", ok=entry["state"] == "setup_retry"
           and entry["reason"] == "The battery does not answer: HTTP status 500")  # fmt: skip
+    menu = await hass.post(f"{flows}/options/flow", {"handler": entry_id})
+    check("the settings open while the battery does not answer",
+          ok=menu.get("menu_options") == ["schedule", "calculated"])  # fmt: skip
     battery.status = 200
 
     await hass.delete(f"{flows}/entry/{entry_id}")
@@ -547,6 +644,7 @@ async def run(folder: Path, *, quick: bool) -> None:
         check("Dynamis is set up with temporary names", ok=step["type"] == "create_entry")
         entry_id = step["result"]["entry_id"]
         await asyncio.sleep(12)
+        check("the unique ID of the battery is its serial number", ok=await hass.unique_id() == battery.values[0])
 
         states = await hass.states()
         before = await hass.registry()
@@ -564,6 +662,8 @@ async def run(folder: Path, *, quick: bool) -> None:
             if test.pop("friendly_name") != shown(definition, "Dynamis Test"):
                 differences[definition.unique_id] = "friendly_name"
             restful.pop("friendly_name")
+            # The RESTful sensors do not have every class.
+            restful["device_class"] = definition.device_class
             if test != restful:
                 differences[definition.unique_id] = (restful, test)
         check(f"{count} sensors give the same as the RESTful sensors", differences)
@@ -599,16 +699,27 @@ async def run(folder: Path, *, quick: bool) -> None:
         (backup / "restful.yaml").write_text(restful_config(battery.address))
         (backup / "configuration.yaml").write_text(CONFIG + REST + TEMPLATE)
         battery.values[1505] = 121.25
-        await hass.start()
+        add_slow_start(folder)
+        (folder / "configuration.yaml").write_text(CONFIG + TEMPLATE + f"{SLOW_START}:\n")
+        await hass.start(wait=False)
         await hass.renew()
-        states = await hass.states()
-        check("the RESTful sensors wait for the takeover",
-              {key: states[key]["state"] for key in ids if key in states and states[key]["state"] != "unavailable"})  # fmt: skip
-        menu = await hass.post("/api/config/config_entries/options/flow", {"handler": entry_id})
+        menu = {}
+        for _ in range(20):
+            menu = await hass.post("/api/config/config_entries/options/flow", {"handler": entry_id})
+            if "flow_id" in menu:
+                break
+            await asyncio.sleep(1)
         path = f"/api/config/config_entries/options/flow/{menu['flow_id']}"
         await hass.post(path, {"next_step_id": "takeover"})
         step = await hass.post(path, {})
-        check("the takeover starts", ok=step["type"] == "create_entry")
+        check("no takeover while Home Assistant starts", ok=step.get("errors") == {"base": "still_starting"})
+        (folder / "configuration.yaml").write_text(CONFIG + TEMPLATE)
+        await hass.wait_until_running()
+        states = await hass.states()
+        check("the RESTful sensors wait for the takeover",
+              {key: states[key]["state"] for key in ids if key in states and states[key]["state"] != "unavailable"})  # fmt: skip
+        step = await hass.post(path, {})
+        check("the takeover starts, with the form that gave an error", ok=step["type"] == "create_entry")
         await asyncio.sleep(12)
 
         for moment in ("after the takeover", "after another restart"):
@@ -618,21 +729,20 @@ async def run(folder: Path, *, quick: bool) -> None:
             for definition in SENSORS:
                 old = before["rest", definition.unique_id]
                 new = after.get(("dynamis", definition.unique_id), {})
-                # Home Assistant leaves out the name of the device.
-                name = old["original_name"].replace("Off-grid Bypass", "Off-grid").replace("Maximum AC", "Maximum")
-                name = name.replace("Master Battery Bypass Input", "Bypass Input")
-                names = (name, new.get("original_name") or "")
-                changed = {} if names[0].endswith(names[1]) and names[1] else {"original_name": names}
+                names = (name_of(definition), new.get("original_name"))
+                changed = {} if names[0] == names[1] else {"original_name": names}
                 changed |= {name: (old[name], new.get(name)) for name in REGISTRY if old[name] != new.get(name)}
                 options = old["options"]
-                if definition.decimals is not None:
-                    options = options | {"sensor": {"suggested_display_precision": definition.decimals}}
+                decimals = CLASS_DECIMALS.get(definition.device_class, definition.decimals)
+                if decimals is not None:
+                    options = options | {"sensor": {"suggested_display_precision": decimals}}
                 if options != new.get("options"):
                     changed["options"] = (options, new.get("options"))
                 old_view, new_view = view(before_states[old["entity_id"]]), view(states.get(old["entity_id"]))
                 if definition.key == 1505:
                     old_view["state"] = "121.25"
                 old_view["friendly_name"] = shown(definition)
+                old_view["device_class"] = definition.device_class
                 if definition.unique_id == RENAMED:
                     old_view["friendly_name"] = "Indevolt API My battery"
                 if old_view != new_view:
@@ -646,9 +756,12 @@ async def run(folder: Path, *, quick: bool) -> None:
             if moment == "after the takeover":
                 await check_waiting(hass, folder, entry_id)
                 await hass.stop()
+                add_removed_sensor(folder)
                 await hass.start()
                 await hass.renew()
                 await asyncio.sleep(12)
+                check("a sensor of an earlier version is removed",
+                      ok=("dynamis", REMOVED) not in await hass.registry())  # fmt: skip
 
         await check_templates(hass, before, start)
         new_history = await history(hass, ids, start, end)
@@ -730,10 +843,11 @@ async def run(folder: Path, *, quick: bool) -> None:
 
         await check_settings(hass, battery, entry_id)
 
-        # Template sensors that come back, while Dynamis has its own.
+        # RESTful sensors and template sensors that come back, while Dynamis has its own.
         await hass.stop()
+        (folder / "restful.yaml").write_text(restful_config(battery.address))
         (folder / "templates.yaml").write_text(template_config())
-        (folder / "configuration.yaml").write_text(CONFIG + TEMPLATE)
+        (folder / "configuration.yaml").write_text(CONFIG + REST + TEMPLATE)
         await hass.start()
         await hass.renew()
         await asyncio.sleep(12)
@@ -742,6 +856,11 @@ async def run(folder: Path, *, quick: bool) -> None:
         check("Dynamis keeps its own sensors when template sensors come back",
               ok=[states.get(key, {}).get("state") for key in both] == ["-379.9", "12.5"]
               and await template_issue(hass) is None)  # fmt: skip
+
+        registry = await hass.registry()
+        check("Dynamis keeps its own sensors when RESTful sensors come back",
+              [key for key in ("battery_power", "battery_soc_total")
+               if not {("rest", f"indevolt_api_{key}"), ("dynamis", f"indevolt_api_{key}")} <= set(registry)])  # fmt: skip
 
         # Back to the backup.
         await hass.stop()
@@ -769,12 +888,15 @@ async def run(folder: Path, *, quick: bool) -> None:
         await hass.stop()
         battery.stop()
     log = (folder / "output.txt").read_text()
+    # Home Assistant warns about every integration that is not tested, and about all platforms when its language changes.
+    usual = ("has not been tested by", "Failed to load integration for translation", "it is still in use")
     odd = [line for line in log.splitlines()
-           if (" ERROR " in line or " WARNING " in line) and "dynamis" in line and "has not been tested by" not in line]  # fmt: skip
+           if (" ERROR " in line or " WARNING " in line) and "dynamis" in line and not any(text in line for text in usual)]  # fmt: skip
     check("no warnings of Dynamis in the log", odd)
     lines = [line for line in log.splitlines() if "[custom_components.dynamis" in line]
     traces = [line for line in lines if " TRACE " in line and "event=values" in line]
     reads = [line for line in lines if "event=read outcome=success" in line]
+    check("the log tells which sensors are still in use", ok=any(usual[2] in line for line in lines))
     check("trace shows the values", ok=any("6000:" in line for line in traces))
     check("trace is off until it is asked", ok=0 < len(traces) < len(reads))
     check(

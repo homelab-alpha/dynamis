@@ -59,13 +59,23 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
 - Never change the `unique_id`, name, unit, classes, or states of a sensor,
   otherwise users lose their history. `tests/integration/sensors.json` holds
   them. A new sensor goes in both lists.
+- The `name` in the code gives the entity ID. Users see the name in
+  `translations/`, in English and Dutch, under the `translation_key`. A sensor
+  that is only the class of its device, such as a voltage, has no key: Home
+  Assistant names it. A new sensor needs a name in both languages.
+- A sensor that few users need is off by default (`is_on_by_default`). That
+  counts only for a sensor that is new in an installation.
 - `icons.py` holds the icons of the sensors, and those that follow the state. A
   sensor needs an icon, unless the icon of its device class fits. A charge has
-  none, because the icon of Home Assistant shows the level.
+  none, because the icon of Home Assistant shows the level. The icons stay in
+  the code: `icons.json` accepts only states in lowercase.
 - `schedule.py`, `battery.py`, `log.py`, `values.py`, `models.py`,
   `calculated.py`, `texts.py`, `icons.py`, and `sensor_definitions.py` do not
-  import Home Assistant, so `npm run test:integration` runs without it. Run
-  `tests/integration/home_assistant.py` by hand after a change of the setup, the
+  import Home Assistant, so `npm run test:integration` runs without it.
+- `smoke_test.yml` runs `tests/integration/home_assistant.py --quick` and
+  `find_battery.py` in a real Home Assistant, and `check_coverage.py` fails when
+  a module has 95% or less, or the config flow less than 100%. Run
+  `home_assistant.py` without `--quick` by hand after a change of the setup, the
   sensors, or the takeover.
 - Home Assistant 2026.12 uses `probatio` for schemas, not `voluptuous`.
 - The API of the battery accepts at most 60 keys in one request. The integration
@@ -73,8 +83,7 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
 - Never commit a real address, MAC address, or serial number of a battery.
 - The battery reports itself with mDNS: `igen_fw*` in `_http._tcp.local.`, with
   its serial number as the hostname. `config_flow.py` allows one battery itself,
-  because `single_config_entry` in the manifest would stop a new address. Run
-  `tests/integration/find_battery.py` by hand after a change of the setup.
+  because `single_config_entry` in the manifest would stop a new address.
 - `custom_components/dynamis/quality_scale.yaml` compares the integration with
   the rules of Home Assistant. Update it with every change that touches a rule,
   and mark a rule `done` only when it is met. The manifest stays `custom`.
@@ -83,10 +92,8 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   are only for the level trace.
 - Every sensor belongs to a device (`device.py`): the system or one of its
   parts, which `PARTS_BY_ID` finds with the start of the unique ID. Home
-  Assistant puts the name of the device before the name of the sensor, and
-  leaves it out when the sensor already starts with it. The names of the devices
-  are thus the first part of the names of the sensors. `sensor.py` shortens the
-  names that start with something else, such as `PV Output`.
+  Assistant puts the name of the device before the name of the sensor, so the
+  name of a sensor does not repeat it.
 - The model of a device is a product of Indevolt (`models.py`). The battery does
   not report the model of a pack; the total capacity tells it. Add a new product
   only with its code from a real battery and its capacity from the

@@ -17,7 +17,7 @@ import math
 from typing import TYPE_CHECKING
 
 from .const import PACK_KEYS
-from .sensor_definitions import ID_PREFIX, SENSORS
+from .sensor_definitions import ID_PREFIX, MASTER, SENSORS, SOLAR, SYSTEM, pack_part
 from .texts import Texts, in_days
 from .values import state_of
 
@@ -149,10 +149,6 @@ class Calculator:
         """Return a value of the main battery and of every pack that is installed."""
         packs = (f"battery_pack_{pack}" for pack in sorted(self._battery.packs))
         return [self.value(f"{name}_{field}") for name in (MASTER_BATTERY, *packs)]
-
-    def powers(self) -> list[float | None]:
-        """Return the power of every battery."""
-        return [product(*pair) for pair in zip(self.batteries("voltage"), self.batteries("current"), strict=True)]
 
     def cells(self) -> list[float | None]:
         """Return the voltage of every cell."""
@@ -303,12 +299,18 @@ def product(first: float | None, second: float | None) -> float | None:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CalculatedDefinition:
-    """One calculated sensor. `sources` are the sensors that it needs, without the first part of their unique IDs."""
+    """One calculated sensor.
+
+    `sources` are the sensors that it needs, without the first part of their unique IDs. `part` is the device, and
+    `short_name` is the name on that device when it is not the usual one.
+    """
 
     unique_id: str
     name: str
     calculate: Callable[[Calculator], State]
     sources: tuple[str, ...]
+    part: str = CALCULATED
+    short_name: str | None = None
     pack: int = 0
     unit: str | None = None
     device_class: str | None = None
@@ -316,11 +318,6 @@ class CalculatedDefinition:
     icon: str | None = None
     digits: int | None = 2
     is_diagnostic: bool = False
-
-    @property
-    def part(self) -> str:
-        """Return the device."""
-        return CALCULATED
 
     @property
     def keys(self) -> tuple[int, ...]:
@@ -351,6 +348,7 @@ def _power(battery: str, name: str, pack: int) -> CalculatedDefinition:
         name=f"Indevolt API - {name} Power",
         calculate=lambda c: product(c.value(f"{battery}_voltage"), c.value(f"{battery}_current")),
         sources=_of((battery,), "voltage", "current"),
+        part=pack_part(pack) if pack else MASTER,
         pack=pack,
         unit="W",
         device_class="power",
@@ -368,7 +366,7 @@ def _average(
         sources=_of(BATTERIES, field),
         unit=unit,
         device_class=device_class,
-        is_diagnostic=is_diagnostic,
+        is_diagnostic=True,
     )
 
 
@@ -382,6 +380,7 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         unit="W",
         device_class="power",
         digits=None,
+        part=SYSTEM,
     ),
     CalculatedDefinition(
         unique_id="indevolt_api_battery_power_discharging",
@@ -391,14 +390,7 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         unit="W",
         device_class="power",
         digits=None,
-    ),
-    CalculatedDefinition(
-        unique_id="indevolt_api_battery_power_average",
-        name="Indevolt API - Battery Power Average",
-        calculate=lambda c: average(c.powers()),
-        sources=_of(BATTERIES, "voltage", "current"),
-        unit="W",
-        device_class="power",
+        part=SYSTEM,
     ),
     _power(MASTER_BATTERY, "Master Battery", 0),
     *(_power(f"battery_pack_{pack}", f"Battery Pack {pack}", pack) for pack in PACK_KEYS),
@@ -410,6 +402,8 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         sources=("pv_output_power",),
         unit="W",
         device_class="power",
+        part=SOLAR,
+        short_name="Power",
     ),
     CalculatedDefinition(
         unique_id="indevolt_api_conversion_loss",
@@ -418,6 +412,8 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         sources=FLOWS,
         unit="W",
         device_class="power",
+        part=SYSTEM,
+        is_diagnostic=True,
     ),
     # Time.
     CalculatedDefinition(
@@ -426,6 +422,7 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         calculate=Calculator.time_remaining,
         sources=("battery_power", *CHARGE),
         state_class=None,
+        part=SYSTEM,
     ),
     CalculatedDefinition(
         unique_id="indevolt_api_battery_time_remaining_historical_data",
@@ -433,6 +430,8 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         calculate=Calculator.minutes,
         sources=("battery_power", *CHARGE),
         unit="min",
+        part=SYSTEM,
+        is_diagnostic=True,
     ),
     CalculatedDefinition(
         unique_id="indevolt_api_battery_completion_time",
@@ -440,6 +439,8 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         calculate=Calculator.completion_time,
         sources=("battery_power", *CHARGE),
         state_class=None,
+        part=SYSTEM,
+        is_diagnostic=True,
     ),
     # Energy, efficiency, and solar.
     CalculatedDefinition(
@@ -448,6 +449,8 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         calculate=Calculator.energy_status,
         sources=CHARGE,
         state_class=None,
+        part=SYSTEM,
+        is_diagnostic=True,
     ),
     CalculatedDefinition(
         unique_id="indevolt_api_inverter_efficiency",
@@ -455,6 +458,8 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         calculate=Calculator.efficiency,
         sources=FLOWS,
         unit="%",
+        part=SYSTEM,
+        is_diagnostic=True,
     ),
     CalculatedDefinition(
         unique_id="indevolt_api_solar_panels_performance",
@@ -462,6 +467,8 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         calculate=Calculator.performance,
         sources=_of(MPPTS, "power"),
         unit="%",
+        part=SOLAR,
+        is_diagnostic=True,
     ),
     CalculatedDefinition(
         unique_id="indevolt_api_dc_round_trip_efficiency",
@@ -509,7 +516,6 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         device_class="voltage",
         is_diagnostic=True,
     ),
-    _average("soc", "SoC", "%", "battery", is_diagnostic=False),
     _average("voltage", "Voltage", "V", "voltage"),
     _average("current", "Current", "A", "current"),
     _average("temperature", "Temperature", "°C", "temperature"),

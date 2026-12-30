@@ -200,6 +200,8 @@ def view(state: dict[str, Any] | None) -> dict[str, Any]:
 def shown(definition: Any, prefix: str = "Indevolt API") -> str:
     """Return the name with the name of the device. Home Assistant leaves out the dash after the name of the system."""
     name = definition.name.removeprefix("Indevolt API - ")
+    if getattr(definition, "short_name", None):
+        return f"{prefix} - {definition.part.title()} {definition.short_name}"
     if definition.part == "system":
         return f"{prefix} {name}"
     if definition.part == "bypass":

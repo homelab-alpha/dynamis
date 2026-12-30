@@ -94,7 +94,7 @@ A Home Assistant integration and dashboard card for Indevolt home batteries.
 integration with two parts:
 
 - **Sensors** — 173 sensors that read the local API of the battery with a time
-  schedule, so the battery is not overloaded, and 31 sensors for values that the
+  schedule, so the battery is not overloaded, and 29 sensors for values that the
   battery does not report, such as averages and efficiencies.
 - **Card** — one clear card on the dashboard with the charge, the power, the
   time that remains, the battery packs, and the solar inputs. It has a standard
@@ -367,8 +367,10 @@ These values change, so you can see a step in their charts:
 - The time that remains no longer counts an extra loss of 20%.
 - The efficiency of the inverter is unknown while the battery waits, not 0%.
 - A missing value no longer counts as 0.
-- The average power is that of a battery, and no longer that of a cell. A
-  battery has two cells, so it is about twice as high.
+
+Two template sensors have no replacement: `Battery Power Average` and
+`Battery Packs SoC Average`. Dynamis does not take them over, so remove them
+yourself, or keep them.
 
 ### Adjust the Card to Your System
 
@@ -643,7 +645,7 @@ sensors, with the packs that are installed:
 | Conversion loss                   | Solar + AC input + battery − AC output                                        |
 | Round trip DC, round trip AC      | Total discharged ÷ total charged; total AC output ÷ total AC input            |
 | Solar panel performance           | Power of the solar inputs with panels ÷ their installed power                 |
-| Average and total of packs, cells | Charge, voltage, current, power, and temperatures                             |
+| Average and total of packs, cells | Voltage, current, and temperatures                                            |
 | Battery life left, end of life    | `battery_cycles` − charge cycles of the main unit, with one cycle a day       |
 
 The power for the time that remains is measured at the battery, so the loss of
@@ -683,8 +685,8 @@ powered off.
 
 ## Sensors
 
-The integration makes 204 sensors: 153 for a battery with two extra packs, and
-17 for each of the packs 3, 4, and 5. Dynamis calculates 28 of the 153 itself;
+The integration makes 202 sensors: 151 for a battery with two extra packs, and
+17 for each of the packs 3, 4, and 5. Dynamis calculates 26 of the 151 itself;
 see [Calculated Sensors](#calculated-sensors). Their entity IDs start with
 `sensor.indevolt_api_`. The integration only reads; it does not change the
 battery. It supports one battery.
@@ -755,7 +757,7 @@ firmware; the battery does not report these for the other parts:
 | `Indevolt API - Solar`          | The total of all solar inputs: the power and the energy                                          |
 | `Indevolt API - Bypass`         | The bypass socket: the state, the power, and the energy, also off-grid                           |
 | `Indevolt API - MPPT 1`         | A solar input; one device for each of the four                                                   |
-| `Indevolt API - Calculated`     | The values that the battery does not report; see [Calculated Sensors](#calculated-sensors)       |
+| `Indevolt API - Calculated`     | Values of all batteries together; see [Calculated Sensors](#calculated-sensors)                  |
 
 - The model, the firmware, and the MAC address of the system come from
   `Sys.GetConfig` of the battery. Dynamis reads them as often as the slow
@@ -781,22 +783,21 @@ little different:
 | `Indevolt API - Maximum AC Output Limit`                | `Indevolt API - AC Maximum Output Limit`           |
 | `Indevolt API - Off-grid Bypass Output (daily Wh)`      | `Indevolt API - Bypass Off-grid Output (daily Wh)` |
 | `Indevolt API - Master Battery Bypass Input (daily Wh)` | `Indevolt API - Bypass Input (daily Wh)`           |
+| `Indevolt API - PV Production Power` (template)         | `Indevolt API - Solar Power`                       |
 
 ### Calculated Sensors
 
-The battery does not report every value. The device `Indevolt API - Calculated`
-has 28 sensors for them with two extra packs. They ask nothing extra of the
-battery. They use the calculations of the [card](#calculated-values), so both
-show the same values.
+The battery does not report every value. Dynamis has 26 sensors for them with
+two extra packs. They ask nothing extra of the battery. They use the
+calculations of the [card](#calculated-values), so both show the same values.
+Each one is at the device that it is about:
 
-| Group           | Sensors                                                                                        |
-| :-------------- | :--------------------------------------------------------------------------------------------- |
-| Power           | Charging, discharging, average, each battery, solar production (negative), and conversion loss |
-| Time and energy | Time remaining as text and in minutes, completion time, and usable energy                      |
-| Efficiency      | Inverter, solar panels, and the round trip of the DC and the AC                                |
-| All batteries   | Total and average voltage and current, and average charge and temperatures                     |
-| Solar inputs    | Average temperature                                                                            |
-| Lifespan        | Remaining days, and the estimated end date                                                     |
+| Device                                                | Sensors                                                              | Diagnostic                                                                                                 |
+| :---------------------------------------------------- | :------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `Indevolt API`                                        | Charging power, discharging power, and the time that remains as text | The time that remains in minutes, completion time, usable energy, conversion loss, and inverter efficiency |
+| `Indevolt API - Master Battery` and each battery pack | Power                                                                |                                                                                                            |
+| `Indevolt API - Solar`                                | Power, as a negative number                                          | Performance of the panels                                                                                  |
+| `Indevolt API - Calculated`                           |                                                                      | Total and average voltage and current, average temperatures, round trip of the DC and the AC, and lifespan |
 
 Open the settings of the integration (the gear icon), and select **Calculated
 values**:
@@ -821,8 +822,6 @@ values**:
   measure all values at the same time. The card shows a dash then.
 - The round trip of the AC is too high when solar panels are connected, because
   the solar energy also leaves through the AC output.
-- `Battery Power Average` is the average power of a battery, not the average
-  over time.
 
 ### Battery Packs
 

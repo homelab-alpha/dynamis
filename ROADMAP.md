@@ -262,28 +262,19 @@ firmware, as in other integrations of Home Assistant.
 
 ### v0.11.0 — Integration: Calculated Values
 
-**Goal:** The values that the battery does not report are sensors too, in one
-extra device with the name `Calculated`. They get a history, and automations can
-use them.
+**Goal:** The values that the battery does not report are sensors too, each at
+the device that it is about. They get a history, and automations can use them.
 
-- [x] Show an example of the device and the names, and decide on it before the
+- [x] Show an example of the devices and the names, and decide on it before the
       work starts.
-- [x] A device `Calculated` with these sensors:
-  - [x] **Power:** the battery while it charges, the battery while it
-        discharges, the average of the battery, the master battery, each battery
-        pack, and the solar production.
-  - [x] **Time:** the time that remains in minutes and as text, and the moment
-        at which the battery is full or at the reserve.
-  - [x] **Energy:** the usable energy, or what is wrong when the charge is low.
-  - [x] **Efficiency:** the inverter, the round trip of the AC and of the DC,
-        and the conversion loss.
-  - [x] **Totals:** the voltage and the current of all batteries together.
-  - [x] **Averages:** the voltage of the cells, and the voltage, the current,
-        the charge, the temperature, the MOSFET temperature, and the heating
-        temperature of the batteries.
-  - [x] **Solar:** the average temperature of the solar inputs, and the
-        performance of the panels.
-  - [x] **Lifespan:** the days that remain, and the expected end date.
+- [x] The system: the power while the battery charges and discharges, the time
+      that remains, the moment at which the battery is full or at the reserve,
+      the usable energy, the conversion loss, and the efficiency.
+- [x] The master battery and each battery pack: the power.
+- [x] Solar: the power, and the performance of the panels.
+- [x] A device `Calculated` for all batteries together: the totals and averages
+      of the voltage and the current, the average temperatures, the round trip
+      of the AC and of the DC, and the lifespan.
 - [x] The texts are in English and Dutch, with a setting for the language.
 - [x] Only the battery packs that are installed count, from none to five.
 - [x] Settings for the installed power of the panels on each solar input, and

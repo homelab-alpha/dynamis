@@ -40,9 +40,14 @@ SOURCES: dict[str, Definitions] = {
     TEMPLATE: CALCULATED_SENSORS,
 }
 TEMPLATE_ISSUE = "template_sensors"
-# Sensors of earlier versions. `Battery Time Remaining` replaces them: the battery gives 9999 minutes when it does not
-# know the time, and its discharging time runs until 0 %, not until the reserve.
-REMOVED = ("indevolt_api_battery_remaining_charging_time", "indevolt_api_battery_remaining_discharging_time")
+# Sensors of earlier versions. `Battery Time Remaining` replaces the first two: the battery gives 9999 minutes when it
+# does not know the time, and its discharging time runs until 0 %, not until the reserve.
+REMOVED = (
+    "indevolt_api_battery_remaining_charging_time",
+    "indevolt_api_battery_remaining_discharging_time",
+    "indevolt_api_battery_packs_soc_average",
+    "indevolt_api_battery_power_average",
+)
 
 
 @callback

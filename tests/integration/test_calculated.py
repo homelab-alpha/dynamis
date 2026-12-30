@@ -22,7 +22,7 @@ texts = load("texts")
 ZONE = timezone(timedelta(hours=1))
 NOON = datetime(2026, 12, 30, 12, 0, tzinfo=ZONE)
 KEYS = {item.unique_id.removeprefix("indevolt_api_"): item.key for item in definitions.SENSORS}
-FIELDS = ("name", "pack", "unit", "device_class", "state_class", "icon")
+FIELDS = ("name", "short_name", "part", "pack", "unit", "device_class", "state_class", "icon")
 
 
 def battery(name: str, soc: float, current: float, *cells: float) -> dict[str, float]:
@@ -123,7 +123,6 @@ class CalculatedTest(unittest.TestCase):
         expected = {
             "battery_power_charging": 800,
             "battery_power_discharging": 0,
-            "battery_power_average": -266.44,
             "master_battery_power": -379.89,
             "battery_pack_1_power": -209.71,
             "battery_pack_2_power": -209.71,
@@ -143,7 +142,6 @@ class CalculatedTest(unittest.TestCase):
             "battery_packs_voltage": 20.03,
             "battery_packs_current": -119.3,
             "battery_cells_voltage_average": 3.34,
-            "battery_packs_soc_average": 55.33,
             "battery_packs_voltage_average": 6.7,
             "battery_packs_current_average": -39.77,
             "battery_packs_temperature_average": 22.67,
@@ -171,10 +169,10 @@ class CalculatedTest(unittest.TestCase):
 
     def test_missing_values(self) -> None:
         """An average uses the values that are known. Everything else is unknown."""
-        self.assertEqual(55.5, self.state("battery_packs_soc_average", {"battery_pack_2_soc": None}))
+        self.assertEqual(23, self.state("battery_packs_temperature_average", {"battery_pack_2_temperature": None}))
         self.assertEqual(31, self.state("mppt_temperature_average", {"mppt_4_temperature": None}))
-        self.assertIsNone(self.state("battery_packs_soc_average", dict.fromkeys(
-            ("master_battery_soc", "battery_pack_1_soc", "battery_pack_2_soc")
+        self.assertIsNone(self.state("battery_packs_temperature_average", dict.fromkeys(
+            ("master_battery_temperature", "battery_pack_1_temperature", "battery_pack_2_temperature")
         )))  # fmt: skip
         for name, missing in {
             "battery_packs_voltage": "battery_pack_2_cell_2_voltage",
@@ -206,15 +204,9 @@ class CalculatedTest(unittest.TestCase):
         """Without the precise charge the usual charge counts."""
         self.assertEqual("2.42 kWh", self.state("battery_usable_energy_status", {"battery_soc_high_precision": None}))
 
-    def test_average_power(self) -> None:
-        """The average is a part of the total, and a battery without a value does not count."""
-        powers = [self.state(f"{name}_power") for name in ("master_battery", "battery_pack_1", "battery_pack_2")]
-        self.assertAlmostEqual(sum(powers) / 3, self.state("battery_power_average"), delta=0.01)
-        self.assertEqual(-294.8, self.state("battery_power_average", {"battery_pack_2_current": None}))
-
     def test_packs(self) -> None:
         """Only the battery packs that are installed count."""
-        self.assertEqual(55, self.state("battery_packs_soc_average", packs=()))
+        self.assertEqual(24, self.state("battery_packs_temperature_average", packs=()))
         self.assertEqual(6.67, self.state("battery_packs_voltage", packs=()))
         self.assertEqual(-88, self.state("battery_packs_current", packs=(1,)))
 

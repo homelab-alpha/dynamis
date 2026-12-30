@@ -48,7 +48,7 @@ PARTS = {
     AC: Part("AC"),
     SOLAR: Part("Solar"),
     BYPASS: Part("Bypass"),
-    # The values that Dynamis calculates.
+    # The calculated values about all batteries together. The others are at the part that they are about.
     CALCULATED: Part("Calculated"),
     **{f"mppt_{number}": Part(f"MPPT {number}") for number in range(1, 5)},
 }

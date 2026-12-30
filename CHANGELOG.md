@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- feat(integration): add devices with their facts [d59bf36](https://github.com/homelab-alpha/dynamis/commit/d59bf3656bcb211469c6df7badadc92c71e42569) by [@homelab-alpha](https://github.com/homelab-alpha)
+
 ## [0.9.0] - 2026-12-30
 
 ### Added

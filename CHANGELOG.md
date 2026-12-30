@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- feat(integration): add the calculated sensors [5782487](https://github.com/homelab-alpha/dynamis/commit/5782487d62c15054e162eb4fc3521c5229ec3096) by [@homelab-alpha](https://github.com/homelab-alpha)
+
+### Changed
+
+- docs(roadmap): add a question about the power [5c3b266](https://github.com/homelab-alpha/dynamis/commit/5c3b2664e8b0c201824ca9c6da1384ae08b5ebcf) by [@homelab-alpha](https://github.com/homelab-alpha)
+
 ## [0.10.0] - 2026-12-30
 
 ### Added

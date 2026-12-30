@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- feat(integration): meet more of the quality scale [b0aa2c9](https://github.com/homelab-alpha/dynamis/commit/b0aa2c93bcfec967d0f90d31aa2c8162f71cadf9) by [@homelab-alpha](https://github.com/homelab-alpha)
+
 ## [0.11.0] - 2026-12-30
 
 ### Breaking Changes

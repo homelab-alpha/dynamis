@@ -139,15 +139,6 @@ class CalculatedTest(unittest.TestCase):
             "solar_panels_performance": 25,
             "dc_round_trip_efficiency": 90,
             "ac_round_trip_efficiency": 79.98,
-            "battery_packs_voltage": 20.03,
-            "battery_packs_current": -119.3,
-            "battery_cells_voltage_average": 3.34,
-            "battery_packs_voltage_average": 6.7,
-            "battery_packs_current_average": -39.77,
-            "battery_packs_temperature_average": 22.67,
-            "battery_packs_temperature_mos_average": 29,
-            "battery_packs_electric_heating_temperature_average": 21,
-            "mppt_temperature_average": 31.5,
             "battery_lifespan_remaining_days": 7880,
             "battery_estimated_end_date": "Mon Jul 27, 2048",
         }
@@ -168,15 +159,8 @@ class CalculatedTest(unittest.TestCase):
         self.assertEqual("This afternoon at 16:53", self.state("battery_completion_time", changes))
 
     def test_missing_values(self) -> None:
-        """An average uses the values that are known. Everything else is unknown."""
-        self.assertEqual(23, self.state("battery_packs_temperature_average", {"battery_pack_2_temperature": None}))
-        self.assertEqual(31, self.state("mppt_temperature_average", {"mppt_4_temperature": None}))
-        self.assertIsNone(self.state("battery_packs_temperature_average", dict.fromkeys(
-            ("master_battery_temperature", "battery_pack_1_temperature", "battery_pack_2_temperature")
-        )))  # fmt: skip
+        """Without a value that it needs, a sensor is unknown."""
         for name, missing in {
-            "battery_packs_voltage": "battery_pack_2_cell_2_voltage",
-            "battery_packs_current": "battery_pack_1_current",
             "battery_pack_1_power": "battery_pack_1_current",
             "battery_power_charging": "battery_power",
             "conversion_loss": "ac_output_power",
@@ -203,12 +187,6 @@ class CalculatedTest(unittest.TestCase):
     def test_charge_without_decimals(self) -> None:
         """Without the precise charge the usual charge counts."""
         self.assertEqual("2.42 kWh", self.state("battery_usable_energy_status", {"battery_soc_high_precision": None}))
-
-    def test_packs(self) -> None:
-        """Only the battery packs that are installed count."""
-        self.assertEqual(24, self.state("battery_packs_temperature_average", packs=()))
-        self.assertEqual(6.67, self.state("battery_packs_voltage", packs=()))
-        self.assertEqual(-88, self.state("battery_packs_current", packs=(1,)))
 
     def test_rest(self) -> None:
         """A battery that waits has no efficiency, no end, and no time that remains."""

@@ -1,8 +1,7 @@
-"""The values that the battery does not report: averages, totals, efficiencies, and times.
+"""The values that the battery does not report, such as the power of a battery, efficiencies, and times.
 
 The calculations are those of the card (src/card/calculate.js). When a value is
-missing, an average uses the values that are known, and everything else is
-unknown.
+missing, the result is unknown.
 
 This file does not import Home Assistant, so the tests can run without it.
 """
@@ -24,7 +23,6 @@ from .values import state_of
 if TYPE_CHECKING:
     from .battery import Battery
 
-CALCULATED = "calculated"
 MASTER_BATTERY = "master_battery"
 
 # The same limits as the card (src/core/base.js). Below IDLE the battery waits, and below MINIMUM there is no end time.
@@ -47,12 +45,6 @@ class Situation(Enum):
     DONE = auto()
 
 
-def _battery_names() -> tuple[str, ...]:
-    """Return the first part of the names of the sensors of every battery."""
-    return (MASTER_BATTERY, *(f"battery_pack_{pack}" for pack in PACK_KEYS))
-
-
-BATTERIES = _battery_names()
 MPPTS = tuple(f"mppt_{number}" for number in range(1, 5))
 
 
@@ -144,15 +136,6 @@ class Calculator:
         except (TypeError, ValueError):
             return None
         return number if math.isfinite(number) else None
-
-    def batteries(self, field: str) -> list[float | None]:
-        """Return a value of the main battery and of every pack that is installed."""
-        packs = (f"battery_pack_{pack}" for pack in sorted(self._battery.packs))
-        return [self.value(f"{name}_{field}") for name in (MASTER_BATTERY, *packs)]
-
-    def cells(self) -> list[float | None]:
-        """Return the voltage of every cell."""
-        return [*self.batteries("cell_1_voltage"), *self.batteries("cell_2_voltage")]
 
     def charge(self) -> float | None:
         """Return the charge in %, with decimals when the battery gives them."""
@@ -280,12 +263,6 @@ class Calculator:
         return None if days is None else self.texts.day(in_days(self._now(), days))
 
 
-def average(values: list[float | None]) -> float | None:
-    """Return the average of the values that are known."""
-    known = [value for value in values if value is not None]
-    return sum(known) / len(known) if known else None
-
-
 def total(values: list[float | None]) -> float | None:
     """Return the total, or None when a value is missing."""
     known = [value for value in values if value is not None]
@@ -309,7 +286,7 @@ class CalculatedDefinition:
     name: str
     calculate: Callable[[Calculator], State]
     sources: tuple[str, ...]
-    part: str = CALCULATED
+    part: str = SYSTEM
     short_name: str | None = None
     pack: int = 0
     unit: str | None = None
@@ -335,7 +312,6 @@ def _of(names: tuple[str, ...], *fields: str) -> tuple[str, ...]:
     return tuple(f"{name}_{field}" for field in fields for name in names)
 
 
-CELLS = _of(BATTERIES, "cell_1_voltage", "cell_2_voltage")
 CHARGE = ("battery_capacity", "battery_soc_high_precision", "battery_soc_total", "backup_soc")
 FLOWS = ("battery_power", "pv_output_power", "ac_input_power", "ac_output_power")
 CYCLES = (f"{MASTER_BATTERY}_charge_cycle",)
@@ -355,21 +331,6 @@ def _power(battery: str, name: str, pack: int) -> CalculatedDefinition:
     )
 
 
-def _average(
-    field: str, name: str, unit: str, device_class: str, *, is_diagnostic: bool = True
-) -> CalculatedDefinition:
-    """Return the sensor for the average of all batteries."""
-    return CalculatedDefinition(
-        unique_id=f"{ID_PREFIX}battery_packs_{field}_average",
-        name=f"Indevolt API - Battery Packs {name} Average",
-        calculate=lambda c: average(c.batteries(field)),
-        sources=_of(BATTERIES, field),
-        unit=unit,
-        device_class=device_class,
-        is_diagnostic=True,
-    )
-
-
 CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
     # Power.
     CalculatedDefinition(
@@ -380,7 +341,6 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         unit="W",
         device_class="power",
         digits=None,
-        part=SYSTEM,
     ),
     CalculatedDefinition(
         unique_id="indevolt_api_battery_power_discharging",
@@ -390,7 +350,6 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         unit="W",
         device_class="power",
         digits=None,
-        part=SYSTEM,
     ),
     _power(MASTER_BATTERY, "Master Battery", 0),
     *(_power(f"battery_pack_{pack}", f"Battery Pack {pack}", pack) for pack in PACK_KEYS),
@@ -412,7 +371,6 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         sources=FLOWS,
         unit="W",
         device_class="power",
-        part=SYSTEM,
         is_diagnostic=True,
     ),
     # Time.
@@ -422,7 +380,6 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         calculate=Calculator.time_remaining,
         sources=("battery_power", *CHARGE),
         state_class=None,
-        part=SYSTEM,
     ),
     CalculatedDefinition(
         unique_id="indevolt_api_battery_time_remaining_historical_data",
@@ -430,7 +387,6 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         calculate=Calculator.minutes,
         sources=("battery_power", *CHARGE),
         unit="min",
-        part=SYSTEM,
         is_diagnostic=True,
     ),
     CalculatedDefinition(
@@ -439,7 +395,6 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         calculate=Calculator.completion_time,
         sources=("battery_power", *CHARGE),
         state_class=None,
-        part=SYSTEM,
         is_diagnostic=True,
     ),
     # Energy, efficiency, and solar.
@@ -449,7 +404,6 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         calculate=Calculator.energy_status,
         sources=CHARGE,
         state_class=None,
-        part=SYSTEM,
         is_diagnostic=True,
     ),
     CalculatedDefinition(
@@ -458,7 +412,6 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         calculate=Calculator.efficiency,
         sources=FLOWS,
         unit="%",
-        part=SYSTEM,
         is_diagnostic=True,
     ),
     CalculatedDefinition(
@@ -486,48 +439,6 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         sources=("ac_output_total_kwh", "ac_input_total_kwh"),
         unit="%",
         device_class="power_factor",
-        is_diagnostic=True,
-    ),
-    # Totals and averages.
-    CalculatedDefinition(
-        unique_id="indevolt_api_battery_packs_voltage",
-        name="Indevolt API - Battery Packs Voltage",
-        calculate=lambda c: total(c.cells()),
-        sources=CELLS,
-        unit="V",
-        device_class="voltage",
-        is_diagnostic=True,
-    ),
-    CalculatedDefinition(
-        unique_id="indevolt_api_battery_packs_current",
-        name="Indevolt API - Battery Packs Current",
-        calculate=lambda c: total(c.batteries("current")),
-        sources=_of(BATTERIES, "current"),
-        unit="A",
-        device_class="current",
-        is_diagnostic=True,
-    ),
-    CalculatedDefinition(
-        unique_id="indevolt_api_battery_cells_voltage_average",
-        name="Indevolt API - Battery Cells Voltage Average",
-        calculate=lambda c: average(c.cells()),
-        sources=CELLS,
-        unit="V",
-        device_class="voltage",
-        is_diagnostic=True,
-    ),
-    _average("voltage", "Voltage", "V", "voltage"),
-    _average("current", "Current", "A", "current"),
-    _average("temperature", "Temperature", "°C", "temperature"),
-    _average("temperature_mos", "Temperature (MOS)", "°C", "temperature"),
-    _average("electric_heating_temperature", "Electric Heating Temperature", "°C", "temperature"),
-    CalculatedDefinition(
-        unique_id="indevolt_api_mppt_temperature_average",
-        name="Indevolt API - MPPT Temperature Average",
-        calculate=lambda c: average([c.value(f"{name}_temperature") for name in MPPTS]),
-        sources=_of(MPPTS, "temperature"),
-        unit="°C",
-        device_class="temperature",
         is_diagnostic=True,
     ),
     # Lifespan.

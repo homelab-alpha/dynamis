@@ -571,15 +571,6 @@ async function testCalculated() {
       "Round trip DC": "90.0 %",
       "Round trip AC": "80.0 %",
       "Solar panel performance": "37.5 %",
-      "Average pack voltage": "6.7 V",
-      "All cell voltages together": "20.0 V",
-      "Average cell voltage": "3.34 V",
-      "Average pack current": "-39.77 A",
-      "All pack currents together": "-119.30 A",
-      "Average pack temperature": "22.7 °C",
-      "Average MOSFET temperature": "29.0 °C",
-      "Average heating element temperature": "21.0 °C",
-      "Average solar input temperature": "31.5 °C",
       "Battery life left": "21 y 6 mo 27 d",
       "Estimated end of life": "Jul 24, 2048",
     });
@@ -612,10 +603,7 @@ async function testCalculated() {
   const less = battery({ ...pack("battery_pack_2", { soc: 0, voltage: 0 }), battery_capacity: null });
   await withCard("calculated, one pack", { ...DATA, battery_cycles: 100 }, { states: less }, 1100, async (page) => {
     const got = await calculated(page);
-    same("the averages use the packs that are installed", got, {
-      "Average pack current": "-44.00 A",
-      "Battery life left": "0 d",
-    });
+    check("an old battery has no life left", got["Battery life left"] === "0 d");
     check("no panel performance without the installed power", got["Solar panel performance"] === undefined);
     check("without the capacity there is no end time", (await text(page, "#sum")).endsWith("Charging 800 W"));
     await setStates(page, { battery_power: 700 });

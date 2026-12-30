@@ -349,15 +349,6 @@ const DYNAMIS_TABLES = {
     ["dc_round_trip_efficiency", null, "%", 1],
     ["ac_round_trip_efficiency", null, "%", 1],
     ["solar_panels_performance", null, "%", 1],
-    ["battery_packs_voltage_average", null, "V", 1],
-    ["battery_packs_voltage", null, "V", 1],
-    ["battery_cells_voltage_average", null, "V", 2],
-    ["battery_packs_current_average", null, "A", 2],
-    ["battery_packs_current", null, "A", 2],
-    ["battery_packs_temperature_average", null, "°C", 1],
-    ["battery_packs_temperature_mos_average", null, "°C", 1],
-    ["battery_packs_electric_heating_temperature_average", null, "°C", 1],
-    ["mppt_temperature_average", null, "°C", 1],
     ["battery_lifespan_remaining_days", null, "ymd"],
     ["battery_estimated_end_date", null],
   ],
@@ -1284,12 +1275,6 @@ const DYNAMIS_I18N_EN = {
   r_master_battery_ems_firmware_version: "Firmware EMS",
   r_master_battery_pcs_firmware_version: "Firmware PCS",
   r_device_serial_number: "Serial number",
-  r_battery_packs_voltage_average: "Average pack voltage",
-  r_battery_packs_current_average: "Average pack current",
-  r_battery_cells_voltage_average: "Average cell voltage",
-  r_battery_packs_temperature_average: "Average pack temperature",
-  r_battery_packs_temperature_mos_average: "Average MOSFET temperature",
-  r_mppt_temperature_average: "Average solar input temperature",
   r_solar_panels_performance: "Solar panel performance",
   r_inverter_efficiency: "System efficiency",
   r_dc_round_trip_efficiency: "Round trip DC",
@@ -1300,9 +1285,6 @@ const DYNAMIS_I18N_EN = {
   r_battery_estimated_end_date: "Estimated end of life",
   r_battery_usable_energy_status: "Usable energy",
   r_battery_completion_time: "End time",
-  r_battery_packs_voltage: "All cell voltages together",
-  r_battery_packs_current: "All pack currents together",
-  r_battery_packs_electric_heating_temperature_average: "Average heating element temperature",
   e_offline: "Battery offline",
   e_shutdown: "Shutdown imminent",
   e_critical: "Critical energy",
@@ -1731,12 +1713,6 @@ const DYNAMIS_I18N_NL = {
   r_master_battery_ems_firmware_version: "Firmware EMS",
   r_master_battery_pcs_firmware_version: "Firmware PCS",
   r_device_serial_number: "Serienummer",
-  r_battery_packs_voltage_average: "Gemiddelde packspanning",
-  r_battery_packs_current_average: "Gemiddelde packstroom",
-  r_battery_cells_voltage_average: "Gemiddelde celspanning",
-  r_battery_packs_temperature_average: "Gemiddelde packtemperatuur",
-  r_battery_packs_temperature_mos_average: "Gemiddelde temperatuur MOSFET",
-  r_mppt_temperature_average: "Gemiddelde temperatuur zonne-ingangen",
   r_solar_panels_performance: "Prestatie zonnepanelen",
   r_inverter_efficiency: "Systeemrendement",
   r_dc_round_trip_efficiency: "Rendement DC",
@@ -1747,9 +1723,6 @@ const DYNAMIS_I18N_NL = {
   r_battery_estimated_end_date: "Geschat einde levensduur",
   r_battery_usable_energy_status: "Bruikbare energie",
   r_battery_completion_time: "Eindtijd",
-  r_battery_packs_voltage: "Alle celspanningen samen",
-  r_battery_packs_current: "Alle packstromen samen",
-  r_battery_packs_electric_heating_temperature_average: "Gemiddelde temperatuur verwarming",
   e_offline: "Accu offline",
   e_shutdown: "Schakelt bijna uit",
   e_critical: "Kritiek laag",
@@ -3294,16 +3267,10 @@ class DynamisCardAverage {
 
 // --- src/card/calculate.js ---
 
-// The values that the battery does not report: averages, efficiencies, and times. Mixed into DynamisCard (see
+// The values that the battery does not report, such as efficiencies and times. Mixed into DynamisCard (see
 // card/assemble.js).
 
 class DynamisCardCalculate {
-  /** Average of the values that are known; null when none is known. */
-  _average(list) {
-    const known = list.filter((x) => x !== null);
-    return known.length ? this._sum(...known) / known.length : null;
-  }
-
   /**
    * How much of the power that goes in comes out, in %; null when the battery waits. While the battery charges, the
    * power into the battery counts as output.
@@ -3343,11 +3310,6 @@ class DynamisCardCalculate {
    * (custom_components/dynamis/calculated.py), so the card can open their history. Keep both calculations the same.
    */
   _calculated(m) {
-    const field = (name) => m.packs.map((p) => this._val(this._packName(p.i, name)));
-    const cells = m.packs.flatMap((p) => p.cells);
-    const currents = m.packs.map((p) => p.current);
-    const cell = this._average(cells);
-    const current = this._average(currents);
     // Only the solar inputs with panels count.
     const installed = (x) => Number(this._config[`solar_power_${x.n}`]);
     const used = m.mppt.filter((x) => installed(x) > 0);
@@ -3359,15 +3321,6 @@ class DynamisCardCalculate {
       battery_usable_energy_status: this._energyStatus(m),
       battery_time_remaining_historical_data: m.minutes,
       battery_completion_time: m.end === null ? "–" : this._moment(new Date(m.end)),
-      battery_packs_voltage: this._total(cells),
-      battery_packs_voltage_average: this._average(m.packs.map((p) => p.voltage)),
-      battery_cells_voltage_average: cell,
-      battery_packs_current: this._total(currents),
-      battery_packs_current_average: current,
-      battery_packs_temperature_average: this._average(m.packs.map((p) => p.temperature)),
-      battery_packs_temperature_mos_average: this._average(field("temperature_mos")),
-      battery_packs_electric_heating_temperature_average: this._average(field("electric_heating_temperature")),
-      mppt_temperature_average: this._average(m.mppt.map((x) => x.temperature)),
       // Without the installed power of the panels there is nothing to compare with, so the row stays away.
       solar_panels_performance: solar > 0 ? (power === null ? null : (power / solar) * 100) : undefined,
       inverter_efficiency: m.efficiency,

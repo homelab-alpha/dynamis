@@ -206,9 +206,7 @@ def shown(definition: Any, prefix: str = "Indevolt API") -> str:
         return f"{prefix} {name}"
     if definition.part == "bypass":
         name = name.removeprefix("Master Battery ")
-    device = {"calculated": "Calculated ", "solar": "Solar ", "grid": "Grid ", "ac": "AC ", "bypass": "Bypass "}.get(
-        definition.part, ""
-    )
+    device = {"solar": "Solar ", "grid": "Grid ", "ac": "AC ", "bypass": "Bypass "}.get(definition.part, "")
     return f"{prefix} - {device}{name.replace(device, '') if device else name}"
 
 
@@ -221,7 +219,7 @@ async def devices(hass: HomeAssistant, entry_id: str) -> dict[str, dict[str, Any
 async def check_devices(hass: HomeAssistant, battery: MockBattery, entry_id: str) -> None:
     """Check the information of the devices, and that it follows the battery."""
     found = await devices(hass, entry_id)
-    small = ["Inverter", "Grid", "AC", "Solar", "Bypass", "Calculated", *(f"MPPT {number}" for number in range(1, 5))]
+    small = ["Inverter", "Grid", "AC", "Solar", "Bypass", *(f"MPPT {number}" for number in range(1, 5))]
     names = ["Master Battery", "Battery Pack 1", "Battery Pack 2", *small]
     check("there is a device for the system and each of its parts",
           ok={"Indevolt API", *(f"Indevolt API - {name}" for name in names)} == set(found))  # fmt: skip

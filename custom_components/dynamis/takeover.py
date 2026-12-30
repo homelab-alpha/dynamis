@@ -47,6 +47,15 @@ REMOVED = (
     "indevolt_api_battery_remaining_discharging_time",
     "indevolt_api_battery_packs_soc_average",
     "indevolt_api_battery_power_average",
+    "indevolt_api_battery_cells_voltage_average",
+    "indevolt_api_battery_packs_current",
+    "indevolt_api_battery_packs_current_average",
+    "indevolt_api_battery_packs_electric_heating_temperature_average",
+    "indevolt_api_battery_packs_temperature_average",
+    "indevolt_api_battery_packs_temperature_mos_average",
+    "indevolt_api_battery_packs_voltage",
+    "indevolt_api_battery_packs_voltage_average",
+    "indevolt_api_mppt_temperature_average",
 )
 
 

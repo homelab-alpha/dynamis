@@ -141,7 +141,7 @@
   {
     "unique_id": "indevolt_api_dc_round_trip_efficiency",
     "name": "Indevolt API - DC Round Trip Efficiency",
-    "part": "calculated",
+    "part": "system",
     "pack": 0,
     "unit": "%",
     "device_class": "power_factor",
@@ -151,7 +151,7 @@
   {
     "unique_id": "indevolt_api_ac_round_trip_efficiency",
     "name": "Indevolt API - AC Round Trip Efficiency",
-    "part": "calculated",
+    "part": "system",
     "pack": 0,
     "unit": "%",
     "device_class": "power_factor",
@@ -159,99 +159,9 @@
     "is_diagnostic": true
   },
   {
-    "unique_id": "indevolt_api_battery_packs_voltage",
-    "name": "Indevolt API - Battery Packs Voltage",
-    "part": "calculated",
-    "pack": 0,
-    "unit": "V",
-    "device_class": "voltage",
-    "state_class": "measurement",
-    "is_diagnostic": true
-  },
-  {
-    "unique_id": "indevolt_api_battery_packs_current",
-    "name": "Indevolt API - Battery Packs Current",
-    "part": "calculated",
-    "pack": 0,
-    "unit": "A",
-    "device_class": "current",
-    "state_class": "measurement",
-    "is_diagnostic": true
-  },
-  {
-    "unique_id": "indevolt_api_battery_cells_voltage_average",
-    "name": "Indevolt API - Battery Cells Voltage Average",
-    "part": "calculated",
-    "pack": 0,
-    "unit": "V",
-    "device_class": "voltage",
-    "state_class": "measurement",
-    "is_diagnostic": true
-  },
-  {
-    "unique_id": "indevolt_api_battery_packs_voltage_average",
-    "name": "Indevolt API - Battery Packs Voltage Average",
-    "part": "calculated",
-    "pack": 0,
-    "unit": "V",
-    "device_class": "voltage",
-    "state_class": "measurement",
-    "is_diagnostic": true
-  },
-  {
-    "unique_id": "indevolt_api_battery_packs_current_average",
-    "name": "Indevolt API - Battery Packs Current Average",
-    "part": "calculated",
-    "pack": 0,
-    "unit": "A",
-    "device_class": "current",
-    "state_class": "measurement",
-    "is_diagnostic": true
-  },
-  {
-    "unique_id": "indevolt_api_battery_packs_temperature_average",
-    "name": "Indevolt API - Battery Packs Temperature Average",
-    "part": "calculated",
-    "pack": 0,
-    "unit": "°C",
-    "device_class": "temperature",
-    "state_class": "measurement",
-    "is_diagnostic": true
-  },
-  {
-    "unique_id": "indevolt_api_battery_packs_temperature_mos_average",
-    "name": "Indevolt API - Battery Packs Temperature (MOS) Average",
-    "part": "calculated",
-    "pack": 0,
-    "unit": "°C",
-    "device_class": "temperature",
-    "state_class": "measurement",
-    "is_diagnostic": true
-  },
-  {
-    "unique_id": "indevolt_api_battery_packs_electric_heating_temperature_average",
-    "name": "Indevolt API - Battery Packs Electric Heating Temperature Average",
-    "part": "calculated",
-    "pack": 0,
-    "unit": "°C",
-    "device_class": "temperature",
-    "state_class": "measurement",
-    "is_diagnostic": true
-  },
-  {
-    "unique_id": "indevolt_api_mppt_temperature_average",
-    "name": "Indevolt API - MPPT Temperature Average",
-    "part": "calculated",
-    "pack": 0,
-    "unit": "°C",
-    "device_class": "temperature",
-    "state_class": "measurement",
-    "is_diagnostic": true
-  },
-  {
     "unique_id": "indevolt_api_battery_lifespan_remaining_days",
     "name": "Indevolt API - Battery Lifespan Remaining (days)",
-    "part": "calculated",
+    "part": "system",
     "pack": 0,
     "unit": "d",
     "state_class": "measurement",
@@ -260,7 +170,7 @@
   {
     "unique_id": "indevolt_api_battery_estimated_end_date",
     "name": "Indevolt API - Battery Estimated End Date",
-    "part": "calculated",
+    "part": "system",
     "pack": 0,
     "icon": "mdi:calendar-clock",
     "is_diagnostic": true

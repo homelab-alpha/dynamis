@@ -269,12 +269,10 @@ the device that it is about. They get a history, and automations can use them.
       work starts.
 - [x] The system: the power while the battery charges and discharges, the time
       that remains, the moment at which the battery is full or at the reserve,
-      the usable energy, the conversion loss, and the efficiency.
+      the usable energy, the conversion loss, the efficiency, the round trip of
+      the AC and of the DC, and the lifespan.
 - [x] The master battery and each battery pack: the power.
 - [x] Solar: the power, and the performance of the panels.
-- [x] A device `Calculated` for all batteries together: the totals and averages
-      of the voltage and the current, the average temperatures, the round trip
-      of the AC and of the DC, and the lifespan.
 - [x] The texts are in English and Dutch, with a setting for the language.
 - [x] Only the battery packs that are installed count, from none to five.
 - [x] Settings for the installed power of the panels on each solar input, and

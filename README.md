@@ -678,7 +678,9 @@ integration (the gear icon):
   minutes.
 - The sensors become unavailable when the battery does not answer for three
   minutes. The integration then tries again every 30 to 60 seconds.
-- The button **Refresh all values** reads everything at once.
+- The button **Refresh all values** reads everything at once, also the slow
+  values. It is under **Configuration** on the page of the device
+  `Indevolt API`.
 - **Download diagnostics** gives a file with the number of requests and
   failures, the times of the last answer and the last failure (ISO 8601, UTC),
   the model and the firmware, and the last values, without the address, the MAC
@@ -712,16 +714,17 @@ Home Assistant shows the battery as devices, each with its own sensors. The
 system, the master battery, and the battery packs have a serial number and a
 firmware; the battery does not report these for the other parts:
 
-| Device                          | Holds                                                                              |
-| :------------------------------ | :--------------------------------------------------------------------------------- |
-| `Indevolt API`                  | The system: the charge, the energy, the AC output, and settings                    |
-| `Indevolt API - Master Battery` | The battery in the main unit                                                       |
-| `Indevolt API - Battery Pack 1` | An extra battery pack; one device for each pack that is installed                  |
-| `Indevolt API - Inverter`       | The power, the frequency, and the input limit of the inverter                      |
-| `Indevolt API - Grid`           | The voltage and the frequency of the grid, charging from it, and the feed-in limit |
-| `Indevolt API - Solar`          | The total of all solar inputs: the power and the energy                            |
-| `Indevolt API - Bypass`         | The bypass socket: the state, the power, and the energy, also off-grid             |
-| `Indevolt API - MPPT 1`         | A solar input; one device for each of the four                                     |
+| Device                          | Holds                                                                                            |
+| :------------------------------ | :----------------------------------------------------------------------------------------------- |
+| `Indevolt API`                  | The system: the charge, the energy, and settings                                                 |
+| `Indevolt API - Master Battery` | The battery in the main unit                                                                     |
+| `Indevolt API - Battery Pack 1` | An extra battery pack; one device for each pack that is installed                                |
+| `Indevolt API - Inverter`       | The power, the frequency, and the input limit of the inverter                                    |
+| `Indevolt API - Grid`           | The voltage and the frequency of the grid, charging from it, the P1 meter, and the feed-in limit |
+| `Indevolt API - AC`             | The AC input and the AC output: the power, the energy, and the limit                             |
+| `Indevolt API - Solar`          | The total of all solar inputs: the power and the energy                                          |
+| `Indevolt API - Bypass`         | The bypass socket: the state, the power, and the energy, also off-grid                           |
+| `Indevolt API - MPPT 1`         | A solar input; one device for each of the four                                                   |
 
 - The model, the firmware, and the MAC address of the system come from
   `Sys.GetConfig` of the battery. Dynamis reads them as often as the slow
@@ -739,6 +742,8 @@ little different:
 | :------------------------------------------------- | :------------------------------------------------- |
 | `Indevolt API - Battery Power`                     | `Indevolt API Battery Power`                       |
 | `Indevolt API - PV Output`                         | `Indevolt API - Solar PV Output`                   |
+| `Indevolt API - P1 Meter Power`                    | `Indevolt API - Grid P1 Meter Power`               |
+| `Indevolt API - Maximum AC Output Limit`           | `Indevolt API - AC Maximum Output Limit`           |
 | `Indevolt API - Off-grid Bypass Output (daily Wh)` | `Indevolt API - Bypass Off-grid Output (daily Wh)` |
 
 ### Battery Packs

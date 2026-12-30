@@ -196,9 +196,10 @@ def view(state: dict[str, Any] | None) -> dict[str, Any]:
 def shown(definition: Any, prefix: str = "Indevolt API") -> str:
     """Return the name with the name of the device. Home Assistant leaves out the dash after the name of the system."""
     name = definition.name.removeprefix("Indevolt API - ")
-    if name.startswith("Off-grid Bypass "):
-        return f"{prefix} - Bypass {name.replace('Bypass ', '')}"
-    return prefix + {"system": " ", "solar": " - Solar "}.get(definition.part, " - ") + name
+    if definition.part == "system":
+        return f"{prefix} {name}"
+    device = {"solar": "Solar ", "grid": "Grid ", "ac": "AC ", "bypass": "Bypass "}.get(definition.part, "")
+    return f"{prefix} - {device}{name.replace(device, '') if device else name}"
 
 
 async def devices(hass: HomeAssistant, entry_id: str) -> dict[str, dict[str, Any]]:
@@ -210,7 +211,7 @@ async def devices(hass: HomeAssistant, entry_id: str) -> dict[str, dict[str, Any
 async def check_devices(hass: HomeAssistant, battery: MockBattery, entry_id: str) -> None:
     """Check the information of the devices, and that it follows the battery."""
     found = await devices(hass, entry_id)
-    small = ["Inverter", "Grid", "Solar", "Bypass", *(f"MPPT {number}" for number in range(1, 5))]
+    small = ["Inverter", "Grid", "AC", "Solar", "Bypass", *(f"MPPT {number}" for number in range(1, 5))]
     names = ["Master Battery", "Battery Pack 1", "Battery Pack 2", *small]
     check("there is a device for the system and each of its parts",
           ok={"Indevolt API", *(f"Indevolt API - {name}" for name in names)} == set(found))  # fmt: skip
@@ -245,6 +246,8 @@ async def check_devices(hass: HomeAssistant, battery: MockBattery, entry_id: str
         if part != definition.part or (item["entity_category"] == "diagnostic") != definition.is_diagnostic:
             wrong.append(definition.unique_id)
     check("every sensor has the right device and category", wrong)
+    button = next(item for item in registry.values() if item["entity_id"] == "button.dynamis_refresh_all_values")
+    check("the button is under Configuration", ok=button["entity_category"] == "config")
 
     assert battery.info is not None
     battery.info["fw"] = "V2.0.00_TEST"
@@ -507,7 +510,8 @@ async def run(folder: Path, *, quick: bool) -> None:
                 old = before["rest", definition.unique_id]
                 new = after.get(("dynamis", definition.unique_id), {})
                 # Home Assistant leaves out the name of the device.
-                names = (old["original_name"].replace("Off-grid Bypass", "Off-grid"), new.get("original_name") or "")
+                name = old["original_name"].replace("Off-grid Bypass", "Off-grid").replace("Maximum AC", "Maximum")
+                names = (name, new.get("original_name") or "")
                 changed = {} if names[0].endswith(names[1]) and names[1] else {"original_name": names}
                 changed |= {name: (old[name], new.get(name)) for name in REGISTRY if old[name] != new.get(name)}
                 if old["options"] != new.get("options"):

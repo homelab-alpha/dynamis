@@ -367,6 +367,8 @@ These values change, so you can see a step in their charts:
 - The time that remains no longer counts an extra loss of 20%.
 - The efficiency of the inverter is unknown while the battery waits, not 0%.
 - A missing value no longer counts as 0.
+- The average power is that of a battery, and no longer that of a cell. A
+  battery has two cells, so it is about twice as high.
 
 ### Adjust the Card to Your System
 
@@ -819,9 +821,8 @@ values**:
   measure all values at the same time. The card shows a dash then.
 - The round trip of the AC is too high when solar panels are connected, because
   the solar energy also leaves through the AC output.
-- `Battery Power Average` uses the average voltage of a cell, so it is about
-  half of the average power of a battery. The [roadmap](./ROADMAP.md#backlog)
-  has a point to look at this again.
+- `Battery Power Average` is the average power of a battery, not the average
+  over time.
 
 ### Battery Packs
 

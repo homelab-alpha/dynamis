@@ -119,8 +119,6 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   `tests/integration/calculated.json` holds the properties of these sensors,
   which must stay the same, as in `sensors.json`. A text needs English and Dutch
   (`texts.py`).
-- `Battery Power Average` uses the voltage of a cell on purpose, until the
-  maintainer knows why (backlog in `ROADMAP.md`).
 - Dynamis takes over a template sensor with the same unique ID by itself, when
   it is not in the configuration any more (`takeover.py`). Until then it adds no
   sensor for that value, and shows an issue in Repairs.

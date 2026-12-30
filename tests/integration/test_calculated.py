@@ -123,7 +123,7 @@ class CalculatedTest(unittest.TestCase):
         expected = {
             "battery_power_charging": 800,
             "battery_power_discharging": 0,
-            "battery_power_average": -132.75,
+            "battery_power_average": -266.44,
             "master_battery_power": -379.89,
             "battery_pack_1_power": -209.71,
             "battery_pack_2_power": -209.71,
@@ -205,6 +205,12 @@ class CalculatedTest(unittest.TestCase):
     def test_charge_without_decimals(self) -> None:
         """Without the precise charge the usual charge counts."""
         self.assertEqual("2.42 kWh", self.state("battery_usable_energy_status", {"battery_soc_high_precision": None}))
+
+    def test_average_power(self) -> None:
+        """The average is a part of the total, and a battery without a value does not count."""
+        powers = [self.state(f"{name}_power") for name in ("master_battery", "battery_pack_1", "battery_pack_2")]
+        self.assertAlmostEqual(sum(powers) / 3, self.state("battery_power_average"), delta=0.01)
+        self.assertEqual(-294.8, self.state("battery_power_average", {"battery_pack_2_current": None}))
 
     def test_packs(self) -> None:
         """Only the battery packs that are installed count."""

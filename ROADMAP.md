@@ -342,12 +342,6 @@ milestone. Community feedback on priority is welcome via
   complete?
 - Find the keys for the AC input and the AC output of today, and add a sensor
   for each.
-- Find out why `Battery Power Average` uses the average voltage of a cell, and
-  not of a battery. A battery has two cells in series, so the result is about
-  half of the average power of a battery. A real battery confirms this: the
-  power of the three batteries together is the same as `Battery Power`, and the
-  average is half of a third of it. The calculation stays as it is until this is
-  clear, in the card and in the integration.
 
 ## Out of Scope
 

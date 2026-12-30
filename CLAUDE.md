@@ -59,7 +59,7 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
 - Never change the `unique_id`, name, unit, classes, icon, or states of a
   sensor, otherwise users lose their history. `tests/integration/sensors.json`
   holds them. A new sensor goes in both lists.
-- `schedule.py`, `battery.py`, `log.py`, `values.py`, and
+- `schedule.py`, `battery.py`, `log.py`, `values.py`, `models.py`, and
   `sensor_definitions.py` do not import Home Assistant, so
   `npm run test:integration` runs without it. Run
   `tests/integration/home_assistant.py` by hand after a change of the setup, the
@@ -84,6 +84,10 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   leaves it out when the sensor already starts with it. The names of the devices
   are thus the first part of the names of the sensors. `sensor.py` shortens the
   names that start with something else, such as `PV Output`.
+- The model of a device is a product of Indevolt (`models.py`). The battery does
+  not report the model of a pack; the total capacity tells it. Add a new product
+  only with its code from a real battery and its capacity from the
+  documentation.
 - A device shows its first sensor with the class `battery` as its charge. Do not
   give that class to a limit.
 - Test a change of the sensors in Home Assistant with a mocked API, and say

@@ -230,8 +230,10 @@ async def check_devices(hass: HomeAssistant, battery: MockBattery, entry_id: str
            or found[name]["via_device_id"] != system["id"]])  # fmt: skip
     check("the other parts have no serial number and no firmware",
           [name for name in small if (item := found[f"Indevolt API - {name}"])["serial_number"] or item["sw_version"]
-           or (item["model"], item["via_device_id"])
-           != ({"MPPT": "Solar Input", "Bypass": "Bypass Socket"}.get(name.split()[0], name), system["id"])])  # fmt: skip
+           or item["via_device_id"] != system["id"]])  # fmt: skip
+    check("the packs have their own model, and the other parts have the one of the main unit",
+          [(name, item["model"]) for name, item in found.items()
+           if item["model"] != ("SFA1800" if "Pack" in name else "SolidFlex 2000")])  # fmt: skip
     ids = {item["id"]: name.removeprefix("Indevolt API").removeprefix(" - ") for name, item in found.items()}
     registry = await hass.registry()
     wrong = []
@@ -252,19 +254,24 @@ async def check_devices(hass: HomeAssistant, battery: MockBattery, entry_id: str
     assert battery.info is not None
     battery.info["fw"] = "V2.0.00_TEST"
     battery.values[1137] = 12000
+    battery.values[142] = 5.81
     await hass.post("/api/services/button/press", {"entity_id": "button.dynamis_refresh_all_values"})
     await asyncio.sleep(12)
     found = await devices(hass, entry_id)
     check("a firmware update shows on the devices", ok=found["Indevolt API"]["sw_version"] == "V2.0.00_TEST"
           and found["Indevolt API - Battery Pack 1"]["sw_version"] == "BMS 12000, DC-DC 10177")  # fmt: skip
+    check("the capacity tells the model of the packs", ok=found["Indevolt API - Battery Pack 1"]["model"] == "PFA2000")
     battery.info, info = {"type": "OTHER"}, battery.info
     await hass.post("/api/services/button/press", {"entity_id": "button.dynamis_refresh_all_values"})
     await asyncio.sleep(12)
-    system = (await devices(hass, entry_id))["Indevolt API"]
+    found = await devices(hass, entry_id)
+    system = found["Indevolt API"]
     check("another model shows its code, and a missing fact stays",
           ok=(system["model"], system["sw_version"]) == ("OTHER", "V2.0.00_TEST"))  # fmt: skip
+    check("the parts follow another model", ok=found["Indevolt API - Grid"]["model"] == "OTHER"
+          and found["Indevolt API - Battery Pack 1"]["model"] == "Battery Pack")  # fmt: skip
     battery.info = info
-    battery.values[1137] = VALUES[1137]
+    battery.values |= {key: VALUES[key] for key in (142, 1137)}
 
 
 async def history(hass: HomeAssistant, entity_ids: list[str], start: datetime, end: datetime) -> dict[str, Any]:

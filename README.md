@@ -729,6 +729,10 @@ firmware; the battery does not report these for the other parts:
 - The model, the firmware, and the MAC address of the system come from
   `Sys.GetConfig` of the battery. Dynamis reads them as often as the slow
   values, so a firmware update shows by itself.
+- The parts in the main unit have its model, such as `SolidFlex 2000`. The
+  battery does not report the model of the battery packs, so Dynamis finds it
+  with the total capacity: `SFA1800` or `PFA2000`. It shows `Battery Pack` when
+  the packs differ, or when the main unit is not a SolidFlex 2000.
 - Facts about the hardware, the health, the settings, and the firmware are under
   **Diagnostic**. All sensors are on.
 - Home Assistant puts the name of the device before the name of a sensor, also

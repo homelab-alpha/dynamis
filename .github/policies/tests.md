@@ -62,6 +62,7 @@ tests/
 └── integration/
     ├── test_schedule.py              # The time schedule, with a simulated battery and clock
     ├── test_sensor_definitions.py    # Every sensor against a fixed list
+    ├── test_models.py                # The names of the models
     ├── home_assistant.py             # Setup and takeover in a real Home Assistant, by hand
     ├── find_battery.py               # Finding the battery in the network, by hand
     ├── sensors.json                  # The fixed list of the sensors, as they were released
@@ -106,6 +107,7 @@ library, without Home Assistant:
 - `test_schedule.py` runs the time schedule with a simulated clock: the rhythm,
   timeouts, errors, empty answers, a slow battery, a battery that is away, a
   battery pack that is added, and the debug log.
+- `test_models.py` finds the model of the battery packs with the total capacity.
 
 `tests/integration/home_assistant.py` starts a real Home Assistant with a
 simulated battery. It compares all sensors with the RESTful sensors, lets the

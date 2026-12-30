@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - feat(integration): add the calculated sensors [5782487](https://github.com/homelab-alpha/dynamis/commit/5782487d62c15054e162eb4fc3521c5229ec3096) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(integration): improve the sensor icons [01be4eb](https://github.com/homelab-alpha/dynamis/commit/01be4eb5841cf57942d825d9e4f567a589c9c5ea) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ### Changed
 
@@ -24,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - fix(integration): move the bypass input [e2dcced](https://github.com/homelab-alpha/dynamis/commit/e2dccedb335f7c81d8ead2e12b83e67e0d0efdae) by [@homelab-alpha](https://github.com/homelab-alpha)
 - fix(integration): correct the average power [261fd4e](https://github.com/homelab-alpha/dynamis/commit/261fd4e6edb4df7236b4295c4bd97a48da2c7e14) by [@homelab-alpha](https://github.com/homelab-alpha)
+- fix(integration): name the solar power sensor [d816d6e](https://github.com/homelab-alpha/dynamis/commit/d816d6e122e517a7bb012d29424f6fef2cc52090) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ## [0.10.0] - 2026-12-30
 

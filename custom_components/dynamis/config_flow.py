@@ -24,14 +24,19 @@ from yarl import URL
 
 from .api import DynamisClient, normalize_address
 from .const import (
+    CALCULATED_LIMITS,
     CONF_ADDRESS,
+    CONF_BATTERY_CYCLES,
     CONF_FAST,
+    CONF_LANGUAGE,
     CONF_MODE,
     CONF_NORMAL,
     CONF_SLOW,
+    CONF_SOLAR_POWER,
     DEFAULT_OPTIONS,
     DOMAIN,
     KEY_SERIAL,
+    LANGUAGE_AUTO,
     MODE_NORMAL,
     MODE_TEST,
     OPTION_LIMITS,
@@ -39,7 +44,8 @@ from .const import (
 )
 from .log import Outcome, log_event
 from .schedule import ReadError
-from .takeover import async_takeover_problem, find_restful_sensors, find_unused_sensors
+from .takeover import RESTFUL, async_takeover_problem, find_sensors, find_unused_sensors
+from .texts import DUTCH, ENGLISH
 
 ADDRESS_SCHEMA = probatio.Schema({probatio.Required(CONF_ADDRESS): str})
 MODE_SCHEMA = probatio.Schema(
@@ -51,7 +57,18 @@ MODE_SCHEMA = probatio.Schema(
         )
     }
 )
-UNITS = {CONF_FAST: "s", CONF_NORMAL: "s", CONF_SLOW: "min"}
+UNITS = {
+    CONF_FAST: "s",
+    CONF_NORMAL: "s",
+    CONF_SLOW: "min",
+    CONF_BATTERY_CYCLES: "cycles",
+    **dict.fromkeys(CONF_SOLAR_POWER, "W"),
+}
+LANGUAGE_SELECTOR = SelectSelector(
+    SelectSelectorConfig(
+        options=[LANGUAGE_AUTO, ENGLISH, DUTCH], mode=SelectSelectorMode.DROPDOWN, translation_key=CONF_LANGUAGE
+    )
+)
 
 
 class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -132,7 +149,7 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _async_add(self) -> ConfigFlowResult:
         """Add the battery, or ask first what to do with the RESTful sensors."""
         await self.async_set_unique_id(self._serial, raise_on_progress=False)
-        if find_restful_sensors(self.hass):
+        if find_sensors(self.hass, RESTFUL):
             return await self.async_step_existing()
         return self._create(MODE_NORMAL)
 
@@ -149,7 +166,7 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="existing",
             data_schema=self.add_suggested_values_to_schema(MODE_SCHEMA, user_input),
             errors=errors,
-            description_placeholders={"count": str(len(find_restful_sensors(self.hass)))},
+            description_placeholders={"count": str(len(find_sensors(self.hass, RESTFUL)))},
         )
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -203,17 +220,15 @@ def _is_ip_address(host: str | None) -> bool:
 
 
 class DynamisOptionsFlow(OptionsFlow):
-    """Change the time schedule, take over the RESTful sensors, or remove sensors without a battery pack."""
+    """Change the settings, take over the RESTful sensors, or remove sensors without a battery pack."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Show a menu when there is more to choose than the time schedule."""
-        options = ["schedule"]
+        """Show the menu."""
+        options = ["schedule", "calculated"]
         if self.config_entry.data[CONF_MODE] == MODE_TEST:
             options.append("takeover")
         if self._unused_sensors():
             options.append("cleanup")
-        if len(options) == 1:
-            return await self.async_step_schedule()
         return self.async_show_menu(step_id="init", menu_options=options)
 
     def _unused_sensors(self) -> list[str]:
@@ -226,17 +241,35 @@ class DynamisOptionsFlow(OptionsFlow):
     async def async_step_schedule(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask how often to read the values."""
         if user_input is not None:
-            return self.async_create_entry(data={name: int(value) for name, value in user_input.items()})
+            return self._save(user_input)
+        return self.async_show_form(step_id="schedule", data_schema=probatio.Schema(self._numbers(OPTION_LIMITS)))
+
+    async def async_step_calculated(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask what the calculated sensors need."""
+        if user_input is not None:
+            return self._save(user_input)
+        language = (DEFAULT_OPTIONS | dict(self.config_entry.options))[CONF_LANGUAGE]
+        schema = {probatio.Required(CONF_LANGUAGE, default=language): LANGUAGE_SELECTOR}
+        return self.async_show_form(
+            step_id="calculated", data_schema=probatio.Schema(schema | self._numbers(CALCULATED_LIMITS))
+        )
+
+    def _numbers(self, limits: dict[str, tuple[int, int]]) -> dict[Any, Any]:
+        """Return the fields for whole numbers, with the present settings."""
         options = DEFAULT_OPTIONS | dict(self.config_entry.options)
-        schema = {
+        return {
             probatio.Required(name, default=options[name]): NumberSelector(
                 NumberSelectorConfig(
-                    min=limits[0], max=limits[1], step=1, mode=NumberSelectorMode.BOX, unit_of_measurement=UNITS[name]
+                    min=low, max=high, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement=UNITS[name]
                 )
             )
-            for name, limits in OPTION_LIMITS.items()
+            for name, (low, high) in limits.items()
         }
-        return self.async_show_form(step_id="schedule", data_schema=probatio.Schema(schema))
+
+    def _save(self, user_input: dict[str, Any]) -> ConfigFlowResult:
+        """Keep the settings of the other forms."""
+        new = {name: value if isinstance(value, str) else int(value) for name, value in user_input.items()}
+        return self.async_create_entry(data={**self.config_entry.options, **new})
 
     async def async_step_takeover(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Give the sensors their own names, and take over the RESTful sensors."""
@@ -252,7 +285,7 @@ class DynamisOptionsFlow(OptionsFlow):
             step_id="takeover",
             data_schema=probatio.Schema({}),
             errors=errors,
-            description_placeholders={"count": str(len(find_restful_sensors(self.hass)))},
+            description_placeholders={"count": str(len(find_sensors(self.hass, RESTFUL)))},
         )
 
     async def async_step_cleanup(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

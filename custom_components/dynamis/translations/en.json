@@ -57,6 +57,7 @@
         "title": "Dynamis",
         "menu_options": {
           "schedule": "Time schedule",
+          "calculated": "Calculated values",
           "takeover": "Take over existing sensors",
           "cleanup": "Remove sensors of battery packs that are not installed"
         }
@@ -73,6 +74,26 @@
           "fast_seconds": "Power, charge, solar inputs, and state.",
           "normal_seconds": "Energy, temperatures, and voltages.",
           "slow_minutes": "Serial numbers, firmware, and settings."
+        }
+      },
+      "calculated": {
+        "title": "Calculated values",
+        "description": "The battery does not report these values, so Dynamis calculates them.",
+        "data": {
+          "language": "Language of the texts",
+          "solar_power_1": "Solar power on MPPT 1",
+          "solar_power_2": "Solar power on MPPT 2",
+          "solar_power_3": "Solar power on MPPT 3",
+          "solar_power_4": "Solar power on MPPT 4",
+          "battery_cycles": "Battery life"
+        },
+        "data_description": {
+          "language": "For example the time that remains. All users see the same language.",
+          "solar_power_1": "The installed power of the panels. 0 is no panels. Without panels the performance is unknown.",
+          "solar_power_2": "The installed power of the panels. 0 is no panels.",
+          "solar_power_3": "The installed power of the panels. 0 is no panels.",
+          "solar_power_4": "The installed power of the panels. 0 is no panels.",
+          "battery_cycles": "The charge cycles in the life of the battery, with one cycle a day."
         }
       },
       "takeover": {
@@ -97,6 +118,13 @@
         "test": "Test next to them, with temporary names",
         "normal": "Take them over, with their history"
       }
+    },
+    "language": {
+      "options": {
+        "auto": "Automatic (as Home Assistant)",
+        "en": "English",
+        "nl": "Nederlands"
+      }
     }
   },
   "entity": {
@@ -115,6 +143,10 @@
     "old_card": {
       "title": "Remove the old Dynamis card",
       "description": "The Dynamis card is now a part of the integration, but the card of an earlier version is still loaded: `{url}`. The browser can show the old card.\n\nOpen **Settings**, **Dashboards**, the menu with three dots, **Resources**, and remove this resource. If the card was installed with the Marketplace or HACS, remove it there. Then restart Home Assistant and reload the browser."
+    },
+    "template_sensors": {
+      "title": "Dynamis can take over your template sensors",
+      "description": "Dynamis calculates {count} values that template sensors in your configuration also calculate, such as `{example}`. It can take these sensors over, with their entity IDs, names, areas, and history.\n\n1. Make a backup.\n2. Remove these template sensors from the YAML files of Home Assistant. Do not remove the sensors in the user interface, because that removes their history.\n3. Restart Home Assistant. Dynamis then takes them over by itself.\n\nDo you want to keep your own template sensors? Then ignore this message. Dynamis does not add these values."
     }
   }
 }

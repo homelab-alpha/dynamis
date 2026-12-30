@@ -7,6 +7,11 @@ class DynamisCardModel {
     return known.length ? known.reduce((a, b) => a + b, 0) : null;
   }
 
+  /** Adds the values; null when one is missing, because the total would be too low. */
+  _total(list) {
+    return list.length && list.every((x) => x !== null) ? this._sum(...list) : null;
+  }
+
   _model() {
     const v = (n) => this._val(n);
     const m = {};

@@ -59,9 +59,9 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
 - Never change the `unique_id`, name, unit, classes, icon, or states of a
   sensor, otherwise users lose their history. `tests/integration/sensors.json`
   holds them. A new sensor goes in both lists.
-- `schedule.py`, `battery.py`, `log.py`, `values.py`, `models.py`, and
-  `sensor_definitions.py` do not import Home Assistant, so
-  `npm run test:integration` runs without it. Run
+- `schedule.py`, `battery.py`, `log.py`, `values.py`, `models.py`,
+  `calculated.py`, `texts.py`, and `sensor_definitions.py` do not import Home
+  Assistant, so `npm run test:integration` runs without it. Run
   `tests/integration/home_assistant.py` by hand after a change of the setup, the
   sensors, or the takeover.
 - Home Assistant 2026.12 uses `probatio` for schemas, not `voluptuous`.
@@ -114,8 +114,16 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   that is not plain language needs a row there, and an explanation in English
   and Dutch.
 - The battery does not report averages, efficiencies, and the time that remains.
-  The card calculates them itself (`src/card/calculate.js`). Do not add template
-  sensors for them.
+  The integration (`calculated.py`) and the card (`src/card/calculate.js`)
+  calculate them. Change both together, so they show the same.
+  `tests/integration/calculated.json` holds the properties of these sensors,
+  which must stay the same, as in `sensors.json`. A text needs English and Dutch
+  (`texts.py`).
+- `Battery Power Average` uses the voltage of a cell on purpose, until the
+  maintainer knows why (backlog in `ROADMAP.md`).
+- Dynamis takes over a template sensor with the same unique ID by itself, when
+  it is not in the configuration any more (`takeover.py`). Until then it adds no
+  sensor for that value, and shows an issue in Repairs.
 - The traces read `recorder/statistics_during_period` (`src/card/history.js`),
   not the states. A sensor in the traces needs a `state_class`. Only steps of 1
   minute read the states, with `history/history_during_period`.

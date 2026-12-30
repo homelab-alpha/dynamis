@@ -57,6 +57,7 @@
         "title": "Dynamis",
         "menu_options": {
           "schedule": "Tijdschema",
+          "calculated": "Berekende waarden",
           "takeover": "Bestaande sensoren overnemen",
           "cleanup": "Sensoren opruimen van accu's die er niet zijn"
         }
@@ -73,6 +74,26 @@
           "fast_seconds": "Vermogen, laadniveau, zonnepanelen, en status.",
           "normal_seconds": "Energie, temperaturen, en spanningen.",
           "slow_minutes": "Serienummers, firmware, en instellingen."
+        }
+      },
+      "calculated": {
+        "title": "Berekende waarden",
+        "description": "De batterij meldt deze waarden niet, dus Dynamis berekent ze.",
+        "data": {
+          "language": "Taal van de teksten",
+          "solar_power_1": "Zonnepanelen op MPPT 1",
+          "solar_power_2": "Zonnepanelen op MPPT 2",
+          "solar_power_3": "Zonnepanelen op MPPT 3",
+          "solar_power_4": "Zonnepanelen op MPPT 4",
+          "battery_cycles": "Levensduur van de batterij"
+        },
+        "data_description": {
+          "language": "Bijvoorbeeld van de resterende tijd. Alle gebruikers zien dezelfde taal.",
+          "solar_power_1": "Het geïnstalleerde vermogen van de panelen. 0 is geen panelen. Zonder panelen is de prestatie onbekend.",
+          "solar_power_2": "Het geïnstalleerde vermogen van de panelen. 0 is geen panelen.",
+          "solar_power_3": "Het geïnstalleerde vermogen van de panelen. 0 is geen panelen.",
+          "solar_power_4": "Het geïnstalleerde vermogen van de panelen. 0 is geen panelen.",
+          "battery_cycles": "Het aantal laadcycli in de levensduur van de batterij, met één cyclus per dag."
         }
       },
       "takeover": {
@@ -97,6 +118,13 @@
         "test": "Ernaast testen, met tijdelijke namen",
         "normal": "Overnemen, met hun geschiedenis"
       }
+    },
+    "language": {
+      "options": {
+        "auto": "Automatisch (zoals Home Assistant)",
+        "en": "English",
+        "nl": "Nederlands"
+      }
     }
   },
   "entity": {
@@ -115,6 +143,10 @@
     "old_card": {
       "title": "Verwijder de oude Dynamis-kaart",
       "description": "De Dynamis-kaart is nu een onderdeel van de integratie, maar de kaart van een eerdere versie wordt nog geladen: `{url}`. De browser kan dan de oude kaart tonen.\n\nOpen **Instellingen**, **Dashboards**, het menu met drie puntjes, **Bronnen**, en verwijder deze bron. Is de kaart geïnstalleerd met de Marketplace of HACS, verwijder haar dan daar. Herstart daarna Home Assistant en herlaad de browser."
+    },
+    "template_sensors": {
+      "title": "Dynamis kan je templatesensoren overnemen",
+      "description": "Dynamis berekent {count} waarden die templatesensoren in je configuratie ook berekenen, zoals `{example}`. Het kan deze sensoren overnemen, met hun entiteits-ID's, namen, ruimtes, en geschiedenis.\n\n1. Maak een back-up.\n2. Verwijder deze templatesensoren uit de YAML-bestanden van Home Assistant. Verwijder de sensoren niet in de gebruikersinterface, want dan verdwijnt hun geschiedenis.\n3. Herstart Home Assistant. Dynamis neemt ze dan vanzelf over.\n\nWil je je eigen templatesensoren houden? Negeer dan deze melding. Dynamis voegt deze waarden dan niet toe."
     }
   }
 }

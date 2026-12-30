@@ -134,8 +134,6 @@ const DYNAMIS_TABLES = {
     ["battery_soc_high_precision", 9405, "%", 1],
     ["battery_capacity", 142, "kWh", 2],
     ["master_battery_dod", 9001, "%", 0],
-    ["battery_remaining_charging_time", 11019, "min"],
-    ["battery_remaining_discharging_time", 11020, "min"],
   ],
   energy: [
     ["battery_charging_daily_kwh", 6004, "kWh", 2],

@@ -190,8 +190,6 @@ const DYNAMIS_I18N_EN = {
   r_battery_soc_high_precision: "State of charge, precise",
   r_battery_capacity: "Capacity",
   r_master_battery_dod: "Depth of discharge",
-  r_battery_remaining_charging_time: "Charging time, battery",
-  r_battery_remaining_discharging_time: "Discharging time, battery",
   r_battery_charging_daily_kwh: "Charged today",
   r_battery_discharging_daily_kwh: "Discharged today",
   r_pv_generation_daily_kwh: "Solar today",

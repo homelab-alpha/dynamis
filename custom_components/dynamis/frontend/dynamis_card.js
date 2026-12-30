@@ -104,8 +104,6 @@ const DYNAMIS_PREFIX = /^sensor\.[a-z0-9_]+$/;
  * request; without this the card would blink.
  */
 const DYNAMIS_HOLD_MS = 60000;
-/** The battery reports this number of minutes when it does not know the time that remains. */
-const DYNAMIS_NO_TIME = 9999;
 /** Power below this many watts counts as no flow. */
 const DYNAMIS_IDLE_W = 5;
 /** Below this many watts the time that remains has no meaning. */
@@ -284,8 +282,6 @@ const DYNAMIS_TABLES = {
     ["battery_soc_high_precision", 9405, "%", 1],
     ["battery_capacity", 142, "kWh", 2],
     ["master_battery_dod", 9001, "%", 0],
-    ["battery_remaining_charging_time", 11019, "min"],
-    ["battery_remaining_discharging_time", 11020, "min"],
   ],
   energy: [
     ["battery_charging_daily_kwh", 6004, "kWh", 2],
@@ -1244,8 +1240,6 @@ const DYNAMIS_I18N_EN = {
   r_battery_soc_high_precision: "State of charge, precise",
   r_battery_capacity: "Capacity",
   r_master_battery_dod: "Depth of discharge",
-  r_battery_remaining_charging_time: "Charging time, battery",
-  r_battery_remaining_discharging_time: "Discharging time, battery",
   r_battery_charging_daily_kwh: "Charged today",
   r_battery_discharging_daily_kwh: "Discharged today",
   r_pv_generation_daily_kwh: "Solar today",
@@ -1695,8 +1689,6 @@ const DYNAMIS_I18N_NL = {
   r_battery_soc_high_precision: "Lading, precies",
   r_battery_capacity: "Capaciteit",
   r_master_battery_dod: "Ontlaaddiepte",
-  r_battery_remaining_charging_time: "Laadtijd volgens accu",
-  r_battery_remaining_discharging_time: "Ontlaadtijd volgens accu",
   r_battery_charging_daily_kwh: "Geladen vandaag",
   r_battery_discharging_daily_kwh: "Ontladen vandaag",
   r_pv_generation_daily_kwh: "Zon vandaag",
@@ -3070,7 +3062,6 @@ class DynamisCardValues {
     const t = this._txt(name);
     if (t === null || t.trim() === "") return null;
     const n = Number(t);
-    if (name.startsWith("battery_remaining_") && n >= DYNAMIS_NO_TIME) return null;
     return Number.isFinite(n) ? n : null;
   }
 
@@ -3334,19 +3325,13 @@ class DynamisCardCalculate {
 
   /**
    * The moment at which the battery is full or at the reserve, or null. The power is measured at the battery, after the
-   * loss of the inverter, so that loss must not count again. Without the values for that, the charging time that the
-   * battery reports. Its discharging time runs until 0 %, not until the reserve, so it is no replacement.
+   * loss of the inverter, so that loss must not count again.
    */
   _end(m) {
     if (m.state === "standby") return null;
-    const charging = m.state === "charging";
-    if (m.stored !== null && (charging || m.usable !== null)) {
-      const kwh = charging ? Math.max(0, m.capacity - m.stored) : m.usable;
-      const end = kwh > 0 ? this._endAt(kwh, [m.state, m.capacity, m.reserve].join()) : null;
-      if (end !== null || !charging) return end;
-    }
-    const own = charging ? this._val("battery_remaining_charging_time") : null;
-    return own ? Date.now() + own * 60000 : null;
+    const full = m.stored === null ? null : Math.max(0, m.capacity - m.stored);
+    const kwh = m.state === "charging" ? full : m.usable;
+    return kwh > 0 ? this._endAt(kwh, [m.state, m.capacity, m.reserve].join()) : null;
   }
 
   /** The usable energy, or what is wrong when the charge is low. */

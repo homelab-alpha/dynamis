@@ -190,8 +190,6 @@ const DYNAMIS_I18N_NL = {
   r_battery_soc_high_precision: "Lading, precies",
   r_battery_capacity: "Capaciteit",
   r_master_battery_dod: "Ontlaaddiepte",
-  r_battery_remaining_charging_time: "Laadtijd volgens accu",
-  r_battery_remaining_discharging_time: "Ontlaadtijd volgens accu",
   r_battery_charging_daily_kwh: "Geladen vandaag",
   r_battery_discharging_daily_kwh: "Ontladen vandaag",
   r_pv_generation_daily_kwh: "Zon vandaag",

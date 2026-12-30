@@ -99,8 +99,6 @@ const DYNAMIS_PREFIX = /^sensor\.[a-z0-9_]+$/;
  * request; without this the card would blink.
  */
 const DYNAMIS_HOLD_MS = 60000;
-/** The battery reports this number of minutes when it does not know the time that remains. */
-const DYNAMIS_NO_TIME = 9999;
 /** Power below this many watts counts as no flow. */
 const DYNAMIS_IDLE_W = 5;
 /** Below this many watts the time that remains has no meaning. */

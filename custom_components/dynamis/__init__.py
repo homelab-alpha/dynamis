@@ -19,7 +19,7 @@ from .const import CONF_ADDRESS, CONF_MODE, DEFAULT_OPTIONS, DOMAIN, KEY_SERIAL,
 from .device import async_setup_devices
 from .log import log_event
 from .schedule import ReadError
-from .takeover import adopt_restful_sensors, async_adopt_template_sensors, remove_test_sensors
+from .takeover import adopt_restful_sensors, async_adopt_template_sensors, remove_old_sensors, remove_test_sensors
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.BUTTON, Platform.SENSOR]
@@ -54,6 +54,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DynamisConfigEntry) -> b
 
     if entry.data[CONF_MODE] == MODE_NORMAL:
         remove_test_sensors(hass, entry)
+        remove_old_sensors(hass, entry)
         adopt_restful_sensors(hass, entry)
         await async_adopt_template_sensors(hass, entry)
 

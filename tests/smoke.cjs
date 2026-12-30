@@ -261,7 +261,7 @@ async function testReference() {
         [...r.querySelectorAll(".cps button")].map((b) => `${b.dataset.v} ${b.lastChild.textContent}`).join(),
       );
     const counts = await buttons();
-    check("the buttons count the keys", counts === "all 213,same 174,several 0,wrong 0,absent 5,extra 34", counts);
+    check("the buttons count the keys", counts === "all 213,same 172,several 0,wrong 0,absent 5,extra 36", counts);
     const off = await root(page, (r) => [...r.querySelectorAll(".cps button:disabled")].map((b) => b.dataset.v).join());
     check("a state without keys has no active button", off === "several,wrong", off);
     const marks = (state) =>
@@ -282,7 +282,7 @@ async function testReference() {
     check("the arrow keys skip a button that is off", next === "absent", next);
     await act(page, '[data-v="extra"]');
     const rows = await root(page, (r) => r.querySelectorAll("#api tbody tr").length);
-    check("the docs have 34 keys without a sensor", (await marks("extra")).length === 34 && rows === 30, String(rows));
+    check("the docs have 36 keys without a sensor", (await marks("extra")).length === 36 && rows === 32, String(rows));
     // WebKit jumps to the top when the tables get other elements.
     await root(page, (r) => (window.tables = r.querySelector("#api .tables")));
     await act(page, '[data-k="api_keys"][data-v="docs"]');
@@ -620,27 +620,9 @@ async function testCalculated() {
       "Battery life left": "0 d",
     });
     check("no panel performance without the installed power", got["Solar panel performance"] === undefined);
-    check(
-      "without the capacity the end time comes from the battery",
-      /in 3 h 20 min/.test(await text(page, "#sum")),
-      await text(page, "#sum"),
-    );
-    check(
-      "the times of the battery are in hours and minutes",
-      (await part(page, "battery_remaining_charging_time", "d")) === "3 h 20 min",
-    );
-    await setStates(page, { battery_remaining_charging_time: 9999 });
-    check("9999 minutes from the battery is no time", (await text(page, "#sum")).endsWith("Charging 800 W"));
-    check(
-      "9999 minutes is an en dash in the table",
-      (await part(page, "battery_remaining_charging_time", "d")) === "–",
-    );
-    await setStates(page, { battery_power: 700, battery_remaining_discharging_time: 1789 });
-    check(
-      "the discharging time of the battery, until 0 %, is not the time until the reserve",
-      (await text(page, "#sum")).endsWith("Discharging 700 W") &&
-        (await part(page, "battery_remaining_discharging_time", "d")) === "29 h 49 min",
-    );
+    check("without the capacity there is no end time", (await text(page, "#sum")).endsWith("Charging 800 W"));
+    await setStates(page, { battery_power: 700 });
+    check("also while the battery discharges", (await text(page, "#sum")).endsWith("Discharging 700 W"));
   });
 }
 

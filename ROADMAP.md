@@ -292,6 +292,8 @@ use them.
       entity IDs and history stay.
 - [x] The card and the sensors show the same values.
 - [x] No extra requests to the battery.
+- [x] The two times that the battery reports itself are gone, because the
+      calculated time replaces them.
 - [x] Tested in Home Assistant with a simulated battery.
 - [x] Tested with a real battery.
 

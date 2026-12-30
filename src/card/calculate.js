@@ -23,19 +23,13 @@ class DynamisCardCalculate {
 
   /**
    * The moment at which the battery is full or at the reserve, or null. The power is measured at the battery, after the
-   * loss of the inverter, so that loss must not count again. Without the values for that, the charging time that the
-   * battery reports. Its discharging time runs until 0 %, not until the reserve, so it is no replacement.
+   * loss of the inverter, so that loss must not count again.
    */
   _end(m) {
     if (m.state === "standby") return null;
-    const charging = m.state === "charging";
-    if (m.stored !== null && (charging || m.usable !== null)) {
-      const kwh = charging ? Math.max(0, m.capacity - m.stored) : m.usable;
-      const end = kwh > 0 ? this._endAt(kwh, [m.state, m.capacity, m.reserve].join()) : null;
-      if (end !== null || !charging) return end;
-    }
-    const own = charging ? this._val("battery_remaining_charging_time") : null;
-    return own ? Date.now() + own * 60000 : null;
+    const full = m.stored === null ? null : Math.max(0, m.capacity - m.stored);
+    const kwh = m.state === "charging" ? full : m.usable;
+    return kwh > 0 ? this._endAt(kwh, [m.state, m.capacity, m.reserve].join()) : null;
   }
 
   /** The usable energy, or what is wrong when the charge is low. */

@@ -155,6 +155,7 @@ class DynamisSensor(DynamisEntity):
         """Take the first value."""
         super().__init__(entry, battery, definition)
         self._definition = definition
+        self._attr_suggested_display_precision = definition.decimals
         self._is_numeric = bool(definition.unit or definition.device_class or definition.state_class)
         self._refresh()
 
@@ -182,9 +183,6 @@ class CalculatedSensor(DynamisEntity):
         super().__init__(entry, battery, definition)
         self._definition = definition
         self._calculator = calculator
-        if definition.device_class == SensorDeviceClass.VOLTAGE:
-            # Home Assistant shows a voltage without decimals, which says nothing about a cell.
-            self._attr_suggested_display_precision = definition.digits
         self._refresh()
 
     @override

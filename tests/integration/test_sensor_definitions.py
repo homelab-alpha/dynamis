@@ -86,6 +86,13 @@ class SensorDefinitionsTest(unittest.TestCase):
         packs = {f"pack_{n}": f"battery_pack_{n}_soc" for n in range(1, 6)}
         self.assertEqual(first, {"system": "battery_soc_total", "master": "master_battery_soc"} | packs)
 
+    def test_decimals(self) -> None:
+        """The voltages of the batteries and their cells show two decimals."""
+        found = {item.unique_id.removeprefix("indevolt_api_") for item in definitions.SENSORS if item.decimals == 2}
+        batteries = ("master_battery", *(f"battery_pack_{number}" for number in range(1, 6)))
+        fields = ("voltage", "cell_1_voltage", "cell_2_voltage")
+        self.assertEqual(found, {f"{battery}_{field}" for battery in batteries for field in fields})
+
     def test_serial_numbers_are_hidden(self) -> None:
         """The diagnostics know every serial number."""
         serials = {item.key for item in definitions.SENSORS if "serial" in item.unique_id}

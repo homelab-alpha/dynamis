@@ -769,6 +769,9 @@ firmware; the battery does not report these for the other parts:
 - The icon of a status follows its state: you see whether the battery charges or
   discharges, and whether there is an event. The icon of a charge shows the
   level. An icon that you chose yourself stays.
+- The voltages of the batteries and their cells show two decimals, because a
+  small difference between the cells matters. Home Assistant shows other
+  voltages without decimals. You can change this in the settings of a sensor.
 - Home Assistant puts the name of the device before the name of a sensor, also
   before a name that you gave the sensor yourself. Change the name of a device
   on its page when you want other names. The entity IDs and the history stay.

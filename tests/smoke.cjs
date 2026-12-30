@@ -577,7 +577,7 @@ async function testCalculated() {
       "Average cell voltage": "3.34 V",
       "Average pack current": "-39.77 A",
       "All pack currents together": "-119.30 A",
-      "Average cell power": "-133 W",
+      "Average battery power": "-266 W",
       "Average pack temperature": "22.7 °C",
       "Average MOSFET temperature": "29.0 °C",
       "Average heating element temperature": "21.0 °C",

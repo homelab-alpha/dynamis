@@ -150,6 +150,10 @@ class Calculator:
         packs = (f"battery_pack_{pack}" for pack in sorted(self._battery.packs))
         return [self.value(f"{name}_{field}") for name in (MASTER_BATTERY, *packs)]
 
+    def powers(self) -> list[float | None]:
+        """Return the power of every battery."""
+        return [product(*pair) for pair in zip(self.batteries("voltage"), self.batteries("current"), strict=True)]
+
     def cells(self) -> list[float | None]:
         """Return the voltage of every cell."""
         return [*self.batteries("cell_1_voltage"), *self.batteries("cell_2_voltage")]
@@ -388,12 +392,11 @@ CALCULATED_SENSORS: tuple[CalculatedDefinition, ...] = (
         device_class="power",
         digits=None,
     ),
-    # The voltage is that of a cell, not of a battery: see the backlog in ROADMAP.md.
     CalculatedDefinition(
         unique_id="indevolt_api_battery_power_average",
         name="Indevolt API - Battery Power Average",
-        calculate=lambda c: product(average(c.cells()), average(c.batteries("current"))),
-        sources=(*CELLS, *_of(BATTERIES, "current")),
+        calculate=lambda c: average(c.powers()),
+        sources=_of(BATTERIES, "voltage", "current"),
         unit="W",
         device_class="power",
     ),

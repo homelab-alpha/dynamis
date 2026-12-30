@@ -238,7 +238,7 @@ const DYNAMIS_I18N_EN = {
   r_master_battery_ems_firmware_version: "Firmware EMS",
   r_master_battery_pcs_firmware_version: "Firmware PCS",
   r_device_serial_number: "Serial number",
-  r_battery_power_average: "Average cell power",
+  r_battery_power_average: "Average battery power",
   r_battery_packs_voltage_average: "Average pack voltage",
   r_battery_packs_current_average: "Average pack current",
   r_battery_cells_voltage_average: "Average cell voltage",

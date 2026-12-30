@@ -69,7 +69,7 @@ class DynamisCardCalculate {
       battery_usable_energy_status: this._energyStatus(m),
       battery_time_remaining_historical_data: m.minutes,
       battery_completion_time: m.end === null ? "–" : this._moment(new Date(m.end)),
-      battery_power_average: cell === null || current === null ? null : cell * current,
+      battery_power_average: this._average(m.packs.map((p) => p.power)),
       battery_packs_voltage: this._total(cells),
       battery_packs_voltage_average: this._average(m.packs.map((p) => p.voltage)),
       battery_cells_voltage_average: cell,

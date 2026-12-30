@@ -238,7 +238,7 @@ const DYNAMIS_I18N_NL = {
   r_master_battery_ems_firmware_version: "Firmware EMS",
   r_master_battery_pcs_firmware_version: "Firmware PCS",
   r_device_serial_number: "Serienummer",
-  r_battery_power_average: "Gemiddeld celvermogen",
+  r_battery_power_average: "Gemiddeld vermogen per accu",
   r_battery_packs_voltage_average: "Gemiddelde packspanning",
   r_battery_packs_current_average: "Gemiddelde packstroom",
   r_battery_cells_voltage_average: "Gemiddelde celspanning",

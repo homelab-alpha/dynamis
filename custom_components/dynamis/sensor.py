@@ -30,7 +30,7 @@ from .const import (
     TEST_NAME_PREFIX,
 )
 from .device import PARTS, async_add_devices, device_identifier
-from .sensor_definitions import ID_PREFIX, SENSORS, SYSTEM, SensorDefinition
+from .sensor_definitions import BYPASS, ID_PREFIX, SENSORS, SYSTEM, SensorDefinition
 from .takeover import find_template_sensors
 from .values import has_value, state_of
 
@@ -110,6 +110,9 @@ class DynamisEntity(SensorEntity):
         if definition.part != SYSTEM and not short_name.startswith(device_name := f"{PARTS[definition.part].name} "):
             # The name does not start with the name of the device, so give only the last part, such as "PV Output".
             self._attr_has_entity_name = True
+            if definition.part == BYPASS:
+                # "Master Battery Bypass Input" is just the input of the bypass.
+                short_name = short_name.removeprefix("Master Battery ")
             self._attr_name = short_name.replace(device_name, "")
         self._attr_native_unit_of_measurement = definition.unit
         self._attr_device_class = SensorDeviceClass(definition.device_class) if definition.device_class else None

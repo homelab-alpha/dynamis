@@ -202,6 +202,8 @@ def shown(definition: Any, prefix: str = "Indevolt API") -> str:
     name = definition.name.removeprefix("Indevolt API - ")
     if definition.part == "system":
         return f"{prefix} {name}"
+    if definition.part == "bypass":
+        name = name.removeprefix("Master Battery ")
     device = {"calculated": "Calculated ", "solar": "Solar ", "grid": "Grid ", "ac": "AC ", "bypass": "Bypass "}.get(
         definition.part, ""
     )
@@ -600,6 +602,7 @@ async def run(folder: Path, *, quick: bool) -> None:
                 new = after.get(("dynamis", definition.unique_id), {})
                 # Home Assistant leaves out the name of the device.
                 name = old["original_name"].replace("Off-grid Bypass", "Off-grid").replace("Maximum AC", "Maximum")
+                name = name.replace("Master Battery Bypass Input", "Bypass Input")
                 names = (name, new.get("original_name") or "")
                 changed = {} if names[0].endswith(names[1]) and names[1] else {"original_name": names}
                 changed |= {name: (old[name], new.get(name)) for name in REGISTRY if old[name] != new.get(name)}

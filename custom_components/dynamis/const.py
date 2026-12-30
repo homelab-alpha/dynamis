@@ -15,7 +15,6 @@ INFO_PATH = "/rpc/Sys.GetConfig"
 REQUEST_TIMEOUT = 5.0
 
 # The part of the unique IDs and entity IDs before the name of the sensor, and the text before it in the names.
-ID_PREFIX = "indevolt_api_"
 NAME_PREFIX = "Indevolt API - "
 TEST_ID_PREFIX = "dynamis_test_"
 TEST_NAME_PREFIX = "Dynamis Test - "

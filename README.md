@@ -708,15 +708,19 @@ keys are not known.
 
 ### Devices
 
-Home Assistant shows the battery as devices, each with its own sensors. All
-except the solar inputs have a serial number and a firmware:
+Home Assistant shows the battery as devices, each with its own sensors. The
+system, the master battery, and the battery packs have a serial number and a
+firmware; the battery does not report these for the other parts:
 
-| Device                          | Holds                                                             |
-| :------------------------------ | :---------------------------------------------------------------- |
-| `Indevolt API`                  | The system: totals, inverter, grid, bypass socket, and limits     |
-| `Indevolt API - Master Battery` | The battery in the main unit                                      |
-| `Indevolt API - Battery Pack 1` | An extra battery pack; one device for each pack that is installed |
-| `Indevolt API - MPPT 1`         | A solar input; one device for each of the four                    |
+| Device                          | Holds                                                                              |
+| :------------------------------ | :--------------------------------------------------------------------------------- |
+| `Indevolt API`                  | The system: the charge, the energy, the AC output, the bypass socket, and settings |
+| `Indevolt API - Master Battery` | The battery in the main unit                                                       |
+| `Indevolt API - Battery Pack 1` | An extra battery pack; one device for each pack that is installed                  |
+| `Indevolt API - Inverter`       | The power, the frequency, and the input limit of the inverter                      |
+| `Indevolt API - Grid`           | The voltage and the frequency of the grid, charging from it, and the feed-in limit |
+| `Indevolt API - Solar`          | The total of all solar inputs: the power and the energy                            |
+| `Indevolt API - MPPT 1`         | A solar input; one device for each of the four                                     |
 
 - The model, the firmware, and the MAC address of the system come from
   `Sys.GetConfig` of the battery. Dynamis reads them as often as the slow
@@ -729,7 +733,8 @@ except the solar inputs have a serial number and a firmware:
 
 Up to v0.9.0 the sensors had no device. After the update most names look a
 little different, such as `Indevolt API Battery Power` in place of
-`Indevolt API - Battery Power`.
+`Indevolt API - Battery Power`, and `Indevolt API - Solar PV Output` in place of
+`Indevolt API - PV Output`.
 
 ### Battery Packs
 

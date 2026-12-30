@@ -1,4 +1,4 @@
-"""The devices: the system, the master battery, the extra battery packs, and the solar inputs.
+"""The devices: the system and its parts, such as the inverter, the grid, and the battery packs.
 
 Home Assistant puts the name of a device before the names of its sensors. When
 the name of the sensor starts with the name of the device, it leaves that part
@@ -19,7 +19,7 @@ from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, Device
 
 from .battery import Battery
 from .const import CONF_MODE, DOMAIN, KEY_SERIAL, MODE_TEST, NAME_PREFIX, PACK_KEYS, TEST_NAME_PREFIX
-from .sensor_definitions import MASTER, SYSTEM, pack_part
+from .sensor_definitions import GRID, INVERTER, MASTER, SOLAR, SYSTEM, pack_part
 
 MANUFACTURER = "Indevolt"
 # The names of the models that are tested. Another model shows its own code.
@@ -43,7 +43,10 @@ PARTS = {
     pack_part(3): Part("Battery Pack 3", "Battery Pack", 9070, {"BMS": 1141, "DC-DC": 1140}),
     pack_part(4): Part("Battery Pack 4", "Battery Pack", 9165, {"BMS": 1143, "DC-DC": 1142}),
     pack_part(5): Part("Battery Pack 5", "Battery Pack", 9218, {"BMS": 1099, "DC-DC": 1098}),
-    # The battery reports no serial number and no firmware for a solar input.
+    # The battery reports no serial number and no firmware for these.
+    INVERTER: Part("Inverter", "Inverter"),
+    GRID: Part("Grid", "Grid"),
+    SOLAR: Part("Solar", "Solar"),
     **{f"mppt_{number}": Part(f"MPPT {number}", "Solar Input") for number in range(1, 5)},
 }
 KEYS = (
@@ -124,7 +127,7 @@ def _system_info(entry: ConfigEntry[Battery]) -> DeviceInfo:
 
 
 def _part_info(entry: ConfigEntry[Battery], part: str, system_id: str) -> DeviceInfo:
-    """Return the information of the master battery, a battery pack, or a solar input."""
+    """Return the information of a part of the system."""
     values = entry.runtime_data.values
     facts = PARTS[part]
     info = DeviceInfo(

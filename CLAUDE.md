@@ -78,11 +78,12 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
 - Log with `log_event` (`log.py`), in the form of `.github/policies/logs.md`,
   and never log an address, a MAC address, or a serial number. Measured values
   are only for the level trace.
-- Every sensor belongs to a device (`device.py`): the system, the master
-  battery, a battery pack, or a solar input. Home Assistant puts the name of the
-  device before the name of the sensor, and leaves it out when the sensor
-  already starts with it. The names of the devices are thus the first part of
-  the names of the sensors.
+- Every sensor belongs to a device (`device.py`): the system or one of its
+  parts, which `PARTS_BY_ID` finds with the start of the unique ID. Home
+  Assistant puts the name of the device before the name of the sensor, and
+  leaves it out when the sensor already starts with it. The names of the devices
+  are thus the first part of the names of the sensors. Only the device `Solar`
+  differs: its sensors start with `PV`.
 - A device shows its first sensor with the class `battery` as its charge. Do not
   give that class to a limit.
 - Test a change of the sensors in Home Assistant with a mocked API, and say

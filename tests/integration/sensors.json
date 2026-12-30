@@ -1712,8 +1712,7 @@
     "pack": 0,
     "unit": "V",
     "device_class": "voltage",
-    "state_class": "measurement",
-    "is_diagnostic": true
+    "state_class": "measurement"
   },
   {
     "unique_id": "indevolt_api_grid_frequency",
@@ -1723,8 +1722,7 @@
     "pack": 0,
     "unit": "Hz",
     "device_class": "frequency",
-    "state_class": "measurement",
-    "is_diagnostic": true
+    "state_class": "measurement"
   },
   {
     "unique_id": "indevolt_api_inverter_power",

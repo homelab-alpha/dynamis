@@ -195,7 +195,7 @@ def view(state: dict[str, Any] | None) -> dict[str, Any]:
 
 def shown(definition: Any, prefix: str = "Indevolt API") -> str:
     """Return the name with the name of the device. Home Assistant leaves out the dash after the name of the system."""
-    dash = " " if definition.part == "system" else " - "
+    dash = {"system": " ", "solar": " - Solar "}.get(definition.part, " - ")
     return prefix + dash + definition.name.removeprefix("Indevolt API - ")
 
 
@@ -208,15 +208,10 @@ async def devices(hass: HomeAssistant, entry_id: str) -> dict[str, dict[str, Any
 async def check_devices(hass: HomeAssistant, battery: MockBattery, entry_id: str) -> None:
     """Check the information of the devices, and that it follows the battery."""
     found = await devices(hass, entry_id)
-    parts = [
-        "",
-        " - Battery Pack 1",
-        " - Battery Pack 2",
-        *(f" - MPPT {number}" for number in range(1, 5)),
-        " - Master Battery",
-    ]
-    check("there is a device for the system, the master battery, each pack, and each solar input",
-          ok=[f"Indevolt API{part}" for part in parts] == sorted(found))  # fmt: skip
+    small = ["Inverter", "Grid", "Solar", *(f"MPPT {number}" for number in range(1, 5))]
+    names = ["Master Battery", "Battery Pack 1", "Battery Pack 2", *small]
+    check("there is a device for the system and each of its parts",
+          ok={"Indevolt API", *(f"Indevolt API - {name}" for name in names)} == set(found))  # fmt: skip
     system = found["Indevolt API"]
     check("the system has its model, firmware, serial number, and MAC address",
           ok=[system[key] for key in ("manufacturer", "model", "model_id", "sw_version", "serial_number")]
@@ -230,10 +225,10 @@ async def check_devices(hass: HomeAssistant, battery: MockBattery, entry_id: str
     check("the master battery and the packs have their own serial number and firmware",
           [name for name, fact in facts.items() if (found[name]["serial_number"], found[name]["sw_version"]) != fact
            or found[name]["via_device_id"] != system["id"]])  # fmt: skip
-    solar = [found[f"Indevolt API - MPPT {number}"] for number in range(1, 5)]
-    check("a solar input has no serial number and no firmware",
-          [item["name"] for item in solar if item["serial_number"] or item["sw_version"]
-           or (item["model"], item["via_device_id"]) != ("Solar Input", system["id"])])  # fmt: skip
+    check("the other parts have no serial number and no firmware",
+          [name for name in small if (item := found[f"Indevolt API - {name}"])["serial_number"] or item["sw_version"]
+           or (item["model"], item["via_device_id"])
+           != ("Solar Input" if "MPPT" in name else name, system["id"])])  # fmt: skip
     ids = {item["id"]: name.removeprefix("Indevolt API").removeprefix(" - ") for name, item in found.items()}
     registry = await hass.registry()
     wrong = []

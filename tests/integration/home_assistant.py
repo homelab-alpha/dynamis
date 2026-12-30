@@ -195,8 +195,10 @@ def view(state: dict[str, Any] | None) -> dict[str, Any]:
 
 def shown(definition: Any, prefix: str = "Indevolt API") -> str:
     """Return the name with the name of the device. Home Assistant leaves out the dash after the name of the system."""
-    dash = {"system": " ", "solar": " - Solar "}.get(definition.part, " - ")
-    return prefix + dash + definition.name.removeprefix("Indevolt API - ")
+    name = definition.name.removeprefix("Indevolt API - ")
+    if name.startswith("Off-grid Bypass "):
+        return f"{prefix} - Bypass {name.replace('Bypass ', '')}"
+    return prefix + {"system": " ", "solar": " - Solar "}.get(definition.part, " - ") + name
 
 
 async def devices(hass: HomeAssistant, entry_id: str) -> dict[str, dict[str, Any]]:
@@ -208,7 +210,7 @@ async def devices(hass: HomeAssistant, entry_id: str) -> dict[str, dict[str, Any
 async def check_devices(hass: HomeAssistant, battery: MockBattery, entry_id: str) -> None:
     """Check the information of the devices, and that it follows the battery."""
     found = await devices(hass, entry_id)
-    small = ["Inverter", "Grid", "Solar", *(f"MPPT {number}" for number in range(1, 5))]
+    small = ["Inverter", "Grid", "Solar", "Bypass", *(f"MPPT {number}" for number in range(1, 5))]
     names = ["Master Battery", "Battery Pack 1", "Battery Pack 2", *small]
     check("there is a device for the system and each of its parts",
           ok={"Indevolt API", *(f"Indevolt API - {name}" for name in names)} == set(found))  # fmt: skip
@@ -228,7 +230,7 @@ async def check_devices(hass: HomeAssistant, battery: MockBattery, entry_id: str
     check("the other parts have no serial number and no firmware",
           [name for name in small if (item := found[f"Indevolt API - {name}"])["serial_number"] or item["sw_version"]
            or (item["model"], item["via_device_id"])
-           != ("Solar Input" if "MPPT" in name else name, system["id"])])  # fmt: skip
+           != ({"MPPT": "Solar Input", "Bypass": "Bypass Socket"}.get(name.split()[0], name), system["id"])])  # fmt: skip
     ids = {item["id"]: name.removeprefix("Indevolt API").removeprefix(" - ") for name, item in found.items()}
     registry = await hass.registry()
     wrong = []
@@ -505,7 +507,7 @@ async def run(folder: Path, *, quick: bool) -> None:
                 old = before["rest", definition.unique_id]
                 new = after.get(("dynamis", definition.unique_id), {})
                 # Home Assistant leaves out the name of the device.
-                names = (old["original_name"], new.get("original_name") or "")
+                names = (old["original_name"].replace("Off-grid Bypass", "Off-grid"), new.get("original_name") or "")
                 changed = {} if names[0].endswith(names[1]) and names[1] else {"original_name": names}
                 changed |= {name: (old[name], new.get(name)) for name in REGISTRY if old[name] != new.get(name)}
                 if old["options"] != new.get("options"):

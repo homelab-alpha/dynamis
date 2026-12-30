@@ -35,6 +35,7 @@ MASTER = "master"
 INVERTER = "inverter"
 GRID = "grid"
 SOLAR = "solar"
+BYPASS = "bypass"
 
 # The part of a sensor, by the start of its unique ID. All other sensors belong to the system.
 ID_PREFIX = "indevolt_api_"
@@ -43,6 +44,8 @@ PARTS_BY_ID = {
     "inverter_": INVERTER,
     "grid_": GRID,
     "pv_": SOLAR,
+    "bypass_": BYPASS,
+    "off_grid_bypass_": BYPASS,
     **{f"mppt_{number}_": f"mppt_{number}" for number in range(1, 5)},
     **{f"battery_pack_{number}_": f"pack_{number}" for number in range(1, 6)},
 }

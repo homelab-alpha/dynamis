@@ -15,8 +15,8 @@ from homeassistant.util import slugify
 from . import DynamisConfigEntry
 from .battery import Battery
 from .const import CONF_MODE, DOMAIN, MODE_TEST, NAME_PREFIX, TEST_ID_PREFIX, TEST_NAME_PREFIX
-from .device import async_add_devices, device_identifier
-from .sensor_definitions import ID_PREFIX, SENSORS, SOLAR, SensorDefinition
+from .device import PARTS, async_add_devices, device_identifier
+from .sensor_definitions import ID_PREFIX, SENSORS, SYSTEM, SensorDefinition
 from .values import has_value, state_of
 
 PARALLEL_UPDATES = 0
@@ -67,10 +67,11 @@ class DynamisSensor(SensorEntity):
             self.sensor_id = TEST_ID_PREFIX + definition.unique_id.removeprefix(ID_PREFIX)
         self._attr_unique_id = self.sensor_id
         self.entity_id = f"{Platform.SENSOR}.{slugify(self._attr_name)}"
-        if definition.part == SOLAR:
-            # These names start with "PV" and not with the name of the device, so give only the last part.
+        short_name = definition.name.removeprefix(NAME_PREFIX)
+        if definition.part != SYSTEM and not short_name.startswith(device_name := f"{PARTS[definition.part].name} "):
+            # The name does not start with the name of the device, so give only the last part, such as "PV Output".
             self._attr_has_entity_name = True
-            self._attr_name = definition.name.removeprefix(NAME_PREFIX)
+            self._attr_name = short_name.replace(device_name, "")
         self._attr_native_unit_of_measurement = definition.unit
         self._attr_device_class = SensorDeviceClass(definition.device_class) if definition.device_class else None
         self._attr_state_class = SensorStateClass(definition.state_class) if definition.state_class else None

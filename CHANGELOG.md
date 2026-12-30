@@ -15,17 +15,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - feat(integration): add the calculated sensors [5782487](https://github.com/homelab-alpha/dynamis/commit/5782487d62c15054e162eb4fc3521c5229ec3096) by [@homelab-alpha](https://github.com/homelab-alpha)
 - feat(integration): improve the sensor icons [01be4eb](https://github.com/homelab-alpha/dynamis/commit/01be4eb5841cf57942d825d9e4f567a589c9c5ea) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(integration): show decimals of the cells [19239be](https://github.com/homelab-alpha/dynamis/commit/19239be598b8ca68fd1c390e40a8bfcf98ca5ddf) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ### Changed
 
 - docs(roadmap): add a question about the power [5c3b266](https://github.com/homelab-alpha/dynamis/commit/5c3b2664e8b0c201824ca9c6da1384ae08b5ebcf) by [@homelab-alpha](https://github.com/homelab-alpha)
 - docs(roadmap): finish v0.11.0 [2f888bc](https://github.com/homelab-alpha/dynamis/commit/2f888bce1d88b66edf77d3bc5d8a858273f84eee) by [@homelab-alpha](https://github.com/homelab-alpha)
+- docs: sync the documentation for v0.11.0 [c04eda8](https://github.com/homelab-alpha/dynamis/commit/c04eda84b23624dfac3cb6782ad4d8059f181f96) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ### Fixed
 
 - fix(integration): move the bypass input [e2dcced](https://github.com/homelab-alpha/dynamis/commit/e2dccedb335f7c81d8ead2e12b83e67e0d0efdae) by [@homelab-alpha](https://github.com/homelab-alpha)
 - fix(integration): correct the average power [261fd4e](https://github.com/homelab-alpha/dynamis/commit/261fd4e6edb4df7236b4295c4bd97a48da2c7e14) by [@homelab-alpha](https://github.com/homelab-alpha)
 - fix(integration): name the solar power sensor [d816d6e](https://github.com/homelab-alpha/dynamis/commit/d816d6e122e517a7bb012d29424f6fef2cc52090) by [@homelab-alpha](https://github.com/homelab-alpha)
+- fix(card): correct the note about tested keys [968bea9](https://github.com/homelab-alpha/dynamis/commit/968bea938a43dbf7f7f7ce3211a4a8fcb3052e4c) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ## [0.10.0] - 2026-12-30
 

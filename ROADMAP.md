@@ -30,7 +30,8 @@ shift or new milestones are defined.
       9. [v0.8.0 — Integration](#v080--integration)
       10. [v0.9.0 — Integration: Finding and Logging](#v090--integration-finding-and-logging)
       11. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
-      12. [v1.0.0 — First Stable Release](#v100--first-stable-release)
+      12. [No Version Yet — Integration: Debug Test](#no-version-yet--integration-debug-test)
+      13. [v1.0.0 — First Stable Release](#v100--first-stable-release)
    4. [Backlog](#backlog)
    5. [Out of Scope](#out-of-scope)
    6. [Contributing to the Roadmap](#contributing-to-the-roadmap)
@@ -233,7 +234,6 @@ follows the rules of Home Assistant where they do not change the sensors.
 - [x] A new slogan.
 - [x] Tested in Home Assistant with a simulated battery.
 - [ ] Home Assistant finds a real battery.
-- [ ] Tested for a day with a real battery.
 
 ### No Version Yet — Card: Wall Display
 
@@ -244,6 +244,16 @@ does not work as intended yet. It gets a version when the design is clear.
 - [ ] Design it again, from the start.
 - [ ] Build the new design.
 - [ ] Tested on a real wall display.
+
+### No Version Yet — Integration: Debug Test
+
+**Goal:** Know how the integration reads a real battery during a whole day and
+night. No release waits for this test.
+
+- [ ] Run Home Assistant for 24 hours with debug logging on, and without a
+      restart.
+- [ ] Check the log and the diagnostics for failures, timeouts, and unknown
+      codes.
 
 ### v1.0.0 — First Stable Release
 

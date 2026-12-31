@@ -35,15 +35,17 @@
  *     show_energy_chart        The bars above the energy of today (true by default).
  *     show_panel_angle         The best angle of the solar panels in each season (false by default).
  *   Traces (charts with the past, from the statistics of Home Assistant)
+ *     traces                   all (default), or a list of the charts that show, with the names in DYNAMIS_TRACES.
  *     period                   day (default) | week | month | year: the period in which the traces start.
  *     resolution_today         1min (default) | 5min | 15min: the steps in which today starts.
  *     resolution_other_days    1min | 5min (default) | 15min: the steps in which another day starts.
- *     chart_style              bars (default) | line. Bars that are too thin become a line.
+ *     chart_style              auto (default: bars for steps of a day or longer, lines for shorter steps) | bars | line.
+ *                              Bars that are too thin become a line.
  *     calendar_value           discharged (default) | charged | solar: the energy of each day in the calendar.
- *     show_mppt                Every solar input (MPPT) that gave power, next to the total (false by default).
+ *     show_mppt                Every solar input (MPPT) that gave power, on top of each other (true by default).
  *   Chart elements
  *     show_hour_grid           Vertical lines at the hours or days (false by default).
- *     show_now_marker          The line of this moment, with its label (true by default).
+ *     show_now_marker          The line of this moment (true by default).
  *     show_extremes            Labels at the highest and the lowest cell voltage and temperature (false by
  *                              default).
  *     show_average_line        The average cell voltage and temperature as a dashed line (false by default).
@@ -52,9 +54,9 @@
  *   Controls
  *     show_controls            All buttons of the card (true by default). The options below hide one group.
  *     show_view_button         The Dashboard and Traces buttons, and those of the extra views.
- *     show_period_button       The arrows and the calendar.
+ *     show_period_button       The periods, the arrows, and the calendar.
  *     show_resolution_button   The steps: from 1 minute to a month, whatever fits the period.
- *     show_chart_type_button   Bars or a line (false by default).
+ *     show_chart_type_button   Bars or a line (true by default).
  *   Opacity
  *     bar_opacity              % of the bars (default 100); 0 shows only their outline.
  *     line_opacity             % of the area below a line (default 60); 0 shows only the line.
@@ -68,7 +70,7 @@
  *   Formatting
  *     time_format              auto (Home Assistant profile) | 12 | 24 hour clock.
  *     axis_am_pm               AM and PM below the charts, with a 12 hour clock (false by default).
- *     axis_minutes             00:00 in place of 00 below the charts (false by default).
+ *     axis_minutes             00:00 in place of 00 below the charts and the street (true by default).
  *   Appearance
  *     color_scheme             auto | light | dark.
  *     display_mode_desktop     Display mode on desktop and laptop: auto | compact | regular. Auto is compact below
@@ -93,7 +95,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.6";
+const DYNAMIS_VERSION = "0.13.0.7";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -105,7 +107,39 @@ const DYNAMIS_OLD_VIEW = "schematic";
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
 /** The steps in which a day can start; a longer period has its own steps. */
 const DYNAMIS_RESOLUTIONS = ["1min", "5min", "15min"];
-const DYNAMIS_CHART_STYLES = ["bars", "line"];
+/** `auto` has bars for steps of a day or longer, and lines for shorter steps. */
+const DYNAMIS_CHART_STYLES = ["auto", "bars", "line"];
+/** The charts of the traces in the order of the page, and those that stand together in the list. */
+const DYNAMIS_TRACES = [
+  "power",
+  "solar",
+  "charge",
+  "voltage",
+  "cell_1",
+  "cell_2",
+  "temperature",
+  "mos",
+  "heating",
+  "soc",
+  "soh",
+  "dod",
+];
+const DYNAMIS_TRACE_GROUPS = { c_cells: ["cell_1", "cell_2"], c_temperatures: ["temperature", "mos", "heating"] };
+/** The charts with a line for each pack, and the last part of the names of their sensors. */
+const DYNAMIS_TRACE_FIELDS = {
+  voltage: "voltage",
+  cell_1: "cell_1_voltage",
+  cell_2: "cell_2_voltage",
+  temperature: "temperature",
+  mos: "temperature_mos",
+  heating: "electric_heating_temperature",
+  soc: "soc",
+  soh: "soh",
+};
+/** The charge in % at which the battery always stops. */
+const DYNAMIS_STOP = 5;
+/** A chart this many pixels outside the screen already loads and draws. */
+const DYNAMIS_NEAR_PX = 500;
 const DYNAMIS_LINE_SIZES = ["small", "medium", "large"];
 /** Display modes for desktop, laptop, tablet, and smartphone. A wall display has its own, `wall`. */
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];

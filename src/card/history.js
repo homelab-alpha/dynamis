@@ -13,34 +13,24 @@ class DynamisCardHistory {
     });
   }
 
-  /**
-   * The sensors of the traces: the name of the series and the sensor. `totals` count energy and have a factor to kWh.
-   * The packs are the ones that the card shows.
-   */
-  _traceSensors() {
-    const packs = this._packs();
-    const list = [
-      ["battery", "battery_power"],
-      ["solar", "pv_output"],
-      ["soc", "battery_soc_high_precision"],
-      ["soc_total", "battery_soc_total"],
-      ["reserve", "backup_reserve_soc"],
-      ...[1, 2, 3, 4].map((n) => [`mppt_${n}`, `mppt_${n}_power`]),
-    ];
-    for (const i of packs) {
-      list.push(
-        [`cell_${i}_1`, this._packName(i, "cell_1_voltage")],
-        [`cell_${i}_2`, this._packName(i, "cell_2_voltage")],
-      );
-      list.push([`temp_${i}`, this._packName(i, "temperature")]);
-    }
-    const totals = Object.entries(DYNAMIS_CALENDAR).map(([name, [sensor, , factor]]) => [
-      // `solar` is the power, so the energy has a name of its own.
-      name === "solar" ? "solar_kwh" : name,
-      sensor,
-      factor,
-    ]);
-    return { packs, list, totals };
+  /** The names of the sensors of a chart. */
+  _chartSensors(id, packs) {
+    const pack = (field) => packs.map((i) => this._packName(i, field));
+    const total = (name) => DYNAMIS_CALENDAR[name][0];
+    return {
+      power: () => ["battery_power"],
+      solar: () => ["pv_output", total("solar"), ...[1, 2, 3, 4].map((n) => `mppt_${n}_power`)],
+      charge: () => [total("charged"), total("discharged")],
+      voltage: () => pack("voltage"),
+      cell_1: () => pack("cell_1_voltage"),
+      cell_2: () => pack("cell_2_voltage"),
+      temperature: () => pack("temperature"),
+      mos: () => pack("temperature_mos"),
+      heating: () => pack("electric_heating_temperature"),
+      soc: () => ["backup_reserve_soc", ...pack("soc")],
+      soh: () => pack("soh"),
+      dod: () => ["backup_reserve_soc", ...pack("soc")],
+    }[id]();
   }
 
   /** The key of a period in `_fine`. */
@@ -110,51 +100,72 @@ class DynamisCardHistory {
   }
 
   /**
-   * Loads the period that shows, when it is not there yet or when new values exist. The previous period stays visible
-   * until the answer is there. Steps of 5 and 15 minutes come from the statistics of five minutes, steps of a minute from
-   * the history, and longer steps from the statistics of that step.
+   * Loads the period that shows, but only the sensors of the charts that are on the screen, or just outside it. A chart
+   * further down loads when it comes near. The previous period stays visible until the answer is there. Steps of 5 and 15
+   * minutes come from the statistics of five minutes, steps of a minute from the history, and longer steps from the
+   * statistics of that step.
    */
   _loadTraces() {
     const span = this._span();
     if (span.days <= 14) this._probe(span);
     const res = this._step(span);
-    const sensors = this._traceSensors();
     const key = this._traceKey(span);
     // Home Assistant makes the statistics just after every step.
     const every = { "1min": DYNAMIS_MINUTE_MS, "5min": DYNAMIS_STEP_MS, "15min": DYNAMIS_STEP_MS }[res];
     const tick = span.current ? Math.floor((Date.now() - (every ? 10000 : 30000)) / (every || DYNAMIS_HOUR_MS)) : 0;
     const known = this._past.get(key);
-    if (known) this._trace = known;
-    if (known && known.tick === tick) return;
-    const want = `${key}|${tick}`;
-    if (this._asked === want) return;
-    this._asked = want;
+    if (known) this._trace = known.data;
+    const packs = this._packs();
+    const charts = new Set([...this._shown().filter((id) => this._near.has(id)), ...(known ? known.charts : [])]);
+    const sensors = [...new Set([...charts].flatMap((id) => this._chartSensors(id, packs)))];
+    const round = `${key}|${tick}`;
+    const asked = this._pending.get(round) || new Set();
+    const want = sensors.filter((name) => !asked.has(name) && !(known && known.seen[name] === tick));
+    if (!want.length || Date.now() < this._pause) return;
+    want.forEach((name) => asked.add(name));
+    this._pending.set(round, asked);
+    const done = () => want.forEach((name) => asked.delete(name));
     const starts = this._starts(span, res);
     const end = starts[starts.length - 1];
-    const ids = (list) => list.map(([, sensor]) => this._id(sensor));
-    let answer;
-    if (res === "1min") answer = this._minutes(ids(sensors.list), starts, known);
-    else if (every) answer = this._statistics(ids(sensors.list), "5minute", starts[0], end);
-    else answer = this._statistics(ids([...sensors.list, ...sensors.totals]), res, starts[0], end, ["mean", "change"]);
-    answer
-      .then((rows) => {
+    const read = (names) => {
+      if (res === "1min") return this._minutes(names, starts, known);
+      return this._statistics(
+        names.map((n) => this._id(n)),
+        every ? "5minute" : res,
+        starts[0],
+        end,
+        every || res === "hour" ? ["mean", "change"] : ["mean", "change", "min", "max"],
+      );
+    };
+    // A sensor that was read before only needs its last minutes.
+    const old = want.filter((name) => known && known.seen[name] !== undefined);
+    const fresh = want.filter((name) => !old.includes(name));
+    Promise.all([old, fresh].filter((names) => names.length).map(read))
+      .then((answers) => {
+        done();
+        const now = this._past.get(key) || { rows: {}, seen: {}, until: {}, charts: new Set() };
+        const [rows, seen, until] = [{ ...now.rows }, { ...now.seen }, { ...now.until }];
+        for (const name of want) {
+          const id = this._id(name);
+          const answer = answers.find((a) => a && a[id]);
+          rows[name] = answer ? answer[id] : [];
+          seen[name] = tick;
+          until[name] = answers[0] && answers[0].until;
+        }
+        const all = new Set([...now.charts, ...charts]);
+        const data = { ...this._traceData(span, res, packs, rows), key, loaded: all };
         this._past.delete(key);
-        this._past.set(key, {
-          ...this._traceData(span, res, sensors, rows),
-          key,
-          tick,
-          ...(rows.until ? { rows, until: rows.until } : {}),
-        });
-        if (this._past.size > 24) this._past.delete(this._past.keys().next().value);
-        if (this._asked === want) this._failed = false;
+        this._past.set(key, { rows, seen, until, charts: all, data });
+        if (this._past.size > 12) this._past.delete(this._past.keys().next().value);
+        this._failed = false;
         this._update();
       })
       .catch(() => {
-        if (this._asked !== want) return;
         this._failed = true;
+        // It tries again after a while, so a broken history does not get a question with every new state.
+        this._pause = Date.now() + DYNAMIS_MINUTE_MS / 2;
+        done();
         this._update();
-        // The next minute tries again.
-        this._asked = "";
       });
   }
 
@@ -183,74 +194,120 @@ class DynamisCardHistory {
 
   /**
    * The average of every minute, as rows of statistics. Home Assistant has no statistics of a minute, so this reads every
-   * state. A state counts until the next one. With `known`, only the minutes since the previous answer are read.
+   * state. A state counts until the next one. For sensors in `known`, only the minutes since that answer are read.
    */
-  _minutes(ids, starts, known) {
+  _minutes(names, starts, known) {
     const end = Math.min(Date.now(), starts[starts.length - 1]);
-    const from = known
-      ? Math.max(starts[0], (Math.floor(known.until / DYNAMIS_MINUTE_MS) - 1) * DYNAMIS_MINUTE_MS)
-      : starts[0];
+    const before = known ? names.map((n) => known.until[n]).filter(Boolean) : [];
+    const from =
+      before.length === names.length
+        ? Math.max(starts[0], (Math.floor(Math.min(...before) / DYNAMIS_MINUTE_MS) - 1) * DYNAMIS_MINUTE_MS)
+        : starts[0];
     if (!this._hass || typeof this._hass.callWS !== "function") return Promise.reject(new Error("No history"));
     return this._hass
       .callWS({
         type: "history/history_during_period",
         start_time: new Date(from).toISOString(),
         end_time: new Date(end).toISOString(),
-        entity_ids: ids,
+        entity_ids: names.map((n) => this._id(n)),
         minimal_response: true,
         no_attributes: true,
         significant_changes_only: false,
       })
       .then((result) => {
         const rows = { until: end };
-        for (const id of ids) {
-          const states = (result && result[id]) || [];
-          const old = known && known.rows[id] ? known.rows[id].filter((r) => r.start < from) : [];
-          rows[id] = old.concat(dynamisMinutes(states, from, end));
+        for (const name of names) {
+          const id = this._id(name);
+          const old = from > starts[0] ? known.rows[name].filter((r) => r.start < from) : [];
+          rows[id] = old.concat(dynamisMinutes((result && result[id]) || [], from, end));
         }
         return rows;
       });
   }
 
   /** Puts the statistics in one list per series, with one place for every step: the average, or the sum of energy. */
-  _traceData(span, res, { packs, list, totals }, result) {
+  _traceData(span, res, packs, rows) {
     const starts = this._starts(span, res);
     const count = starts.length - 1;
     const energy = !DYNAMIS_STEPS_MS[res];
     const s = {};
-    const fill = (name, sensor, field, factor) => {
-      const sum = new Array(count).fill(0);
+    /** One list from a sensor. `pick` takes the value of a row, and `join` puts the rows of a step together. */
+    const list = (sensor, pick, join) => {
+      const out = new Array(count).fill(null);
       const n = new Array(count).fill(0);
-      for (const row of result[this._id(sensor)] || []) {
+      for (const row of rows[sensor] || []) {
         const t = dynamisMs(row.start);
-        if (t < starts[0] || t >= starts[count] || !Number.isFinite(row[field])) continue;
+        const v = pick(row);
+        if (t < starts[0] || t >= starts[count] || !Number.isFinite(v)) continue;
         const i = this._stepOf(starts, t);
-        sum[i] += row[field] * factor;
         n[i] += 1;
+        out[i] = out[i] === null ? v : join(out[i], v, n[i]);
       }
-      s[name] = sum.map((v, i) => (!n[i] ? null : field === "mean" ? v / n[i] : Math.max(0, v)));
+      return out;
     };
-    for (const [name, sensor] of list) fill(name, sensor, "mean", 1);
-    for (const [name, sensor, factor] of totals) fill(name, sensor, "change", factor);
-    const each = (fn) => Array.from({ length: count }, (_, i) => fn(i));
+    const mean = (sensor) =>
+      list(
+        sensor,
+        (r) => r.mean,
+        (a, v, n) => a + (v - a) / n,
+      );
     // The battery reports charging as a negative power. In the chart, charging goes up.
-    s.power = s.battery.map((v) => (v === null ? null : -v));
+    s.power = mean("battery_power").map((v) => (v === null ? null : -v));
+    const peak = (field, pick) =>
+      list("battery_power", (r) => r[field], pick).map((v) => (v === null ? null : v === 0 ? 0 : -v));
+    s.peak_in = peak("min", Math.min).map((v) => (v === null ? null : Math.max(0, v)));
+    s.peak_out = peak("max", Math.max).map((v) => (v === null ? null : Math.min(0, v)));
+    s.solar = mean("pv_output");
+    s.reserve = mean("backup_reserve_soc");
+    for (const n of [1, 2, 3, 4]) s[`mppt_${n}`] = mean(`mppt_${n}_power`);
+    for (const [name, [sensor, , factor]] of Object.entries(DYNAMIS_CALENDAR)) {
+      const change = list(
+        sensor,
+        (r) => Math.max(0, r.change) * factor,
+        (a, v) => a + v,
+      );
+      // `solar` is the power, so the energy has a name of its own.
+      s[name === "solar" ? "solar_kwh" : name] = change;
+      if (name !== "solar" && !energy) s[`${name}_day`] = this._sinceMidnight(starts, change, mean(sensor), res);
+    }
     s.used = s.discharged.map((v) => (v === null ? null : -v));
-    if (s.soc.every((v) => v === null)) s.soc = s.soc_total;
-    const cells = packs.flatMap((i) => [s[`cell_${i}_1`], s[`cell_${i}_2`]]);
-    const edge = (pick) => (i) => {
-      const known = cells.map((c) => c[i]).filter((v) => v !== null);
-      return known.length ? pick(...known) : null;
-    };
-    s.cell_low = each(edge(Math.min));
-    s.cell_high = each(edge(Math.max));
+    for (const [name, field] of Object.entries(DYNAMIS_TRACE_FIELDS))
+      for (const i of packs) s[`${name}_${i}`] = mean(this._packName(i, field));
+    // The battery always reports a depth of discharge of 0%, so it follows from the charge.
+    for (const i of packs) s[`dod_${i}`] = s[`soc_${i}`].map((v) => (v === null ? null : 100 - v));
     // The solar inputs that gave power in this period. The average of a whole day is low, also with some sun.
     const inputs = [1, 2, 3, 4].filter((n) => s[`mppt_${n}`].some((v) => v > (energy ? 0.05 : 1)));
     this._splitSolar(s, inputs, energy ? s.solar_kwh : null);
-    const shown = [s.power, s.solar, s.soc, s.cell_low, ...packs.map((i) => s[`temp_${i}`])];
     let last = -1;
-    for (let i = count - 1; i >= 0 && last < 0; i -= 1) if (shown.some((v) => v[i] !== null)) last = i;
-    return { span, starts, res, energy, count, packs, inputs, s, last };
+    // Where the parts of the sun start is not a value.
+    const known = Object.keys(s)
+      .filter((name) => !name.startsWith("mppt_base"))
+      .map((name) => s[name]);
+    for (let i = count - 1; i >= 0 && last < 0; i -= 1) if (known.some((v) => v[i] !== null)) last = i;
+    this._version += 1;
+    return { span, starts, res, energy, count, packs, inputs, s, last, version: this._version, loaded: new Set() };
+  }
+
+  /**
+   * The energy since the midnight before each step, from the energy of the steps. Steps of a minute have no energy, so
+   * they use the reading of the meter (`total`).
+   */
+  _sinceMidnight(starts, change, total, res) {
+    let [sum, first, midnight] = [0, null, -Infinity];
+    return change.map((v, i) => {
+      if (starts[i] >= midnight) {
+        midnight = this._midnight(this._addDays(this._ymd(new Date(starts[i])), 1));
+        [sum, first] = [0, null];
+      }
+      if (res === "1min") {
+        if (total[i] === null) return null;
+        if (first === null) first = total[i];
+        return Math.max(0, total[i] - first);
+      }
+      if (v === null) return null;
+      sum += v;
+      return sum;
+    });
   }
 
   /**

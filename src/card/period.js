@@ -102,17 +102,17 @@ class DynamisCardPeriod {
   _periodHtml() {
     const nav = (dir, icon) => `<button type="button" class="nav" data-act="${dir}">${dynamisIcon(icon)}</button>`;
     return (
-      `<div class="dwrap"><div class="dstep" role="group" aria-label="${this._th("g_date")}">${nav("back", "left")}` +
-      `<button type="button" class="dlabel" data-act="now">${this._th("today")}</button>${nav("forward", "right")}</div>` +
-      `<button type="button" class="cbtn" data-act="calendar" aria-haspopup="dialog" ` +
-      `aria-label="${this._th("choose_date")}" title="${this._th("choose_date")}">${dynamisIcon("calendar")}</button>` +
-      `<div class="cal"></div></div>`
+      `<div class="dwrap" role="group" aria-label="${this._th("g_date")}">${nav("back", "left")}` +
+      `<button type="button" class="cbtn" data-act="calendar" aria-haspopup="dialog" title="${this._th("choose_date")}">` +
+      `${dynamisIcon("calendar")}<span></span></button>${nav("forward", "right")}<div class="cal"></div></div>`
     );
   }
 
-  /** Updates the arrows in place, so the buttons keep their focus. */
+  /** Updates the arrows and the date in place, so the buttons keep their focus. */
   _syncPeriod() {
     const w = this._el.ctl.querySelector(".dwrap");
+    const title = this._el.ctl.querySelector("#when");
+    if (title) title.textContent = this._spanText(this._span());
     if (!w) {
       this._closeCalendar();
       return;
@@ -127,7 +127,9 @@ class DynamisCardPeriod {
       b.setAttribute("aria-label", name);
       b.title = name;
     });
-    w.querySelector(".cbtn").setAttribute("aria-expanded", String(!!this._cal));
+    const date = w.querySelector(".cbtn");
+    date.setAttribute("aria-expanded", String(!!this._cal));
+    date.querySelector("span").textContent = this._spanText(span);
     this._renderCalendar();
   }
 }

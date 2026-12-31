@@ -31,17 +31,23 @@ class DynamisCardEditorSync {
     this._sync();
   }
 
-  /** The names that are on in a list. `auto` is the list that fits the country of Home Assistant. */
+  /** The names that are on without a list in the config: all charts, and the holidays of the country. */
+  _ownList(key) {
+    return key === "traces" ? DYNAMIS_TRACES : dynamisOwnHolidays(this._hass);
+  }
+
+  /** The names that are on in a list. */
   _list(key) {
     const v = this._val(key);
-    return Array.isArray(v) ? v : dynamisOwnHolidays(this._hass);
+    return Array.isArray(v) ? v : this._ownList(key);
   }
 
   /** Turns one name of a list on or off. The list goes away when it is the same as the automatic one. */
   _toggle(key, name) {
     const now = this._list(key);
-    const next = DYNAMIS_HOLIDAYS.filter((d) => (d === name ? !now.includes(d) : now.includes(d)));
-    this._set(key, String(next) === String(dynamisOwnHolidays(this._hass)) ? undefined : next);
+    const all = key === "traces" ? DYNAMIS_TRACES : DYNAMIS_HOLIDAYS;
+    const next = all.filter((d) => (d === name ? !now.includes(d) : now.includes(d)));
+    this._set(key, String(next) === String(this._ownList(key)) ? undefined : next);
   }
 
   /** Whether a row has no effect, because the option above it is off or has another value, or has no effect itself. */

@@ -172,7 +172,17 @@ async function installMock(
         if (name === "solar_panels_performance") return sun * (window.sunPart ?? 60);
         if (name === "ac_input") return sun * 20;
         if (name === "ac_output") return night * 0.92 + 5;
-        if (name === "master_battery_voltage") return 6.4 + soc / 200;
+        if (name.endsWith("_voltage") && !name.includes("cell")) return 6.4 + soc / 200 + i * 0.01;
+        if (name.endsWith("_soh")) return 100 - i;
+        if (name.endsWith("_soc")) return soc;
+        if (name.endsWith("temperature_mos")) return 24 + sun * 12;
+        // The meters go up with the power of the battery, and every day has the same energy.
+        const day = Math.floor((t + 36e5) / 864e5) - 20000;
+        if (name === "battery_charging_total_kwh") {
+          const part = Math.min(1, Math.max(0, (h - 8) / 9));
+          return ((day + (1 - Math.cos(part * Math.PI)) / 2) * 0.85 * 18) / Math.PI;
+        }
+        if (name === "battery_discharging_total_kwh") return (day * 5 + Math.min(5, Math.max(0, h - 18))) * 0.45;
         if (name === "transformer_temperature") return 28 + sun * 14 + (night ? 6 : 0);
         if (name.includes("cell")) return 3.2 + soc / 700 + (name.includes("cell_2") ? 0.004 : 0) + i * 0.003;
         return 17 - i * 2 + sun * 6 + (night ? 3 : 0);
@@ -214,6 +224,7 @@ async function installMock(
             const wh = { pv: 1000, battery_c: 1, battery_d: 0.9 }[name.slice(0, name.startsWith("pv") ? 2 : 9)] || 0;
             const change = name.endsWith("total_kwh") ? wh * (2 + ((n * 37) % 30) / 10) : undefined;
             const avg = hours.reduce((a, b) => a + b, 0) / 24;
+            const [min, max] = [Math.min(...hours), Math.max(...hours)];
             const p = new Date(t + 36e5);
             const month = Date.UTC(p.getUTCFullYear(), p.getUTCMonth(), 1) - 36e5;
             const start = size === day ? t : msg.period === "month" ? month : t - ((n + 3) % 7) * day;
@@ -221,7 +232,8 @@ async function installMock(
             if (last && last.start === start) {
               last.change += change;
               last.mean = (last.mean + avg) / 2;
-            } else rows.push({ start, end: start + size, mean: avg, change });
+              [last.min, last.max] = [Math.min(last.min, min), Math.max(last.max, max)];
+            } else rows.push({ start, end: start + size, mean: avg, change, min, max });
           }
           return rows;
         };

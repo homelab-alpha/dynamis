@@ -51,6 +51,7 @@ const DYNAMIS_FORM = [
   {
     title: "Traces",
     rows: [
+      { k: "traces", t: "set", o: DYNAMIS_TRACES },
       { k: "period", t: "seg", o: DYNAMIS_PERIODS },
       { k: "resolution_today", t: "seg", o: DYNAMIS_RESOLUTIONS },
       { k: "resolution_other_days", t: "seg", o: DYNAMIS_RESOLUTIONS },

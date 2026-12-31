@@ -194,7 +194,8 @@ class DynamisCardGestures {
   /** The keys on the charts: arrows, Page, Home, and End choose a moment; + - 0 zoom. */
   _plotKey(e) {
     const d = this._drawn;
-    if (e.target.id !== "plot" || !d || e.ctrlKey || e.metaKey || e.altKey) return;
+    const { chart } = e.target.dataset;
+    if (!chart || !d || e.ctrlKey || e.metaKey || e.altKey) return;
     if (["+", "=", "-", "_", "0"].includes(e.key)) {
       e.preventDefault();
       if (e.key === "0") this._applyZoom(0, 1);
@@ -225,6 +226,6 @@ class DynamisCardGestures {
     // The first key shows the latest moment, so nothing is skipped.
     const i = this._at === null && e.key.startsWith("Arrow") ? from : dynamisClamp(to, 0, d.last);
     this._reveal(i);
-    this._choose(i, true, true);
+    this._choose(i, true, chart);
   }
 }

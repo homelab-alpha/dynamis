@@ -14,8 +14,13 @@ class DynamisCard extends HTMLElement {
     this._power = this._newPower();
     // The traces: the periods that were read, the one that shows, and the days with data.
     this._past = new Map();
+    // The sensors that were asked for, the charts near the screen, the packs that are hidden, and the chart on top.
+    this._pending = new Map();
+    this._near = new Set();
+    this._hidden = new Set();
+    this._topChart = "";
+    this._version = this._pause = 0;
     this._trace = this._drawn = this._geo = this._series = null;
-    this._asked = "";
     this._failed = false;
     this._days = {};
     // The hours of today, and the last question for them.
@@ -51,6 +56,16 @@ class DynamisCard extends HTMLElement {
         this._update();
       });
     };
+    this._onScroll = () => {
+      if (this._scrollRaf || this._el.root.dataset.view !== "traces") return;
+      this._scrollRaf = requestAnimationFrame(() => {
+        this._scrollRaf = 0;
+        if (this._el.root.dataset.view !== "traces") return;
+        this._drawTraces();
+        this._markChart();
+      });
+    };
+    this._scrollRaf = 0;
     this._onWindow = () => this._isWall() && this._onResize();
     this.attachShadow({ mode: "open" });
     this._buildShell();
@@ -86,6 +101,12 @@ class DynamisCard extends HTMLElement {
     oneOf("panel_direction", DYNAMIS_DIRECTIONS);
     oneOf("home_type", Object.keys(DYNAMIS_HOMES));
     oneOf("holidays", DYNAMIS_MOTION);
+    const { traces } = config;
+    if (
+      ![undefined, "all"].includes(traces) &&
+      !(Array.isArray(traces) && traces.every((t) => DYNAMIS_TRACES.includes(t)))
+    )
+      throw new Error(`traces must be all, or a list of: ${DYNAMIS_TRACES.join(", ")}`);
     const days = config.holiday_days;
     if (
       ![undefined, "auto"].includes(days) &&
@@ -122,7 +143,6 @@ class DynamisCard extends HTMLElement {
     )
       this._ui = {};
     this._trace = null;
-    this._asked = "";
     this._now24 = null;
     this._askedToday = "";
     this._good = {};
@@ -175,6 +195,8 @@ class DynamisCard extends HTMLElement {
     } else {
       window.addEventListener("resize", this._onResize);
     }
+    // The page of Home Assistant or a part of it scrolls. Both tell it here.
+    document.addEventListener("scroll", this._onScroll, { capture: true, passive: true });
     if (window.matchMedia) {
       this._mql = window.matchMedia("(prefers-color-scheme: dark)");
       if (this._mql.addEventListener) this._mql.addEventListener("change", this._onScheme);
@@ -189,6 +211,9 @@ class DynamisCard extends HTMLElement {
     this._ro = null;
     window.removeEventListener("resize", this._onResize);
     window.removeEventListener("resize", this._onWindow);
+    document.removeEventListener("scroll", this._onScroll, { capture: true });
+    if (this._scrollRaf) cancelAnimationFrame(this._scrollRaf);
+    this._scrollRaf = 0;
     if (this._mql && this._mql.removeEventListener) this._mql.removeEventListener("change", this._onScheme);
     this._mql = null;
     clearTimeout(this._hold);

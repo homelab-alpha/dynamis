@@ -90,7 +90,7 @@ function battery(over = {}) {
     ac_output_total_kwh: 800.2,
     device_serial_number: "TEST-DEVICE",
     // The integration calculates these. The sensor of the conversion loss is off by default.
-    inverter_efficiency: 88.9,
+    inverter_efficiency: 91.1,
     dc_round_trip_efficiency: 90,
     ac_round_trip_efficiency: 80,
     solar_panels_performance: 37.5,

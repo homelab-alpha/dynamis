@@ -136,7 +136,7 @@ class CalculatedTest(unittest.TestCase):
             "battery_time_remaining_historical_data": 180,
             "battery_completion_time": "This afternoon at 15:00",
             "battery_usable_energy_status": "2.44 kWh",
-            "inverter_efficiency": 88.89,
+            "inverter_efficiency": 91.11,
             "solar_panels_performance": 25,
             "dc_round_trip_efficiency": 90,
             "ac_round_trip_efficiency": 79.98,
@@ -158,6 +158,15 @@ class CalculatedTest(unittest.TestCase):
         # 5.38 kWh × 45.4 % ÷ 500 W is 293 minutes.
         self.assertEqual(293, self.state("battery_time_remaining_historical_data", changes))
         self.assertEqual("This afternoon at 16:53", self.state("battery_completion_time", changes))
+
+    def test_efficiency_with_home(self) -> None:
+        """While the battery charges, the power to the home is no loss."""
+        changes = {"battery_power": -236, "pv_output_power": 800, "ac_input_power": 0, "ac_output_power": 500}
+        self.assertEqual(92, self.state("inverter_efficiency", changes))
+        self.assertEqual(64, self.state("conversion_loss", changes))
+        # Without power to the home, only the power into the battery counts.
+        changes |= {"battery_power": -736, "ac_output_power": 0}
+        self.assertEqual(92, self.state("inverter_efficiency", changes))
 
     def test_missing_values(self) -> None:
         """Without a value that it needs, a sensor is unknown."""

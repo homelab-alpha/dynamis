@@ -112,7 +112,7 @@ async function testDashboard() {
     check(
       "the efficiency and the life",
       main.includes(
-        "System efficiency 88.9 % Round trip DC 90.0 % Round trip AC 80.0 % Charge cycles 120 of 8,000 Expected end of life Jul 2048",
+        "System efficiency 91.1 % Round trip DC 90.0 % Round trip AC 80.0 % Charge cycles 120 of 8,000 Expected end of life Jul 2048",
       ),
       main,
     );
@@ -1409,7 +1409,7 @@ async function testCalculated() {
       "Usable energy": "2.44 kWh",
       "Time remaining": "3 h 0 min",
       "End time": "13:45",
-      "System efficiency": "88.9 %",
+      "System efficiency": "91.1 %",
       "Conversion loss": "80 W",
       "Round trip DC": "90.0 %",
       "Round trip AC": "80.0 %",

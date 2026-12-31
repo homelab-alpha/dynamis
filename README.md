@@ -310,8 +310,10 @@ In Safari, Shift+Cmd+R does something else: it opens the Reader.
 
 ### Upgrade from v0.12.0 or Earlier
 
-v0.13.0 has a new card. The sensors and their history stay the same, and a
-dashboard with the options of an older version keeps working. After the update,
+v0.13.0 has a new card. The sensors and their history stay, and a dashboard with
+the options of an older version keeps working. One sensor calculates better: the
+efficiency of the inverter is higher while the battery charges, because the
+power to the home now [counts too](#calculated-sensors). After the update,
 restart Home Assistant and [reload the browser](#reload-the-browser).
 
 | Up to v0.12.0                                                         | Now                                                                                                                                      |
@@ -377,6 +379,7 @@ These values change, so you can see a step in their charts:
 
 - The time that remains no longer counts an extra loss of 20%.
 - The efficiency of the inverter is unknown while the battery waits, not 0%.
+  While the battery charges, the power to the home counts too.
 - A missing value no longer counts as 0.
 
 The template sensors with a total or an average, such as `Battery Packs Current`
@@ -1057,6 +1060,11 @@ values**:
   automation that compares such a text has to use the right language; use the
   sensor in minutes when you can.
 - When a value of the battery is missing, the sensors that need it are unknown.
+- The efficiency of the inverter is the power that comes out ÷ the power that
+  goes in. The power to the home (AC output) always counts as power that comes
+  out, and while the battery charges, so does the power into the battery. Up to
+  v0.12.0 the power to the home did not count while the battery charged, so the
+  sensor was too low then. The history keeps those values.
 - While the battery waits, the efficiency of the inverter is unknown, the
   minutes are 0, and the time that remains and the completion time are `N/A`
   (`N.v.t.` in Dutch). With a full battery, the completion time is

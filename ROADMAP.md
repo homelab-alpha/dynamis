@@ -339,7 +339,7 @@ Standard and Advanced, and a wall display with its own design.
 - [x] A dashboard with the options of v0.12.0 keeps working.
 - [x] The DoD sensor of the main unit is off by default in a new installation,
       because the battery always reports 0%.
-- [ ] The system efficiency counts the power to the home while the battery
+- [x] The system efficiency counts the power to the home while the battery
       charges.
 - [ ] Tested with a real battery, on a smartphone, and on a real wall display.
 

@@ -220,12 +220,12 @@ class Calculator:
     def efficiency(self) -> float | None:
         """Return how much of the power that goes in comes out, in %. A battery that waits has no efficiency.
 
-        While the battery charges, the power into the battery counts as output.
+        While the battery charges, the power into the battery counts as output, next to the power to the home.
         """
         watt, solar, ac_input, ac_output = self._powers()
         if watt is None or solar is None or ac_input is None or ac_output is None or (way := _way(watt)) == 0:
             return None
-        output, source = (-watt, solar + ac_input) if way < 0 else (ac_output, solar + ac_input + watt)
+        output, source = (ac_output - watt, solar + ac_input) if way < 0 else (ac_output, solar + ac_input + watt)
         return min(100.0, output / source * 100) if output > 0 and source > 0 else None
 
     def loss(self) -> float | None:

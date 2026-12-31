@@ -696,6 +696,15 @@ async function testPacks() {
 }
 
 async function testData() {
+  // The sensor of the depth of discharge is off in a new installation. The card calculates that value.
+  await withCard("no DoD sensor", DATA, { states: battery({ master_battery_dod: null }) }, 1100, async (page) => {
+    const dod = await text(page, "#main");
+    check(
+      "the depth of discharge does not need its sensor",
+      dod.includes("Depth of discharge 44.60 %"),
+      dod.slice(0, 80),
+    );
+  });
   await withCard("data", DATA, {}, 1100, async (page) => {
     const all = await text(page, "#main");
     check(

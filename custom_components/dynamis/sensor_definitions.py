@@ -323,6 +323,8 @@ SENSORS: tuple[SensorDefinition, ...] = (
         unit="%",
         state_class="measurement",
         is_diagnostic=True,
+        # The battery always reports 0%. The card calculates the depth of discharge from the charge.
+        is_on_by_default=False,
     ),
     SensorDefinition(
         key=9002,

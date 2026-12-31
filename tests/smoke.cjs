@@ -2301,6 +2301,232 @@ async function testWall() {
   await still.browser.close();
 }
 
+async function testHomes() {
+  const NL = { country: "NL" };
+  const evening = "2026-10-09T20:10:00+02:00";
+  const count = (page, sel) => page.evaluate((x) => window.card.shadowRoot.querySelectorAll(x).length, sel);
+  const { browser, page, errors } = await launch(
+    { width: 1280, height: 800 },
+    { screen: { width: 1280, height: 800 } },
+  );
+  await installMock(page, { kiosk: true }, { now: evening, home: NL });
+  const set = async (config) => {
+    await page.evaluate((c) => window.card.setConfig({ type: "custom:dynamis-card", kiosk: true, ...c }), config);
+    await page.waitForTimeout(40);
+  };
+  const names = await page.evaluate(() => Object.keys(window.eval("DYNAMIS_HOMES")));
+  check("there are thirteen homes", names.length === 13, names.join());
+  const shared = await page.evaluate(() => window.eval("DYNAMIS_SHARED_HOMES"));
+  const seen = new Set();
+  for (const home of names) {
+    await set({ home_type: home, show_neighbors: true });
+    const got = await page.evaluate(() => {
+      const el = window.card.shadowRoot.querySelector(".scene .home");
+      return {
+        html: el.innerHTML,
+        bad: /NaN|undefined|null/.test(window.card.shadowRoot.querySelector(".scene").innerHTML),
+      };
+    });
+    seen.add(got.html);
+    const [lit, dark] = [await count(page, ".pane.on"), await count(page, ".pane:not(.on)")];
+    check(`${home}: the picture is complete, and the user has light`, !got.bad && lit > 2, `${lit}`);
+    if (shared.includes(home)) check(`${home}: the neighbors have their own windows`, dark > 3, String(dark));
+    await set({ home_type: home, roof_panels: true });
+    const bad = await page.evaluate(() =>
+      /NaN|undefined/.test(window.card.shadowRoot.querySelector(".scene").innerHTML),
+    );
+    check(
+      `${home}: four panels on the roof`,
+      !bad && (await count(page, ".home .glass")) === 4 && (await count(page, ".glass")) === 4,
+    );
+  }
+  check("every home is different", seen.size === names.length);
+  const beams = () =>
+    page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".scene g:has(> .beam)")]
+        .map((g) => g.style.getPropertyValue("--c").slice(6, -1))
+        .join(),
+    );
+  check("the panels on the roof have one line of light", (await beams()) === "solar,home,grid", await beams());
+  const left = () =>
+    page.evaluate(() => Number(window.card.shadowRoot.querySelector(".scene").getAttribute("viewBox").split(" ")[0]));
+  const onRoof = await left();
+  await set({});
+  check("the picture moves to the middle", onRoof - (await left()) === 110, String(onRoof));
+  check("the garden and the car are off by default", (await count(page, ".wheel, [class^=lawn], .branch")) === 0);
+  await set({ show_garden: true, show_car: true });
+  check(
+    "the garden has four trees and grass",
+    (await count(page, ".leaf-autumn")) === 4 && (await count(page, ".lawn-autumn")) === 1,
+  );
+  check("the car has two wheels", (await count(page, ".wheel")) === 2);
+  await set({ show_garden: true, home_type: "houseboat" });
+  check(
+    "a home on the water has no grass",
+    (await count(page, "[class^=lawn]")) === 0 && (await count(page, ".water")) === 1,
+  );
+  // The light of the user: the power, or the night.
+  await setStates(page, { ac_output: 0 });
+  await set({});
+  check("without power the windows are dark", (await count(page, ".pane.on")) === 0);
+  await set({ light_at_night: true });
+  check("with light_at_night they have light in the dark", (await count(page, ".pane.on")) === 5);
+  await page.clock.setFixedTime(new Date("2026-10-09T13:00:00+02:00"));
+  await set({ light_at_night: true });
+  check("and not by day", (await count(page, ".pane.on")) === 0);
+  // The neighbors: dark by day and late at night, and the same picture for the same time.
+  const tower = { home_type: "penthouse", show_neighbors: true };
+  const lights = async (time) => {
+    await page.clock.setFixedTime(new Date(time));
+    await set(tower);
+    return page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".pane")].map((e) => (e.classList.contains("near") ? 1 : 0)).join(""),
+    );
+  };
+  const sum = (text) => [...text].filter((c) => c === "1").length;
+  const [day, dusk, again, late] = [
+    await lights("2026-10-09T13:00:00+02:00"),
+    await lights("2026-10-09T20:10:00+02:00"),
+    await lights("2026-10-09T20:10:30+02:00"),
+    await lights("2026-10-10T03:30:00+02:00"),
+  ];
+  check("the neighbors have no light by day", sum(day) === 0, String(sum(day)));
+  check("some of them have light in the evening", sum(dusk) > 10 && sum(dusk) < 60, String(sum(dusk)));
+  check("their lights stay the same when the card draws again", dusk === again);
+  check("at night almost all are dark", sum(late) <= 3, String(sum(late)));
+  await set({ ...tower, show_neighbors: false });
+  check("without the option the neighbors are dark", (await count(page, ".pane.near")) === 0);
+  check("homes: no page errors", errors.length === 0, errors.join(" | "));
+  await browser.close();
+  // Other places: the seasons turn around below the equator, and a home without a location still has a night.
+  for (const [name, home, now, season] of [
+    ["winter", NL, "2027-01-20T12:00:00Z", "winter"],
+    ["spring", NL, "2027-04-10T12:00:00Z", "spring"],
+    [
+      "Sydney in January",
+      { latitude: -33.87, longitude: 151.21, time_zone: "Australia/Sydney" },
+      "2027-01-20T01:00:00Z",
+      "summer",
+    ],
+    ["no location", { latitude: undefined, longitude: undefined }, "2027-07-10T20:30:00Z", "summer"],
+  ]) {
+    await withWall(
+      `garden, ${name}`,
+      { show_garden: true, light_at_night: true },
+      { now, home },
+      [1280, 800],
+      async (p) => {
+        check(`the garden: ${name}`, (await count(p, `.lawn-${season}`)) === 1);
+        if (name === "no location") check("without a location it is dark at 22:30", (await count(p, ".pane.on")) === 5);
+      },
+    );
+  }
+}
+
+async function testHolidays() {
+  // The moment, the holiday, and something that only its picture has. Easter Sunday is on March 28, 2027.
+  const days = [
+    ["2026-12-31T17:59:00+01:00", "", ""],
+    ["2026-12-31T21:00:00+01:00", "New Year's Eve", ".rocket", 2],
+    ["2027-01-01T00:20:00+01:00", "New Year", ".rocket", 7],
+    ["2027-01-01T03:00:00+01:00", "", ""],
+    ["2027-01-06T19:00:00+01:00", "Epiphany", ".parade .bob", 3],
+    ["2027-02-07T13:00:00+01:00", "Carnival", ".flakes rect", 46],
+    ["2027-02-14T19:00:00+01:00", "Valentine's Day", ".float", 9],
+    ["2027-03-26T13:00:00+01:00", "Good Friday", '[fill="#6f4aa8"]', 1],
+    ["2027-03-28T12:00:00+02:00", "Easter", ".hare", 1],
+    ["2027-04-27T12:00:00+02:00", "King's Day", ".cloth", 2],
+    ["2027-04-27T23:00:00+02:00", "", ""],
+    ["2027-05-04T17:30:00+02:00", "", ""],
+    ["2027-05-04T19:30:00+02:00", "Remembrance Day", ".half .cloth", 1],
+    ["2027-05-04T22:30:00+02:00", "", ""],
+    ["2027-05-05T12:00:00+02:00", "Liberation Day", ".cloth", 1],
+    ["2027-05-06T09:00:00+02:00", "Ascension Day", ".mist", 1],
+    ["2027-05-09T12:00:00+02:00", "Mother's Day", ".beat", 1],
+    ["2027-05-16T12:00:00+02:00", "Pentecost", ".glide .bird", 4],
+    ["2027-06-20T18:00:00+02:00", "Father's Day", ".smoke", 1],
+    ["2027-06-26T12:00:00+02:00", "Veterans' Day", '[fill="#ffffff"][stroke="#cfd4de"]', 9],
+    ["2027-09-21T13:00:00+02:00", "Budget Day", ".parade .bob", 2],
+    ["2027-10-04T12:00:00+02:00", "World Animal Day", ".wag", 2],
+    ["2027-10-31T16:00:00+01:00", "", ""],
+    ["2027-10-31T20:00:00+01:00", "Halloween", ".bat", 4],
+    ["2027-11-11T18:00:00+01:00", "Saint Martin", ".parade .bob", 5],
+    ["2027-12-05T19:30:00+01:00", "Sinterklaas", '[stroke-width="2.4"]', 7],
+    ["2027-12-25T12:00:00+01:00", "Christmas", ".twinkle", 15],
+  ];
+  const { browser, page, errors } = await launch(
+    { width: 1280, height: 800 },
+    { screen: { width: 1280, height: 800 } },
+  );
+  await installMock(page, { kiosk: true }, { now: NOW, home: { country: "NL" } });
+  const draw = async (time, config = {}) => {
+    await page.clock.setFixedTime(new Date(time));
+    await page.evaluate((c) => window.card.setConfig({ type: "custom:dynamis-card", kiosk: true, ...c }), config);
+  };
+  const count = (sel) => page.evaluate((x) => window.card.shadowRoot.querySelectorAll(`.feast ${x}`).length, sel);
+  const running = () =>
+    page.evaluate(
+      () =>
+        window.card.shadowRoot.getAnimations({ subtree: true }).filter((a) => a.effect.target.closest(".feast")).length,
+    );
+  for (const [time, name, sel, n] of days) {
+    await draw(time);
+    const got = await count(sel || "*");
+    const bad = await page.evaluate(() =>
+      /NaN|undefined/.test(window.card.shadowRoot.querySelector(".scene").innerHTML),
+    );
+    check(`${time}: ${name || "nothing"}`, got === (n || 0) && !bad, `${got}`);
+    if (!name) continue;
+    await draw(time, { holidays: "still" });
+    check(`${name}: a still picture`, (await count(sel)) === n && (await running()) === 0, String(await running()));
+  }
+  // Moments at which two days fall together, or at which a day moves.
+  for (const [time, name, sel] of [
+    ["2025-04-26T12:00:00+02:00", "King's Day is on April 26 when April 27 is a Sunday", ".cloth"],
+    ["2035-05-13T12:00:00+02:00", "Pentecost goes before Mother's Day", ".bird"],
+    ["2027-03-29T12:00:00+02:00", "Easter Monday", ".hare"],
+    ["2027-12-24T18:00:00+01:00", "Christmas Eve", ".twinkle"],
+  ]) {
+    await draw(time);
+    check(name, (await count(sel)) > 0);
+  }
+  const christmas = "2027-12-25T12:00:00+01:00";
+  await draw(christmas, { holidays: "off" });
+  check("the holidays can be off", (await count("*")) === 0);
+  await draw(christmas, { holiday_days: ["easter"] });
+  check("only the chosen holidays show", (await count("*")) === 0);
+  await draw("2035-05-13T12:00:00+02:00", { holiday_days: ["mothers_day"] });
+  check("a day that is off makes room for the other", (await count(".beat")) === 1);
+  await draw(christmas);
+  const order = await page.evaluate(() => {
+    const [snow, tower] = [".feast:nth-of-type(5) .flakes", ".led"].map((x) => window.card.shadowRoot.querySelector(x));
+    return snow && !!(snow.compareDocumentPosition(tower) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  check("the snow falls behind the battery", order === true, String(order));
+  const same = await page.evaluate(() => {
+    const flake = window.card.shadowRoot.querySelector(".flakes circle");
+    window.setStates({ battery_power: -555 });
+    return flake === window.card.shadowRoot.querySelector(".flakes circle");
+  });
+  check("the snow goes on when a value changes", same);
+  check("holidays: no page errors", errors.length === 0, errors.join(" | "));
+  await browser.close();
+  // Outside the Netherlands only some days are on.
+  for (const [name, home, language, time, want] of [
+    ["Germany", { country: "DE" }, "nl", "2027-04-27T12:00:00+02:00", 0],
+    ["Germany at Christmas", { country: "DE" }, "de", christmas, 15],
+    ["an unknown country in Dutch", {}, "nl", "2027-12-05T19:30:00+01:00", 7],
+    ["an unknown country in English", {}, "en", "2027-12-05T19:30:00+01:00", 0],
+  ]) {
+    await withWall(`holidays in ${name}`, {}, { now: time, home, language }, [1280, 800], async (p) => {
+      const got = await p.evaluate(
+        () => window.card.shadowRoot.querySelectorAll('.feast :is(.twinkle,.cloth,[stroke-width="2.4"])').length,
+      );
+      check(`the holidays of ${name}`, got === want, String(got));
+    });
+  }
+}
+
 async function testDisplayMode() {
   const cases = [
     ["desktop auto at 600 px is compact", 600, false, {}, "compact"],
@@ -2431,6 +2657,10 @@ async function testConfig() {
     const list = [
       { view: "graph" },
       { panel_direction: "up" },
+      { home_type: "castle" },
+      { holidays: "yes" },
+      { holiday_days: "easter" },
+      { holiday_days: ["birthday"] },
       { panel_azimuth: 360 },
       { view: "api" },
       { packs: 6 },
@@ -2516,6 +2746,37 @@ async function testEditor() {
     el.dispatchEvent(new Event("change", { bubbles: true }));
   });
   check("the direction in degrees belongs to a direction of your own", before3 && !(await azimuth()));
+  // The list of the holidays, with all rows above it on.
+  const days = await page.evaluate(() => {
+    const ed = window.ed;
+    const root = ed.shadowRoot;
+    const chip = (name) => root.querySelector(`[data-d="holiday_days"][data-v="${name}"]`);
+    const list = () => [...root.querySelectorAll('[data-d][aria-pressed="true"]')].map((b) => b.dataset.v).join();
+    const idle = (name) => root.querySelector(`.er[data-row="${name}"]`).classList.contains("off");
+    ed.setConfig({ type: "custom:dynamis-card" });
+    const out = { off: [idle("home_type"), idle("holidays"), idle("holiday_days"), idle("show_neighbors")].join() };
+    ed.setConfig({ type: "custom:dynamis-card", kiosk: true });
+    out.on = [idle("home_type"), idle("holidays"), idle("holiday_days"), idle("show_neighbors")].join();
+    ed.setConfig({ type: "custom:dynamis-card", kiosk: true, home_type: "terraced", holidays: "off" });
+    out.other = [idle("holiday_days"), idle("show_neighbors")].join();
+    ed.setConfig({ type: "custom:dynamis-card", kiosk: true });
+    out.start = list();
+    chip("easter").click();
+    out.less = JSON.stringify(ed._config.holiday_days);
+    chip("easter").click();
+    out.same = String(ed._config.holiday_days);
+    return out;
+  });
+  check("without a wall display its rows are off", days.off === "true,true,true,true", days.off);
+  check(
+    "with a wall display only the neighbors are off, for a home alone",
+    days.on === "false,false,false,true",
+    days.on,
+  );
+  check("a row can need a value of another option", days.other === "true,false", days.other);
+  check("the editor shows the holidays of the country", days.start === "new_year,easter,christmas", days.start);
+  check("a holiday can be off", days.less === '["new_year","christmas"]', days.less);
+  check("the automatic list is not saved", days.same === "undefined", days.same);
   check("every section of the editor starts open", shut === 0, String(shut));
   await act('[data-b="show_header"]');
   const off = await page.evaluate(() => window.ed.shadowRoot.querySelector('[data-t="title"]').disabled);
@@ -2595,6 +2856,8 @@ async function testEditor() {
     testControls,
     testRenders,
     testWall,
+    testHomes,
+    testHolidays,
     testDisplayMode,
     testLayout,
     testDutch,

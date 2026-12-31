@@ -84,12 +84,21 @@
  *                              shortest side is 600 px or more; a smaller screen shows the views. It is dark, unless
  *                              color_scheme is light.
  *     show_clock, show_date    The time and the date on it (true by default).
+ *     home_type                The home: modern (default) | detached | semi_detached | terraced | canal_house | bungalow |
+ *                              villa | farmhouse | tiny_house | houseboat | apartment | apartment_luxury | penthouse.
+ *     roof_panels              The solar panels on the roof in place of on the ground (false by default).
+ *     show_garden, show_car    Trees and grass, and an electric car (false by default). They are only a picture.
+ *     light_at_night           Light in the home when it is dark, in place of when power goes to it (false by default).
+ *     show_neighbors           A simulation of the lights of the neighbors (false by default).
+ *     holidays                 Decorations on holidays: animated (default) | still | off.
+ *     holiday_days             auto (default: all Dutch holidays in the Netherlands, and elsewhere Easter, Christmas, and
+ *                              New Year), or a list of the names in DYNAMIS_HOLIDAYS.
  *     pixel_shift              Moves its content slightly every five minutes, against burn-in.
  *
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.5";
+const DYNAMIS_VERSION = "0.13.0.6";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -111,6 +120,31 @@ const DYNAMIS_PAD = { compact: 16, regular: 20, wall: 0 };
 const DYNAMIS_WALL_PX = 600;
 /** The side to which the solar panels look. */
 const DYNAMIS_DIRECTIONS = ["south", "southeast_southwest", "east_west", "custom"];
+/** The holidays of the wall display in the order of the year, and those that show outside the Netherlands. */
+const DYNAMIS_HOLIDAYS = [
+  "new_year",
+  "epiphany",
+  "carnival",
+  "valentines_day",
+  "good_friday",
+  "easter",
+  "kings_day",
+  "remembrance_day",
+  "liberation_day",
+  "ascension_day",
+  "mothers_day",
+  "pentecost",
+  "fathers_day",
+  "veterans_day",
+  "princes_day",
+  "animal_day",
+  "halloween",
+  "saint_martin",
+  "sinterklaas",
+  "christmas",
+];
+const DYNAMIS_HOLIDAYS_ABROAD = ["new_year", "easter", "christmas"];
+const DYNAMIS_MOTION = ["animated", "still", "off"];
 const DYNAMIS_PACKS = ["auto", "0", "1", "2", "3", "4", "5"];
 /** The first part of a sensor entity id: `sensor.` and lowercase letters, digits, and underscores. */
 const DYNAMIS_PREFIX = /^sensor\.[a-z0-9_]+$/;
@@ -225,6 +259,14 @@ const DYNAMIS_DEFAULTS = {
   kiosk: false,
   show_clock: true,
   show_date: true,
+  home_type: "modern",
+  roof_panels: false,
+  show_garden: false,
+  show_car: false,
+  light_at_night: false,
+  show_neighbors: false,
+  holidays: "animated",
+  holiday_days: "auto",
   pixel_shift: false,
 };
 
@@ -368,6 +410,10 @@ const DYNAMIS_TABLES = {
     ["battery_estimated_end_date", null],
   ],
 };
+
+// --- src/core/colors.js ---
+
+// The colors of the card and the editor, for a light and a dark theme.
 
 /** Semantic color tokens (light and dark), with a color per energy source. */
 const DYNAMIS_TOK = {
@@ -541,13 +587,80 @@ const DYNAMIS_TOK_WALL = {
   },
 };
 
+/** The colors around the home on the wall display: roofs, water, the garden, the car, the neighbors, and the holidays. */
+const DYNAMIS_TOK_OUTSIDE = {
+  light: {
+    "o-roof": "#cdd1da",
+    "o-roof-side": "#aeb3bf",
+    "o-rail": "#9a9eaa",
+    "o-pool": "#7cc4e8",
+    "o-water": "#b9dcee",
+    "o-wave": "#ffffff",
+    "o-branch": "#8a7a68",
+    "o-spring": "#9ccb86",
+    "o-summer": "#6fa873",
+    "o-autumn": "#dd9a4c",
+    "o-grass-winter": "#dfe5dc",
+    "o-grass-spring": "#d3e8c9",
+    "o-grass-summer": "#c8e2c4",
+    "o-grass-autumn": "#e6dfc4",
+    "o-wheel": "#3a3c42",
+    "o-hub": "#8a8d96",
+    "o-beam": "#fff3c4",
+    "o-cable": "#4a4d55",
+    "o-near": "#e2bf7c",
+    "o-tv": "#9db9dc",
+    "o-flake": "#a9b8d0",
+    "o-snow": "#ffffff",
+    "o-snow-roof": "#f3f6fb",
+    "o-snow-side": "#dfe5ef",
+    "o-pole": "#8d929e",
+    "o-iron": "#4a4d55",
+    "o-bird": "#ffffff",
+    "o-bird-line": "#8d929e",
+    "o-bat": "#3a3a48",
+    "o-smoke": "#9a9eaa",
+    "o-mist": "#b9c4d6",
+  },
+  dark: {
+    "o-roof": "#393b42",
+    "o-roof-side": "#25272c",
+    "o-rail": "#7d8088",
+    "o-pool": "#2b6f8f",
+    "o-water": "#1b3a4a",
+    "o-wave": "#4f8aa3",
+    "o-branch": "#7c7264",
+    "o-spring": "#7fae6c",
+    "o-summer": "#4c8052",
+    "o-autumn": "#bd7a34",
+    "o-grass-winter": "#262b27",
+    "o-grass-spring": "#263426",
+    "o-grass-summer": "#223223",
+    "o-grass-autumn": "#302d22",
+    "o-wheel": "#0f1012",
+    "o-hub": "#6a6d75",
+    "o-beam": "#ffe7ad",
+    "o-cable": "#9a9da6",
+    "o-near": "#94733f",
+    "o-tv": "#4d6a92",
+    "o-flake": "#ffffff",
+    "o-snow": "#cfd5e0",
+    "o-snow-roof": "#b4bccb",
+    "o-snow-side": "#8f98a9",
+    "o-pole": "#a6a9b1",
+    "o-iron": "#a6a9b1",
+    "o-bird": "#f1f4f9",
+    "o-bird-line": "#b9bfcb",
+    "o-bat": "#8d86a8",
+    "o-smoke": "#c8ccd6",
+    "o-mist": "#dfe6f2",
+  },
+};
+
 /** Token stylesheet; Home Assistant theme variables override text and surface colors in `auto` mode. */
 function dynamisTokens(scheme, auto) {
-  const t = {
-    ...(DYNAMIS_TOK[scheme] || DYNAMIS_TOK.light),
-    ...DYNAMIS_TOK_STREET[scheme],
-    ...DYNAMIS_TOK_WALL[scheme],
-  };
+  const parts = [DYNAMIS_TOK, DYNAMIS_TOK_STREET, DYNAMIS_TOK_WALL, DYNAMIS_TOK_OUTSIDE];
+  const t = Object.assign({}, ...parts.map((part) => part[scheme] || part.light));
   const val = (k) => (auto && DYNAMIS_HA_VARS[k] ? `var(${DYNAMIS_HA_VARS[k]},${t[k]})` : t[k]);
   return `.dynamis,.ed{${Object.keys(t)
     .map((k) => `--${k}:${val(k)}`)
@@ -2713,6 +2826,57 @@ ha-card:has([data-mode="wall"]){border-radius:0;--ha-card-border-radius:0}
 .scene .mast{stroke:var(--w-mast);stroke-width:2;stroke-linecap:round}
 .scene .base{fill:var(--w-groove);opacity:.6}.scene .base.on{fill:var(--grid);opacity:.45}
 .scene .plug{stroke:var(--label);stroke-width:3;stroke-linecap:round}
+.scene .rf{fill:var(--o-roof)}.scene .rs{fill:var(--o-roof-side)}
+.scene :is(.rail,.wave,.branch,.cable,.pole,.iron){fill:none;stroke-linecap:round}
+.scene .rail{stroke:var(--o-rail);stroke-width:1.2}.scene .wave{stroke:var(--o-wave);stroke-width:1.6;opacity:.8}
+.scene .branch{stroke:var(--o-branch);stroke-width:2.4}.scene .cable{stroke:var(--o-cable);stroke-width:2}
+.scene .pole{stroke:var(--o-pole);stroke-width:3}.scene .iron{stroke:var(--o-iron)}
+.scene .pool{fill:var(--o-pool)}.scene .water{fill:var(--o-water)}.scene .lamp{fill:var(--o-beam)}
+.scene .wheel{fill:var(--o-wheel);stroke:var(--o-hub);stroke-width:1.5}.scene .ready{fill:var(--lamp)}
+.scene .shadow{fill:#000;opacity:.3}.scene .dim{fill:#000;fill-opacity:.2}
+.leaf-spring{fill:var(--o-spring)}.leaf-summer{fill:var(--o-summer)}.leaf-autumn{fill:var(--o-autumn)}
+.scene [class^="lawn"]{opacity:.55}.lawn-winter{fill:var(--o-grass-winter)}.lawn-spring{fill:var(--o-grass-spring)}
+.lawn-summer{fill:var(--o-grass-summer)}.lawn-autumn{fill:var(--o-grass-autumn)}
+.scene .thin .glass{stroke-width:1.2}.scene .thin .cross{stroke-width:2}
+.scene .pane.near{fill:var(--o-near)}.scene .pane.tv{fill:var(--o-tv);animation:tv 5s steps(1) infinite}
+@keyframes tv{0%,66%{opacity:1}18%{opacity:.82}31%{opacity:.95}47%{opacity:.76}83%{opacity:.86}}
+/* The holidays. Every motion also has a still picture. */
+.snowy .b1{fill:var(--o-snow)}.snowy .rf{fill:var(--o-snow-roof)}.snowy .rs{fill:var(--o-snow-side)}
+.feast .field{opacity:.16}.flakes{fill:var(--o-flake);fill-opacity:.85}.flakes>*{animation:snow linear infinite}
+@keyframes snow{0%{transform:translate(0,var(--up))}
+  50%{transform:translate(var(--side),calc((var(--up) + var(--down)) / 2))}100%{transform:translate(0,var(--down))}}
+.rocket,.burst{fill:none;stroke-width:2.6;stroke-linecap:round}
+.rocket{opacity:0;animation:rocket ease-out infinite}.burst{animation:burst ease-out infinite}
+@keyframes rocket{0%{transform:translateY(190px);opacity:0}6%{opacity:.8}24%{transform:none;opacity:.8}
+  27%,100%{transform:none;opacity:0}}
+@keyframes burst{0%,25%{transform:scale(.08);opacity:0}30%{opacity:.95}55%{transform:none;opacity:.9}
+  85%,100%{transform:scale(1.1) translateY(7px);opacity:0}}
+.cloth{animation:cloth ease-in-out infinite alternate}
+@keyframes cloth{from{transform:skewY(-3deg)}to{transform:skewY(4deg) scaleX(.95)}}
+.hare{transform:translate(-62px,-36px);animation:hare linear infinite}
+@keyframes hare{0%{transform:translate(20px,12px);opacity:0}8%,90%{opacity:1}
+  100%{transform:translate(-160px,-92px);opacity:0}}
+.hop{animation:hop ease-out infinite alternate}@keyframes hop{to{transform:translateY(-13px)}}
+.bob{animation:bob ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-3px)}}
+.parade{transform:translate(118px,68px);animation:parade linear infinite}
+@keyframes parade{0%{transform:none;opacity:0}6%,92%{opacity:1}100%{transform:translate(262px,151px);opacity:0}}
+.float{transform:translateY(var(--off));animation:float ease-out infinite}
+@keyframes float{0%{transform:translateY(8px) scale(.5);opacity:0}15%{opacity:.95}70%{opacity:.8}
+  100%{transform:translateY(-96px) scale(1.1);opacity:0}}
+.twinkle{animation:fade ease-in-out infinite alternate}.glowing{animation:glow ease-in-out infinite alternate}
+@keyframes fade{to{opacity:.35}}@keyframes glow{to{opacity:.62}}
+.beat{animation:beat ease-in-out infinite alternate}@keyframes beat{to{transform:scale(1.3)}}
+.smoke{fill:var(--o-smoke);fill-opacity:.35}
+.mist{fill:var(--o-mist);fill-opacity:.16;animation:mist ease-in-out infinite alternate}
+@keyframes mist{from{transform:translateX(-18px)}to{transform:translateX(22px)}}
+.bird{fill:var(--o-bird);stroke:var(--o-bird-line)}.bat{fill:var(--o-bat)}
+.glide{animation:glide ease-in-out infinite alternate}
+@keyframes glide{0%{transform:translate(-46px,10px)}35%{transform:translate(-8px,-16px)}70%{transform:translate(30px,8px)}
+  100%{transform:translate(58px,-12px)}}
+.flap{animation:flap ease-in-out infinite alternate}@keyframes flap{to{transform:scaleY(.45)}}
+.wag{transform-origin:-12px -18px;animation:wag ease-in-out infinite alternate}
+@keyframes wag{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+.still *,.half .cloth{animation:none!important}
 .scene .lead{stroke:var(--label2);stroke-width:1.2}.scene .spot{fill:var(--label2)}
 .scene .key{stroke:var(--w-groove);stroke-width:4;stroke-linecap:round}.scene .key.on{stroke:var(--solar)}
 .scene text{font-size:15px;fill:var(--label2)}.scene :is(.end text,.end,.watt,.volt){text-anchor:end}
@@ -2902,6 +3066,14 @@ class DynamisCard extends HTMLElement {
     oneOf("calendar_value", Object.keys(DYNAMIS_CALENDAR));
     oneOf("packs", DYNAMIS_PACKS);
     oneOf("panel_direction", DYNAMIS_DIRECTIONS);
+    oneOf("home_type", Object.keys(DYNAMIS_HOMES));
+    oneOf("holidays", DYNAMIS_MOTION);
+    const days = config.holiday_days;
+    if (
+      ![undefined, "auto"].includes(days) &&
+      !(Array.isArray(days) && days.every((d) => DYNAMIS_HOLIDAYS.includes(d)))
+    )
+      throw new Error(`holiday_days must be auto, or a list of: ${DYNAMIS_HOLIDAYS.join(", ")}`);
     oneOf("time_format", ["auto", "12", "24"]);
     oneOf("color_scheme", ["auto", "light", "dark"]);
     oneOf("display_mode_desktop", DYNAMIS_DISPLAY);
@@ -4433,27 +4605,38 @@ function dynamisShadow(x1, y1, x2, y2) {
   const flat = `matrix(${DYNAMIS_COS} ${DYNAMIS_SIN} ${-DYNAMIS_COS} ${DYNAMIS_SIN} ${place})`;
   return `<ellipse transform="${flat}" rx="${(x2 - x1) * 0.72}" ry="${(y2 - y1) * 0.72}" fill="url(#w-shade)"/>`;
 }
-/** The front of the home: the door is where the light of the power arrives (x = 30). */
+/** The line y of the front of the home. */
 const DYNAMIS_FRONT = -288;
 /** The place of a solar panel on the floor, for the inputs 0 to 3. */
 const dynamisPanelX = (i) => -442 + i * 96;
 /** The part of the floor that a picture shows without the values next to it: x, y, width, and height. */
 const DYNAMIS_SCENE_SMALL = [38, 24, 1130, 600];
+/** How far the picture moves to the right with the panels on the roof, on a small and on a wide screen. */
+const DYNAMIS_ASIDE = [92, 110];
 
 class DynamisCardScene {
   /** The picture, as the content of an SVG. With `names` it has the values too, between `left` and `left + wide`. */
-  _scene(m, names, [left, , wide]) {
+  _scene(m, names, part) {
+    const [left, , wide] = part;
+    const c = this._config;
     const busy = (w) => this._flows(w);
+    const outside = this._outside();
+    const feast = this._feast(outside);
+    const home = this._home();
+    const { behind, front, lawn } = DYNAMIS_DECORATIONS;
+    const feasts = (html) => `<g class="${c.holidays === "still" ? "feast still" : "feast"}">${html}</g>`;
     let grid = "";
     for (let i = -720; i <= 720; i += 60) grid += dynamisWay([i, -720], [i, 720]) + dynamisWay([-720, i], [720, i]);
-    const panels = m.mppt.map((x, i) => this._panelHtml(i, busy(x.power), this._noPanel(x, i)));
+    const panels = c.roof_panels ? [] : m.mppt.map((x, i) => this._panelHtml(i, busy(x.power), this._noPanel(x, i)));
     return (
       `<defs><radialGradient id="w-fade"><stop offset=".2" stop-color="#fff"/><stop offset="1" stop-color="#fff" ` +
       `stop-opacity="0"/></radialGradient><radialGradient id="w-shade"><stop offset=".45" stop-opacity=".34"/>` +
       `<stop offset="1" stop-opacity="0"/></radialGradient><mask id="w-floor"><ellipse cx="628" cy="440" rx="640" ` +
       `ry="300" fill="url(#w-fade)"/></mask></defs><path d="${grid}" class="floor" mask="url(#w-floor)"/>` +
-      `<g>${this._lightsHtml(m)}</g><g>${dynamisShadow(-90, -440, 150, -280)}${this._homeHtml(busy(m.acOut))}</g>` +
-      `<g>${this._towerHtml(m)}</g><g>${panels.join("")}</g><g>${this._mastHtml(busy(m.acIn))}${this._socketHtml()}</g>` +
+      `${feasts(behind(feast, part))}<g>${c.show_garden && !home.water && feast !== "snow" ? lawn(outside.season) : ""}</g>` +
+      `<g>${this._lightsHtml(m)}</g><g class="${feast === "snow" ? "home snowy" : "home"}">${this._homeHtml(m, outside)}</g>` +
+      `${feasts(front(feast, home, part))}<g>${this._towerHtml(m)}</g><g>${panels.join("")}</g>` +
+      `<g>${this._mastHtml(busy(m.acIn))}${this._socketHtml()}</g>` +
       (names ? `<g>${this._namesHtml(m, left, left + wide)}</g>` : "")
     );
   }
@@ -4466,12 +4649,16 @@ class DynamisCardScene {
 
   /** The light on the floor, from the source of the power to where it goes. */
   _lightsHtml(m) {
-    const solar = m.mppt.map((x, i) =>
-      this._lightHtml([[dynamisPanelX(i) + 42, 128], [dynamisPanelX(i) + 42, 0]], x.power, "solar"),
-    ); // prettier-ignore
+    const x0 = (i) => dynamisPanelX(i) + 42;
+    // Panels on the roof have one line, from the home.
+    const solar = this._config.roof_panels
+      ? [this._lightHtml([[58, DYNAMIS_FRONT], [58, -56]], m.pv, "solar")]
+      : [
+          ...m.mppt.map((x, i) => this._lightHtml([[x0(i), 128], [x0(i), 0]], x.power, "solar")),
+          this._lightHtml([[x0(0), 0], [-100, 0]], m.pv, "solar"),
+        ]; // prettier-ignore
     return [
       ...solar,
-      this._lightHtml([[dynamisPanelX(0) + 42, 0], [-100, 0]], m.pv, "solar"),
       this._lightHtml([[30, -56], [30, DYNAMIS_FRONT]], m.acOut, "home"),
       this._lightHtml([[292, -10], [100, -10]], m.acIn, "grid"),
       this._lightHtml([[52, 56], [52, 176]], m.bypass, "home"),
@@ -4488,22 +4675,6 @@ class DynamisCardScene {
     return (
       `<g style="--c:var(--${color})">${groove}${line("glow", px * 3.4)}${line("beam", px)}` +
       `${line(watt > 0 ? "pulse" : "pulse back", Math.max(2.5, px * 0.8))}</g>`
-    );
-  }
-
-  /** The modern home. The windows have light while power goes to the home. */
-  _homeHtml(lit) {
-    const y = DYNAMIS_FRONT;
-    const pane = (a, b, c, d) =>
-      dynamisShape([[a, y, c], [b, y, c], [b, y, d], [a, y, d]], lit ? "pane on" : "pane"); // prettier-ignore
-    return (
-      dynamisBlock(-80, -430, 0, 140, y, 74) +
-      pane(-62, 14, 20, 56) +
-      pane(32, 50, 0, 56) +
-      pane(68, 122, 20, 56) +
-      dynamisBlock(-80, -430, 74, 62, y, 138) +
-      pane(-62, -14, 92, 124) +
-      pane(0, 44, 92, 124)
     );
   }
 
@@ -4633,6 +4804,1132 @@ class DynamisCardScene {
   }
 }
 
+// --- src/card/homes.js ---
+
+// The homes of the wall display, see the option `home_type`, and what stands around them: the panels on the roof, the
+// garden, and the car. Every home stands on the same place: its front is the line y = -288, and its door is where the light
+// of the power arrives (x = 30).
+
+/** A number from 0 to 1 that is always the same for the same `n`, so a picture does not change when it is drawn again. */
+function dynamisRandom(n) {
+  const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+/** The kinds of a room: the hall, the living room, and a bedroom. A number between them is another room of that kind. */
+const [DYNAMIS_HALL, DYNAMIS_LIVING, DYNAMIS_BED] = [0, 10, 20];
+
+/**
+ * The homes by their name:
+ * - `draw(lit, other)` draws the home. `lit` is the class of a window of the user. In a building with more homes, the other
+ *   windows get their class from `other(home, room)`.
+ * - `floor` is the part of the floor with its shadow; a home on the water has none.
+ * - `gift` is a place on the roof.
+ * - `roof(a, b)` is a place for solar panels, with two numbers from 0 to 1: along the roof, and up the roof.
+ */
+const DYNAMIS_HOMES = (() => {
+  const [way, shape, block] = [dynamisWay, dynamisShape, dynamisBlock];
+  const [HALL, LIVING, BED] = [DYNAMIS_HALL, DYNAMIS_LIVING, DYNAMIS_BED];
+  const F = DYNAMIS_FRONT;
+  const edge = (...points) => `<path d="${way(...points)}" class="edge"/>`;
+  const line = (d) => `<path d="${d}" class="rail"/>`;
+  const list = (n, get) => Array.from({ length: n }, (_, i) => get(i)).join("");
+
+  /** A window in the front, from a to b and from height c to d, and one in the right side. */
+  const pane = (a, b, c, d, name, y = F) => shape([[a, y, c], [b, y, c], [b, y, d], [a, y, d]], name); // prettier-ignore
+  const sidePane = (x, a, b, c, d, name) => shape([[x, a, c], [x, b, c], [x, b, d], [x, a, d]], name); // prettier-ignore
+  /** A row of `n` windows in the front and in the side. `name` is a class, or gives the class of each window. */
+  const row = (a, b, c, d, name, n, y) =>
+    list(n, (i) => {
+      const step = (b - a) / n;
+      return pane(a + step * i + 2, a + step * (i + 1) - 2, c, d, name.call ? name(i) : name, y);
+    });
+  const sideRow = (x, a, b, c, d, name, n) =>
+    list(n, (i) => {
+      const step = (b - a) / n;
+      return sidePane(x, a + step * i + 2, a + step * (i + 1) - 2, c, d, name.call ? name(i) : name);
+    });
+  /** The rail of a terrace. */
+  const terrace = (x1, x2, y, z, deep = 60) =>
+    line(way([x1, y, z], [x1, y, z + 11], [x2, y, z + 11], [x2, y - deep, z + 11]) + way([x2, y, z], [x2, y, z + 11]));
+  const chimney = (x, y, z, top) => block(x - 7, y - 7, z, x + 7, y + 7, top);
+
+  /** A roof with its ridge along the front. */
+  const roofAlong = (x1, y1, x2, y2, z, h) => {
+    const [m, t] = [(y1 + y2) / 2, z + h];
+    return (
+      shape([[x1, y1, z], [x2, y1, z], [x2, m, t], [x1, m, t]], "b1") +
+      shape([[x2, y1, z], [x2, y2, z], [x2, m, t]], "b3") +
+      shape([[x1, y2, z], [x2, y2, z], [x2, m, t], [x1, m, t]], "rf") +
+      edge([x1, y2, z], [x2, y2, z], [x2, m, t], [x1, m, t])
+    ); // prettier-ignore
+  };
+  /** A roof with its ridge from the front to the back, so that the front has a gable. */
+  const roofAcross = (x1, y1, x2, y2, z, h) => {
+    const [m, t] = [(x1 + x2) / 2, z + h];
+    return (
+      shape([[x1, y1, z], [x1, y2, z], [m, y2, t], [m, y1, t]], "b1") +
+      shape([[x2, y1, z], [x2, y2, z], [m, y2, t], [m, y1, t]], "rs") +
+      shape([[x1, y2, z], [x2, y2, z], [m, y2, t]], "b2") +
+      edge([x1, y2, z], [m, y2, t], [x2, y2, z]) +
+      edge([m, y2, t], [m, y1, t])
+    ); // prettier-ignore
+  };
+  /** A roof that slopes on all four sides. */
+  const roofHip = (x1, y1, x2, y2, z, h, inset) => {
+    const m = (y1 + y2) / 2;
+    const [a, b] = [[x1 + inset, m, z + h], [x2 - inset, m, z + h]]; // prettier-ignore
+    return (
+      shape([[x1, y1, z], [x2, y1, z], b, a], "b1") +
+      shape([[x1, y1, z], [x1, y2, z], a], "b1") +
+      shape([[x1, y2, z], [x2, y2, z], b, a], "rf") +
+      shape([[x2, y1, z], [x2, y2, z], b], "rs") +
+      edge([x1, y2, z], [x2, y2, z], [x2, y1, z]) +
+      edge([x1, y2, z], a, b, [x2, y2, z]) +
+      edge(b, [x2, y1, z])
+    ); // prettier-ignore
+  };
+
+  /** Places on a roof: its front side, the right side of a roof across, and a flat roof, along and deep. */
+  const onFront = (x1, x2, y1, y2, z, h) => (a, b) => {
+    const up = 0.12 + 0.76 * b;
+    return [x1 + (x2 - x1) * a, y2 + ((y1 - y2) / 2) * up, z + h * up + 1];
+  };
+  const onRight = (x1, x2, y1, y2, z, h) => (a, b) => {
+    const up = 0.14 + 0.74 * b;
+    return [x2 - ((x2 - x1) / 2) * up, y2 + (y1 - y2) * a, z + h * up + 1];
+  };
+  const onFlat = (x1, x2, y1, y2, z) => (a, b) => [x1 + (x2 - x1) * a, y2 + (y1 - y2) * b, z + 3 + 9 * b];
+  const onFlatDeep = (x1, x2, y1, y2, z) => (a, b) => [x2 + (x1 - x2) * b, y2 + (y1 - y2) * a, z + 3 + 9 * b];
+
+  /** A narrow house at a canal. `top` is half of its gable: pairs of a part of the width and a height above the wall. */
+  const canalHouse = (x1, x2, z, h, top, name) => {
+    const at = (part) => x1 + (x2 - x1) * part;
+    const gable = [
+      [x1, F, 0],
+      [x2, F, 0],
+      ...top.map(([part, up]) => [at(1 - part), F, z + up]),
+      ...[...top].reverse().map(([part, up]) => [at(part), F, z + up]),
+    ];
+    const upper = [z * 0.4, z * 0.72].map((c) => {
+      const room = (part) => (c > z / 2 ? BED + (part > 0.5 ? 1 : 0) : LIVING);
+      return [0.1, 0.4, 0.7].map((part) => pane(at(part), at(part + 0.2), c, c + z * 0.21, name(room(part)))).join("");
+    });
+    return (
+      block(x1, -396, 0, x2, F - 1, z) +
+      roofAcross(x1, -396, x2, F - 1, z, h) +
+      shape(gable, "b2") +
+      edge(...gable.slice(2)) +
+      upper.join("") +
+      pane(at(0.4), at(0.6), z + 4, z + 18, name(HALL + 3)) +
+      pane(at(0.34), at(0.64), 0, z * 0.31, name(HALL)) +
+      pane(at(0.72), at(0.92), z * 0.1, z * 0.3, name(LIVING + 3)) +
+      pane(at(0.08), at(0.27), z * 0.1, z * 0.3, name(LIVING + 3))
+    );
+  };
+
+  return {
+    modern: {
+      gift: [-30, -360, 138],
+      floor: [-90, -440, 150, -280],
+      roof: onFlat(-66, 48, -406, -316, 138),
+      draw: (lit) =>
+        block(-80, -430, 0, 140, F, 74) +
+        pane(-62, 14, 20, 56, lit) +
+        pane(32, 50, 0, 56, lit) +
+        pane(68, 122, 20, 56, lit) +
+        block(-80, -430, 74, 62, F, 138) +
+        pane(-62, -14, 92, 124, lit) +
+        pane(0, 44, 92, 124, lit),
+    },
+    // One home with a roof, a chimney, and a garage next to it.
+    detached: {
+      gift: [-20, -356, 129],
+      floor: [-80, -420, 160, -280],
+      roof: onFront(-60, 72, -410, F, 80, 52),
+      draw: (lit) =>
+        block(-70, -410, 0, 82, F, 80) +
+        sidePane(82, -372, -330, 56, 72, lit) +
+        chimney(48, -372, 96, 152) +
+        roofAlong(-70, -410, 82, F, 80, 52) +
+        pane(-54, 10, 16, 50, lit) +
+        pane(22, 40, 0, 46, lit) +
+        pane(52, 72, 16, 50, lit) +
+        pane(-54, -26, 60, 74, lit) +
+        pane(-8, 20, 60, 74, lit) +
+        pane(38, 66, 60, 74, lit) +
+        block(82, -400, 0, 148, -304, 46) +
+        pane(92, 138, 0, 34, "pane", -304),
+    },
+    // Two homes below one roof. The right one is the home of the user.
+    semi_detached: {
+      gift: [74, -351, 129],
+      floor: [-100, -410, 150, -280],
+      roof: onFront(32, 132, -400, F, 82, 50),
+      draw: (lit, other) => {
+        const half = (right) => {
+          const name = (room) => (right ? lit : other(0, room));
+          const at = (a, b) => (right ? [24 + a, 24 + b] : [24 - b, 24 - a]);
+          return (
+            pane(...at(8, 26), 0, 46, name(HALL)) +
+            pane(...at(42, 102), 14, 48, name(LIVING)) +
+            pane(...at(8, 40), 58, 76, name(BED)) +
+            pane(...at(62, 102), 58, 76, name(BED + 1))
+          );
+        };
+        return (
+          block(-92, -400, 0, 140, F, 82) +
+          sidePane(140, -366, -322, 24, 56, lit) +
+          chimney(24, -362, 100, 154) +
+          roofAlong(-92, -400, 140, F, 82, 50) +
+          half(true) +
+          half(false) +
+          edge([24, F, 0], [24, F, 82], [24, -344, 132])
+        );
+      },
+    },
+    // Four homes in a row. The third one is the home of the user.
+    terraced: {
+      gift: [42, -347, 121],
+      floor: [-136, -400, 186, -280],
+      roof: onFront(29, 95, -392, F, 78, 46),
+      draw: (lit, other) =>
+        block(-128, -392, 0, 176, F, 78) +
+        [-52, 24, 100, 162].map((x) => chimney(x, -358, 96, 144)).join("") +
+        roofAlong(-128, -392, 176, F, 78, 46) +
+        [-128, -52, 24, 100]
+          .map((x, i) => {
+            const name = (room) => (i === 2 ? lit : other(i, room));
+            return (
+              pane(x + 6, x + 22, 0, 44, name(HALL)) +
+              pane(x + 31, x + 68, 14, 46, name(LIVING)) +
+              pane(x + 8, x + 32, 54, 72, name(BED)) +
+              pane(x + 44, x + 68, 54, 72, name(BED + 1)) +
+              (i ? edge([x, F, 0], [x, F, 78], [x, -340, 124]) : "")
+            );
+          })
+          .join(""),
+    },
+    // Three narrow houses, each with another gable. The one in the middle, with the steps, is that of the user.
+    canal_house: {
+      gift: [26, -345, 143],
+      floor: [-68, -404, 134, -280],
+      roof: onRight(2, 62, -390, -300, 112, 34),
+      draw: (lit, other) => {
+        const neck = [[0, 0], [0.22, 6], [0.28, 30], [0.4, 32], [0.5, 42]]; // prettier-ignore
+        const steps = [[0, 0], [0, 9], [0.13, 9], [0.13, 20], [0.27, 20], [0.27, 31], [0.41, 31], [0.41, 43]]; // prettier-ignore
+        const bell = [[0, 0], [0.08, 12], [0.24, 22], [0.32, 36], [0.5, 42]]; // prettier-ignore
+        return (
+          canalHouse(-58, 1, 104, 32, neck, (room) => other(0, room)) +
+          canalHouse(2, 62, 112, 34, steps, () => lit) +
+          canalHouse(63, 122, 92, 30, bell, (room) => other(1, room))
+        );
+      },
+    },
+    // Low and wide, with a wide roof.
+    bungalow: {
+      gift: [10, -351, 75],
+      floor: [-122, -412, 172, -276],
+      roof: onFront(-34, 72, -408, F + 8, 44, 34),
+      draw: (lit) =>
+        block(-108, -400, 0, 158, F, 44) +
+        sidePane(158, -376, -320, 10, 36, lit) +
+        pane(-96, -40, 8, 37, lit) +
+        pane(-30, 8, 8, 37, lit) +
+        pane(20, 42, 0, 37, lit) +
+        pane(54, 98, 12, 37, lit) +
+        pane(110, 148, 12, 37, lit) +
+        chimney(96, -360, 56, 96) +
+        roofHip(-116, -408, 166, F + 8, 44, 34, 62),
+    },
+    // A large home with a wing, a porch with columns, and a pool.
+    villa: {
+      gift: [-34, -361, 135],
+      floor: [-116, -430, 176, -276],
+      roof: onFront(-62, 20, -426, F + 6, 92, 46),
+      draw: (lit) => {
+        const deck = (a, b, c, d, name) => shape([[a, c, 0], [b, c, 0], [b, d, 0], [a, d, 0]], name); // prettier-ignore
+        return (
+          chimney(-44, -380, 110, 160) +
+          block(-106, -420, 0, 64, F, 92) +
+          roofHip(-112, -426, 70, F + 6, 92, 46, 56) +
+          [
+            [12, 42],
+            [56, 82],
+          ]
+            .map(([c, d]) => pane(-94, -62, c, d, lit) + pane(-52, -20, c, d, lit))
+            .join("") +
+          pane(18, 44, 56, 82, lit) +
+          pane(18, 44, 0, 42, lit) +
+          block(64, -412, 0, 166, -306, 52) +
+          pane(78, 112, 12, 42, lit, -306) +
+          pane(122, 156, 12, 42, lit, -306) +
+          sidePane(166, -384, -334, 12, 42, lit) +
+          roofHip(64, -418, 172, -300, 52, 34, 46) +
+          block(-2, F, 0, 62, -270, 4) +
+          block(2, -276, 4, 7, -271, 46) +
+          block(54, -276, 4, 59, -271, 46) +
+          block(-4, F, 46, 64, -268, 50) +
+          deck(76, 142, -286, -248, "b1") +
+          deck(81, 137, -281, -253, "pool")
+        );
+      },
+    },
+    // A home with a large roof and a barn next to it.
+    farmhouse: {
+      gift: [4, -359, 105],
+      floor: [-86, -430, 186, -280],
+      roof: onFront(-66, 60, -420, F + 4, 46, 62),
+      draw: (lit) =>
+        block(-74, -416, 0, 68, F, 46) +
+        chimney(-30, -376, 80, 136) +
+        roofAlong(-80, -420, 74, F + 4, 46, 62) +
+        sidePane(74, -368, -340, 60, 76, lit) +
+        pane(-62, -34, 14, 38, lit) +
+        pane(-24, 4, 14, 38, lit) +
+        pane(20, 40, 0, 38, lit) +
+        pane(48, 62, 14, 38, lit) +
+        block(92, -424, 0, 176, -306, 54) +
+        roofAcross(88, -428, 180, -302, 54, 42) +
+        pane(110, 158, 0, 42, "pane", -306) +
+        line(
+          way([134, -306, 0], [134, -306, 42]) +
+            way([110, -306, 0], [134, -306, 42]) +
+            way([134, -306, 0], [158, -306, 42]),
+        ) +
+        pane(126, 142, 62, 78, "pane", -302),
+    },
+    // A very small home on a deck.
+    tiny_house: {
+      gift: [18, -327, 87],
+      floor: [-44, -374, 96, -262],
+      roof: onFront(-18, 64, -356, F + 4, 60, 30),
+      draw: (lit) =>
+        block(-36, -360, 0, 88, -266, 6) +
+        block(-22, -352, 6, 68, F, 60) +
+        sidePane(68, -338, -304, 22, 46, lit) +
+        pane(-14, 14, 20, 48, lit) +
+        pane(22, 40, 6, 48, lit) +
+        pane(48, 62, 26, 48, lit) +
+        chimney(-6, -332, 70, 106) +
+        roofAlong(-26, -356, 72, F + 4, 60, 30),
+    },
+    // A home on the water, with a bridge to its door.
+    houseboat: {
+      gift: [-40, -350, 62],
+      water: true,
+      roof: onFlat(-56, 90, -376, -318, 62),
+      draw: (lit) => {
+        const waves = [
+          [-120, -276, -70, -276],
+          [-30, -268, 6, -268],
+          [70, -270, 120, -270],
+          [150, -330, 150, -290],
+          [160, -400, 160, -366],
+        ].map(([a, b, c, d]) => way([a, b], [c, d]));
+        return (
+          shape([[-140, -424], [176, -424], [176, -258], [-140, -258]], "water") +
+          `<path d="${waves.join("")}" class="wave"/>` +
+          block(-104, -396, 0, 132, -292, 16) +
+          terrace(-104, 132, -292, 16, 104) +
+          block(-72, -388, 16, 104, -306, 62) +
+          sideRow(104, -380, -314, 26, 54, lit, 2) +
+          pane(-62, -14, 26, 54, lit, -306) +
+          pane(-4, 12, 26, 54, lit, -306) +
+          pane(22, 42, 16, 54, lit, -306) +
+          pane(54, 94, 26, 54, lit, -306) +
+          block(18, -306, 14, 46, -256, 17)
+        ); // prettier-ignore
+      },
+    },
+    // A flat with five floors, a hall in the middle, and a balcony for each home. One home is that of the user.
+    apartment: {
+      gift: [-70, -330, 172],
+      floor: [-104, -406, 130, -280],
+      roof: onFlatDeep(62, 112, -386, -298, 172),
+      draw: (lit, other) => {
+        const level = (f) => {
+          const z = f * 34;
+          // Two homes on each floor. The right one also has the windows in the side.
+          const name = (right, room) => (f === 2 && right ? lit : other(f * 2 + right, room));
+          const front = [[-84, -50], [-40, -6], [58, 84], [90, 112]].map(([a, b], i) =>
+            pane(a, b, z + 11, z + 28, name(i > 1 ? 1 : 0, i % 2 ? BED : LIVING)),
+          ); // prettier-ignore
+          const balcony = (a, b) =>
+            block(a, F, z + 2, b, F + 9, z + 5) + line(way([a, F + 9, z + 13], [b, F + 9, z + 13]));
+          return (
+            front.join("") +
+            (f ? pane(20, 38, z + 9, z + 28, lit) : pane(14, 46, 0, 27, lit)) +
+            (f ? balcony(-88, -2) + balcony(54, 116) : "") +
+            sidePane(120, -372, -350, z + 11, z + 28, name(1, BED + 1)) +
+            sidePane(120, -334, -312, z + 11, z + 28, name(1, LIVING))
+          );
+        };
+        return block(-94, -396, 0, 120, F, 172) + block(4, -372, 172, 48, -326, 184) + list(5, level);
+      },
+    },
+    // Homes with a large terrace and glass from the floor to the ceiling. The user lives below the top floor.
+    apartment_luxury: {
+      gift: [-60, -306, 80],
+      floor: [-110, -424, 160, -276],
+      roof: onFlat(-68, 60, -404, -340, 167),
+      draw: (lit, other) =>
+        block(-100, -416, 0, 150, F, 40) +
+        row(-90, 6, 6, 32, (i) => other(0, i < 2 ? LIVING : BED), 4) +
+        pane(18, 44, 0, 32, lit) +
+        row(58, 142, 6, 32, () => other(1, LIVING), 3) +
+        sideRow(150, -404, -300, 6, 32, (i) => other(1, i > 1 ? LIVING : BED), 4) +
+        block(-100, -416, 40, 150, F, 80) +
+        row(-90, 142, 46, 73, (i) => (i < 4 ? other(2, i < 2 ? BED : LIVING) : other(3, i < 6 ? BED : LIVING)), 8) +
+        sideRow(150, -404, -300, 46, 73, (i) => other(3, i > 1 ? LIVING : BED + 1), 4) +
+        terrace(-100, 150, F, 80) +
+        block(-88, -412, 80, 112, -312, 120) +
+        row(-80, 106, 85, 113, lit, 7, -312) +
+        sideRow(112, -402, -320, 85, 113, lit, 3) +
+        terrace(-88, 112, -312, 120) +
+        block(-76, -408, 120, 66, -334, 162) +
+        row(-70, 60, 124, 155, (i) => other(4, i < 3 ? LIVING : BED), 5, -334) +
+        sideRow(66, -400, -342, 124, 155, () => other(4, BED), 2) +
+        block(-82, -414, 162, 74, -326, 167),
+    },
+    // A tower with a home of its own on the roof, with a terrace around it and very high windows.
+    penthouse: {
+      gift: [-30, -350, 186],
+      floor: [-72, -402, 104, -278],
+      roof: onFlat(-28, 50, -374, -330, 186),
+      draw: (lit, other) => {
+        const level = (k) => {
+          const f = k + 1;
+          const [low, high] = [f * 22 + 3, f * 22 + 18];
+          const front = (i) => (i < 3 ? other(f * 3, i < 2 ? LIVING : BED) : other(f * 3 + 1, i < 5 ? BED : LIVING));
+          return (
+            row(-54, 88, low, high, front, 7) +
+            sideRow(94, -386, -296, low, high, (i) => other(f * 3 + 2, i < 2 ? LIVING : BED), 4)
+          );
+        };
+        return (
+          block(-62, -394, 0, 94, F, 132) +
+          list(5, level) +
+          row(-54, 10, 3, 18, (i) => other(0, i < 2 ? LIVING : BED), 3) +
+          pane(16, 44, 0, 18, lit) +
+          row(50, 88, 3, 18, () => other(1, LIVING), 2) +
+          sideRow(94, -386, -296, 3, 18, (i) => other(2, i < 2 ? LIVING : BED), 4) +
+          terrace(-62, 94, F, 132, 106) +
+          block(-44, -386, 132, 66, -318, 180) +
+          row(-38, 60, 136, 173, lit, 4, -318) +
+          sideRow(66, -378, -326, 136, 173, lit, 2) +
+          block(-50, -392, 180, 72, -308, 186)
+        );
+      },
+    },
+  };
+})();
+
+/** The homes with neighbors in the same building. */
+const DYNAMIS_SHARED_HOMES = ["semi_detached", "terraced", "canal_house", "apartment", "apartment_luxury", "penthouse"];
+
+/** A tree with leaves in the color of the season, and without leaves in winter. `size` is the radius of its top. */
+function dynamisTree(x, y, size, season) {
+  const [px, py] = dynamisIso(x, y);
+  const p = (dx, dy) => `${(px + dx * size).toFixed(1)} ${(py + (dy - 1.9) * size).toFixed(1)}`;
+  const branch = (...parts) =>
+    `<path d="${parts.map((q) => `M${q.map(([a, b]) => p(a, b)).join("L")}`).join("")}" class="branch"/>`;
+  const shade =
+    `<ellipse cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" rx="${(size * 0.75).toFixed(1)}" ` +
+    `ry="${(size * 0.36).toFixed(1)}" class="shadow"/>`;
+  if (season === "winter")
+    return shade + branch(
+      [[0, 1.9], [0, -0.75]], [[0, 0.75], [-0.62, -0.1]], [[0, 0.55], [0.66, -0.25]], [[0, 0.1], [-0.42, -0.62]],
+      [[0, -0.05], [0.4, -0.78]], [[-0.36, 0.26], [-0.8, 0.22]], [[0.38, 0.09], [0.84, 0.14]],
+    ); // prettier-ignore
+  const arc = (r, sweep, to) => `A${(size * r).toFixed(1)} ${(size * r).toFixed(1)} 0 0 ${sweep} ${to}`;
+  return (
+    `${shade}${branch([[0, 1.9], [0, 0.6]])}<g class="leaf-${season}"><circle cx="${px.toFixed(1)}" ` +
+    `cy="${(py - 1.9 * size).toFixed(1)}" r="${size}"/><path d="M${p(0, -1)}${arc(1, 1, p(0, 1))}` +
+    `${arc(1.5, 0, p(0, -1))}Z" class="dim"/></g>`
+  ); // prettier-ignore
+}
+
+/** An electric car with its charging station. It is only a picture: the card does not know whether a car charges. */
+function dynamisCar() {
+  const pane = (a, b, c, d, cls, y) => dynamisShape([[a, y, c], [b, y, c], [b, y, d], [a, y, d]], cls); // prettier-ignore
+  const side = (x, a, b, c, d, cls) => dynamisShape([[x, a, c], [x, b, c], [x, b, d], [x, a, d]], cls); // prettier-ignore
+  const wheel = (x) => {
+    const [cx, cy] = dynamisIso(x, -238, 6).map((v) => v.toFixed(1));
+    return `<ellipse cx="${cx}" cy="${cy}" rx="6" ry="7.4" class="wheel"/>`;
+  };
+  const [ax, ay] = dynamisIso(183, -250, 24);
+  const [bx, by] = dynamisIso(192, -238, 15);
+  return (
+    dynamisShadow(182, -280, 262, -232) +
+    dynamisBlock(190, -274, 5, 260, -238, 19) +
+    dynamisBlock(204, -270, 19, 242, -242, 32) +
+    pane(208, 221, 21, 30, "pool", -242) +
+    pane(225, 238, 21, 30, "pool", -242) +
+    side(242, -266, -246, 21, 30, "pool") +
+    wheel(204) +
+    wheel(246) +
+    side(260, -272, -264, 10, 15, "lamp") +
+    side(260, -248, -240, 10, 15, "lamp") +
+    dynamisBlock(176, -254, 0, 184, -246, 34) +
+    `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}q6 22 ${(bx - ax).toFixed(1)} ${(by - ay).toFixed(1)}" class="cable"/>` +
+    pane(177.5, 182.5, 25, 30, "ready", -246)
+  );
+}
+
+class DynamisCardHomes {
+  _home() {
+    return DYNAMIS_HOMES[this._config.home_type];
+  }
+
+  /** What it is like outside: whether it is dark, how high the sun stands, and the season. */
+  _outside() {
+    const spot = this._spot();
+    const now = Date.now();
+    const { month, hour } = this._parts(new Date(now));
+    // Without a location, the day is from 7:00 to 19:00.
+    const alt = spot ? dynamisSunAt(now, spot).alt : hour >= 7 && hour < 19 ? 20 : -20;
+    const [season] = DYNAMIS_SEASONS[dynamisSeason(month - 1, spot ? spot.lat : 0)];
+    return { alt, dark: alt < DYNAMIS_SUN_LEVEL, season };
+  }
+
+  /** The home with its windows, the panels on its roof, the trees, and the car. */
+  _homeHtml(m, outside) {
+    const c = this._config;
+    const home = this._home();
+    // With `light_at_night`, the time decides and not the power.
+    const lit = (c.light_at_night ? outside.dark : this._flows(m.acOut)) ? "pane on" : "pane";
+    const light = c.show_neighbors ? this._neighbors(outside.alt) : () => "";
+    const other = (which, room) => ({ on: "pane near", tv: "pane near tv" })[light(which, room)] || "pane";
+    const { season } = outside;
+    // The small trees in front of the home keep their leaves.
+    const near = season === "winter" ? "summer" : season;
+    return (
+      `<g>${home.floor ? dynamisShadow(...home.floor) : ""}${home.draw(lit, other)}</g>` +
+      `<g>${c.roof_panels ? m.mppt.map((x, i) => this._roofPanel(home, x, i)).join("") : ""}</g>` +
+      `<g>${
+        c.show_garden
+          ? dynamisTree(208, -372, 30, season) +
+            dynamisTree(226, -318, 22, season) +
+            dynamisTree(-92, -258, 11, near) +
+            dynamisTree(-68, -254, 9, near)
+          : ""
+      }</g><g>${c.show_car ? dynamisCar() : ""}</g>`
+    );
+  }
+
+  /** The solar panels on the roof, a part of it for each input. */
+  _roofPanel({ roof }, x, i) {
+    const [a, b] = [i / 4 + 0.012, (i + 1) / 4 - 0.012];
+    const middle = (a + b) / 2;
+    const corners = [roof(a, 0), roof(b, 0), roof(b, 1), roof(a, 1)];
+    const lattice =
+      dynamisWay(roof(middle, 0), roof(middle, 1)) +
+      dynamisWay(roof(a, 0.33), roof(b, 0.33)) +
+      dynamisWay(roof(a, 0.67), roof(b, 0.67));
+    const cross =
+      dynamisWay(roof(a + 0.06, 0.32), roof(b - 0.06, 0.68)) + dynamisWay(roof(b - 0.06, 0.32), roof(a + 0.06, 0.68));
+    return (
+      `<g class="thin">${dynamisShape(corners, this._flows(x.power) ? "glass on" : "glass")}` +
+      `<path d="${lattice}" class="lattice"/>${this._noPanel(x, i) ? `<path d="${cross}" class="cross"/>` : ""}</g>`
+    );
+  }
+
+  /**
+   * The lights of the neighbors: a simulation that knows nothing about real neighbors. It returns a function that gives
+   * "on", "tv", or an empty text for a home and a room. Each home has its own times to get up, to come home, and to go to
+   * bed, with small changes each day, and some evenings nobody is at home. The lights depend only on the time and the
+   * height of the sun, so they do not jump when the card draws again.
+   */
+  _neighbors(alt) {
+    const { hour, minute } = this._parts(new Date());
+    // The night belongs to the evening before it, so nobody changes at midnight.
+    const evening = this._ymd(new Date(Date.now() - DYNAMIS_DAY_MS / 2));
+    const day = Date.UTC(evening.y, evening.m, evening.d) / DYNAMIS_DAY_MS;
+    const t = hour < 12 ? hour * 60 + minute + 1440 : hour * 60 + minute;
+    const late = evening.m === 11 && evening.d === 31 && this._holidays().includes("new_year");
+    const random = dynamisRandom;
+    return (home, room) => {
+      const own = (n) => random(home * 37 + n * 5.3 + 11);
+      const today = (n) => random(home * 53 + day * 3.7 + n * 7.1 + 2);
+      // Some people turn the light on earlier than others.
+      if (alt > 4 * own(1) - 1 || today(1) < 0.08) return "";
+      const kind = Math.floor(room / 10) * 10;
+      const chance = (hall, living, bed) =>
+        ({ [DYNAMIS_HALL]: hall, [DYNAMIS_LIVING]: living, [DYNAMIS_BED]: bed })[kind];
+      const up = 1440 + 375 + 100 * own(2) + 20 * today(2);
+      const back = 985 + 110 * own(3) + 40 * today(3);
+      // Everybody stays up late on New Year's Eve.
+      const bed = late ? 1500 + 70 * own(4) : 1330 + 120 * own(4) + 30 * today(4);
+      let part = 0;
+      if (t >= up) part = t < up + 30 ? chance(0.4, 0.3, 0.75) : t < up + 90 ? chance(0.4, 0.85, 0.2) : 0.1;
+      else if (t >= back && t < bed) part = bed - t < 35 ? chance(0.4, 0.3, 0.85) : chance(0.3, 0.9, 0.18);
+      // Now and then somebody gets up at night.
+      else if (t >= bed) return random(home * 71 + room * 3.1 + day + Math.floor(t / 5) * 1.9) < 0.008 ? "on" : "";
+      const step = Math.floor((t + 40 * random(room + home * 13)) / 40);
+      if (random(home * 91 + room * 7.7 + day * 2.3 + step * 4.9) >= part) return "";
+      const tv = kind === DYNAMIS_LIVING && own(5) < 0.45 && t > 1170 && t < bed && today(5) < 0.8;
+      return tv ? "tv" : "on";
+    };
+  }
+}
+
+// --- src/card/holidays.js ---
+
+// The Dutch holidays on the wall display, see the options `holidays` and `holiday_days`: which one it is now. The pictures
+// are in card/decorations.js. Mixed into DynamisCard (see card/assemble.js).
+
+/** Easter Sunday of a year, in days since 1970, for each year of the present calendar. */
+function dynamisEaster(year) {
+  const [a, b, c] = [year % 19, Math.floor(year / 100), year % 100];
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+  const n = h + l - 7 * Math.floor((a + 11 * h + 22 * l) / 451) + 114;
+  return Date.UTC(year, Math.floor(n / 31) - 1, (n % 31) + 1) / DYNAMIS_DAY_MS;
+}
+
+/**
+ * The holidays of a moment that has started: pairs of a name and a picture. `light` is whether the sun is up. The flag
+ * follows the rules of the Dutch government: from sunrise to sunset, and on May 4 at half-mast from 18:00 to sunset. When
+ * two days fall together, the first one shows.
+ */
+function dynamisHolidays({ year, month, day, hour }, light) {
+  const today = Date.UTC(year, month - 1, day) / DYNAMIS_DAY_MS;
+  // January 1, 1970 was a Thursday. A week starts on Sunday, with 0.
+  const week = (today + 4) % 7;
+  const after = today - dynamisEaster(year);
+  const is = (m, d) => month === m && day === d;
+  const nth = (n, w, m) => month === m && week === w && Math.ceil(day / 7) === n;
+  // King's Day is a day earlier when April 27 is a Sunday.
+  const kings = (Date.UTC(year, 3, 27) / DYNAMIS_DAY_MS + 4) % 7 === 0 ? 26 : 27;
+  return [
+    ["new_year", is(1, 1) && hour < 1, "fireworks"],
+    ["new_year", (is(12, 31) && hour >= 18) || (is(1, 1) && hour < 3), "rockets"],
+    ["remembrance_day", is(5, 4) && hour >= 18 && light, "half"],
+    ["liberation_day", is(5, 5) && light, "flag"],
+    ["kings_day", is(4, kings) && light, "orange"],
+    ["good_friday", after === -2, "cross"],
+    ["easter", after === 0 || after === 1, "eggs"],
+    ["ascension_day", after === 39, "bikes"],
+    ["pentecost", after === 49 || after === 50, "dove"],
+    ["valentines_day", is(2, 14), "hearts"],
+    ["carnival", after >= -49 && after <= -47, "carnival"],
+    ["epiphany", is(1, 6) && hour >= 17, "kings"],
+    ["mothers_day", nth(2, 0, 5), "flowers"],
+    ["fathers_day", nth(3, 0, 6), "barbecue"],
+    ["veterans_day", month === 6 && week === 6 && day > 23 && light, "carnations"],
+    ["princes_day", nth(3, 2, 9) && light, "coach"],
+    ["animal_day", is(10, 4), "pets"],
+    ["halloween", is(10, 31) && hour >= 12 && !light, "pumpkins"],
+    ["saint_martin", is(11, 11) && hour >= 17 && hour < 21, "lanterns"],
+    ["sinterklaas", is(12, 5) && hour >= 17, "gifts"],
+    ["christmas", (is(12, 24) && hour >= 17) || is(12, 25) || is(12, 26), "snow"],
+  ]
+    .filter((row) => row[1])
+    .map(([name, , picture]) => [name, picture]);
+}
+
+/** The holidays that show with `holiday_days: auto`: all of them in the Netherlands, and elsewhere those of most countries. */
+function dynamisOwnHolidays(hass) {
+  const { country } = (hass && hass.config) || {};
+  // Home Assistant does not know the country of an old installation.
+  const dutch = country ? country === "NL" : !!hass && /^nl/.test(hass.language || "");
+  return dutch ? DYNAMIS_HOLIDAYS : DYNAMIS_HOLIDAYS_ABROAD;
+}
+
+class DynamisCardHolidays {
+  /** The names of the holidays that the user wants to see. */
+  _holidays() {
+    const { holidays, holiday_days: days } = this._config;
+    if (holidays === "off") return [];
+    return Array.isArray(days) ? days : dynamisOwnHolidays(this._hass);
+  }
+
+  /** The picture of the holiday of now, or an empty text. */
+  _feast({ dark }) {
+    const days = this._holidays();
+    const found = days.length && dynamisHolidays(this._parts(new Date()), !dark).find(([name]) => days.includes(name));
+    return found ? found[1] : "";
+  }
+}
+
+// --- src/card/decorations.js ---
+
+// The pictures of the holidays on the wall display. The CSS moves them, and with `holidays: still` or less motion on the
+// device they stand still. Everything comes from fixed numbers, so nothing jumps when the card draws again.
+
+const DYNAMIS_DECORATIONS = (() => {
+  const [iso, shape, random] = [dynamisIso, dynamisShape, dynamisRandom];
+  const at = (x, y, z) => dynamisSpot(x, y, z);
+  const list = (n, get) => Array.from({ length: n }, (_, i) => get(i)).join("");
+  /** The style of a motion of `length` seconds that started a part of it ago. */
+  const move = (length, part = 0) =>
+    `animation-duration:${length.toFixed(1)}s;animation-delay:-${(length * part).toFixed(2)}s`;
+  const shade = (w, h = w * 0.36) => `<ellipse rx="${w}" ry="${h.toFixed(1)}" class="shadow"/>`;
+  /** A picture that stands on the floor at x, y. */
+  const stand = (x, y, content, size = 1) => {
+    const [a, b] = iso(x, y).map((v) => v.toFixed(1));
+    return `<g transform="translate(${a} ${b})${size === 1 ? "" : ` scale(${size})`}">${content}</g>`;
+  };
+  /** Something that comes from behind the battery and goes along the front of the home. */
+  const parade = (length, content) =>
+    stand(-74, -208, `<g class="parade" style="${move(length, 0.45)}">${content}</g>`);
+  const bob = (i, content) => `<g class="bob" style="${move(0.7, (i * 0.37) % 1)}">${content}</g>`;
+  const four = (i, shift) => [13.13, 27.71, 41.37, 59.91].map((k) => random(i * k + shift));
+
+  const HEART = "M0 5C-9 -1 -8 -9 -3.6 -9C-1.4 -9 0 -7 0 -5.6C0 -7 1.4 -9 3.6 -9C8 -9 9 -1 0 5Z";
+  const STAR = "M0 -11L2.9 -3.9L10.5 -3.4L4.6 1.5L6.5 8.9L0 4.8L-6.5 8.9L-4.6 1.5L-10.5 -3.4L-2.9 -3.9Z";
+  const SPARKS = ["#ffd60a", "#64d2ff", "#ff7ab8", "#30d158", "#b79cff", "#ff9f0a"];
+
+  /** Snow in a part of the picture. The large flakes fall faster, as if they are closer. */
+  const snow = (x, y, w, h, count, shift) =>
+    `<g class="flakes">${list(count, (i) => {
+      const [a, b, c, d] = four(i, shift);
+      const top = b * h;
+      const side = 30 * (random(i + shift) - 0.5);
+      return (
+        `<circle cx="${(x + a * w).toFixed(1)}" cy="${(y + top).toFixed(1)}" r="${(1.3 + 2.3 * c).toFixed(1)}" ` +
+        `style="--up:${(-top - 8).toFixed(0)}px;--down:${(h - top + 8).toFixed(0)}px;--side:${side.toFixed(0)}px;` +
+        `${move(17 - 7 * c, d)}"/>`
+      );
+    })}</g>`;
+
+  /** One firework: a rocket that goes up, and sparks that spread and fade. */
+  const firework = (i, x, y, size, length) => {
+    const color = SPARKS[i % SPARKS.length];
+    const rays = 14 + (i % 3) * 2;
+    const line = (from, to, turn) =>
+      list(rays, (k) => {
+        const angle = ((k + turn) / rays) * 2 * Math.PI;
+        const p = (r) => `${(Math.cos(angle) * r * size).toFixed(1)} ${(Math.sin(angle) * r * size).toFixed(1)}`;
+        return `M${p(from)}L${p(to)}`;
+      });
+    const time = move(length, random(i * 6.1 + 3));
+    return (
+      `<g transform="translate(${x.toFixed(0)} ${y})"><path d="M0 0V16" class="rocket" stroke="${color}" ` +
+      `style="${time}"/><g class="burst" stroke="${color}" style="${time}"><path d="${line(0.55, 1, 0)}"/>` +
+      `<path d="${line(0.2, 0.5, 0.5)}" stroke-opacity=".6"/></g></g>`
+    );
+  };
+  /** Fireworks up to `right`, behind the home. */
+  const fireworks = (right, many) => {
+    const [a, b] = [790, Math.max(1000, Math.min(1110, right - 190))];
+    const places = many
+      ? [[0.06, 92, 58], [0.3, 52, 46], [0.52, 104, 64], [0.76, 58, 52], [0.96, 134, 60], [0.18, 170, 44], [0.66, 176, 48]]
+      : [[0.24, 70, 44], [0.8, 100, 50]]; // prettier-ignore
+    return places
+      .map(([part, y, size], i) => firework(i, a + (b - a) * part, y, size, many ? 4 + (i % 3) * 0.7 : 11 + 4 * i))
+      .join("");
+  };
+
+  /** The Dutch flag on a pole. `half` is at half-mast, and `pennant` is the orange one of King's Day. */
+  const flag = (half, pennant) => {
+    const wave = (dy) =>
+      `M0 ${dy}C16 ${dy - 6} 30 ${dy + 7} 48 ${dy}V${dy + 11}C30 ${dy + 18} 16 ${dy + 5} 0 ${dy + 11}Z`;
+    const cloth = ["#ae1c28", "#ffffff", "#21468b"].map((c, k) => `<path d="${wave(k * 11)}" fill="${c}"/>`).join("");
+    return stand(
+      -44,
+      -246,
+      `${shade(9, 4.4)}<path d="M0 0V-132" class="pole"/><circle cy="-134" r="3" fill="#ff9f0a"/>` +
+        `<g transform="translate(1.5 ${half ? -88 : -128})"${half ? ' class="half"' : ""}><g class="cloth" style="${move(3.4, 0.3)}">${cloth}</g>` +
+        (pennant
+          ? `<path d="M0 -3C24 -10 44 2 74 -5C46 9 24 -1 0 5Z" fill="#ff7f1a" class="cloth" style="${move(2.6, 0.7)}"/>`
+          : "") +
+        `</g>`,
+    );
+  };
+  /** Small flags on a string in front of the home, from the flagpole to a second pole. */
+  const bunting = (colors) => {
+    const [ax, ay] = iso(-44, -246, 80);
+    const [bx, by] = iso(170, -224, 66);
+    const on = (t) => [ax + (bx - ax) * t, ay + (by - ay) * t + 30 * 4 * t * (1 - t)];
+    const text = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+    const string = Array.from({ length: 21 }, (_, k) => text(on(k / 20))).join("L");
+    const flags = list(14, (k) => {
+      const [p, q] = [on((k + 0.16) / 14), on((k + 0.84) / 14)];
+      const tip = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + 14];
+      return `<path d="M${text(p)}L${text(q)}L${text(tip)}Z" fill="${colors[k % colors.length]}"/>`;
+    });
+    return `<path d="M${at(170, -224)}V${by.toFixed(1)}" class="pole"/><path d="M${string}" class="cable"/>${flags}`;
+  };
+
+  /** Colored eggs in the grass, and a hare that hops along. */
+  const eggs = () => {
+    const places = [[112, -238], [130, -222], [150, -240], [164, -222], [-36, -244], [-16, -232], [4, -248]]; // prettier-ignore
+    const colors = [
+      ["#ff7ab8", "#ffffff"],
+      ["#64d2ff", "#ffffff"],
+      ["#ffd60a", "#ff7f1a"],
+      ["#30d158", "#ffffff"],
+      ["#b79cff", "#ffd60a"],
+      ["#ff9f0a", "#ffffff"],
+      ["#64d2ff", "#ffd60a"],
+    ];
+    const egg = ([x, y], i) => {
+      const [a, b] = colors[i];
+      return stand(
+        x,
+        y,
+        `<g transform="translate(0 -9) rotate(${i % 2 ? 12 : -10})"><ellipse cy="9" rx="7" ry="2.6" class="shadow"/>` +
+          `<path d="M0 -11C6 -11 8 -1 8 3A8 7.6 0 0 1 -8 3C-8 -1 -6 -11 0 -11Z" fill="${a}"/><path d="M-7.6 0L-4 -3L0 0L4 ` +
+          `-3L7.6 0" fill="none" stroke="${b}" stroke-width="2.2"/></g>`,
+      );
+    };
+    const hare =
+      `<ellipse cx="1" cy="1" rx="13" ry="4" class="shadow"/><g class="hop" style="${move(0.6)}"><path d="M-13 -24C-17 -38 ` +
+      `-13 -42 -10 -27M-8 -25C-9 -40 -4 -41 -5 -25" fill="#d9c3a5" stroke="#8a6f4f"/><ellipse cx="3" cy="-9" rx="13" ` +
+      `ry="9.5" fill="#d9c3a5"/><circle cx="-9" cy="-19" r="7.4" fill="#d9c3a5"/><circle cx="15" cy="-10" r="4.2" ` +
+      `fill="#ffffff"/><circle cx="-12" cy="-20" r="1.3" fill="#2b2118"/><path d="M-6 -1H-1M8 -1H14" stroke="#b89d7a" ` +
+      `stroke-width="4" stroke-linecap="round"/></g>`;
+    return places.map(egg).join("") + stand(176, -206, `<g class="hare" style="${move(15, 0.35)}">${hare}</g>`);
+  };
+
+  /** A present with a ribbon, on x, y, z. */
+  const gift = (x, y, z, s, color, ribbon) => {
+    const [h, m] = [s * 0.8, s / 2];
+    const face = (points, c) => `<path d="${dynamisWay(...points)}Z" fill="${c}"/>`;
+    const [xs, ys, zh] = [x + s, y + s, z + h];
+    return (
+      face([[x, ys, z], [xs, ys, z], [xs, ys, zh], [x, ys, zh]], color) +
+      face([[xs, ys, z], [xs, y, z], [xs, y, zh], [xs, ys, zh]], dynamisMixColor(color, "#000000", 0.32)) +
+      face([[x, y, zh], [xs, y, zh], [xs, ys, zh], [x, ys, zh]], dynamisMixColor(color, "#ffffff", 0.22)) +
+      `<path d="${dynamisWay([x + m, ys, z], [x + m, ys, zh], [x + m, y, zh])}` +
+      `${dynamisWay([xs, y + m, z], [xs, y + m, zh], [x, y + m, zh])}" fill="none" stroke="${ribbon}" stroke-width="2.4"/>` +
+      `<path d="M${at(x + m, y + m, zh)}q-9 -10 -10 -3q2 4 10 3q9 -10 10 -3q-2 4 -10 3" fill="${ribbon}" stroke="${ribbon}"/>`
+    ); // prettier-ignore
+  };
+  /** Presents at the door, and two on the roof. At a home on the water they stand on the quay. */
+  const gifts = (home) => {
+    const [x, y, z] = home.gift;
+    const quay = home.water ? 14 : 0;
+    return (
+      gift(-46, -266 + quay, 0, 20, "#c23b4a", "#ffd98a") +
+      gift(-20, -262 + quay, 0, 15, "#3f6fc4", "#ffffff") +
+      gift(-40, -240 + quay, 0, 14, "#3d8a55", "#ffd98a") +
+      gift(84, -240, 0, 17, "#8a63c9", "#ffd98a") +
+      gift(108, -236, 0, 13, "#c23b4a", "#ffffff") +
+      gift(x, y, z, 15, "#3f6fc4", "#ffd98a") +
+      gift(x + 20, y, z, 12, "#c23b4a", "#ffffff")
+    );
+  };
+
+  /** A Christmas tree with lights and some snow. */
+  const tree = () => {
+    const layer = ([w, low, high]) => {
+      const half = low - (low - high) * 0.45;
+      return (
+        `<path d="M${-w} ${low}Q0 ${low + 9} ${w} ${low}L0 ${high}Z" fill="#2f6b45"/>` +
+        `<path d="M${w} ${low}Q${w * 0.5} ${low + 6} 0 ${low + 4.5}L0 ${high}Z" class="dim"/>` +
+        `<path d="M${(-w * 0.55).toFixed(1)} ${half.toFixed(1)}L0 ${high}L${(w * 0.55).toFixed(1)} ${half.toFixed(1)}` +
+        `Q0 ${high + 13} ${(-w * 0.55).toFixed(1)} ${half.toFixed(1)}Z" fill="#eef2f8" fill-opacity=".85"/>`
+      );
+    };
+    const colors = ["#ffd60a", "#ff6b6b", "#64d2ff", "#ffd98a", "#ff7ab8"];
+    const lamps = [
+      [-17, -11], [-5, -8], [9, -9], [19, -12], [-12, -20], [3, -19], [13, -21], [-14, -33], [-2, -30], [11, -33],
+      [-7, -41], [6, -42], [-9, -53], [4, -51], [0, -60],
+    ]
+      .map(
+        ([a, b], i) =>
+          `<circle cx="${a}" cy="${b}" r="2.1" fill="${colors[i % 5]}" class="twinkle" ` +
+          `style="${move(2.4 + (i % 4) * 0.5, random(i + 4))}"/>`,
+      )
+      .join(""); // prettier-ignore
+    return stand(
+      140,
+      -226,
+      `${shade(24, 9)}<path d="M-4 0V-12H4V0Z" fill="#6f5640"/>` +
+        `${[[26, -10, -42], [21, -32, -62], [15, -52, -80]].map(layer).join("")}${lamps}` +
+        `<path d="${STAR}" transform="translate(0 -83) scale(.88)" fill="#ffd60a"/>`,
+    ); // prettier-ignore
+  };
+
+  /** Hearts that float up from the home. */
+  const hearts = (home) => {
+    const [x, y0] = iso(...home.gift);
+    const y = Math.max(y0, 165);
+    const colors = ["#ff5c7a", "#ff8fa6", "#e8385c"];
+    return list(9, (i) => {
+      const place = `${(x - 46 + 118 * random(i * 9.7 + 2)).toFixed(1)} ${(y - 12 + 34 * random(i * 5.3 + 8)).toFixed(1)}`;
+      const size = (1 + 0.9 * random(i * 3.3)).toFixed(2);
+      return (
+        `<g transform="translate(${place}) scale(${size})"><path d="${HEART}" fill="${colors[i % 3]}" class="float" ` +
+        `style="--off:${(-14 - 66 * random(i * 7.7)).toFixed(0)}px;${move(6 + (i % 4), random(i * 4.9 + 1))}"/></g>`
+      );
+    });
+  };
+
+  /** Colored paper that falls around the home. */
+  const confetti = () => {
+    const colors = ["#e8385c", "#ffd60a", "#30d158", "#64d2ff", "#ff9f0a"];
+    return `<g class="flakes">${list(46, (i) => {
+      const [a, b, c, d] = four(i, 17);
+      const side = 50 * (random(i + 3) - 0.5);
+      return (
+        `<rect x="${(780 + a * 330).toFixed(1)}" y="${(20 + b * 390).toFixed(1)}" width="${(3 + 3 * c).toFixed(1)}" ` +
+        `height="${(5 + 2 * d).toFixed(1)}" rx="1" fill="${colors[i % 5]}" style="--up:${(-b * 390 - 10).toFixed(0)}px;` +
+        `--down:${((1 - b) * 390 + 10).toFixed(0)}px;--side:${side.toFixed(0)}px;${move(9 - 3 * c, d)}"/>`
+      );
+    })}</g>`;
+  };
+
+  /** A wooden cross with a purple cloth. It never moves. */
+  const cross = () =>
+    stand(
+      130,
+      -228,
+      `${shade(15)}<path d="M-3.5 0V-70H3.5V0ZM-21 -53V-46H21V-53Z" fill="#7a5a3d"/><path d="M3.5 0V-70L5.5 -71.5V-1ZM21 ` +
+        `-53V-46L23 -47.5V-54.5L-19 -54.5L-21 -53Z" fill="#573f2a"/><path d="M-19 -54C-12 -44 12 -44 19 -54L15 -30C12 -36 ` +
+        `10 -40 0 -40C-10 -40 -12 -36 -15 -24Z" fill="#6f4aa8"/>`,
+      1.1,
+    );
+
+  /** Two bicycles, for a ride in the early morning, as many people do on Ascension Day. */
+  const bikes = () => {
+    const bike = (color) =>
+      `<ellipse cy="1" rx="26" ry="4" class="shadow"/><g fill="none" stroke-linecap="round"><g class="iron" ` +
+      `stroke-width="2"><circle cx="-16" cy="-10" r="10"/><circle cx="16" cy="-10" r="10"/></g><path d="M-16 -10L-7 -25H10L` +
+      `-1 -10H-16M-1 -10L-8 -28M16 -10L9 -31" stroke="${color}" stroke-width="2.6"/><path d="M-12 -29H-4M9 -31L3 -33M9 ` +
+      `-31L12 -34" stroke="#c9b08a" stroke-width="2.6"/></g>`;
+    const mist = [[800, 330, 90, 9], [930, 392, 120, 10], [1040, 430, 80, 8]].map(
+      ([x, y, w, h]) => `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}"/>`,
+    ); // prettier-ignore
+    return (
+      stand(134, -222, bike("#e8604c"), 1.05) +
+      stand(98, -234, bike("#4f9bd9"), 1.05) +
+      `<g class="mist" style="${move(14, 0.2)}">${mist.join("")}</g>`
+    );
+  };
+
+  const stem = (d, w = 2) => `<path d="${d}" fill="none" stroke="#4c8052" stroke-width="${w}" stroke-linecap="round"/>`;
+  /** Tulips, and a big bunch of flowers at the door. */
+  const flowers = () => {
+    const colors = ["#ff7ab8", "#ffd60a", "#e8385c", "#ff9f0a", "#b79cff"];
+    const tulip = (x, h, color) =>
+      stem(`M${x} 0V${-h}M${x} ${(-h * 0.35).toFixed(1)}q5 -3 6 -8`) +
+      `<path d="M${x - 5} ${-h - 7}L${x - 2.4} ${-h - 3}L${x} ${-h - 8}L${x + 2.4} ${-h - 3}L${x + 5} ${-h - 7}V${-h}A5 5 0 0 ` +
+      `1 ${x - 5} ${-h}Z" fill="${color}"/>`;
+    const bed = [104, 122, 140, 158].map((x, i) =>
+      stand(x, -236, [-7, 0, 7].map((dx, k) => tulip(dx, 13 + ((i + k) % 3) * 4, colors[(i + k) % 5])).join(""), 1.05),
+    );
+    const bunch = [[-9, -22, 0], [0, -28, 2], [9, -22, 1], [-4, -18, 3], [5, -17, 4]].map(
+      ([x, y, c]) =>
+        `<circle cx="${x}" cy="${y}" r="6" fill="${colors[c]}"/><circle cx="${x}" cy="${y}" r="2.2" fill="#fff5c9"/>`,
+    ); // prettier-ignore
+    const heart = `<g transform="translate(0 -44)"><path d="${HEART}" fill="#ff5c7a" class="beat" style="${move(1.6)}"/></g>`;
+    return (
+      bed.join("") +
+      stand(-14, -252, `${shade(11)}<path d="M-8 -12L-5 0H5L8 -12Z" fill="#f1e6d6"/>${bunch.join("")}${heart}`, 1.15)
+    );
+  };
+
+  /** A white dove that flies around above the home. */
+  const dove = () =>
+    `<g transform="translate(930 74)"><g class="glide" style="${move(16, 0.3)}"><path d="M-14 2C-6 -7 8 -7 15 -3L22 -5L18 1` +
+    `C10 9 -4 10 -14 2Z" class="bird"/><path d="M-14 2L-27 -3L-25 3L-28 8Z" class="bird"/><g class="flap" ` +
+    `style="${move(0.9)}"><path d="M-3 0C-8 -16 -20 -24 -28 -24C-18 -14 -14 -6 -6 3Z" class="bird"/><path d="M4 -2C6 -18 0 ` +
+    `-30 -8 -34C-6 -20 -6 -10 -4 1Z" class="bird"/></g><circle cx="16" cy="-2.6" r="1.1" fill="#33363d"/>` +
+    `${stem("M21 -4.4L26 -2.4M24 -3L27 -6M26 -2.4L30 -4", 1.8)}</g></g>`;
+
+  /** A barbecue with smoke, and a present. */
+  const barbecue = () => {
+    const smoke = list(
+      3,
+      (i) =>
+        `<circle cx="${i * 5 - 5}" cy="-42" r="${5 + i}" class="float" style="--off:${-10 - 14 * i}px;${move(4.5, i / 3)}"/>`,
+    );
+    return (
+      gift(150, -240, 0, 14, "#3f6fc4", "#ffffff") +
+      stand(
+        112,
+        -226,
+        `${shade(18)}<path d="M-9 -20L-14 0M9 -20L14 0M0 -18V-2" class="iron" stroke-width="2.6" stroke-linecap="round"/>` +
+          `<path d="M-18 -31H18C18 -20 9 -15 0 -15C-9 -15 -18 -20 -18 -31Z" fill="#b8372f"/><ellipse cy="-31" rx="18" ` +
+          `ry="5.4" fill="#2c2623"/><g fill="#ff9f0a"><circle cx="-8" cy="-30" r="1.6"/><circle cx="3" cy="-29" r="1.8"/>` +
+          `<circle cx="9" cy="-31" r="1.4"/></g><g fill="#a8623c"><ellipse cx="-6" cy="-33" rx="5" ry="2.2"/><ellipse ` +
+          `cx="6" cy="-32.6" rx="5" ry="2.2"/></g><g class="smoke">${smoke}</g>`,
+        1.1,
+      )
+    );
+  };
+
+  /** White carnations, the flower of the Dutch veterans. */
+  const carnations = () =>
+    [[-60, -236], [-34, -234], [-14, -236]]
+      .map(([x, y], i) =>
+        stand(
+          x,
+          y,
+          [-6, 1, 8]
+            .map((dx, k) => {
+              const h = 17 + ((i + k) % 3) * 4;
+              return (
+                `${stem(`M${dx} 0V${3 - h}`)}<circle cx="${dx}" cy="${-h}" r="5" fill="#ffffff" stroke="#cfd4de"/>` +
+                `<path d="M${dx - 3} ${-h}h6M${dx} ${-h - 3}v6" stroke="#cfd4de"/>`
+              );
+            })
+            .join(""),
+        ),
+      )
+      .join(""); // prettier-ignore
+
+  /** The coach of Prinsjesdag with two horses. */
+  const coach = () => {
+    const horse = (dx, color, mane, i) =>
+      `<g transform="translate(${dx} 0)">${bob(
+        i,
+        `<path d="M-9 -15L-11 -7L-9 0M-5 -14L-5 0M7 -14L6 0M10 -15L13 -8L11 0" fill="none" stroke="${color}" ` +
+          `stroke-width="3.4" stroke-linecap="round"/><path d="M-13 -22C-10 -27 4 -26 8 -25C11 -31 13 -36 16 -40C20 -43 25 ` +
+          `-40 27 -36L33 -30C33 -26 29 -26 26 -28L22 -30C20 -24 17 -17 13 -14C6 -11 -8 -11 -12 -14C-15 -16 -15 -20 -13 ` +
+          `-22Z" fill="${color}"/><path d="M-13 -21C-19 -20 -19 -12 -17 -7M7 -26C10 -33 12 -38 16 -41" fill="none" ` +
+          `stroke="${mane}" stroke-width="3.4" stroke-linecap="round"/><path d="M17 -40L18 -45L21 -41Z" fill="${color}"/>` +
+          `<circle cx="24" cy="-35" r="1.1" fill="#1d1712"/><path d="M-3 -26V-12M27 -36L24 -28L6 -20" fill="none" ` +
+          `stroke="#8f2430" stroke-width="1.6"/>`,
+      )}</g>`;
+    const wheel = (x, r) =>
+      `<circle cx="${x}" cy="${-r}" r="${r}" fill="none" stroke="#d9a520" stroke-width="2.4"/><path d="M${x - r} ${-r}H${x + r}` +
+      `M${x} ${-2 * r}V0" stroke="#d9a520" stroke-width="1.4"/>`;
+    return parade(
+      26,
+      `<g transform="scale(1.05)"><ellipse cx="22" cy="2" rx="70" ry="6" class="shadow"/><path d="M14 -16H84" ` +
+        `stroke="#7a5a3d" stroke-width="2"/><path d="M-32 -40H14L9 -14C0 -9 -18 -9 -27 -14Z" fill="#c8921a"/><path ` +
+        `d="M-28 -37H-11V-20H-25ZM-7 -37H10L7 -20H-7Z" fill="#aedcf0" fill-opacity=".9"/><path d="M-35 -40C-28 -49 10 -49 ` +
+        `17 -40Z" fill="#e3b341"/><path d="M-13 -47L-12 -54L-9 -50L-7 -55L-5 -50L-2 -54L-1 -47Z" fill="#ffd60a"/><path ` +
+        `d="M17 -27H27V-18H14Z" fill="#8f2430"/>${wheel(-20, 10)}${wheel(12, 8)}${horse(50, "#7d5c40", "#3c2a1d", 0)}` +
+        `${horse(64, "#a07b57", "#5b4128", 1)}</g>`,
+    );
+  };
+
+  /** A dog and a cat in the grass. */
+  const pets = () =>
+    stand(
+      118,
+      -226,
+      `${shade(17)}<g class="wag" style="${move(0.5)}"><path d="M-14 -17C-20 -22 -21 -28 -18 -31" fill="none" ` +
+        `stroke="#b9824c" stroke-width="4" stroke-linecap="round"/></g><path d="M-14 -19C-12 -24 6 -24 10 -21L11 -8C4 -5 -10 ` +
+        `-5 -14 -8Z" fill="#c08a52"/><path d="M-11 -9V0M-5 -8V0M5 -8V0M9 -9V0" stroke="#a8743f" stroke-width="4" ` +
+        `stroke-linecap="round"/><path d="M7 -33C14 -36 20 -32 20 -27L27 -25C28 -21 24 -19 19 -19C12 -17 6 -21 7 -33Z" ` +
+        `fill="#c08a52"/><path d="M8 -33C3 -33 2 -24 5 -21C9 -22 11 -29 8 -33Z" fill="#7d5227"/><circle cx="17" cy="-28" ` +
+        `r="1.5" fill="#1d1712"/><circle cx="27" cy="-24" r="2" fill="#1d1712"/><path d="M8 -20L14 -18" stroke="#e8385c" ` +
+        `stroke-width="3"/>`,
+      1.1,
+    ) +
+    stand(
+      -22,
+      -240,
+      `${shade(11)}<g class="wag" style="${move(2.2, 0.4)}"><path d="M9 -4C19 -4 20 -14 15 -19" fill="none" ` +
+        `stroke="#7f858f" stroke-width="3.6" stroke-linecap="round"/></g><path d="M-8 0C-10 -14 -5 -20 0 -20C6 -20 11 -12 9 ` +
+        `0Z" fill="#9aa0aa"/><circle cy="-24" r="7.6" fill="#9aa0aa"/><path d="M-7 -28L-6 -36L-1 -31ZM7 -28L6 -36L1 -31Z" ` +
+        `fill="#9aa0aa"/><path d="M-3.4 0C-4 -9 4 -9 3.4 0Z" fill="#e6e9ee"/><circle cx="-2.8" cy="-25" r="1.2" ` +
+        `fill="#24401f"/><circle cx="2.8" cy="-25" r="1.2" fill="#24401f"/><path d="M0 -22.4V-21M-5 -22H-11M5 -22H11" ` +
+        `stroke="#4a4d55" stroke-width=".9"/>`,
+      1.1,
+    );
+
+  /** Pumpkins with light inside, and bats. */
+  const pumpkins = () => {
+    const pumpkin = (x, y, size) =>
+      stand(
+        x,
+        y,
+        `${shade(16)}<ellipse cx="-8" cy="-11" rx="8" ry="11" fill="#d96a16"/><ellipse cx="8" cy="-11" rx="8" ry="11" ` +
+          `fill="#c25a0e"/><ellipse cy="-11" rx="9" ry="12" fill="#f07c1e"/>${stem("M-1 -22C-1 -27 2 -28 5 -28", 3)}` +
+          `<path d="M-8 -13L-4 -18L-2 -13ZM2 -13L5 -18L9 -13ZM-9 -9L-5.5 -7L-3 -9L0 -6.5L3 -9L5.5 -7L9 -9C7 -1 -7 -1 -9 ` +
+          `-9Z" fill="#ffe27a" class="glowing" style="${move(1.9, random(x))}"/>`,
+        size,
+      );
+    const bat = (x, y, size, i) =>
+      `<g transform="translate(${x} ${y}) scale(${size})"><g class="glide" style="${move(9 + 2 * i, random(i * 3.1))}">` +
+      `<path d="M0 -3L2.5 -7L3.5 -3C8 -9 16 -10 24 -6C19 -4 18 0 17 4C13 1 10 1 7 5L0 8L-7 5C-10 1 -13 1 -17 4C-18 0 -19 ` +
+      `-4 -24 -6C-16 -10 -8 -9 -3.5 -3L-2.5 -7Z" class="bat flap" style="${move(0.55, i * 0.3)}"/></g></g>`;
+    return (
+      pumpkin(-18, -246, 1.15) +
+      pumpkin(4, -238, 0.8) +
+      pumpkin(112, -230, 1.3) +
+      pumpkin(140, -222, 0.95) +
+      bat(850, 74, 0.9, 0) +
+      bat(980, 52, 1.1, 1) +
+      bat(1040, 124, 0.8, 2) +
+      bat(915, 128, 0.65, 3)
+    );
+  };
+
+  /** A child with a warm coat, and something on a stick. */
+  const child = (dx, coat, i, top, hat = "") => {
+    const cap = `<path d="M-5.5 -24A5.5 5.5 0 0 1 5.5 -24Z" fill="${coat}"/><circle cy="-30" r="1.8" fill="#ffffff"/>`;
+    return (
+      `<g transform="translate(${dx} ${(dx * 0.577).toFixed(1)})">${shade(8, 3)}` +
+      bob(
+        i,
+        `<path d="M-3 -4V0M3 -4V0" stroke="#3a3c42" stroke-width="3" stroke-linecap="round"/><path d="M-7 -3L-4.5 -19H4.5L7 ` +
+          `-3Z" fill="${coat}"/><circle cy="-23" r="5" fill="#e5b894"/>${hat || cap}<path d="M3 -14L12 -20L13 -32" ` +
+          `fill="none" stroke="#a98b63" stroke-width="1.6" stroke-linecap="round"/>${top}`,
+      ) +
+      `</g>`
+    );
+  };
+  /** Children with paper lanterns, that go from door to door. */
+  const lanterns = () => {
+    const colors = ["#ffb02e", "#ff6b6b", "#7ed957", "#64d2ff", "#ff9ff3"];
+    const coats = ["#4f7fc9", "#b8455a", "#4c8a5c", "#8a63c9", "#c98a3c"];
+    const lantern = (c) =>
+      `<circle cx="13" cy="-26" r="13" fill="${c}" fill-opacity=".2"/><path d="M8 -31H18L19.5 -26L18 -20H8L6.5 -26Z" ` +
+      `fill="${c}"/><path d="M11 -31V-20M15 -31V-20" stroke="#ffffff" stroke-opacity=".6"/>`;
+    return parade(34, colors.map((c, i) => child(-24 * i, coats[i], i, lantern(c))).join(""));
+  };
+  /** The star, and three children as the three kings. */
+  const kings = () => {
+    const crown = (c) => `<path d="M-5.5 -25V-32L-2.5 -29L0 -33L2.5 -29L5.5 -32V-25Z" fill="${c}"/>`;
+    const star = `<path d="${STAR}" transform="translate(13 -36) scale(.8)" fill="#ffe27a"/>`;
+    const people = [["#6f4aa8", "#ffd60a"], ["#b8372f", "#ffd98a"], ["#2f6b8a", "#ffd60a"]]; // prettier-ignore
+    return (
+      `<g transform="translate(1010 62)"><g class="glowing" style="${move(3.6)}"><circle r="26" fill="#ffe27a" ` +
+      `fill-opacity=".14"/><path d="${STAR}" transform="scale(1.7)" fill="#ffe27a"/></g><path d="M-14 12L-62 44M-9 16L-40 ` +
+      `50" stroke="#ffe27a" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/></g>` +
+      parade(34, people.map(([coat, gold], i) => child(-26 * i, coat, i, i ? "" : star, crown(gold))).join(""))
+    );
+  };
+
+  /** Everything that stands around the home, by the name of the picture. */
+  const around = {
+    eggs,
+    half: () => flag(true, false),
+    flag: () => flag(false, false),
+    orange: () => bunting(["#ff7f1a", "#ffa04d"]) + flag(false, true),
+    carnations: () => flag(false, false) + carnations(),
+    carnival: () =>
+      bunting(["#e8385c", "#ffd60a", "#30d158"]) + stand(-44, -246, '<path d="M0 0V-82" class="pole"/>') + confetti(),
+    gifts,
+    snow: tree,
+    hearts,
+    cross,
+    bikes,
+    flowers,
+    dove,
+    barbecue,
+    coach,
+    pets,
+    pumpkins,
+    lanterns,
+    kings,
+  };
+
+  return {
+    /** Behind the home, for the part of the picture [x, y, width, height]: snow on the floor and in the air, or fireworks. */
+    behind: (look, [x, y, w, h]) =>
+      look === "snow"
+        ? `<ellipse cx="628" cy="440" rx="640" ry="300" fill="url(#w-fade)" class="field"/>${snow(x, y, w, h, 34, 5)}`
+        : look === "fireworks" || look === "rockets"
+          ? fireworks(x + w, look === "fireworks")
+          : "",
+    /** Around the home, and the snow in front of it. The battery stands in front of this, so its values stay readable. */
+    front: (look, home, [x, y, w, h]) =>
+      (around[look] ? around[look](home) : "") + (look === "snow" ? snow(x, y, w, h, 34, 71) : ""),
+    /** The grass, for a home on land. */
+    lawn: (season) => shape([[-160, -446], [250, -446], [250, -224], [-160, -224]], `lawn-${season}`), // prettier-ignore
+  };
+})();
+
 // --- src/card/wall.js ---
 
 // The wall display: the picture of the battery (see card/scene.js) with the charge, five values with their line of today,
@@ -4668,10 +5965,13 @@ class DynamisCardWall {
       `<svg class="scene" viewBox="${part.map((v) => Number(v.toFixed(1))).join(" ")}" aria-hidden="true">` +
       `${this._scene(m, names, part)}</svg>`;
     const words = `<p class="sr">${this._wallWords(m)}</p>`;
+    // With the panels on the roof, nothing stands on the left, so the picture moves to the middle.
+    const [aside, far] = this._config.roof_panels ? DYNAMIS_ASIDE : [0, 0];
+    const [x, ...rest] = DYNAMIS_SCENE_SMALL;
     if (small)
       return (
         `<div class="wall small" style="--h:${H}px">${words}<div class="w-top">${this._wallCharge(m)}${this._wallClock()}</div>` +
-        `${picture(DYNAMIS_SCENE_SMALL, false)}${this._wallValues(m)}<div class="lives">${this._livesHtml(m)}</div></div>`
+        `${picture([x + aside, ...rest], false)}${this._wallValues(m)}<div class="lives">${this._livesHtml(m)}</div></div>`
       );
     // The picture fills the room above the strip, whatever the shape of the screen is.
     const shape = W / Math.max(1, H - W * 0.094);
@@ -4679,7 +5979,7 @@ class DynamisCardWall {
     const high = wide / shape;
     return (
       `<div class="wall" style="--h:${H}px">${words}` +
-      `${picture([(1240 - wide) / 2, (660 - high) / 2, wide, high], true)}<div class="w-strip">` +
+      `${picture([(1240 - wide) / 2 + far, (660 - high) / 2, wide, high], true)}<div class="w-strip">` +
       `${this._wallCharge(m)}<div class="lives">${this._livesHtml(m)}</div>${this._wallClock()}</div></div>`
     );
   }
@@ -7545,6 +8845,8 @@ dynamisMix(
   DynamisCardSky,
   DynamisCardStreet,
   DynamisCardScene,
+  DynamisCardHomes,
+  DynamisCardHolidays,
   DynamisCardWall,
   DynamisCardDashboard,
   DynamisCardTables,
@@ -7619,6 +8921,14 @@ const DYNAMIS_ED_EN = {
     kiosk: "Wall display",
     show_clock: "Clock",
     show_date: "Date",
+    home_type: "Home",
+    roof_panels: "Solar panels on the roof",
+    show_garden: "Garden",
+    show_car: "Electric car",
+    light_at_night: "Light only at night",
+    show_neighbors: "Lights of the neighbors",
+    holidays: "Holidays",
+    holiday_days: "Which holidays",
     pixel_shift: "Pixel shift",
   },
   hint: {
@@ -7653,7 +8963,7 @@ const DYNAMIS_ED_EN = {
     show_average_line: "The average as a dashed line, with its value, for the cell voltage and the temperature.",
     average_line_size: "The thickness of the average line.",
     show_legend: "The names and values above every chart.",
-    show_controls: "All buttons of the card. A wall display above 1600 px never shows them.",
+    show_controls: "All buttons of the card. A wall display never shows them.",
     show_view_button: "Dashboard, Traces, and the extra views.",
     show_period_button: "The arrows and the calendar.",
     show_resolution_button: "Switch between the steps that fit the period, from 1 minute to a month.",
@@ -7676,6 +8986,14 @@ const DYNAMIS_ED_EN = {
       "The battery in 3D, without buttons, on a screen of about 8 inches or larger. A smaller screen shows the views.",
     show_clock: "The time at the bottom right.",
     show_date: "The date below the time.",
+    home_type: "The building in the picture. Only your home follows the power.",
+    roof_panels: "In place of panels on the ground.",
+    show_garden: "Trees and grass that change with the season.",
+    show_car: "With a charging station. It does not show whether a car charges.",
+    light_at_night: "Off: the windows have light when power goes to the home.",
+    show_neighbors: "A simulation, for a building with more homes. It knows nothing about real neighbors.",
+    holidays: "Decorations around the home, with motion or as a still picture.",
+    holiday_days: "All of them in the Netherlands. Elsewhere Easter, Christmas, and New Year are on.",
     pixel_shift: "Moves the picture slightly every five minutes, against burn-in.",
   },
   opt: {
@@ -7709,6 +9027,42 @@ const DYNAMIS_ED_EN = {
     0: "None",
     12: "12 h",
     24: "24 h",
+    modern: "Modern house",
+    detached: "Detached house",
+    semi_detached: "Semi-detached house",
+    terraced: "Terraced house",
+    canal_house: "Canal house",
+    bungalow: "Bungalow",
+    villa: "Villa",
+    farmhouse: "Farmhouse",
+    tiny_house: "Tiny house",
+    houseboat: "Houseboat",
+    apartment: "Apartment building",
+    apartment_luxury: "Luxury apartments",
+    penthouse: "Penthouse",
+    animated: "With motion",
+    still: "Still picture",
+    off: "Off",
+    new_year: "New Year",
+    epiphany: "Epiphany",
+    carnival: "Carnival",
+    valentines_day: "Valentine's Day",
+    good_friday: "Good Friday",
+    easter: "Easter",
+    kings_day: "King's Day",
+    remembrance_day: "Remembrance Day",
+    liberation_day: "Liberation Day",
+    ascension_day: "Ascension Day",
+    mothers_day: "Mother's Day",
+    pentecost: "Pentecost",
+    fathers_day: "Father's Day",
+    veterans_day: "Veterans' Day",
+    princes_day: "Budget Day",
+    animal_day: "World Animal Day",
+    halloween: "Halloween",
+    saint_martin: "Saint Martin",
+    sinterklaas: "Sinterklaas",
+    christmas: "Christmas",
   },
   section: {},
   ui: {
@@ -7776,6 +9130,14 @@ const DYNAMIS_ED_NL = {
     kiosk: "Wandscherm",
     show_clock: "Klok",
     show_date: "Datum",
+    home_type: "Woning",
+    roof_panels: "Zonnepanelen op het dak",
+    show_garden: "Tuin",
+    show_car: "Elektrische auto",
+    light_at_night: "Alleen licht als het donker is",
+    show_neighbors: "Lampen van de buren",
+    holidays: "Feestdagen",
+    holiday_days: "Welke feestdagen",
     pixel_shift: "Pixelverschuiving",
   },
   hint: {
@@ -7810,7 +9172,7 @@ const DYNAMIS_ED_NL = {
     show_average_line: "Het gemiddelde als stippellijn, met de waarde, bij de celspanning en de temperatuur.",
     average_line_size: "De dikte van de gemiddelde lijn.",
     show_legend: "De namen en waarden boven elke grafiek.",
-    show_controls: "Alle knoppen van de kaart. Een wandscherm boven 1600 px toont ze nooit.",
+    show_controls: "Alle knoppen van de kaart. Een wandscherm toont ze nooit.",
     show_view_button: "Dashboard, Verloop en de extra weergaven.",
     show_period_button: "De pijlen en de kalender.",
     show_resolution_button: "Wissel tussen de stappen die bij de periode passen, van 1 minuut tot een maand.",
@@ -7833,6 +9195,14 @@ const DYNAMIS_ED_NL = {
       "De accu in 3D, zonder knoppen, op een scherm van ongeveer 8 inch of groter. Een kleiner scherm toont de weergaven.",
     show_clock: "De tijd rechtsonder.",
     show_date: "De datum onder de tijd.",
+    home_type: "Het gebouw in het beeld. Alleen jouw woning volgt het vermogen.",
+    roof_panels: "In plaats van panelen op de grond.",
+    show_garden: "Bomen en gras die veranderen met het seizoen.",
+    show_car: "Met een laadpaal. Toont niet of er een auto laadt.",
+    light_at_night: "Uit: de ramen zijn verlicht als er vermogen naar huis gaat.",
+    show_neighbors: "Een simulatie, voor een gebouw met meer woningen. Weet niets van echte buren.",
+    holidays: "Versiering rond de woning, bewegend of als stil beeld.",
+    holiday_days: "Allemaal in Nederland. Elders staan Pasen, Kerst en Oud en Nieuw aan.",
     pixel_shift: "Verschuift het beeld elke vijf minuten een beetje, tegen inbranden.",
   },
   opt: {
@@ -7866,6 +9236,42 @@ const DYNAMIS_ED_NL = {
     0: "Geen",
     12: "12 uur",
     24: "24 uur",
+    modern: "Moderne woning",
+    detached: "Vrijstaande woning",
+    semi_detached: "Twee-onder-een-kap",
+    terraced: "Rijtjeshuis",
+    canal_house: "Grachtenpand",
+    bungalow: "Bungalow",
+    villa: "Villa",
+    farmhouse: "Boerderij",
+    tiny_house: "Tiny house",
+    houseboat: "Woonboot",
+    apartment: "Appartementencomplex",
+    apartment_luxury: "Luxe appartementen",
+    penthouse: "Penthouse",
+    animated: "Bewegend",
+    still: "Stil beeld",
+    off: "Uit",
+    new_year: "Oud en Nieuw",
+    epiphany: "Driekoningen",
+    carnival: "Carnaval",
+    valentines_day: "Valentijnsdag",
+    good_friday: "Goede Vrijdag",
+    easter: "Pasen",
+    kings_day: "Koningsdag",
+    remembrance_day: "Dodenherdenking",
+    liberation_day: "Bevrijdingsdag",
+    ascension_day: "Hemelvaartsdag",
+    mothers_day: "Moederdag",
+    pentecost: "Pinksteren",
+    fathers_day: "Vaderdag",
+    veterans_day: "Veteranendag",
+    princes_day: "Prinsjesdag",
+    animal_day: "Dierendag",
+    halloween: "Halloween",
+    saint_martin: "Sint-Maarten",
+    sinterklaas: "Sinterklaas",
+    christmas: "Kerst",
   },
   section: {
     Sensors: "Sensoren",
@@ -7907,8 +9313,8 @@ const DYNAMIS_ED = {
 // The form of the visual editor (DYNAMIS_FORM): sections and rows.
 
 /**
- * Visual editor rows, in the same order as the options in DYNAMIS_DEFAULTS. Row types: text, num, bool, select, seg. `dep`
- * greys a row out while that option is off, or while it is not the value `is`.
+ * Visual editor rows, in the same order as the options in DYNAMIS_DEFAULTS. Row types: text, num, bool, select, seg, set (a
+ * list of names). `dep` greys a row out while that option is off, or while it is not one of the values `is`.
  */
 const DYNAMIS_FORM = [
   {
@@ -7922,7 +9328,7 @@ const DYNAMIS_FORM = [
     title: "Solar panels",
     rows: [
       { k: "panel_direction", t: "select", o: DYNAMIS_DIRECTIONS },
-      { k: "panel_azimuth", t: "num", u: "°", dep: "panel_direction", is: "custom" },
+      { k: "panel_azimuth", t: "num", u: "°", dep: "panel_direction", is: ["custom"] },
     ],
   },
   {
@@ -8026,6 +9432,15 @@ const DYNAMIS_FORM = [
       { k: "kiosk", t: "bool" },
       { k: "show_clock", t: "bool", dep: "kiosk" },
       { k: "show_date", t: "bool", dep: "kiosk" },
+      { k: "home_type", t: "select", o: Object.keys(DYNAMIS_HOMES), dep: "kiosk" },
+      { k: "roof_panels", t: "bool", dep: "kiosk" },
+      { k: "show_garden", t: "bool", dep: "kiosk" },
+      { k: "show_car", t: "bool", dep: "kiosk" },
+      { k: "light_at_night", t: "bool", dep: "kiosk" },
+      // Only a building with more homes has neighbors.
+      { k: "show_neighbors", t: "bool", dep: "home_type", is: DYNAMIS_SHARED_HOMES },
+      { k: "holidays", t: "seg", o: DYNAMIS_MOTION, dep: "kiosk" },
+      { k: "holiday_days", t: "set", o: DYNAMIS_HOLIDAYS, dep: "holidays", is: ["animated", "still"] },
       { k: "pixel_shift", t: "bool", dep: "kiosk" },
     ],
   },
@@ -8083,12 +9498,17 @@ const DYNAMIS_EDITOR_CSS = `
 .sl select{appearance:none;-webkit-appearance:none;width:100%;padding-inline-end:30px;text-align:start;cursor:pointer}
 .sl svg{position:absolute;inset-inline-end:10px;top:50%;width:14px;height:14px;margin-top:-7px;color:var(--label2);
   pointer-events:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.set{display:flex;flex-wrap:wrap;gap:8px}
+.set button{min-height:36px;padding:0 13px;border:0;border-radius:18px;background:var(--fill);color:var(--label);font:inherit;
+  font-size:var(--t-foot);cursor:pointer}
+.set button[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);font-weight:600}
+.set button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .er.stack .seg{width:100%}
 .er:not(.stack) .seg{flex:none;min-width:150px}
 .er .sw{min-height:44px;flex:none}.er .sw .swl{display:none}
 .er:has(.sw) .lb{cursor:default}
 .foot{padding:4px 16px 0;text-align:center;font-size:12px;color:var(--label2)}
-@media (pointer:coarse){.er input,.er select{font-size:16px;min-height:44px}}
+@media (pointer:coarse){.set button{min-height:44px;border-radius:22px}.er input,.er select{font-size:16px;min-height:44px}}
 @media (prefers-reduced-motion:reduce){.body,.sec .sh .chev,.er{transition:none}}
 @media (prefers-contrast:more){.er+.er{border-top-color:var(--label2)}.list{box-shadow:inset 0 0 0 1px var(--label2)}}
 ${DYNAMIS_CSS_CTL}
@@ -8118,6 +9538,9 @@ class DynamisCardEditor extends HTMLElement {
     this._hass = hass;
     // The language is only known once Home Assistant passes `hass`: build the texts again when it differs.
     if (this._built && this._builtLang !== this._lang()) this._build();
+    // The country decides which holidays are on by default.
+    else if (this._built && this._country !== (hass.config || {}).country) this._sync();
+    this._country = (hass.config || {}).country;
     this._applyScheme();
   }
 
@@ -8159,7 +9582,7 @@ class DynamisCardEditorForm {
     const label = esc(this._e("label", r.k));
     const hint = esc(this._e("hint", r.k) || "");
     const opt = (o) => esc(this._e("opt", o) || o);
-    const stack = r.t === "text" || (r.t === "seg" && r.o.length > 2);
+    const stack = ["text", "set"].includes(r.t) || (r.t === "seg" && r.o.length > 2);
     let ctl;
     if (r.t === "seg") {
       ctl =
@@ -8182,6 +9605,9 @@ class DynamisCardEditorForm {
         `<div class="sl"><select data-s="${r.k}" aria-label="${label}">` +
         r.o.map((o) => `<option value="${o}">${opt(o)}</option>`).join("") +
         `</select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9.5 5-4.5 5 4.5M7 14.5l5 4.5 5-4.5"/></svg></div>`;
+    } else if (r.t === "set") {
+      const item = (o) => `<button type="button" aria-pressed="false" data-d="${r.k}" data-v="${o}">${opt(o)}</button>`;
+      ctl = `<div class="set" role="group" aria-label="${label}">${r.o.map(item).join("")}</div>`;
     } else if (r.t === "num") {
       // The decimal keyboard of a phone has no minus sign.
       const mode = DYNAMIS_NUMBERS[r.k].min < 0 ? "text" : "decimal";
@@ -8237,6 +9663,7 @@ class DynamisCardEditorForm {
         sec.dataset.open = String(open);
         b.setAttribute("aria-expanded", String(open));
       } else if (b.dataset.k) this._set(b.dataset.k, b.dataset.v);
+      else if (b.dataset.d) this._toggle(b.dataset.d, b.dataset.v);
       else if (b.dataset.b) this._set(b.dataset.b, b.getAttribute("aria-checked") !== "true");
     });
     root.addEventListener("change", (e) => {
@@ -8291,6 +9718,29 @@ class DynamisCardEditorSync {
     this._sync();
   }
 
+  /** The names that are on in a list. `auto` is the list that fits the country of Home Assistant. */
+  _list(key) {
+    const v = this._val(key);
+    return Array.isArray(v) ? v : dynamisOwnHolidays(this._hass);
+  }
+
+  /** Turns one name of a list on or off. The list goes away when it is the same as the automatic one. */
+  _toggle(key, name) {
+    const now = this._list(key);
+    const next = DYNAMIS_HOLIDAYS.filter((d) => (d === name ? !now.includes(d) : now.includes(d)));
+    this._set(key, String(next) === String(dynamisOwnHolidays(this._hass)) ? undefined : next);
+  }
+
+  /** Whether a row has no effect, because the option above it is off or has another value, or has no effect itself. */
+  _idle(row) {
+    const { dep, is } = row.dataset;
+    if (!dep) return false;
+    const value = this._val(dep);
+    const on = is ? is.split(",").includes(String(value)) : !!value;
+    const above = this.shadowRoot.querySelector(`.er[data-row="${dep}"]`);
+    return !on || (!!above && this._idle(above));
+  }
+
   /** Updates values in place so inputs keep focus while the user types. */
   _sync() {
     const root = this.shadowRoot;
@@ -8303,6 +9753,9 @@ class DynamisCardEditorSync {
       seg.classList.toggle("none", idx < 0);
     });
     root.querySelectorAll("[data-b]").forEach((b) => b.setAttribute("aria-checked", String(!!this._val(b.dataset.b))));
+    root
+      .querySelectorAll("[data-d]")
+      .forEach((b) => b.setAttribute("aria-pressed", String(this._list(b.dataset.d).includes(b.dataset.v))));
     root.querySelectorAll("[data-s]").forEach((el) => (el.value = String(this._val(el.dataset.s))));
     root.querySelectorAll("[data-t],[data-n]").forEach((el) => {
       // A field with an invalid entry keeps what the user typed, so the message stays next to it.
@@ -8311,8 +9764,7 @@ class DynamisCardEditorSync {
     });
     // Rows that depend on another option are greyed out and inert while it is off.
     root.querySelectorAll(".er[data-dep]").forEach((row) => {
-      const value = this._val(row.dataset.dep);
-      const off = row.dataset.is ? value !== row.dataset.is : !value;
+      const off = this._idle(row);
       row.classList.toggle("off", off);
       row.querySelectorAll("input,select,button").forEach((el) => (el.disabled = off));
     });

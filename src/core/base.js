@@ -79,12 +79,21 @@
  *                              shortest side is 600 px or more; a smaller screen shows the views. It is dark, unless
  *                              color_scheme is light.
  *     show_clock, show_date    The time and the date on it (true by default).
+ *     home_type                The home: modern (default) | detached | semi_detached | terraced | canal_house | bungalow |
+ *                              villa | farmhouse | tiny_house | houseboat | apartment | apartment_luxury | penthouse.
+ *     roof_panels              The solar panels on the roof in place of on the ground (false by default).
+ *     show_garden, show_car    Trees and grass, and an electric car (false by default). They are only a picture.
+ *     light_at_night           Light in the home when it is dark, in place of when power goes to it (false by default).
+ *     show_neighbors           A simulation of the lights of the neighbors (false by default).
+ *     holidays                 Decorations on holidays: animated (default) | still | off.
+ *     holiday_days             auto (default: all Dutch holidays in the Netherlands, and elsewhere Easter, Christmas, and
+ *                              New Year), or a list of the names in DYNAMIS_HOLIDAYS.
  *     pixel_shift              Moves its content slightly every five minutes, against burn-in.
  *
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.5";
+const DYNAMIS_VERSION = "0.13.0.6";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -106,6 +115,31 @@ const DYNAMIS_PAD = { compact: 16, regular: 20, wall: 0 };
 const DYNAMIS_WALL_PX = 600;
 /** The side to which the solar panels look. */
 const DYNAMIS_DIRECTIONS = ["south", "southeast_southwest", "east_west", "custom"];
+/** The holidays of the wall display in the order of the year, and those that show outside the Netherlands. */
+const DYNAMIS_HOLIDAYS = [
+  "new_year",
+  "epiphany",
+  "carnival",
+  "valentines_day",
+  "good_friday",
+  "easter",
+  "kings_day",
+  "remembrance_day",
+  "liberation_day",
+  "ascension_day",
+  "mothers_day",
+  "pentecost",
+  "fathers_day",
+  "veterans_day",
+  "princes_day",
+  "animal_day",
+  "halloween",
+  "saint_martin",
+  "sinterklaas",
+  "christmas",
+];
+const DYNAMIS_HOLIDAYS_ABROAD = ["new_year", "easter", "christmas"];
+const DYNAMIS_MOTION = ["animated", "still", "off"];
 const DYNAMIS_PACKS = ["auto", "0", "1", "2", "3", "4", "5"];
 /** The first part of a sensor entity id: `sensor.` and lowercase letters, digits, and underscores. */
 const DYNAMIS_PREFIX = /^sensor\.[a-z0-9_]+$/;

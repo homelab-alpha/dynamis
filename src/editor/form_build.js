@@ -7,7 +7,7 @@ class DynamisCardEditorForm {
     const label = esc(this._e("label", r.k));
     const hint = esc(this._e("hint", r.k) || "");
     const opt = (o) => esc(this._e("opt", o) || o);
-    const stack = r.t === "text" || (r.t === "seg" && r.o.length > 2);
+    const stack = ["text", "set"].includes(r.t) || (r.t === "seg" && r.o.length > 2);
     let ctl;
     if (r.t === "seg") {
       ctl =
@@ -30,6 +30,9 @@ class DynamisCardEditorForm {
         `<div class="sl"><select data-s="${r.k}" aria-label="${label}">` +
         r.o.map((o) => `<option value="${o}">${opt(o)}</option>`).join("") +
         `</select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9.5 5-4.5 5 4.5M7 14.5l5 4.5 5-4.5"/></svg></div>`;
+    } else if (r.t === "set") {
+      const item = (o) => `<button type="button" aria-pressed="false" data-d="${r.k}" data-v="${o}">${opt(o)}</button>`;
+      ctl = `<div class="set" role="group" aria-label="${label}">${r.o.map(item).join("")}</div>`;
     } else if (r.t === "num") {
       // The decimal keyboard of a phone has no minus sign.
       const mode = DYNAMIS_NUMBERS[r.k].min < 0 ? "text" : "decimal";
@@ -85,6 +88,7 @@ class DynamisCardEditorForm {
         sec.dataset.open = String(open);
         b.setAttribute("aria-expanded", String(open));
       } else if (b.dataset.k) this._set(b.dataset.k, b.dataset.v);
+      else if (b.dataset.d) this._toggle(b.dataset.d, b.dataset.v);
       else if (b.dataset.b) this._set(b.dataset.b, b.getAttribute("aria-checked") !== "true");
     });
     root.addEventListener("change", (e) => {

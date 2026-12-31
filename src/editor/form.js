@@ -1,8 +1,8 @@
 // The form of the visual editor (DYNAMIS_FORM): sections and rows.
 
 /**
- * Visual editor rows, in the same order as the options in DYNAMIS_DEFAULTS. Row types: text, num, bool, select, seg. `dep`
- * greys a row out while that option is off, or while it is not the value `is`.
+ * Visual editor rows, in the same order as the options in DYNAMIS_DEFAULTS. Row types: text, num, bool, select, seg, set (a
+ * list of names). `dep` greys a row out while that option is off, or while it is not one of the values `is`.
  */
 const DYNAMIS_FORM = [
   {
@@ -16,7 +16,7 @@ const DYNAMIS_FORM = [
     title: "Solar panels",
     rows: [
       { k: "panel_direction", t: "select", o: DYNAMIS_DIRECTIONS },
-      { k: "panel_azimuth", t: "num", u: "°", dep: "panel_direction", is: "custom" },
+      { k: "panel_azimuth", t: "num", u: "°", dep: "panel_direction", is: ["custom"] },
     ],
   },
   {
@@ -120,6 +120,15 @@ const DYNAMIS_FORM = [
       { k: "kiosk", t: "bool" },
       { k: "show_clock", t: "bool", dep: "kiosk" },
       { k: "show_date", t: "bool", dep: "kiosk" },
+      { k: "home_type", t: "select", o: Object.keys(DYNAMIS_HOMES), dep: "kiosk" },
+      { k: "roof_panels", t: "bool", dep: "kiosk" },
+      { k: "show_garden", t: "bool", dep: "kiosk" },
+      { k: "show_car", t: "bool", dep: "kiosk" },
+      { k: "light_at_night", t: "bool", dep: "kiosk" },
+      // Only a building with more homes has neighbors.
+      { k: "show_neighbors", t: "bool", dep: "home_type", is: DYNAMIS_SHARED_HOMES },
+      { k: "holidays", t: "seg", o: DYNAMIS_MOTION, dep: "kiosk" },
+      { k: "holiday_days", t: "set", o: DYNAMIS_HOLIDAYS, dep: "holidays", is: ["animated", "still"] },
       { k: "pixel_shift", t: "bool", dep: "kiosk" },
     ],
   },

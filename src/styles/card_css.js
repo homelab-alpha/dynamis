@@ -351,6 +351,57 @@ ha-card:has([data-mode="wall"]){border-radius:0;--ha-card-border-radius:0}
 .scene .mast{stroke:var(--w-mast);stroke-width:2;stroke-linecap:round}
 .scene .base{fill:var(--w-groove);opacity:.6}.scene .base.on{fill:var(--grid);opacity:.45}
 .scene .plug{stroke:var(--label);stroke-width:3;stroke-linecap:round}
+.scene .rf{fill:var(--o-roof)}.scene .rs{fill:var(--o-roof-side)}
+.scene :is(.rail,.wave,.branch,.cable,.pole,.iron){fill:none;stroke-linecap:round}
+.scene .rail{stroke:var(--o-rail);stroke-width:1.2}.scene .wave{stroke:var(--o-wave);stroke-width:1.6;opacity:.8}
+.scene .branch{stroke:var(--o-branch);stroke-width:2.4}.scene .cable{stroke:var(--o-cable);stroke-width:2}
+.scene .pole{stroke:var(--o-pole);stroke-width:3}.scene .iron{stroke:var(--o-iron)}
+.scene .pool{fill:var(--o-pool)}.scene .water{fill:var(--o-water)}.scene .lamp{fill:var(--o-beam)}
+.scene .wheel{fill:var(--o-wheel);stroke:var(--o-hub);stroke-width:1.5}.scene .ready{fill:var(--lamp)}
+.scene .shadow{fill:#000;opacity:.3}.scene .dim{fill:#000;fill-opacity:.2}
+.leaf-spring{fill:var(--o-spring)}.leaf-summer{fill:var(--o-summer)}.leaf-autumn{fill:var(--o-autumn)}
+.scene [class^="lawn"]{opacity:.55}.lawn-winter{fill:var(--o-grass-winter)}.lawn-spring{fill:var(--o-grass-spring)}
+.lawn-summer{fill:var(--o-grass-summer)}.lawn-autumn{fill:var(--o-grass-autumn)}
+.scene .thin .glass{stroke-width:1.2}.scene .thin .cross{stroke-width:2}
+.scene .pane.near{fill:var(--o-near)}.scene .pane.tv{fill:var(--o-tv);animation:tv 5s steps(1) infinite}
+@keyframes tv{0%,66%{opacity:1}18%{opacity:.82}31%{opacity:.95}47%{opacity:.76}83%{opacity:.86}}
+/* The holidays. Every motion also has a still picture. */
+.snowy .b1{fill:var(--o-snow)}.snowy .rf{fill:var(--o-snow-roof)}.snowy .rs{fill:var(--o-snow-side)}
+.feast .field{opacity:.16}.flakes{fill:var(--o-flake);fill-opacity:.85}.flakes>*{animation:snow linear infinite}
+@keyframes snow{0%{transform:translate(0,var(--up))}
+  50%{transform:translate(var(--side),calc((var(--up) + var(--down)) / 2))}100%{transform:translate(0,var(--down))}}
+.rocket,.burst{fill:none;stroke-width:2.6;stroke-linecap:round}
+.rocket{opacity:0;animation:rocket ease-out infinite}.burst{animation:burst ease-out infinite}
+@keyframes rocket{0%{transform:translateY(190px);opacity:0}6%{opacity:.8}24%{transform:none;opacity:.8}
+  27%,100%{transform:none;opacity:0}}
+@keyframes burst{0%,25%{transform:scale(.08);opacity:0}30%{opacity:.95}55%{transform:none;opacity:.9}
+  85%,100%{transform:scale(1.1) translateY(7px);opacity:0}}
+.cloth{animation:cloth ease-in-out infinite alternate}
+@keyframes cloth{from{transform:skewY(-3deg)}to{transform:skewY(4deg) scaleX(.95)}}
+.hare{transform:translate(-62px,-36px);animation:hare linear infinite}
+@keyframes hare{0%{transform:translate(20px,12px);opacity:0}8%,90%{opacity:1}
+  100%{transform:translate(-160px,-92px);opacity:0}}
+.hop{animation:hop ease-out infinite alternate}@keyframes hop{to{transform:translateY(-13px)}}
+.bob{animation:bob ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-3px)}}
+.parade{transform:translate(118px,68px);animation:parade linear infinite}
+@keyframes parade{0%{transform:none;opacity:0}6%,92%{opacity:1}100%{transform:translate(262px,151px);opacity:0}}
+.float{transform:translateY(var(--off));animation:float ease-out infinite}
+@keyframes float{0%{transform:translateY(8px) scale(.5);opacity:0}15%{opacity:.95}70%{opacity:.8}
+  100%{transform:translateY(-96px) scale(1.1);opacity:0}}
+.twinkle{animation:fade ease-in-out infinite alternate}.glowing{animation:glow ease-in-out infinite alternate}
+@keyframes fade{to{opacity:.35}}@keyframes glow{to{opacity:.62}}
+.beat{animation:beat ease-in-out infinite alternate}@keyframes beat{to{transform:scale(1.3)}}
+.smoke{fill:var(--o-smoke);fill-opacity:.35}
+.mist{fill:var(--o-mist);fill-opacity:.16;animation:mist ease-in-out infinite alternate}
+@keyframes mist{from{transform:translateX(-18px)}to{transform:translateX(22px)}}
+.bird{fill:var(--o-bird);stroke:var(--o-bird-line)}.bat{fill:var(--o-bat)}
+.glide{animation:glide ease-in-out infinite alternate}
+@keyframes glide{0%{transform:translate(-46px,10px)}35%{transform:translate(-8px,-16px)}70%{transform:translate(30px,8px)}
+  100%{transform:translate(58px,-12px)}}
+.flap{animation:flap ease-in-out infinite alternate}@keyframes flap{to{transform:scaleY(.45)}}
+.wag{transform-origin:-12px -18px;animation:wag ease-in-out infinite alternate}
+@keyframes wag{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+.still *,.half .cloth{animation:none!important}
 .scene .lead{stroke:var(--label2);stroke-width:1.2}.scene .spot{fill:var(--label2)}
 .scene .key{stroke:var(--w-groove);stroke-width:4;stroke-linecap:round}.scene .key.on{stroke:var(--solar)}
 .scene text{font-size:15px;fill:var(--label2)}.scene :is(.end text,.end,.watt,.volt){text-anchor:end}

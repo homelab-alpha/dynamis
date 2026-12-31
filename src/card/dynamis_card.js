@@ -84,6 +84,14 @@ class DynamisCard extends HTMLElement {
     oneOf("calendar_value", Object.keys(DYNAMIS_CALENDAR));
     oneOf("packs", DYNAMIS_PACKS);
     oneOf("panel_direction", DYNAMIS_DIRECTIONS);
+    oneOf("home_type", Object.keys(DYNAMIS_HOMES));
+    oneOf("holidays", DYNAMIS_MOTION);
+    const days = config.holiday_days;
+    if (
+      ![undefined, "auto"].includes(days) &&
+      !(Array.isArray(days) && days.every((d) => DYNAMIS_HOLIDAYS.includes(d)))
+    )
+      throw new Error(`holiday_days must be auto, or a list of: ${DYNAMIS_HOLIDAYS.join(", ")}`);
     oneOf("time_format", ["auto", "12", "24"]);
     oneOf("color_scheme", ["auto", "light", "dark"]);
     oneOf("display_mode_desktop", DYNAMIS_DISPLAY);

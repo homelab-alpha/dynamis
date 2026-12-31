@@ -24,27 +24,38 @@ function dynamisShadow(x1, y1, x2, y2) {
   const flat = `matrix(${DYNAMIS_COS} ${DYNAMIS_SIN} ${-DYNAMIS_COS} ${DYNAMIS_SIN} ${place})`;
   return `<ellipse transform="${flat}" rx="${(x2 - x1) * 0.72}" ry="${(y2 - y1) * 0.72}" fill="url(#w-shade)"/>`;
 }
-/** The front of the home: the door is where the light of the power arrives (x = 30). */
+/** The line y of the front of the home. */
 const DYNAMIS_FRONT = -288;
 /** The place of a solar panel on the floor, for the inputs 0 to 3. */
 const dynamisPanelX = (i) => -442 + i * 96;
 /** The part of the floor that a picture shows without the values next to it: x, y, width, and height. */
 const DYNAMIS_SCENE_SMALL = [38, 24, 1130, 600];
+/** How far the picture moves to the right with the panels on the roof, on a small and on a wide screen. */
+const DYNAMIS_ASIDE = [92, 110];
 
 class DynamisCardScene {
   /** The picture, as the content of an SVG. With `names` it has the values too, between `left` and `left + wide`. */
-  _scene(m, names, [left, , wide]) {
+  _scene(m, names, part) {
+    const [left, , wide] = part;
+    const c = this._config;
     const busy = (w) => this._flows(w);
+    const outside = this._outside();
+    const feast = this._feast(outside);
+    const home = this._home();
+    const { behind, front, lawn } = DYNAMIS_DECORATIONS;
+    const feasts = (html) => `<g class="${c.holidays === "still" ? "feast still" : "feast"}">${html}</g>`;
     let grid = "";
     for (let i = -720; i <= 720; i += 60) grid += dynamisWay([i, -720], [i, 720]) + dynamisWay([-720, i], [720, i]);
-    const panels = m.mppt.map((x, i) => this._panelHtml(i, busy(x.power), this._noPanel(x, i)));
+    const panels = c.roof_panels ? [] : m.mppt.map((x, i) => this._panelHtml(i, busy(x.power), this._noPanel(x, i)));
     return (
       `<defs><radialGradient id="w-fade"><stop offset=".2" stop-color="#fff"/><stop offset="1" stop-color="#fff" ` +
       `stop-opacity="0"/></radialGradient><radialGradient id="w-shade"><stop offset=".45" stop-opacity=".34"/>` +
       `<stop offset="1" stop-opacity="0"/></radialGradient><mask id="w-floor"><ellipse cx="628" cy="440" rx="640" ` +
       `ry="300" fill="url(#w-fade)"/></mask></defs><path d="${grid}" class="floor" mask="url(#w-floor)"/>` +
-      `<g>${this._lightsHtml(m)}</g><g>${dynamisShadow(-90, -440, 150, -280)}${this._homeHtml(busy(m.acOut))}</g>` +
-      `<g>${this._towerHtml(m)}</g><g>${panels.join("")}</g><g>${this._mastHtml(busy(m.acIn))}${this._socketHtml()}</g>` +
+      `${feasts(behind(feast, part))}<g>${c.show_garden && !home.water && feast !== "snow" ? lawn(outside.season) : ""}</g>` +
+      `<g>${this._lightsHtml(m)}</g><g class="${feast === "snow" ? "home snowy" : "home"}">${this._homeHtml(m, outside)}</g>` +
+      `${feasts(front(feast, home, part))}<g>${this._towerHtml(m)}</g><g>${panels.join("")}</g>` +
+      `<g>${this._mastHtml(busy(m.acIn))}${this._socketHtml()}</g>` +
       (names ? `<g>${this._namesHtml(m, left, left + wide)}</g>` : "")
     );
   }
@@ -57,12 +68,16 @@ class DynamisCardScene {
 
   /** The light on the floor, from the source of the power to where it goes. */
   _lightsHtml(m) {
-    const solar = m.mppt.map((x, i) =>
-      this._lightHtml([[dynamisPanelX(i) + 42, 128], [dynamisPanelX(i) + 42, 0]], x.power, "solar"),
-    ); // prettier-ignore
+    const x0 = (i) => dynamisPanelX(i) + 42;
+    // Panels on the roof have one line, from the home.
+    const solar = this._config.roof_panels
+      ? [this._lightHtml([[58, DYNAMIS_FRONT], [58, -56]], m.pv, "solar")]
+      : [
+          ...m.mppt.map((x, i) => this._lightHtml([[x0(i), 128], [x0(i), 0]], x.power, "solar")),
+          this._lightHtml([[x0(0), 0], [-100, 0]], m.pv, "solar"),
+        ]; // prettier-ignore
     return [
       ...solar,
-      this._lightHtml([[dynamisPanelX(0) + 42, 0], [-100, 0]], m.pv, "solar"),
       this._lightHtml([[30, -56], [30, DYNAMIS_FRONT]], m.acOut, "home"),
       this._lightHtml([[292, -10], [100, -10]], m.acIn, "grid"),
       this._lightHtml([[52, 56], [52, 176]], m.bypass, "home"),
@@ -79,22 +94,6 @@ class DynamisCardScene {
     return (
       `<g style="--c:var(--${color})">${groove}${line("glow", px * 3.4)}${line("beam", px)}` +
       `${line(watt > 0 ? "pulse" : "pulse back", Math.max(2.5, px * 0.8))}</g>`
-    );
-  }
-
-  /** The modern home. The windows have light while power goes to the home. */
-  _homeHtml(lit) {
-    const y = DYNAMIS_FRONT;
-    const pane = (a, b, c, d) =>
-      dynamisShape([[a, y, c], [b, y, c], [b, y, d], [a, y, d]], lit ? "pane on" : "pane"); // prettier-ignore
-    return (
-      dynamisBlock(-80, -430, 0, 140, y, 74) +
-      pane(-62, 14, 20, 56) +
-      pane(32, 50, 0, 56) +
-      pane(68, 122, 20, 56) +
-      dynamisBlock(-80, -430, 74, 62, y, 138) +
-      pane(-62, -14, 92, 124) +
-      pane(0, 44, 92, 124)
     );
   }
 

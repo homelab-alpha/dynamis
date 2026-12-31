@@ -14,6 +14,8 @@ dynamisMix(
   DynamisCardSky,
   DynamisCardStreet,
   DynamisCardScene,
+  DynamisCardHomes,
+  DynamisCardHolidays,
   DynamisCardWall,
   DynamisCardDashboard,
   DynamisCardTables,

@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - feat(integration): meet more of the quality scale [b0aa2c9](https://github.com/homelab-alpha/dynamis/commit/b0aa2c93bcfec967d0f90d31aa2c8162f71cadf9) by [@homelab-alpha](https://github.com/homelab-alpha)
 
+### Fixed
+
+- fix(deps): update js-yaml and Renovate config [e917259](https://github.com/homelab-alpha/dynamis/commit/e9172594919d027393016e615812549035f85c1b) by [@homelab-alpha](https://github.com/homelab-alpha)
+
 ## [0.11.0] - 2026-12-30
 
 ### Breaking Changes

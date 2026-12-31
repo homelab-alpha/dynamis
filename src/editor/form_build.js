@@ -2,22 +2,6 @@
 // Mixed into DynamisCardEditor (see editor/assemble.js).
 
 class DynamisCardEditorForm {
-  /** Sections that are open: all of them, or only the ones marked `open` when the option is off. */
-  _openSet() {
-    const all = this._val("editor_expand_sections") !== false;
-    return new Set(DYNAMIS_FORM.filter((x) => all || x.open).map((x) => x.title));
-  }
-
-  /** Applies the expand option to every section, as the user flips it. */
-  _applyOpen() {
-    this._open = this._openSet();
-    this.shadowRoot.querySelectorAll(".sec").forEach((sec) => {
-      const open = this._open.has(DYNAMIS_FORM[Number(sec.dataset.sec)].title);
-      sec.dataset.open = String(open);
-      sec.querySelector(".sh").setAttribute("aria-expanded", String(open));
-    });
-  }
-
   _rowHtml(r) {
     const esc = dynamisEsc;
     const label = esc(this._e("label", r.k));
@@ -68,18 +52,16 @@ class DynamisCardEditorForm {
   _build() {
     this._built = true;
     this._builtLang = this._lang();
-    this._open = this._openSet();
     const chev =
       `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ` +
       `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>`;
     this.shadowRoot.innerHTML =
       `<style id="tok"></style><style>${DYNAMIS_EDITOR_CSS}</style><div class="ed">` +
       DYNAMIS_FORM.map((sec, i) => {
-        const open = this._open.has(sec.title);
         const title = dynamisEsc(this._e("section", sec.title) || sec.title);
         return (
-          `<div class="sec" data-sec="${i}" data-open="${open}">` +
-          `<button type="button" class="sh" aria-expanded="${open}" aria-controls="sec-${i}">` +
+          `<div class="sec" data-sec="${i}" data-open="true">` +
+          `<button type="button" class="sh" aria-expanded="true" aria-controls="sec-${i}">` +
           `<span>${title}</span>${chev}</button><div class="body"><div class="list" id="sec-${i}" role="group" ` +
           `aria-label="${title}">${sec.rows.map((r) => this._rowHtml(r)).join("")}</div></div></div>`
         );

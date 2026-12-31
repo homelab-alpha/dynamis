@@ -1,4 +1,4 @@
-// The controls: mode, view, and filter. Mixed into DynamisCard (see card/assemble.js).
+// The controls below the header: the filter, and the buttons of the traces. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardControls {
   /** A segmented control. An option is a value, or a value with its text and, for an icon, its name. */
@@ -35,31 +35,27 @@ class DynamisCardControls {
    */
   _renderControls(ok) {
     const c = this._config;
-    const advanced = this._mode() === "advanced";
+    const view = this._view();
     const seg = (key, label, options) => this._seg(key, label, options);
-    const mode = c.show_mode_button ? seg("mode", "g_mode", DYNAMIS_MODES) : "";
-    const view = advanced && c.show_view_button ? seg("view", "g_view", DYNAMIS_VIEWS) : "";
-    const hint = this._view() === "help" ? "filter_word" : "filter";
-    const filter =
-      advanced && ["data", "api", "help"].includes(this._view())
-        ? `<label class="flt">${dynamisIcon("search")}<input type="search" id="flt" autocomplete="off" ` +
-          `aria-label="${this._th(hint)}" placeholder="${this._th(hint)}"></label>`
-        : "";
-    // A kiosk shows one view without controls.
+    const hint = view === "help" ? "filter_word" : "filter";
+    const filter = DYNAMIS_EXTRA_VIEWS.includes(view)
+      ? `<label class="flt">${dynamisIcon("search")}<input type="search" id="flt" autocomplete="off" ` +
+        `aria-label="${this._th(hint)}" placeholder="${this._th(hint)}"></label>`
+      : "";
+    // The largest wall display shows one view without controls.
     const show = ok && c.show_controls && this._el.root.dataset.mode !== "kiosk";
-    const row = mode || view || filter ? `${mode}<div class="tools">${filter}${view}</div>` : "";
-    const traces = show && advanced && this._view() === "traces";
-    const html = show ? row + (traces ? this._traceControls(seg) : "") : "";
+    const traces = show && view === "traces";
+    const html = !show ? "" : traces ? this._traceControls(seg) : filter;
     if (this._put("ctl", html)) {
       const input = this.shadowRoot.getElementById("flt");
       if (input) input.value = this._filter;
     }
-    const cur = { mode: this._mode(), view: this._view() };
     if (traces) {
-      cur.res = this._step(this._span());
-      cur.chart_style = this._ui.chart_style || c.chart_style;
+      this._syncSegs(this._el.ctl, {
+        res: this._step(this._span()),
+        chart_style: this._ui.chart_style || c.chart_style,
+      });
     }
-    this._syncSegs(this._el.ctl, cur);
     this._syncPeriod();
   }
 

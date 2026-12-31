@@ -7,7 +7,6 @@ class DynamisCardEditor extends HTMLElement {
     this._config = {};
     this._hass = null;
     this._built = false;
-    this._open = new Set();
     this.attachShadow({ mode: "open" });
   }
 

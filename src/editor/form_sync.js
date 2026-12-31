@@ -27,7 +27,6 @@ class DynamisCardEditorSync {
     if (val === undefined || val === null || val === "") delete c[key];
     else c[key] = val;
     this._config = c;
-    if (key === "editor_expand_sections") this._applyOpen();
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: c }, bubbles: true, composed: true }));
     this._sync();
   }

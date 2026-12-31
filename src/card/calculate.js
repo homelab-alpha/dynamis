@@ -41,19 +41,15 @@ class DynamisCardCalculate {
    * (custom_components/dynamis/calculated.py), so the card can open their history. Keep both calculations the same.
    */
   _calculated(m) {
-    // Only the solar inputs with panels count.
-    const installed = (x) => Number(this._config[`solar_power_${x.n}`]);
-    const used = m.mppt.filter((x) => installed(x) > 0);
-    const solar = used.reduce((sum, x) => sum + installed(x), 0);
-    const power = this._total(used.map((x) => x.power));
-    const cycles = m.packs[0].cycles;
-    const days = cycles === null ? null : Math.max(0, Math.trunc(this._config.battery_cycles - cycles));
+    // The integration knows the installed power of the panels and the number of charge cycles, so these two are sensors.
+    const performance = this._val("solar_panels_performance");
+    const days = this._val("battery_lifespan_remaining_days");
     return {
       battery_usable_energy_status: this._energyStatus(m),
       battery_time_remaining_historical_data: m.minutes,
       battery_completion_time: m.end === null ? "–" : this._moment(new Date(m.end)),
-      // Without the installed power of the panels there is nothing to compare with, so the row stays away.
-      solar_panels_performance: solar > 0 ? (power === null ? null : (power / solar) * 100) : undefined,
+      // Without the installed power of the panels the sensor has no value, so the row stays away.
+      solar_panels_performance: performance === null ? undefined : performance,
       inverter_efficiency: m.efficiency,
       dc_round_trip_efficiency: m.roundDc,
       ac_round_trip_efficiency: m.roundAc,

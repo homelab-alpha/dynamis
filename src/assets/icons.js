@@ -21,8 +21,6 @@ const DYNAMIS_ICONS = {
   bars: '<path d="M6 20v-8M12 20V5M18 20v-5"/>',
   lines: '<path d="m3.5 17 6-6.5 4 4 7-8"/>',
   loop: '<path d="M4 9h14M14 5l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
-  wave: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
-  plug: '<path d="M8 3v5M16 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15.5 15.5 5 5"/>',
   warn: '<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17.2v.1"/>',
 };

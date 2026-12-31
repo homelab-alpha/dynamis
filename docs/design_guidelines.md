@@ -310,9 +310,10 @@ The street shows the charge of today, with a house for each hour.
 ## Controls
 
 - Every control is at least 44 px high on a touchscreen, and 38 px with a mouse.
-- A segmented control is for two to four short choices, and also for the views,
-  the steps, and the number of packs. A list is for more. It is one tab stop;
-  the arrow keys, Home, and End choose an option.
+- The buttons of the views are a navigation (`nav`), and each one is a tab stop.
+- A segmented control is for two to four short choices, and also for the steps
+  and the number of packs. A list is for more. It is one tab stop; the arrow
+  keys, Home, and End choose an option.
 - A tap on a value opens its chart in the traces. A value without a chart opens
   the history of Home Assistant. Something that does nothing does not look like
   a button.

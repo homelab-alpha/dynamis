@@ -7,20 +7,9 @@
 const DYNAMIS_FORM = [
   {
     title: "Sensors",
-    open: true,
     rows: [
       { k: "entity_prefix", t: "text" },
       { k: "packs", t: "select", o: DYNAMIS_PACKS },
-    ],
-  },
-  {
-    title: "Installation",
-    rows: [
-      { k: "battery_cycles", t: "num" },
-      { k: "solar_power_1", t: "num", u: "W" },
-      { k: "solar_power_2", t: "num", u: "W" },
-      { k: "solar_power_3", t: "num", u: "W" },
-      { k: "solar_power_4", t: "num", u: "W" },
     ],
   },
   {
@@ -32,10 +21,12 @@ const DYNAMIS_FORM = [
   },
   {
     title: "View",
-    open: true,
     rows: [
-      { k: "mode", t: "seg", o: DYNAMIS_MODES },
       { k: "view", t: "seg", o: DYNAMIS_START_VIEWS },
+      { k: "show_data", t: "bool" },
+      { k: "show_serials", t: "bool", dep: "show_data" },
+      { k: "show_api", t: "bool" },
+      { k: "show_help", t: "bool" },
     ],
   },
   {
@@ -43,7 +34,6 @@ const DYNAMIS_FORM = [
     rows: [
       { k: "show_summary", t: "bool" },
       { k: "show_stats", t: "bool" },
-      { k: "show_serials", t: "bool" },
     ],
   },
   {
@@ -72,7 +62,6 @@ const DYNAMIS_FORM = [
     title: "Controls",
     rows: [
       { k: "show_controls", t: "bool" },
-      { k: "show_mode_button", t: "bool", dep: "show_controls" },
       { k: "show_view_button", t: "bool", dep: "show_controls" },
       { k: "show_period_button", t: "bool", dep: "show_controls" },
       { k: "show_resolution_button", t: "bool", dep: "show_controls" },
@@ -109,12 +98,10 @@ const DYNAMIS_FORM = [
     title: "Appearance",
     rows: [
       { k: "color_scheme", t: "seg", o: ["auto", "light", "dark"] },
-      { k: "display_mode_desktop", t: "select", o: DYNAMIS_DISPLAY_SMALL },
-      { k: "display_mode_touch", t: "select", o: DYNAMIS_DISPLAY_SMALL },
+      { k: "display_mode_desktop", t: "select", o: DYNAMIS_DISPLAY },
+      { k: "display_mode_touch", t: "select", o: DYNAMIS_DISPLAY },
       { k: "kiosk", t: "bool" },
-      { k: "display_mode_kiosk", t: "select", o: DYNAMIS_DISPLAY, dep: "kiosk" },
       { k: "pixel_shift", t: "bool" },
-      { k: "editor_expand_sections", t: "bool" },
     ],
   },
 ];

@@ -1,9 +1,9 @@
 # Tests
 
 - **Policy ID:** ENG-TEST-001
-- **Version:** 1.6.0
+- **Version:** 1.6.1
 - **Status:** Active
-- **Effective Date:** 2026-12-30
+- **Effective Date:** 2026-12-31
 - **Owner:** Homelab-Alpha
 - **Applies To:** All repositories using GitHub Actions within the organization
 
@@ -90,6 +90,7 @@ reports one or more checks.
 It covers, among others:
 
 - Charging, discharging, and standby: the values and the direction of the lines.
+- The header: the buttons of the views, the start view, and the warnings.
 - Missing battery packs, missing sensors, and a battery that does not answer.
 - The values that stand out, the calculated values, the views API and Help, and
   the filter.
@@ -98,7 +99,8 @@ It covers, among others:
 - The traces: the periods, the steps, the calendar, and zooming with the mouse,
   the keyboard, and touch.
 - The display modes, and the layout on several widths, in English and Dutch.
-- The validation of the options, and the visual editor.
+- The validation of the options, the options of older versions, and the visual
+  editor.
 
 ### Mocked Home Assistant
 
@@ -195,15 +197,15 @@ Follow the **Arrange – Act – Assert** (AAA) pattern for all tests:
 async function testExample() {
   // Arrange
   const { browser, page, errors } = await launch({ width: 1100, height: 900 });
-  await installMock(page, { mode: "advanced" });
+  await installMock(page, { view: "traces" });
 
   // Act
-  const parts = await page.evaluate(
-    () => window.card.shadowRoot.querySelectorAll(".node").length
+  const charts = await page.evaluate(
+    () => window.card.shadowRoot.querySelectorAll(".tc").length
   );
 
   // Assert
-  check("the schematic has nine parts", parts === 9, errors.join(" | "));
+  check("the traces have five charts", charts === 5, errors.join(" | "));
   await browser.close();
 }
 ```
@@ -318,3 +320,4 @@ For more details on the linting setup, see
 | 1.4.1   | 2026-12-30 | Homelab-Alpha | Add the checks of the devices.                                                        |
 | 1.5.0   | 2026-12-30 | Homelab-Alpha | Add the tests of the calculated sensors, the models, the icons, and the card sensors. |
 | 1.6.0   | 2026-12-30 | Homelab-Alpha | Run the tests with Home Assistant in CI, and check the coverage of every module.      |
+| 1.6.1   | 2026-12-31 | Homelab-Alpha | Add the header with the views, and the options of older versions.                     |

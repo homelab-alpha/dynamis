@@ -7,8 +7,8 @@
  * Dynamis
  *
  * Home Assistant custom card (Lovelace) for an Indevolt home battery. It reads the sensors of the integration
- * in this repository and shows them in two modes: Standard for daily use and Advanced with a schematic, tables, traces, the
- * API keys, and help.
+ * in this repository and shows them in views: the Dashboard with the present values, and the traces with the past. Tables
+ * with every sensor, the API keys, and help are extra views, which are off by default.
  *
  * Rendering: HTML and hand-written SVG inside a Shadow DOM. No runtime dependencies, no web fonts.
  * `.github/scripts/build.py` joins the files of `src/` into `custom_components/dynamis/frontend/dynamis_card.js`.
@@ -19,18 +19,18 @@
  *     entity_prefix            First part of the entity ids, `sensor.indevolt_api_` by default.
  *     packs                    auto (default: the packs that report values) | 0 to 5: battery packs next to the main
  *                              unit.
- *   Installation
- *     battery_cycles           Charge cycles in the life of the battery (default 8000), one cycle a day.
- *     solar_power_1 to _4      Installed solar power of each MPPT in W (default 0), for the panel performance.
  *   Header
- *     show_header, title       The logo, the title (default `Dynamis`), and the date.
+ *     show_header, title       The logo and the title (default `Dynamis`).
  *   View
- *     mode                     standard (default) | advanced: the mode in which the card starts.
- *     view                     schematic (default) | data | traces: the view of the advanced mode in which the card starts.
+ *     view                     dashboard (default) | traces | data: the view in which the card starts.
+ *     show_data                The view with a table of every sensor (false by default).
+ *     show_serials             Serial numbers in that view (false by default).
+ *     show_api                 The view with the API keys, to look something up (false by default).
+ *     show_help                The view that explains the words of the card (false by default).
  *   Elements
- *     show_summary             Charge, state, and the time that remains.
- *     show_stats               The tiles with the totals of today and the efficiency. Only in Standard and the schematic.
- *     show_serials             Serial numbers in the data view (false by default).
+ *     show_summary             Charge, state, and the time that remains, on the Dashboard. When it is off, the header has
+ *                              the charge and the state.
+ *     show_stats               The tiles with the totals of today and the efficiency. Only on the Dashboard.
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
  *     resolution_today         1min (default) | 5min | 15min: the steps in which today starts.
@@ -48,8 +48,7 @@
  *     show_legend              The names and values above each chart (true by default).
  *   Controls
  *     show_controls            All buttons of the card (true by default). The options below hide one group.
- *     show_mode_button         The Standard and Advanced buttons.
- *     show_view_button         The Schematic, Data, Traces, API, and Help buttons.
+ *     show_view_button         The Dashboard and Traces buttons, and those of the extra views.
  *     show_period_button       The arrows and the calendar.
  *     show_resolution_button   The steps: from 1 minute to a month, whatever fits the period.
  *     show_chart_type_button   Bars or a line (false by default).
@@ -72,28 +71,30 @@
  *     display_mode_desktop     Display mode on desktop and laptop: auto | compact | regular. Auto is compact below
  *                              720 px card width and regular above.
  *     display_mode_touch       Display mode on tablet and smartphone (touch screens), same values as above.
- *     kiosk                    This card is on a kiosk or wall display (false by default). It then uses
- *                              display_mode_kiosk instead of the two options above, whatever the pointer.
- *     display_mode_kiosk       Display mode on a kiosk: auto | compact | regular | large | kiosk. Auto picks by the
- *                              card width: compact below 720 px, regular to 1024, large to 1600, kiosk above.
+ *     kiosk                    This card is on a kiosk or wall display (false by default). It then follows the width of
+ *                              the card, whatever the two options above say: larger from 1024 px, and largest from
+ *                              1600 px.
  *     pixel_shift              Moves the card slightly in the large and kiosk modes, against burn-in.
- *     editor_expand_sections   Every section of the visual editor starts open (true by default).
+ *
+ * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.1";
-const DYNAMIS_MODES = ["standard", "advanced"];
-/** The views of the advanced mode in which the card can start. */
-const DYNAMIS_START_VIEWS = ["schematic", "data", "traces"];
-/** The buttons of the views. API and Help are there to look something up, so the card does not start in them. */
-const DYNAMIS_VIEWS = [...DYNAMIS_START_VIEWS, "api", "help"];
+const DYNAMIS_VERSION = "0.13.0.2";
+/** The views that the card always has. */
+const DYNAMIS_VIEWS = ["dashboard", "traces"];
+/** The extra views; each one has an option, such as `show_data`. */
+const DYNAMIS_EXTRA_VIEWS = ["data", "api", "help"];
+/** The views in which the card can start. API and Help are only there to look something up. */
+const DYNAMIS_START_VIEWS = [...DYNAMIS_VIEWS, "data"];
+/** A view of an older version. A dashboard that still has it starts in the Dashboard. */
+const DYNAMIS_OLD_VIEW = "schematic";
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
 /** The steps in which a day can start; a longer period has its own steps. */
 const DYNAMIS_RESOLUTIONS = ["1min", "5min", "15min"];
 const DYNAMIS_CHART_STYLES = ["bars", "line"];
 const DYNAMIS_LINE_SIZES = ["small", "medium", "large"];
-const DYNAMIS_DISPLAY = ["auto", "compact", "regular", "large", "kiosk"];
-/** Modes for desktop, laptop, tablet, and smartphone; large and kiosk are only for a kiosk. */
-const DYNAMIS_DISPLAY_SMALL = ["auto", "compact", "regular"];
+/** Display modes for desktop, laptop, tablet, and smartphone. A kiosk also has large and kiosk, from its width. */
+const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
 /** Per display mode: the scale of the text and the padding in px, the same as `--s` and `--pad` in the CSS. */
 const DYNAMIS_SCALE = { compact: [1, 16], regular: [1, 20], large: [1.25, 28], kiosk: [1.5, 32] };
 const DYNAMIS_PACKS = ["auto", "0", "1", "2", "3", "4", "5"];
@@ -129,11 +130,6 @@ const DYNAMIS_DRAG_PX = 8;
 const DYNAMIS_ZOOM_PX = 72;
 /** Options with a number: lowest and highest value, and whether it must be a whole number. */
 const DYNAMIS_NUMBERS = {
-  battery_cycles: { min: 1, max: 100000, int: true },
-  solar_power_1: { min: 0, max: 10000, int: false },
-  solar_power_2: { min: 0, max: 10000, int: false },
-  solar_power_3: { min: 0, max: 10000, int: false },
-  solar_power_4: { min: 0, max: 10000, int: false },
   bar_opacity: { min: 0, max: 100, int: true },
   line_opacity: { min: 0, max: 100, int: true },
   limit_cell_spread: { min: 0.001, max: 1, int: false },
@@ -152,22 +148,18 @@ const DYNAMIS_DEFAULTS = {
   // Sensors
   entity_prefix: "sensor.indevolt_api_",
   packs: "auto",
-  // Installation
-  battery_cycles: 8000,
-  solar_power_1: 0,
-  solar_power_2: 0,
-  solar_power_3: 0,
-  solar_power_4: 0,
   // Header
   show_header: true,
   title: "Dynamis",
   // View
-  mode: "standard",
-  view: "schematic",
+  view: "dashboard",
+  show_data: false,
+  show_serials: false,
+  show_api: false,
+  show_help: false,
   // Elements
   show_summary: true,
   show_stats: true,
-  show_serials: false,
   // Traces
   period: "day",
   resolution_today: "1min",
@@ -184,7 +176,6 @@ const DYNAMIS_DEFAULTS = {
   show_legend: true,
   // Controls
   show_controls: true,
-  show_mode_button: true,
   show_view_button: true,
   show_period_button: true,
   show_resolution_button: true,
@@ -208,9 +199,7 @@ const DYNAMIS_DEFAULTS = {
   display_mode_desktop: "auto",
   display_mode_touch: "auto",
   kiosk: false,
-  display_mode_kiosk: "auto",
   pixel_shift: false,
-  editor_expand_sections: true,
 };
 
 /** Text for a low charge: the highest charge in % and the translation. The first match counts. */
@@ -1056,11 +1045,8 @@ const DYNAMIS_I18N_EN = {
   charging: "Charging",
   discharging: "Discharging",
   standby: "Standby",
-  g_mode: "Card mode",
   g_view: "View",
-  standard: "Standard",
-  advanced: "Advanced",
-  schematic: "Schematic",
+  dashboard: "Dashboard",
   data: "Data",
   traces: "Traces",
   api: "API",
@@ -1142,7 +1128,6 @@ const DYNAMIS_I18N_EN = {
   solar_today: "Solar today",
   charged_today: "Charged today",
   discharged_today: "Discharged today",
-  round_trip: "Round trip",
   round_trip_dc: "Round trip DC",
   round_trip_ac: "Round trip AC",
   since_midnight: "since midnight",
@@ -1150,36 +1135,23 @@ const DYNAMIS_I18N_EN = {
   out_of_battery: "out of the battery",
   battery_only: "battery only",
   with_solar: "includes solar",
-  dc_bus: "DC bus",
-  ac_bus: "AC bus",
-  inverter: "Inverter",
   grid: "Grid",
   ac_output: "AC output",
   bypass: "Bypass",
-  system_efficiency: "System efficiency",
   loss: "Conversion loss",
   transformer: "Transformer",
   power_factor: "Power factor",
   voltage: "Voltage",
   frequency: "Frequency",
-  p1_meter: "P1 meter",
   output_limit: "Output limit",
-  feed_in_limit: "Feed-in limit",
   socket: "Socket",
-  bypass_mode: "Mode",
   main: "Main",
   main_unit: "Main unit",
   pack: "Pack {n}",
-  cells_range: "Cells {a} to {b} V",
-  cycles_range: "Cycles {a}",
   heating: "Heating",
   flow_solar: "Solar {w} W",
-  flow_to_battery: "To the battery {w} W",
-  flow_from_battery: "From the battery {w} W",
   flow_from_grid: "From the grid {w} W",
   flow_to_grid: "To the AC side {w} W",
-  flow_from_inverter: "From the inverter {w} W",
-  flow_to_inverter: "To the inverter {w} W",
   flow_idle: "No power",
   filter: "Filter by name or key",
   filter_word: "Filter by word",
@@ -1494,11 +1466,8 @@ const DYNAMIS_I18N_NL = {
   charging: "Laadt",
   discharging: "Ontlaadt",
   standby: "Stand-by",
-  g_mode: "Kaartmodus",
   g_view: "Weergave",
-  standard: "Standaard",
-  advanced: "Geavanceerd",
-  schematic: "Schema",
+  dashboard: "Dashboard",
   data: "Gegevens",
   traces: "Verloop",
   api: "API",
@@ -1580,7 +1549,6 @@ const DYNAMIS_I18N_NL = {
   solar_today: "Zon vandaag",
   charged_today: "Geladen vandaag",
   discharged_today: "Ontladen vandaag",
-  round_trip: "Rendement",
   round_trip_dc: "Rendement DC",
   round_trip_ac: "Rendement AC",
   since_midnight: "sinds middernacht",
@@ -1588,36 +1556,23 @@ const DYNAMIS_I18N_NL = {
   out_of_battery: "de accu uit",
   battery_only: "alleen de accu",
   with_solar: "inclusief zon",
-  dc_bus: "DC-bus",
-  ac_bus: "AC-bus",
-  inverter: "Omvormer",
   grid: "Net",
   ac_output: "AC-uitgang",
   bypass: "Bypass",
-  system_efficiency: "Systeemrendement",
   loss: "Conversieverlies",
   transformer: "Transformator",
   power_factor: "Arbeidsfactor",
   voltage: "Spanning",
   frequency: "Frequentie",
-  p1_meter: "P1-meter",
   output_limit: "Uitgangslimiet",
-  feed_in_limit: "Teruglevering",
   socket: "Stopcontact",
-  bypass_mode: "Modus",
   main: "Hoofd",
   main_unit: "Hoofdunit",
   pack: "Pack {n}",
-  cells_range: "Cellen {a} tot {b} V",
-  cycles_range: "Cycli {a}",
   heating: "Verwarming",
   flow_solar: "Zon {w} W",
-  flow_to_battery: "Naar de accu {w} W",
-  flow_from_battery: "Van de accu {w} W",
   flow_from_grid: "Van het net {w} W",
   flow_to_grid: "Naar de AC-kant {w} W",
-  flow_from_inverter: "Van de omvormer {w} W",
-  flow_to_inverter: "Naar de omvormer {w} W",
   flow_idle: "Geen vermogen",
   filter: "Filter op naam of sleutel",
   filter_word: "Filter op woord",
@@ -1981,8 +1936,6 @@ const DYNAMIS_ICONS = {
   bars: '<path d="M6 20v-8M12 20V5M18 20v-5"/>',
   lines: '<path d="m3.5 17 6-6.5 4 4 7-8"/>',
   loop: '<path d="M4 9h14M14 5l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
-  wave: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
-  plug: '<path d="M8 3v5M16 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15.5 15.5 5 5"/>',
   warn: '<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17.2v.1"/>',
 };
@@ -2092,27 +2045,37 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 [data-side="true"]>.main{grid-area:main;display:grid}[data-side="true"]>.stats{grid-area:stats;display:grid}
 [data-side="true"]>.foot{grid-area:foot}
 
-/* Large and kiosk, the traces: the summary is one row next to the title, and the charts have the full width. */
-.dynamis[data-band="true"]{display:grid;gap:var(--gap) 32px;grid-template-columns:auto minmax(0,1fr)}
-[data-band="true"]>.r{grid-column:1/-1}
-[data-band="true"]>.head{grid-column:1}[data-band="true"]>.head:not(:empty)+.sum{grid-column:2}
-[data-band="true"]>.sum:not(:empty){display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;
-  gap:4px calc(16px * var(--s))}
-[data-band="true"]>.sum .cap{display:none}
-[data-band="true"]>.sum .price,[data-band="true"]>.sum .chips{margin:0}
-[data-band="true"]>.sum .big{font-size:calc(2.75rem * var(--s))}
 .r:empty{display:none}
 .t-green{--c:var(--green)}.t-solar{--c:var(--solar)}.t-grid{--c:var(--grid)}.t-home{--c:var(--home)}
 .t-mute{--c:var(--label3)}
-.ttl{display:flex;align-items:center;gap:12px;min-width:0}
-.logo{flex:none;display:inline-flex;align-items:center;justify-content:center;width:calc(48px * var(--s));
-  height:calc(48px * var(--s));padding:calc(7px * var(--s));border-radius:calc(11px * var(--s));background:var(--fill)}
-.logo .mark{width:100%;height:auto;display:block}
-.logo .bl{stroke:var(--label)}.logo .bd{fill:#34c759}
-[data-scheme=dark] .logo .bd{fill:#30d158}
-.tt{min-width:0}
-.tt-t{font-size:var(--t-t3);font-weight:600;letter-spacing:-.01em;line-height:1.2;overflow-wrap:anywhere}
-.tt-s{margin-top:2px;font-size:var(--t-sub);line-height:1.3;color:var(--label2)}
+/* The header stays on top while the page scrolls, below the bar of Home Assistant. */
+.head{position:sticky;top:calc(var(--header-height,0px) + var(--safe-area-inset-top,0px));z-index:6;display:flex;align-items:center;
+  gap:8px 20px;margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;padding:12px var(--pad);background:var(--surface);
+  border-bottom:var(--hair) solid var(--sep)}
+[data-preview="true"] .head{position:static}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;font-size:var(--t-head);font-weight:600;line-height:1.2}
+.brand>span{min-width:0;overflow-wrap:anywhere}
+.mark{flex:none;width:calc(38px * var(--s));height:calc(26px * var(--s))}
+.mark .bl{stroke:var(--label)}.mark .bd{fill:var(--green)}
+.tabs{display:flex;align-items:center;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;min-height:44px;padding:0 13px;border:0;border-radius:12px;background:none;color:var(--label2);
+  font:inherit;font-size:var(--t-sub);font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tabs button[aria-current]{background:var(--fill);color:var(--label)}
+.tabs button:focus-visible{outline-offset:-2px}
+.tabs i{flex:none;width:1px;height:22px;margin:0 8px;background:var(--sep)}
+.hs{display:flex;align-items:center;gap:12px;margin-inline-start:auto;font-size:var(--t-sub);white-space:nowrap}
+.hs b{font-size:var(--t-t3);font-weight:600}.ht{color:var(--label2)}
+.hw{display:inline-flex;align-items:center;gap:6px;min-width:0;font-weight:600;color:var(--orange);white-space:normal}
+.hw:empty{display:none}
+.lvl{position:relative;flex:none;width:34px;height:18px;padding:2px;border:2px solid var(--label);border-radius:5px}
+.lvl::after{content:"";position:absolute;top:4px;inset-inline-end:-5px;width:3px;height:6px;border-radius:0 2px 2px 0;
+  background:var(--label)}
+.lvl span{display:block;height:100%;border-radius:1px;background:var(--green)}
+/* On a narrow card the views stand below the title. */
+@container (max-width:980px){.head{flex-wrap:wrap}.brand{flex:0 1 auto}
+  .tabs{order:3;flex:none;width:calc(100% + 24px);margin-inline:-12px}}
+@container (max-width:600px){.head{padding-block:10px 6px}.tabs button{padding:0 11px}.ht{display:none}}
 .cap{font-size:var(--t-sub);color:var(--label2)}
 .price{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-top:2px}
 .big{font-size:var(--t-large);font-weight:600;line-height:1.05;letter-spacing:-.02em}
@@ -2125,7 +2088,7 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
   font-size:var(--t-foot);font-weight:600;color:var(--c);background:var(--fill);
   background:color-mix(in srgb,var(--c) 12%,transparent)}
 .badge .ic{width:calc(16px * var(--s));height:calc(16px * var(--s))}
-.b-charging{--c:var(--green)}.b-discharging{--c:var(--home)}.b-standby{--c:var(--label2)}.b-warn{--c:var(--orange)}
+.b-charging{--c:var(--green)}.b-discharging{--c:var(--home)}.b-standby{--c:var(--label2)}
 .ctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px}
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-inline-start:auto}
 .tools:empty{display:none}
@@ -2137,10 +2100,9 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 .flt input::placeholder{color:var(--label2);opacity:1}
 .flt:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
 [data-mode="compact"] .ctl,[data-mode="compact"] .tools{flex-direction:column;align-items:stretch;width:100%}
-[data-mode="compact"] .tools{flex-direction:column-reverse}
 
 /* Tiles and parts of the diagrams are buttons that open the history of a sensor. */
-.stat,.node{display:flex;flex-direction:column;justify-content:space-between;min-width:0;min-height:44px;margin:0;
+.stat{display:flex;flex-direction:column;justify-content:space-between;min-width:0;min-height:44px;margin:0;
   border:0;border-radius:var(--r-card);background:var(--group);color:var(--label);font:inherit;text-align:start;
   cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .15s}
 .stat{gap:10px;padding:calc(14px * var(--s)) calc(16px * var(--s))}
@@ -2152,9 +2114,8 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 .su{margin-inline-start:4px;font-size:var(--t-foot);font-weight:400;letter-spacing:0;color:var(--label2)}
 .sx{display:block;margin-top:2px;font-size:var(--t-c1);line-height:1.35;color:var(--label2)}
 .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.dynamis:not([data-mode="compact"]) .sgrid.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .dynamis:not([data-mode="compact"]) .sgrid.n6{grid-template-columns:repeat(3,minmax(0,1fr))}
-.dynamis[data-flow="wide"]:not([data-mode="compact"]) .sgrid.n6{grid-template-columns:repeat(6,minmax(0,1fr))}
+@container (min-width:900px){.dynamis:not([data-mode="compact"]) .sgrid.n6{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .sgrid.n6 .sv{font-size:var(--t-t2)}
 [data-flow="wide"] .sgrid.n6 .stat{padding:14px}
 .dynamis[data-side="true"]>.stats>.sgrid.sgrid.sgrid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr}
@@ -2170,7 +2131,7 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 
 /* Diagrams: a line fills the cell between two parts. */
 .nl{display:flex;align-items:stretch;min-width:0;flex:1}
-.nl>.stat,.nl>.node{flex:1}
+.nl>.stat{flex:1}
 .lk{--h:3px;position:relative;display:flex;align-items:center;justify-content:center;flex:none;color:var(--c)}
 .ll{color:var(--label);font-size:var(--t-foot);font-weight:600;line-height:1.2;white-space:nowrap}
 .ln{position:absolute;display:block}
@@ -2184,35 +2145,12 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 [data-flow="wide"] [data-d=""] .ln{height:0;background:none;border-top:2px dashed var(--label3);border-radius:0}
 [data-flow="wide"] [data-d=""] .ln::after{content:none}
 [data-flow="wide"] .ll{position:absolute;bottom:calc(50% + 8px)}
-.std,.sch{direction:ltr;display:grid;align-items:stretch}
-.std{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1.05fr)}
+.std{direction:ltr;display:grid;align-items:stretch;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1.05fr)}
 .std .lk{width:max(48px,30%)}
 .std .side{display:flex;flex-direction:column;justify-content:center;gap:12px}
 .std .side:not(.two) .nl{flex:none}
-.sch{grid-template-columns:minmax(0,1fr) 6px minmax(0,1.62fr) 6px minmax(0,1fr);padding-top:calc(22px * var(--s))}
-.sch .side,.sch .mid{display:flex;flex-direction:column;gap:16px;min-width:0}
-.sch .side .lk{width:min(30%,calc(84px * var(--s)))}.sch .mid .lk{width:min(19%,calc(84px * var(--s)))}
-[data-side="true"] .sch .side .lk{width:min(24%,calc(84px * var(--s)))}
-.sch .mid .nl:first-child{flex:none}
-.void{visibility:hidden}
-.bus{position:relative;border-radius:3px;background:var(--label2)}
-.bn{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);font-size:var(--t-c1);
-  color:var(--label2);white-space:nowrap}
-.node{gap:calc(8px * var(--s));padding:calc(12px * var(--s)) calc(14px * var(--s))}
-.nh{display:flex;align-items:center;gap:6px;font-size:var(--t-foot);font-weight:600;color:var(--label2)}
-.nn{flex:1;min-width:0;overflow-wrap:anywhere}
-.nh b{font-size:var(--t-head);font-weight:600;color:var(--label);white-space:nowrap}
-.node.off .nh b{color:var(--label2)}
-.nr{display:flex;flex-direction:column;gap:4px}
-.rw{display:flex;justify-content:space-between;gap:8px;font-size:var(--t-c1);line-height:1.35;color:var(--label2)}
-.rw>span:last-child:not(:first-child){text-align:end;white-space:nowrap}
-.pk{display:grid;grid-template-columns:3.4em minmax(0,1fr) 2.9em;align-items:center;gap:4px 8px;margin-bottom:4px;
-  font-size:var(--t-foot)}
-.pk b{font-weight:600;text-align:end;white-space:nowrap}
-.pk .pd{grid-column:2 / -1}
-.hr{border-top:var(--hair) solid var(--sep);margin:2px 0 4px}
 .col{display:flex;flex-direction:column;min-width:0}
-.gap{gap:12px}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 [data-flow="tall"] .lk{height:40px;gap:14px}
 [data-flow="tall"] .ln{position:relative;order:-1;width:3px;height:22px;border-radius:2px;background:var(--c)}
@@ -2395,11 +2333,6 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 .foot{font-size:var(--t-c1);color:var(--label2)}
 
 /* The tab API, and the tab Help */
-/* The moving thumb needs buttons of the same width; without it, the chosen button has the background itself. */
-[data-narrow="true"] [data-g="view"]{display:grid;grid-auto-columns:auto}[data-narrow="true"] [data-g="view"] .th{display:none}
-[data-narrow="true"] [data-g="view"] button{min-width:0;padding:0 4px}
-[data-narrow="true"] [data-g="view"] button[aria-checked="true"]{background:var(--thumb);
-  box-shadow:0 1px 3px rgba(0,0,0,.22),0 0 0 .5px rgba(0,0,0,.06)}
 .mx th,.mx td{padding-inline:5px}
 .ah{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px}
 [data-mode="compact"] .ah{flex-direction:column;align-items:stretch}[data-mode="compact"] .ah .seg{display:grid}
@@ -2439,13 +2372,13 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 ${DYNAMIS_CSS_CTL}
 @media (pointer:coarse){.vb{min-width:44px;min-height:44px}.cps button{min-height:44px}.flt{min-height:44px}.flt input{font-size:16px}
   .dstep .nav,.dstep .dlabel{height:44px}.cbtn{width:48px;height:48px}.rb,.qb{min-height:44px;min-width:44px}.zx{width:44px;height:44px}.zt{height:32px;border-radius:16px}.zr{border-radius:16px}.zh{top:4px}}
-@media (hover:hover) and (pointer:fine){.stat:hover,.node:hover{background:color-mix(in srgb,var(--group) 92%,var(--label))}
+@media (hover:hover) and (pointer:fine){.stat:hover{background:color-mix(in srgb,var(--group) 92%,var(--label))}
   button.vb:hover{text-decoration:underline}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
-@media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.stat,.node,.tw
+@media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.stat,.tw
   {box-shadow:inset 0 0 0 1px var(--label2)}}
-@media (forced-colors:active){[data-narrow="true"] [data-g="view"] button[aria-checked="true"]{border:2px solid Highlight}.stat,.node,.tw,.bar,.badge{border:1px solid CanvasText}.mk:not(.k-all,.k-same){outline:1px solid CanvasText}
-  .cps button{border:1px solid ButtonText}.cps button[aria-checked="true"]{border:2px solid Highlight}.bar>span,.ln,.bus,svg.c,.lk-i
+@media (forced-colors:active){.tabs button[aria-current]{border:2px solid Highlight}.stat,.tw,.bar,.badge{border:1px solid CanvasText}.mk:not(.k-all,.k-same){outline:1px solid CanvasText}
+  .cps button{border:1px solid ButtonText}.cps button[aria-checked="true"]{border:2px solid Highlight}.bar>span,.ln,svg.c,.lk-i
   {forced-color-adjust:none}}
 `;
 
@@ -2524,8 +2457,7 @@ class DynamisCard extends HTMLElement {
         throw new Error(`${key} must be one of: ${values.join(", ")}`);
       }
     };
-    oneOf("mode", DYNAMIS_MODES);
-    oneOf("view", DYNAMIS_START_VIEWS);
+    if (config.view !== DYNAMIS_OLD_VIEW) oneOf("view", DYNAMIS_START_VIEWS);
     oneOf("period", DYNAMIS_PERIODS);
     oneOf("resolution_today", DYNAMIS_RESOLUTIONS);
     oneOf("resolution_other_days", DYNAMIS_RESOLUTIONS);
@@ -2535,9 +2467,8 @@ class DynamisCard extends HTMLElement {
     oneOf("packs", DYNAMIS_PACKS);
     oneOf("time_format", ["auto", "12", "24"]);
     oneOf("color_scheme", ["auto", "light", "dark"]);
-    oneOf("display_mode_desktop", DYNAMIS_DISPLAY_SMALL);
-    oneOf("display_mode_touch", DYNAMIS_DISPLAY_SMALL);
-    oneOf("display_mode_kiosk", DYNAMIS_DISPLAY);
+    oneOf("display_mode_desktop", DYNAMIS_DISPLAY);
+    oneOf("display_mode_touch", DYNAMIS_DISPLAY);
     for (const [key, r] of Object.entries(DYNAMIS_NUMBERS)) {
       const v = config[key];
       if (v === undefined) continue;
@@ -2556,7 +2487,7 @@ class DynamisCard extends HTMLElement {
     if (!this._config.entity_prefix) this._config.entity_prefix = DYNAMIS_DEFAULTS.entity_prefix;
     if (
       !old ||
-      ["mode", "view", "period", "resolution_today", "resolution_other_days", "chart_style"].some(
+      ["view", "period", "resolution_today", "resolution_other_days", "chart_style"].some(
         (k) => old[k] !== this._config[k],
       )
     )
@@ -2589,6 +2520,11 @@ class DynamisCard extends HTMLElement {
       (a.config && a.config.time_zone) === (b.config && b.config.time_zone) &&
       (a.themes && a.themes.darkMode) === (b.themes && b.themes.darkMode)
     );
+  }
+
+  /** Home Assistant sets this in a dialog and while a dashboard is edited. There the header does not stay on top. */
+  set preview(on) {
+    this._el.root.dataset.preview = String(!!on);
   }
 
   connectedCallback() {
@@ -2631,7 +2567,7 @@ class DynamisCard extends HTMLElement {
   }
 
   getCardSize() {
-    return this._mode() === "advanced" ? 14 : 9;
+    return this._view() === "dashboard" ? 9 : 14;
   }
 
   getGridOptions() {
@@ -2665,13 +2601,15 @@ class DynamisCard extends HTMLElement {
     }, 300000);
   }
 
-  /** The mode and the view that show now: the buttons override the configured start values. */
-  _mode() {
-    return this._ui.mode || (this._config && this._config.mode) || "standard";
+  /** The views that the card has now, in the order of their buttons. */
+  _views() {
+    return [...DYNAMIS_VIEWS, ...DYNAMIS_EXTRA_VIEWS.filter((v) => this._config && this._config[`show_${v}`])];
   }
 
+  /** The view that shows now: a button overrides the start view. A view that is off or gone becomes the Dashboard. */
   _view() {
-    return this._ui.view || (this._config && this._config.view) || "schematic";
+    const views = this._views();
+    return [this._ui.view, this._config && this._config.view].find((v) => views.includes(v)) || "dashboard";
   }
 
   /* ------------------------------------------------------------------ shell and environment */
@@ -2703,10 +2641,10 @@ class DynamisCard extends HTMLElement {
     return !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
   }
 
-  /** The display mode, from the option for this kind of device; `auto` follows the width `w` of the card. */
+  /** The display mode, from the option for this kind of device; `auto` and a kiosk follow the width `w` of the card. */
   _displayMode(w) {
     const cfg = this._config;
-    const own = cfg[`display_mode_${cfg.kiosk ? "kiosk" : this._coarse() ? "touch" : "desktop"}`];
+    const own = cfg.kiosk ? "auto" : cfg[`display_mode_${this._coarse() ? "touch" : "desktop"}`];
     if (own !== "auto") return own;
     if (w && w < 720) return "compact";
     if (!cfg.kiosk || w <= 1024) return "regular";
@@ -2723,23 +2661,17 @@ class DynamisCard extends HTMLElement {
     const mode = this._displayMode(w);
     const root = this._el.root;
     root.dataset.mode = mode;
-    // On a narrow smartphone, the five buttons of the views are as wide as their text.
-    root.dataset.narrow = String(w > 0 && w < 390);
     this._big = mode === "large" || mode === "kiosk";
     const rem = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
     const [scale, pad] = DYNAMIS_SCALE[mode];
-    const advanced = this._mode() === "advanced";
     const inner = w - 2 * pad;
-    // The schematic has five columns and needs more room than the three columns of the standard mode.
-    const traces = advanced && this._view() === "traces";
-    const need = (advanced ? (this._big ? 780 : 860) : this._big ? 620 : 680) * rem * scale;
-    const diagram = !advanced || this._view() === "schematic";
+    // The tables need more room than the three columns of the diagram.
+    const diagram = this._view() === "dashboard";
+    const need = (diagram ? (this._big ? 620 : 680) : this._big ? 780 : 860) * rem * scale;
     const side = this._big && diagram && (cfg.show_summary || cfg.show_stats) && ((inner - 32) * 13) / 18 >= need;
     this._wide = mode !== "compact" && (!w || side || inner >= need);
     root.dataset.flow = this._wide ? "wide" : "tall";
     root.dataset.side = String(side);
-    // The traces have no tiles, so there the charts get the full width and the summary stands next to the title.
-    root.dataset.band = String(this._big && traces);
     // The room for the charts, and the scale of their text.
     this._room = (side ? ((inner - 32) * 13) / 18 : inner) || 600;
     this._k = rem * scale;
@@ -3315,19 +3247,15 @@ class DynamisCardCalculate {
    * (custom_components/dynamis/calculated.py), so the card can open their history. Keep both calculations the same.
    */
   _calculated(m) {
-    // Only the solar inputs with panels count.
-    const installed = (x) => Number(this._config[`solar_power_${x.n}`]);
-    const used = m.mppt.filter((x) => installed(x) > 0);
-    const solar = used.reduce((sum, x) => sum + installed(x), 0);
-    const power = this._total(used.map((x) => x.power));
-    const cycles = m.packs[0].cycles;
-    const days = cycles === null ? null : Math.max(0, Math.trunc(this._config.battery_cycles - cycles));
+    // The integration knows the installed power of the panels and the number of charge cycles, so these two are sensors.
+    const performance = this._val("solar_panels_performance");
+    const days = this._val("battery_lifespan_remaining_days");
     return {
       battery_usable_energy_status: this._energyStatus(m),
       battery_time_remaining_historical_data: m.minutes,
       battery_completion_time: m.end === null ? "–" : this._moment(new Date(m.end)),
-      // Without the installed power of the panels there is nothing to compare with, so the row stays away.
-      solar_panels_performance: solar > 0 ? (power === null ? null : (power / solar) * 100) : undefined,
+      // Without the installed power of the panels the sensor has no value, so the row stays away.
+      solar_panels_performance: performance === null ? undefined : performance,
       inverter_efficiency: m.efficiency,
       dc_round_trip_efficiency: m.roundDc,
       ac_round_trip_efficiency: m.roundAc,
@@ -3341,7 +3269,7 @@ class DynamisCardCalculate {
 
 // --- src/card/controls.js ---
 
-// The controls: mode, view, and filter. Mixed into DynamisCard (see card/assemble.js).
+// The controls below the header: the filter, and the buttons of the traces. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardControls {
   /** A segmented control. An option is a value, or a value with its text and, for an icon, its name. */
@@ -3378,31 +3306,27 @@ class DynamisCardControls {
    */
   _renderControls(ok) {
     const c = this._config;
-    const advanced = this._mode() === "advanced";
+    const view = this._view();
     const seg = (key, label, options) => this._seg(key, label, options);
-    const mode = c.show_mode_button ? seg("mode", "g_mode", DYNAMIS_MODES) : "";
-    const view = advanced && c.show_view_button ? seg("view", "g_view", DYNAMIS_VIEWS) : "";
-    const hint = this._view() === "help" ? "filter_word" : "filter";
-    const filter =
-      advanced && ["data", "api", "help"].includes(this._view())
-        ? `<label class="flt">${dynamisIcon("search")}<input type="search" id="flt" autocomplete="off" ` +
-          `aria-label="${this._th(hint)}" placeholder="${this._th(hint)}"></label>`
-        : "";
-    // A kiosk shows one view without controls.
+    const hint = view === "help" ? "filter_word" : "filter";
+    const filter = DYNAMIS_EXTRA_VIEWS.includes(view)
+      ? `<label class="flt">${dynamisIcon("search")}<input type="search" id="flt" autocomplete="off" ` +
+        `aria-label="${this._th(hint)}" placeholder="${this._th(hint)}"></label>`
+      : "";
+    // The largest wall display shows one view without controls.
     const show = ok && c.show_controls && this._el.root.dataset.mode !== "kiosk";
-    const row = mode || view || filter ? `${mode}<div class="tools">${filter}${view}</div>` : "";
-    const traces = show && advanced && this._view() === "traces";
-    const html = show ? row + (traces ? this._traceControls(seg) : "") : "";
+    const traces = show && view === "traces";
+    const html = !show ? "" : traces ? this._traceControls(seg) : filter;
     if (this._put("ctl", html)) {
       const input = this.shadowRoot.getElementById("flt");
       if (input) input.value = this._filter;
     }
-    const cur = { mode: this._mode(), view: this._view() };
     if (traces) {
-      cur.res = this._step(this._span());
-      cur.chart_style = this._ui.chart_style || c.chart_style;
+      this._syncSegs(this._el.ctl, {
+        res: this._step(this._span()),
+        chart_style: this._ui.chart_style || c.chart_style,
+      });
     }
-    this._syncSegs(this._el.ctl, cur);
     this._syncPeriod();
   }
 
@@ -3453,29 +3377,31 @@ class DynamisCardRender {
     this._held = false;
     const c = this._config;
     const status = this._status();
-    this._put("head", c.show_header ? this._headHtml() : "");
-    this._renderControls(status === "ok");
-    if (status !== "ok") {
+    const view = this._view();
+    // The keys and the help do not come from the battery, so they are there without an answer.
+    const ready = status === "ok" || (status !== "loading" && ["api", "help"].includes(view));
+    const m = status === "ok" ? this._model() : null;
+    if (this._put("head", this._headHtml(m))) this._showTab();
+    this._renderControls(ready);
+    if (!ready) {
       this._put("sum", "");
       this._put("main", this._statusHtml(status));
       this._put("stats", "");
       this._put("foot", "");
       return;
     }
-    const m = this._model();
-    const advanced = this._mode() === "advanced";
-    const view = advanced ? this._view() : "standard";
     const traces = view === "traces";
-    this._put("sum", c.show_summary ? this._summaryHtml(m) : "");
+    const dashboard = view === "dashboard";
+    // The charge and the state belong to the Dashboard. The other views have the room for themselves.
+    this._put("sum", c.show_summary && dashboard ? this._summaryHtml(m) : "");
     if (traces) {
       this._loadDays();
       this._loadTraces();
     }
     const main = {
-      standard: () => this._standardHtml(m),
-      schematic: () => this._schematicHtml(m),
-      data: () => this._tablesHtml(m),
+      dashboard: () => this._flowHtml(m),
       traces: () => this._tracesHtml(),
+      data: () => this._tablesHtml(m),
       api: () => this._apiHtml(),
       help: () => this._helpHtml(),
     }[view]();
@@ -3484,8 +3410,8 @@ class DynamisCardRender {
     if (traces) this._drawTraces();
     if (view === "api") this._syncSegs(this._el.main, this._apiChoice());
     // The charts, the tables, and the texts stand alone, without the tiles.
-    this._put("stats", c.show_stats && ["standard", "schematic"].includes(view) ? this._statsHtml(m, advanced) : "");
-    // The keys and the help do not come from the battery, so they have no moment of the last change.
+    this._put("stats", c.show_stats && dashboard ? this._statsHtml(m) : "");
+    // The keys and the help have no moment of the last change either.
     const at = ["api", "help"].includes(view) ? null : this._updated();
     this._put("foot", at ? `<span>${this._th("updated", { t: this._time(at) })}</span>` : "");
     this._scheduleHold();
@@ -3497,11 +3423,55 @@ class DynamisCardRender {
     this._hold = this._held && this.isConnected ? setTimeout(() => this._update(), DYNAMIS_HOLD_MS / 4) : null;
   }
 
-  _headHtml() {
+  /** The logo and the title, the views, and what the user has to know. `m` is null without values of the battery. */
+  _headHtml(m) {
+    const c = this._config;
+    const brand = c.show_header
+      ? `<div class="brand">${DYNAMIS_MARK}<span>${dynamisEsc(c.title || DYNAMIS_DEFAULTS.title)}</span></div>`
+      : "";
+    return brand + this._tabsHtml() + (m ? this._sayHtml(m) : "");
+  }
+
+  /** The buttons of the views, with a line before the extra ones. The largest wall display has no buttons. */
+  _tabsHtml() {
+    const c = this._config;
+    if (!c.show_controls || !c.show_view_button || this._el.root.dataset.mode === "kiosk") return "";
+    const views = this._views();
+    const now = this._view();
+    const button = (v) =>
+      `<button type="button" data-k="view" data-v="${v}" data-f="v:${v}"${v === now ? ' aria-current="page"' : ""}>` +
+      `${this._th(v)}</button>`;
+    const line = views.length > DYNAMIS_VIEWS.length ? '<i aria-hidden="true"></i>' : "";
     return (
-      `<div class="ttl"><span class="logo">${DYNAMIS_MARK}</span><div class="tt"><div class="tt-t">` +
-      `${dynamisEsc(this._config.title || DYNAMIS_DEFAULTS.title)}</div>` +
-      `<div class="tt-s">${this._th("today")} · ${dynamisEsc(this._today())}</div></div></div>`
+      `<nav class="tabs" aria-label="${this._th("g_view")}">${DYNAMIS_VIEWS.map(button).join("")}${line}` +
+      `${views.slice(DYNAMIS_VIEWS.length).map(button).join("")}</nav>`
+    );
+  }
+
+  /** Scrolls the button of the present view into sight, for a narrow card with every view. */
+  _showTab() {
+    const button = this._el.head.querySelector("[aria-current]");
+    if (!button || this._tab === button.dataset.v) return;
+    this._tab = button.dataset.v;
+    const nav = button.parentElement;
+    nav.scrollLeft = button.offsetLeft - nav.offsetLeft - (nav.clientWidth - button.offsetWidth) / 2;
+  }
+
+  /** The end of the header: a warning, and on a Dashboard without its summary the state and the charge. */
+  _sayHtml(m) {
+    const event = this._warning();
+    const alone = this._view() === "dashboard" && !this._config.show_summary;
+    if (!event && !alone) return "";
+    const warning = event ? `${dynamisIcon("warn")}${dynamisEsc(this._state(event))}` : "";
+    const watt = m.state === "standby" || m.power === null ? "" : ` ${this._num(m.power)} W`;
+    const level = Math.max(0, Math.min(100, m.soc || 0));
+    return (
+      `<div class="hs"><span class="hw" role="status">${warning}</span>` +
+      (alone
+        ? `<span class="ht">${this._th(m.state)}${watt}</span><span class="lvl" aria-hidden="true">` +
+          `<span style="width:${level}%"></span></span><b>${this._num(m.soc, m.socDec)} %</b>`
+        : "") +
+      `</div>`
     );
   }
 
@@ -3530,12 +3500,10 @@ class DynamisCardRender {
         d: this._dur(m.minutes),
       })}</span>`;
     }
-    const warning = this._warning();
     return (
       `<div class="cap">${this._th("now")} ${dynamisEsc(this._time(new Date()))}</div>` +
       `<div class="price"><span class="big">${this._num(m.soc, m.socDec)}</span><span class="unit">%${stored}</span></div>` +
       `<div class="chips"><span class="badge b-${m.state}">${dynamisIcon(icon)}${this._th(m.state)}${watt}</span>` +
-      (warning ? `<span class="badge b-warn">${dynamisIcon("warn")}${dynamisEsc(this._state(warning))}</span>` : "") +
       `${left}</div>`
     );
   }
@@ -3550,10 +3518,19 @@ class DynamisCardRender {
     );
   }
 
-  _statsHtml(m, advanced) {
+  _statsHtml(m) {
     const kwh = (n) => this._num(this._val(n), 2);
     const t = (k) => this._th(k);
     const tiles = [
+      {
+        icon: "battery",
+        tone: "green",
+        name: "ready",
+        value: this._num(m.usable, 2),
+        unit: "kWh",
+        note: t("above_reserve"),
+        entity: "battery_soc_high_precision",
+      },
       {
         icon: "sun",
         tone: "solar",
@@ -3584,24 +3561,13 @@ class DynamisCardRender {
       {
         icon: "loop",
         tone: "mute",
-        name: advanced ? "round_trip_dc" : "round_trip",
+        name: "round_trip_dc",
         value: this._num(m.roundDc, 1),
         unit: "%",
         note: t("battery_only"),
         entity: this._sensorOr("dc_round_trip_efficiency", "battery_discharging_total_kwh"),
       },
-    ];
-    if (advanced) {
-      tiles.unshift({
-        icon: "battery",
-        tone: "green",
-        name: "ready",
-        value: this._num(m.usable, 2),
-        unit: "kWh",
-        note: t("above_reserve"),
-        entity: "battery_soc_high_precision",
-      });
-      tiles.push({
+      {
         icon: "loop",
         tone: "mute",
         name: "round_trip_ac",
@@ -3609,16 +3575,16 @@ class DynamisCardRender {
         unit: "%",
         note: t("with_solar"),
         entity: this._sensorOr("ac_round_trip_efficiency", "ac_output_total_kwh"),
-      });
-    }
+      },
+    ];
     return `<div class="sgrid n${tiles.length}">${tiles.map((x) => this._tile(x)).join("")}</div>`;
   }
 }
 
 // --- src/card/flow.js ---
 
-// The diagrams: the energy flow of the standard mode and the schematic of the advanced mode. Mixed into DynamisCard
-// (see card/assemble.js).
+// The diagram of the Dashboard: the energy flow between the solar panels, the battery, the grid, and the home. Mixed into
+// DynamisCard (see card/assemble.js).
 
 class DynamisCardFlow {
   /**
@@ -3646,9 +3612,7 @@ class DynamisCardFlow {
     );
   }
 
-  /* ------------------------------------------------------------------ standard mode */
-
-  _standardHtml(m) {
+  _flowHtml(m) {
     const w = (v) => this._num(v);
     const wide = this._wide;
     const active = m.mppt.filter((x) => this._flows(x.power)).length;
@@ -3703,193 +3667,6 @@ class DynamisCardFlow {
     return (
       `<div class="col"><div class="pair">${solar}${grid}</div><div class="pair">${ls}${lg}</div>${battery}` +
       `${lh}${home}</div>`
-    );
-  }
-
-  /* ------------------------------------------------------------------ advanced mode: schematic */
-
-  /** A part of the schematic: an icon, a name, a value, and rows of small values. It opens the history of its sensor. */
-  _node({ icon, tone, name, value, rows, entity, off }) {
-    return (
-      `<button type="button" class="node t-${off ? "mute" : tone}${off ? " off" : ""}" ` +
-      `data-e="${dynamisEsc(this._id(entity))}" data-f="n:${entity}">` +
-      `<span class="nh"><span class="sic">${dynamisIcon(icon)}</span><span class="nn">${dynamisEsc(name)}</span>` +
-      `<b>${value}</b></span><span class="nr">${rows.join("")}</span></button>`
-    );
-  }
-
-  _row(...cells) {
-    return `<span class="rw">${cells.map((x) => `<span>${x}</span>`).join("")}</span>`;
-  }
-
-  _schematicHtml(m) {
-    const n = (v, d = 0) => this._num(v, d);
-    const t = (k, x) => this._th(k, x);
-    const row = (...c) => this._row(...c);
-    const val = (name, unit, d = 0) => {
-      const v = this._val(name);
-      return v === null ? "–" : `${n(v, d)} ${unit}`;
-    };
-    const wide = this._wide;
-
-    const solar = m.mppt.map((x) => {
-      const on = this._flows(x.power);
-      const event = x.event && x.event !== "No Events" ? dynamisEsc(this._state(x.event)) : null;
-      const temp = x.temperature === null ? "–" : `${n(x.temperature)} °C`;
-      const node = this._node({
-        icon: "sun",
-        tone: "solar",
-        name: `MPPT ${x.n}`,
-        value: event && !on ? "" : `${n(x.power)} W`,
-        rows: [event && !on ? row(event, temp) : row(`${n(x.voltage, 1)} V`, `${n(x.current, 2)} A`, temp)],
-        entity: `mppt_${x.n}_power`,
-        off: !on,
-      });
-      return { on, node, w: x.power, n: x.n };
-    });
-
-    const inverterPower = this._val("inverter_power");
-    const inverter = this._node({
-      icon: "wave",
-      tone: "grid",
-      name: this._t("inverter"),
-      // The arrows show the direction; the sensor is negative while the battery discharges.
-      value: inverterPower === null ? "–" : `${n(Math.abs(inverterPower))} W`,
-      rows: [
-        row(t("system_efficiency"), m.efficiency === null ? "–" : `${n(m.efficiency, 1)} %`),
-        row(t("loss"), m.loss === null ? "–" : `${n(m.loss)} W`),
-        row(t("transformer"), val("transformer_temperature", "°C")),
-        // The battery reports 0 while it charges or waits: not measured, so not a real power factor.
-        row(t("power_factor"), this._factor(this._val("inverter_power_factor") || null)),
-      ],
-      entity: "inverter_power",
-    });
-
-    const range = (list, d) => {
-      const k = list.filter((x) => x !== null);
-      if (!k.length) return null;
-      const [a, b] = [Math.min(...k), Math.max(...k)];
-      return [n(a, d), n(b, d)];
-    };
-    const cells = range(
-      m.packs.flatMap((p) => p.cells),
-      2,
-    );
-    const cyc = range(
-      m.packs.map((p) => p.cycles),
-      0,
-    );
-    const heat = m.packs.find((p) => p.heating === "ON") ? "ON" : m.packs[0].heating;
-    const battery = this._node({
-      icon: "battery",
-      tone: "green",
-      name: this._t("battery"),
-      value: `${n(m.stored, 2)} kWh`,
-      rows: [
-        ...m.packs.map((p) => {
-          const name = p.i ? this._t("pack", { n: p.i }) : this._t("main");
-          return (
-            `<span class="pk"><span class="pn">${dynamisEsc(name)}</span>${this._bar(p.soc, name)}` +
-            `<b>${n(p.soc)} %</b><span class="pd">${this._row(
-              p.power === null ? "–" : `${n(Math.abs(p.power))} W`,
-              `${n(p.voltage, 1)} V`,
-              p.temperature === null ? "–" : `${n(p.temperature)} °C`,
-            )}</span></span>`
-          );
-        }),
-        `<span class="hr"></span>`,
-        row(
-          cells ? t("cells_range", { a: cells[0], b: cells[1] }) : "–",
-          `${t("reserve")} ${m.reserve === null ? "–" : `${n(m.reserve)} %`}`,
-        ),
-        row(
-          cyc ? t("cycles_range", { a: cyc[0] === cyc[1] ? cyc[0] : `${cyc[0]}–${cyc[1]}` }) : "–",
-          `${t("heating")} ${dynamisEsc(this._state(heat))}`,
-        ),
-      ],
-      entity: "battery_power",
-    });
-
-    const grid = this._node({
-      icon: "grid",
-      tone: "grid",
-      name: this._t("grid"),
-      value: val("ac_input", "W"),
-      rows: [
-        row(t("voltage"), val("grid_voltage", "V", 1)),
-        row(t("frequency"), val("grid_frequency", "Hz", 2)),
-        row(t("p1_meter"), val("p1_meter_power", "W")),
-      ],
-      entity: "ac_input",
-      off: !this._flows(m.acIn),
-    });
-    const out = this._node({
-      icon: "home",
-      tone: "home",
-      name: this._t("ac_output"),
-      value: val("ac_output", "W"),
-      rows: [
-        row(t("output_limit"), val("maximum_ac_output_limit", "W")),
-        row(t("feed_in_limit"), val("grid_feed_in_power_limit", "W")),
-      ],
-      entity: "ac_output",
-      off: !this._flows(m.acOut),
-    });
-    const bypass = this._node({
-      icon: "plug",
-      tone: "home",
-      name: this._t("bypass"),
-      value: val("bypass_power", "W"),
-      rows: [
-        row(t("socket"), dynamisEsc(this._state(this._txt("bypass_status")))),
-        row(t("bypass_mode"), dynamisEsc(this._state(this._txt("bypass_operating_mode")))),
-        row(t("today"), val("bypass_output_daily_wh", "Wh")),
-      ],
-      entity: "bypass_power",
-      off: !this._flows(m.bypass),
-    });
-
-    const w = (v) => `${n(Math.abs(v))} W`;
-    const say = (key, v) => (this._flows(v) ? this._t(key, { w: n(Math.abs(v)) }) : this._t("flow_idle"));
-    /** The link of a signed power: `plus` is the direction when it is positive. */
-    const link = (tone, v, plus, minus, keyPlus, keyMinus, label) =>
-      this._link(
-        tone,
-        !this._flows(v) ? "" : v > 0 ? plus : minus,
-        say(v > 0 ? keyPlus : keyMinus, v),
-        label && this._flows(v) ? w(v) : "",
-      );
-    const net = m.charge === null ? null : m.charge - m.discharge;
-
-    if (wide) {
-      const bus = (k) => `<div class="bus"><span class="bn">${t(k)}</span></div>`;
-      const left = solar
-        .map((x) => `<div class="nl">${x.node}${link("solar", x.w, "r", "l", "flow_solar", "flow_solar")}</div>`)
-        .join("");
-      const dc = link("grid", m.dcFlow, "l", "r", "flow_from_inverter", "flow_to_inverter", true);
-      const ac = link("grid", m.acFlow, "l", "r", "flow_from_grid", "flow_to_grid", true);
-      const bt = link("green", net, "r", "l", "flow_to_battery", "flow_from_battery", true);
-      const lg = link("grid", m.acIn, "l", "l", "flow_from_grid", "flow_from_grid");
-      const lo = link("home", m.acOut, "r", "r", "flow_to_grid", "flow_to_grid");
-      const lb = link("home", m.bypass, "r", "r", "flow_to_grid", "flow_to_grid");
-      return (
-        `<div class="sch"><div class="side">${left}</div>${bus("dc_bus")}` +
-        `<div class="mid"><div class="nl">${dc}${inverter}${ac}</div>` +
-        `<div class="nl">${bt}${battery}<span class="lk void"></span></div></div>${bus("ac_bus")}` +
-        `<div class="side"><div class="nl">${lg}${grid}</div><div class="nl">${lo}${out}</div>` +
-        `<div class="nl">${lb}${bypass}</div></div></div>`
-      );
-    }
-    const pairs = [];
-    for (let i = 0; i < solar.length; i += 2)
-      pairs.push(`<div class="pair">${solar[i].node}${solar[i + 1].node}</div>`);
-    const tall = (tone, v, plus, minus, kp, km) =>
-      this._link(tone, !this._flows(v) ? "" : v > 0 ? plus : minus, say(v > 0 ? kp : km, v), say(v > 0 ? kp : km, v));
-    return (
-      `<div class="col"><div class="col gap">${pairs.join("")}</div>${tall("solar", m.pv, "d", "d", "flow_solar", "flow_solar")}` +
-      `${battery}${tall("grid", m.dcFlow, "u", "d", "flow_from_inverter", "flow_to_inverter")}` +
-      `${inverter}${tall("grid", m.acFlow, "u", "d", "flow_from_grid", "flow_to_grid")}` +
-      `<div class="col gap"><div class="pair">${grid}${out}</div>${bypass}</div></div>`
     );
   }
 }
@@ -6399,18 +6176,15 @@ const DYNAMIS_ED_EN = {
   label: {
     entity_prefix: "Entity prefix",
     packs: "Battery packs",
-    battery_cycles: "Battery life in charge cycles",
-    solar_power_1: "Solar power on MPPT 1",
-    solar_power_2: "Solar power on MPPT 2",
-    solar_power_3: "Solar power on MPPT 3",
-    solar_power_4: "Solar power on MPPT 4",
     show_header: "Show header",
     title: "Title",
-    mode: "Start mode",
-    view: "Advanced view",
+    view: "Start view",
+    show_data: "Data",
+    show_serials: "Serial numbers",
+    show_api: "API",
+    show_help: "Help",
     show_summary: "Summary",
     show_stats: "Tiles",
-    show_serials: "Serial numbers",
     period: "Start period",
     resolution_today: "Time step of today",
     resolution_other_days: "Time step of other days",
@@ -6424,7 +6198,6 @@ const DYNAMIS_ED_EN = {
     average_line_size: "Average line size",
     show_legend: "Legend",
     show_controls: "Show controls",
-    show_mode_button: "Mode buttons",
     show_view_button: "View buttons",
     show_period_button: "Date buttons",
     show_resolution_button: "Time step control",
@@ -6444,25 +6217,20 @@ const DYNAMIS_ED_EN = {
     display_mode_desktop: "Display mode on desktop / laptop",
     display_mode_touch: "Display mode on tablet / smartphone",
     kiosk: "Kiosk / wall display",
-    display_mode_kiosk: "Display mode on kiosk",
     pixel_shift: "Pixel shift",
-    editor_expand_sections: "Open all sections",
   },
   hint: {
     entity_prefix: "The first part of the entity IDs of the sensors.",
     packs: "The packs next to the main unit. Automatic shows the packs that report values.",
-    battery_cycles: "For the life that is left, with one cycle a day.",
-    solar_power_1: "Installed power of the panels. 0 is no panels. For the panel performance.",
-    solar_power_2: "Installed power of the panels. 0 is no panels. For the panel performance.",
-    solar_power_3: "Installed power of the panels. 0 is no panels. For the panel performance.",
-    solar_power_4: "Installed power of the panels. 0 is no panels. For the panel performance.",
-    show_header: "The logo, the title, and the date.",
+    show_header: "The logo and the title.",
     title: "Empty shows Dynamis.",
-    mode: "The mode in which the card starts.",
-    view: "The view in which the advanced mode starts.",
-    show_summary: "Charge, state, and the time that remains.",
-    show_stats: "Totals of today and the efficiency, below the diagram. Only in Standard and Schematic.",
-    show_serials: "Shows the serial numbers in the data view.",
+    view: "The view in which the card starts.",
+    show_data: "An extra view with a table of every sensor.",
+    show_serials: "Shows the serial numbers in the view Data.",
+    show_api: "An extra view with the API keys of the sensors.",
+    show_help: "An extra view that explains the words of the card.",
+    show_summary: "Charge, state, and the time that remains. When it is off, the header has the charge.",
+    show_stats: "Totals of today and the efficiency, below the diagram.",
     period: "The period in which the traces start.",
     resolution_today: "Steps of 1 minute are a line, until you zoom in.",
     resolution_other_days: "For one day in the past. A longer period has its own steps.",
@@ -6476,9 +6244,8 @@ const DYNAMIS_ED_EN = {
     show_average_line: "The average as a dashed line, with its value, for the cell voltage and the temperature.",
     average_line_size: "The thickness of the average line.",
     show_legend: "The names and values above every chart.",
-    show_controls: "All buttons of the card. The display mode Kiosk never shows them.",
-    show_mode_button: "Switch between Standard and Advanced on the card.",
-    show_view_button: "Switch between Schematic, Data, Traces, API, and Help on the card.",
+    show_controls: "All buttons of the card. A wall display above 1600 px never shows them.",
+    show_view_button: "Dashboard, Traces, and the extra views.",
     show_period_button: "The arrows and the calendar.",
     show_resolution_button: "Switch between the steps that fit the period, from 1 minute to a month.",
     show_chart_type_button: "Switch between bars and a line.",
@@ -6496,16 +6263,12 @@ const DYNAMIS_ED_EN = {
     color_scheme: "Automatic follows the Home Assistant theme.",
     display_mode_desktop: "Automatic is compact on a narrow card and regular otherwise.",
     display_mode_touch: "Automatic is compact on a narrow card and regular otherwise.",
-    kiosk: "Turn on for a wall display. The kiosk display mode is then used.",
-    display_mode_kiosk: "Automatic picks the mode from the width of the card.",
+    kiosk: "Turn on for a wall display. The card is then larger on a wide screen.",
     pixel_shift: "Moves the card slightly to prevent burn-in on wall displays.",
-    editor_expand_sections: "Every section of this editor starts open.",
   },
   opt: {
     auto: "Automatic",
-    standard: "Standard",
-    advanced: "Advanced",
-    schematic: "Schematic",
+    dashboard: "Dashboard",
     data: "Data",
     traces: "Traces",
     day: "Day",
@@ -6525,7 +6288,6 @@ const DYNAMIS_ED_EN = {
     compact: "Compact",
     regular: "Regular",
     large: "Large",
-    kiosk: "Kiosk",
     light: "Light",
     dark: "Dark",
     0: "None",
@@ -6548,18 +6310,15 @@ const DYNAMIS_ED_NL = {
   label: {
     entity_prefix: "Entiteitvoorvoegsel",
     packs: "Accupacks",
-    battery_cycles: "Levensduur in laadcycli",
-    solar_power_1: "Zonvermogen op MPPT 1",
-    solar_power_2: "Zonvermogen op MPPT 2",
-    solar_power_3: "Zonvermogen op MPPT 3",
-    solar_power_4: "Zonvermogen op MPPT 4",
     show_header: "Kop tonen",
     title: "Titel",
-    mode: "Startmodus",
-    view: "Geavanceerde weergave",
+    view: "Startweergave",
+    show_data: "Gegevens",
+    show_serials: "Serienummers",
+    show_api: "API",
+    show_help: "Hulp",
     show_summary: "Samenvatting",
     show_stats: "Tegels",
-    show_serials: "Serienummers",
     period: "Startperiode",
     resolution_today: "Tijdstap van vandaag",
     resolution_other_days: "Tijdstap van andere dagen",
@@ -6573,7 +6332,6 @@ const DYNAMIS_ED_NL = {
     average_line_size: "Dikte gemiddelde lijn",
     show_legend: "Legenda",
     show_controls: "Bediening tonen",
-    show_mode_button: "Modusknoppen",
     show_view_button: "Weergaveknoppen",
     show_period_button: "Datumknoppen",
     show_resolution_button: "Tijdstapkeuze",
@@ -6593,25 +6351,20 @@ const DYNAMIS_ED_NL = {
     display_mode_desktop: "Weergavemodus op desktop / laptop",
     display_mode_touch: "Weergavemodus op tablet / smartphone",
     kiosk: "Kiosk / wandscherm",
-    display_mode_kiosk: "Weergavemodus op kiosk",
     pixel_shift: "Pixelverschuiving",
-    editor_expand_sections: "Alle secties open",
   },
   hint: {
     entity_prefix: "Het eerste deel van de entiteit-ID's van de sensoren.",
     packs: "De packs naast de hoofdunit. Automatisch toont de packs die waarden geven.",
-    battery_cycles: "Voor de resterende levensduur, met één cyclus per dag.",
-    solar_power_1: "Geïnstalleerd vermogen van de panelen. 0 is geen panelen. Voor de paneelprestatie.",
-    solar_power_2: "Geïnstalleerd vermogen van de panelen. 0 is geen panelen. Voor de paneelprestatie.",
-    solar_power_3: "Geïnstalleerd vermogen van de panelen. 0 is geen panelen. Voor de paneelprestatie.",
-    solar_power_4: "Geïnstalleerd vermogen van de panelen. 0 is geen panelen. Voor de paneelprestatie.",
-    show_header: "Het logo, de titel en de datum.",
+    show_header: "Het logo en de titel.",
     title: "Leeg toont Dynamis.",
-    mode: "De modus waarin de kaart start.",
-    view: "De weergave waarin de geavanceerde modus start.",
-    show_summary: "Lading, status en de resterende tijd.",
-    show_stats: "Totalen van vandaag en het rendement, onder het schema. Alleen bij Standaard en Schema.",
+    view: "De weergave waarin de kaart start.",
+    show_data: "Een extra weergave met een tabel van elke sensor.",
     show_serials: "Toont de serienummers in de weergave Gegevens.",
+    show_api: "Een extra weergave met de API-sleutels van de sensoren.",
+    show_help: "Een extra weergave die de woorden van de kaart uitlegt.",
+    show_summary: "Lading, status en de resterende tijd. Staat dit uit, dan staat de lading in de kop.",
+    show_stats: "Totalen van vandaag en het rendement, onder het schema.",
     period: "De periode waarin het verloop start.",
     resolution_today: "Stappen van 1 minuut zijn een lijn, tot je inzoomt.",
     resolution_other_days: "Voor één dag in het verleden. Een langere periode heeft eigen stappen.",
@@ -6625,9 +6378,8 @@ const DYNAMIS_ED_NL = {
     show_average_line: "Het gemiddelde als stippellijn, met de waarde, bij de celspanning en de temperatuur.",
     average_line_size: "De dikte van de gemiddelde lijn.",
     show_legend: "De namen en waarden boven elke grafiek.",
-    show_controls: "Alle knoppen van de kaart. De weergavemodus Kiosk toont ze nooit.",
-    show_mode_button: "Wissel op de kaart tussen Standaard en Geavanceerd.",
-    show_view_button: "Wissel op de kaart tussen Schema, Gegevens, Verloop, API en Hulp.",
+    show_controls: "Alle knoppen van de kaart. Een wandscherm boven 1600 px toont ze nooit.",
+    show_view_button: "Dashboard, Verloop en de extra weergaven.",
     show_period_button: "De pijlen en de kalender.",
     show_resolution_button: "Wissel tussen de stappen die bij de periode passen, van 1 minuut tot een maand.",
     show_chart_type_button: "Wissel tussen balken en een lijn.",
@@ -6645,16 +6397,12 @@ const DYNAMIS_ED_NL = {
     color_scheme: "Automatisch volgt het thema van Home Assistant.",
     display_mode_desktop: "Automatisch is compact op een smalle kaart en anders normaal.",
     display_mode_touch: "Automatisch is compact op een smalle kaart en anders normaal.",
-    kiosk: "Zet aan voor een wandscherm. De kioskmodus wordt dan gebruikt.",
-    display_mode_kiosk: "Automatisch kiest de modus op basis van de breedte van de kaart.",
+    kiosk: "Zet aan voor een wandscherm. De kaart is dan groter op een breed scherm.",
     pixel_shift: "Verschuift de kaart een beetje om inbranden op wandschermen te voorkomen.",
-    editor_expand_sections: "Elke sectie van deze editor start open.",
   },
   opt: {
     auto: "Automatisch",
-    standard: "Standaard",
-    advanced: "Geavanceerd",
-    schematic: "Schema",
+    dashboard: "Dashboard",
     data: "Gegevens",
     traces: "Verloop",
     day: "Dag",
@@ -6674,7 +6422,6 @@ const DYNAMIS_ED_NL = {
     compact: "Compact",
     regular: "Normaal",
     large: "Groot",
-    kiosk: "Kiosk",
     light: "Licht",
     dark: "Donker",
     0: "Geen",
@@ -6683,7 +6430,6 @@ const DYNAMIS_ED_NL = {
   },
   section: {
     Sensors: "Sensoren",
-    Installation: "Installatie",
     Header: "Kop",
     View: "Weergave",
     Elements: "Onderdelen",
@@ -6726,20 +6472,9 @@ const DYNAMIS_ED = {
 const DYNAMIS_FORM = [
   {
     title: "Sensors",
-    open: true,
     rows: [
       { k: "entity_prefix", t: "text" },
       { k: "packs", t: "select", o: DYNAMIS_PACKS },
-    ],
-  },
-  {
-    title: "Installation",
-    rows: [
-      { k: "battery_cycles", t: "num" },
-      { k: "solar_power_1", t: "num", u: "W" },
-      { k: "solar_power_2", t: "num", u: "W" },
-      { k: "solar_power_3", t: "num", u: "W" },
-      { k: "solar_power_4", t: "num", u: "W" },
     ],
   },
   {
@@ -6751,10 +6486,12 @@ const DYNAMIS_FORM = [
   },
   {
     title: "View",
-    open: true,
     rows: [
-      { k: "mode", t: "seg", o: DYNAMIS_MODES },
       { k: "view", t: "seg", o: DYNAMIS_START_VIEWS },
+      { k: "show_data", t: "bool" },
+      { k: "show_serials", t: "bool", dep: "show_data" },
+      { k: "show_api", t: "bool" },
+      { k: "show_help", t: "bool" },
     ],
   },
   {
@@ -6762,7 +6499,6 @@ const DYNAMIS_FORM = [
     rows: [
       { k: "show_summary", t: "bool" },
       { k: "show_stats", t: "bool" },
-      { k: "show_serials", t: "bool" },
     ],
   },
   {
@@ -6791,7 +6527,6 @@ const DYNAMIS_FORM = [
     title: "Controls",
     rows: [
       { k: "show_controls", t: "bool" },
-      { k: "show_mode_button", t: "bool", dep: "show_controls" },
       { k: "show_view_button", t: "bool", dep: "show_controls" },
       { k: "show_period_button", t: "bool", dep: "show_controls" },
       { k: "show_resolution_button", t: "bool", dep: "show_controls" },
@@ -6828,12 +6563,10 @@ const DYNAMIS_FORM = [
     title: "Appearance",
     rows: [
       { k: "color_scheme", t: "seg", o: ["auto", "light", "dark"] },
-      { k: "display_mode_desktop", t: "select", o: DYNAMIS_DISPLAY_SMALL },
-      { k: "display_mode_touch", t: "select", o: DYNAMIS_DISPLAY_SMALL },
+      { k: "display_mode_desktop", t: "select", o: DYNAMIS_DISPLAY },
+      { k: "display_mode_touch", t: "select", o: DYNAMIS_DISPLAY },
       { k: "kiosk", t: "bool" },
-      { k: "display_mode_kiosk", t: "select", o: DYNAMIS_DISPLAY, dep: "kiosk" },
       { k: "pixel_shift", t: "bool" },
-      { k: "editor_expand_sections", t: "bool" },
     ],
   },
 ];
@@ -6912,7 +6645,6 @@ class DynamisCardEditor extends HTMLElement {
     this._config = {};
     this._hass = null;
     this._built = false;
-    this._open = new Set();
     this.attachShadow({ mode: "open" });
   }
 
@@ -6962,22 +6694,6 @@ class DynamisCardEditor extends HTMLElement {
 // Mixed into DynamisCardEditor (see editor/assemble.js).
 
 class DynamisCardEditorForm {
-  /** Sections that are open: all of them, or only the ones marked `open` when the option is off. */
-  _openSet() {
-    const all = this._val("editor_expand_sections") !== false;
-    return new Set(DYNAMIS_FORM.filter((x) => all || x.open).map((x) => x.title));
-  }
-
-  /** Applies the expand option to every section, as the user flips it. */
-  _applyOpen() {
-    this._open = this._openSet();
-    this.shadowRoot.querySelectorAll(".sec").forEach((sec) => {
-      const open = this._open.has(DYNAMIS_FORM[Number(sec.dataset.sec)].title);
-      sec.dataset.open = String(open);
-      sec.querySelector(".sh").setAttribute("aria-expanded", String(open));
-    });
-  }
-
   _rowHtml(r) {
     const esc = dynamisEsc;
     const label = esc(this._e("label", r.k));
@@ -7028,18 +6744,16 @@ class DynamisCardEditorForm {
   _build() {
     this._built = true;
     this._builtLang = this._lang();
-    this._open = this._openSet();
     const chev =
       `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ` +
       `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>`;
     this.shadowRoot.innerHTML =
       `<style id="tok"></style><style>${DYNAMIS_EDITOR_CSS}</style><div class="ed">` +
       DYNAMIS_FORM.map((sec, i) => {
-        const open = this._open.has(sec.title);
         const title = dynamisEsc(this._e("section", sec.title) || sec.title);
         return (
-          `<div class="sec" data-sec="${i}" data-open="${open}">` +
-          `<button type="button" class="sh" aria-expanded="${open}" aria-controls="sec-${i}">` +
+          `<div class="sec" data-sec="${i}" data-open="true">` +
+          `<button type="button" class="sh" aria-expanded="true" aria-controls="sec-${i}">` +
           `<span>${title}</span>${chev}</button><div class="body"><div class="list" id="sec-${i}" role="group" ` +
           `aria-label="${title}">${sec.rows.map((r) => this._rowHtml(r)).join("")}</div></div></div>`
         );
@@ -7113,7 +6827,6 @@ class DynamisCardEditorSync {
     if (val === undefined || val === null || val === "") delete c[key];
     else c[key] = val;
     this._config = c;
-    if (key === "editor_expand_sections") this._applyOpen();
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: c }, bubbles: true, composed: true }));
     this._sync();
   }

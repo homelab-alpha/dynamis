@@ -878,7 +878,7 @@ async function testTraces() {
     const rows = await page.evaluate(() =>
       [...window.card.shadowRoot.querySelectorAll(".prng button")].map((b) => b.innerText.trim()).join(),
     );
-    check("the calendar has the periods of Kairos", rows === "Today,This week,This month,This year,Q4", rows);
+    check("the calendar has all periods", rows === "Today,This week,This month,This year,Q4", rows);
     check("the calendar offers no future days", (await count(".pg button:not(:disabled)")) === 27);
     const day = await cell(26);
     check("a day shows its energy", /^Saturday, December 26, 2026, Discharged \d\.\d kWh$/.test(day), day);

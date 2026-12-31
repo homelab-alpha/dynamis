@@ -137,8 +137,8 @@ function dynamisPatch(el, html) {
 }
 
 /**
- * A bar from `low` to `top`, in pixels, with round corners of `r` pixels at its end only, as in Kairos. A bar is at least
- * `least` pixels high.
+ * A bar from `low` to `top`, in pixels, with round corners of `r` pixels at its end only. A bar is at least `least`
+ * pixels high.
  */
 function dynamisBar(x, w, top, low, r, least) {
   const up = top <= low;
@@ -155,8 +155,8 @@ function dynamisBar(x, w, top, low, r, least) {
 }
 
 /**
- * A smooth line through the points, the same as in Kairos. The slope at a point is the harmonic mean of the slopes on
- * both sides, and 0 at a peak or a dip, so the line never goes past a value.
+ * A smooth line through the points. The slope at a point is the harmonic mean of the slopes on both sides, and 0 at a
+ * peak or a dip, so the line never goes past a value.
  */
 function dynamisCurve(pts) {
   const n = pts.length;

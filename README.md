@@ -407,8 +407,14 @@ The header has a button for each view. **Dashboard** and **Traces** are always
 there. Turn on **Data**, **API**, and **Help** in the visual editor, or with
 `show_data`, `show_api`, and `show_help`.
 
-**Dashboard** is one screen for daily use: the charge, what goes in and out, the
-conversion loss, and the totals of today.
+**Dashboard** is one screen with all present values:
+
+- the power that goes in and out, each with its total;
+- a tile for the main unit and for each battery pack, with the voltage of both
+  cells, the state of charge (SoC), the health (SoH), the depth of discharge
+  (DoD), and three temperatures;
+- the solar inputs, the energy of today for every hour, and the efficiency and
+  the life of the battery.
 
 **Traces** shows the past in charts below each other: power, solar, charge, cell
 voltages, and temperatures. See [Traces](#traces).
@@ -426,9 +432,9 @@ as MOSFET, MPPT, and reserve. The filter finds a word, also in its explanation.
 
 A warning, such as an event of the inverter, shows in the header of every view.
 
-Select a tile or a value to open the history of its sensor in Home Assistant. A
-calculated value has one too, when its [calculated sensor](#calculated-sensors)
-is there.
+Select a value on the Dashboard to open its chart in the traces. A value without
+a chart, such as the power from the grid, opens the history of its sensor in
+Home Assistant. So does a value in a table.
 
 ### API Reference
 
@@ -560,11 +566,10 @@ card divides the energy of the sun over the inputs by their average power.
 ### Wall Display
 
 Turn on **Kiosk / wall display** in the visual editor for a card on a wall
-display. From 1024 px card width, the card then shows larger text, with the
-summary and the tiles next to the diagram. Above 1600 px, the text is largest,
-and the card has no buttons. Choose the view and the period that it shows with
-`view` and `period`. **Pixel shift** moves the card a few pixels every five
-minutes on such a wide screen, against burn-in.
+display. From 1024 px card width, the card then shows larger text. Above 1600
+px, the text is largest, and the card has no buttons. Choose the view and the
+period that it shows with `view` and `period`. **Pixel shift** moves the card a
+few pixels every five minutes on such a wide screen, against burn-in.
 
 ### Options
 
@@ -587,7 +592,8 @@ type: custom:dynamis-card
 | `show_api`               | `false`                | The view **API**, with the numbers of the interfaces                                                          |
 | `show_help`              | `false`                | The view **Help**, with the words of the card                                                                 |
 | `show_summary`           | `true`                 | The charge, the state, and the time that remains, on the Dashboard. When it is off, the header has the charge |
-| `show_stats`             | `true`                 | The tiles below the diagram, on the Dashboard                                                                 |
+| `show_stats`             | `true`                 | The three tiles at the bottom of the Dashboard: solar inputs, energy, and life                                |
+| `show_energy_chart`      | `true`                 | The bars above the energy of today                                                                            |
 | `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                                       |
 | `resolution_today`       | `1min`                 | The step in which today starts: `1min`, `5min`, or `15min`                                                    |
 | `resolution_other_days`  | `5min`                 | The step in which another day starts: `1min`, `5min`, or `15min`                                              |
@@ -631,18 +637,18 @@ When a sensor misses one request, the card keeps its last value for one minute.
 
 ### Calculated Values
 
-The battery does not report every value. The card calculates these from the
-sensors, with the packs that are installed:
+The battery does not report every value. The card shows the
+[calculated sensors](#calculated-sensors) of the integration for the efficiency
+of the system, the round trips, the performance of the solar panels, and the
+life of the battery. It calculates these values itself, with the packs that are
+installed:
 
-| Value                          | Calculation                                                                   |
-| :----------------------------- | :---------------------------------------------------------------------------- |
-| Usable energy                  | Capacity × (charge − reserve), or the state when the charge is low            |
-| Time remaining, end time       | Energy until full or until the reserve ÷ the average power at the battery     |
-| System efficiency              | Charging: battery ÷ (solar + AC input); discharging: AC output ÷ what goes in |
-| Conversion loss                | Solar + AC input + battery − AC output                                        |
-| Round trip DC, round trip AC   | Total discharged ÷ total charged; total AC output ÷ total AC input            |
-| Solar panel performance        | From its [calculated sensor](#calculated-sensors), with your installed power  |
-| Battery life left, end of life | From its [calculated sensor](#calculated-sensors), with one cycle a day       |
+| Value                    | Calculation                                                               |
+| :----------------------- | :------------------------------------------------------------------------ |
+| Usable energy            | Capacity × (charge − reserve), or the state when the charge is low        |
+| Time remaining, end time | Energy until full or until the reserve ÷ the average power at the battery |
+| Conversion loss          | Solar + AC input + battery − AC output                                    |
+| Depth of discharge       | 100% − state of charge, because the battery always reports 0%             |
 
 The power for the time that remains is measured at the battery, so the loss of
 the inverter is already in it. The card uses the average power of the last five

@@ -1,6 +1,11 @@
 // Calculates what the card shows from the sensors. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardModel {
+  /** True when this power is a flow and not only noise. */
+  _flows(w) {
+    return w !== null && Math.abs(w) >= DYNAMIS_IDLE_W;
+  }
+
   /** Adds the values that are known; null when none is known. */
   _sum(...v) {
     const known = v.filter((x) => x !== null);
@@ -40,14 +45,10 @@ class DynamisCardModel {
     m.acOut = v("ac_output");
     m.bypass = v("bypass_power");
 
-    // Power through the inverter, positive from the AC side to the DC side.
     const all = (...x) => x.every((y) => y !== null);
-    m.dcFlow = all(raw, m.pv) ? m.charge - m.discharge - m.pv : null;
-    m.acFlow = all(m.acIn, m.acOut) ? m.acIn - m.acOut : null;
     const loss = all(raw, m.pv, m.acIn, m.acOut) ? m.pv + m.acIn + raw - m.acOut : null;
     // The values are not measured at the same moment, so a small negative result has no meaning.
     m.loss = loss !== null && loss >= 0 ? loss : null;
-    m.efficiency = this._efficiency(m);
     this._trackPower(raw);
     const end = this._end(m);
     // The nearest full minute, because the card shows no seconds.
@@ -69,19 +70,22 @@ class DynamisCardModel {
       return {
         i,
         soc: f("soc"),
+        soh: f("soh"),
         voltage,
         current,
         power: voltage !== null && current !== null ? voltage * current : null,
         temperature: f("temperature"),
+        mos: f("temperature_mos"),
+        heater: f("electric_heating_temperature"),
         cells: [f("cell_1_voltage"), f("cell_2_voltage")],
         cycles: f("charge_cycle"),
-        heating: this._txt(this._packName(i, "electric_heating_state")),
       };
     });
 
-    const ratio = (a, b) => (a !== null && b !== null && b > 0 ? (a / b) * 100 : null);
-    m.roundDc = ratio(v("battery_discharging_total_kwh"), v("battery_charging_total_kwh"));
-    m.roundAc = ratio(v("ac_output_total_kwh"), v("ac_input_total_kwh"));
+    // The integration calculates these.
+    m.efficiency = v("inverter_efficiency");
+    m.roundDc = v("dc_round_trip_efficiency");
+    m.roundAc = v("ac_round_trip_efficiency");
     return m;
   }
 

@@ -30,7 +30,9 @@
  *   Elements
  *     show_summary             Charge, state, and the time that remains, on the Dashboard. When it is off, the header has
  *                              the charge and the state.
- *     show_stats               The tiles with the totals of today and the efficiency. Only on the Dashboard.
+ *     show_stats               The three tiles at the bottom of the Dashboard: the solar inputs, the energy of today, and
+ *                              the efficiency and life.
+ *     show_energy_chart        The bars above the energy of today (true by default).
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
  *     resolution_today         1min (default) | 5min | 15min: the steps in which today starts.
@@ -79,7 +81,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.2";
+const DYNAMIS_VERSION = "0.13.0.3";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -160,6 +162,7 @@ const DYNAMIS_DEFAULTS = {
   // Elements
   show_summary: true,
   show_stats: true,
+  show_energy_chart: true,
   // Traces
   period: "day",
   resolution_today: "1min",
@@ -346,11 +349,11 @@ const DYNAMIS_TABLES = {
 /** Semantic color tokens (light and dark), with a color per energy source. */
 const DYNAMIS_TOK = {
   light: {
-    label: "#000000",
-    label2: "#5c5c61",
+    label: "#111113",
+    label2: "#56565b",
     label3: "#6e6e73",
-    sep: "rgba(60,60,67,0.29)",
-    fill: "rgba(120,120,128,0.12)",
+    sep: "#d3d3d9",
+    fill: "#e3e3e9",
     fill2: "rgba(120,120,128,0.2)",
     group: "#f2f2f7",
     surface: "#ffffff",
@@ -358,6 +361,7 @@ const DYNAMIS_TOK = {
     accent: "#0062cc",
     onaccent: "#ffffff",
     green: "#1b7a34",
+    charge: "#bfe6c9",
     orange: "#b34700",
     red: "#c4161c",
     solar: "#946200",
@@ -370,7 +374,7 @@ const DYNAMIS_TOK = {
     p4: "#6a4ce2",
     p5: "#008a17",
     m1: "#0f4a96",
-    m2: "#00a184",
+    m2: "#009c80",
     m3: "#8a6cf0",
     m4: "#7a4a12",
     several: "#7b5100",
@@ -380,17 +384,18 @@ const DYNAMIS_TOK = {
   },
   dark: {
     label: "#ffffff",
-    label2: "#aeaeb2",
+    label2: "#b4b4b9",
     label3: "#8e8e93",
-    sep: "rgba(84,84,88,0.65)",
-    fill: "rgba(120,120,128,0.24)",
+    sep: "#434347",
+    fill: "#3a3a3d",
     fill2: "rgba(120,120,128,0.36)",
-    group: "#2c2c2e",
+    group: "#2a2a2c",
     surface: "#1c1c1e",
     thumb: "#636366",
     accent: "#4da3ff",
     onaccent: "#000000",
     green: "#30d158",
+    charge: "#1f6b38",
     orange: "#ff9f0a",
     red: "#ff6961",
     solar: "#ffd60a",
@@ -1110,49 +1115,33 @@ const DYNAMIS_I18N_EN = {
   tr_none: "No data for this period.",
   tr_failed: "The history could not be read. The card tries again.",
   solar: "Solar",
-  battery: "Battery",
+  power_in: "Power in",
+  power_out: "Power out",
+  from_battery: "From battery",
+  to_battery: "To battery",
+  cell: "Cell {n}",
+  soc: "SoC",
+  soh: "SoH",
+  dod: "DoD",
+  temp_main: "Main",
+  temp_mos: "MOS",
+  temp_heating: "Electric heating",
+  energy_today: "Energy today",
+  hours_name: "Energy into and out of the battery in each hour of today",
+  t_life: "Efficiency and life",
+  panel_performance: "Panel performance",
+  end_of_life: "Expected end of life",
+  of: "{a} of {b}",
   from_grid: "From grid",
   to_home: "To home",
-  inputs_active: "{a} of {b} inputs active",
-  grid_on: "charging from the grid",
-  grid_off: "nothing from the grid",
-  limit_w: "limit {w} W",
-  w_charging: "W charging",
-  w_discharging: "W discharging",
-  w_standby: "W standby",
   ready: "Ready to use",
   reserve: "Reserve",
   average: "Average",
   average_short: "Avg",
-  above_reserve: "above the reserve",
-  solar_today: "Solar today",
-  charged_today: "Charged today",
-  discharged_today: "Discharged today",
-  round_trip_dc: "Round trip DC",
-  round_trip_ac: "Round trip AC",
-  since_midnight: "since midnight",
-  into_battery: "into the battery",
-  out_of_battery: "out of the battery",
-  battery_only: "battery only",
-  with_solar: "includes solar",
-  grid: "Grid",
-  ac_output: "AC output",
-  bypass: "Bypass",
   loss: "Conversion loss",
-  transformer: "Transformer",
-  power_factor: "Power factor",
-  voltage: "Voltage",
-  frequency: "Frequency",
-  output_limit: "Output limit",
-  socket: "Socket",
   main: "Main",
   main_unit: "Main unit",
   pack: "Pack {n}",
-  heating: "Heating",
-  flow_solar: "Solar {w} W",
-  flow_from_grid: "From the grid {w} W",
-  flow_to_grid: "To the AC side {w} W",
-  flow_idle: "No power",
   filter: "Filter by name or key",
   filter_word: "Filter by word",
   no_match: "Nothing matches this filter.",
@@ -1531,49 +1520,33 @@ const DYNAMIS_I18N_NL = {
   tr_none: "Geen gegevens voor deze periode.",
   tr_failed: "De geschiedenis kan niet worden gelezen. De kaart probeert het opnieuw.",
   solar: "Zon",
-  battery: "Accu",
+  power_in: "Vermogen in",
+  power_out: "Vermogen uit",
+  from_battery: "Van de accu",
+  to_battery: "Naar de accu",
+  cell: "Cel {n}",
+  soc: "SoC",
+  soh: "SoH",
+  dod: "DoD",
+  temp_main: "Hoofd",
+  temp_mos: "MOS",
+  temp_heating: "Elektrische verwarming",
+  energy_today: "Energie vandaag",
+  hours_name: "Energie in en uit de accu in elk uur van vandaag",
+  t_life: "Rendement en levensduur",
+  panel_performance: "Prestatie van de panelen",
+  end_of_life: "Verwacht einde",
+  of: "{a} van {b}",
   from_grid: "Van het net",
   to_home: "Naar huis",
-  inputs_active: "{a} van {b} ingangen actief",
-  grid_on: "laadt van het net",
-  grid_off: "niets van het net",
-  limit_w: "limiet {w} W",
-  w_charging: "W laden",
-  w_discharging: "W ontladen",
-  w_standby: "W stand-by",
   ready: "Beschikbaar",
   reserve: "Reserve",
   average: "Gemiddeld",
   average_short: "Gem.",
-  above_reserve: "boven de reserve",
-  solar_today: "Zon vandaag",
-  charged_today: "Geladen vandaag",
-  discharged_today: "Ontladen vandaag",
-  round_trip_dc: "Rendement DC",
-  round_trip_ac: "Rendement AC",
-  since_midnight: "sinds middernacht",
-  into_battery: "de accu in",
-  out_of_battery: "de accu uit",
-  battery_only: "alleen de accu",
-  with_solar: "inclusief zon",
-  grid: "Net",
-  ac_output: "AC-uitgang",
-  bypass: "Bypass",
   loss: "Conversieverlies",
-  transformer: "Transformator",
-  power_factor: "Arbeidsfactor",
-  voltage: "Spanning",
-  frequency: "Frequentie",
-  output_limit: "Uitgangslimiet",
-  socket: "Stopcontact",
   main: "Hoofd",
   main_unit: "Hoofdunit",
   pack: "Pack {n}",
-  heating: "Verwarming",
-  flow_solar: "Zon {w} W",
-  flow_from_grid: "Van het net {w} W",
-  flow_to_grid: "Naar de AC-kant {w} W",
-  flow_idle: "Geen vermogen",
   filter: "Filter op naam of sleutel",
   filter_word: "Filter op woord",
   no_match: "Niets past bij dit filter.",
@@ -1917,12 +1890,6 @@ const DYNAMIS_I18N = {
 
 /** Original inline icons: 24 px grid, 1.75 stroke, round caps and joins. */
 const DYNAMIS_ICONS = {
-  sun:
-    '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 ' +
-    '1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
-  battery: '<rect x="2.5" y="7" width="16.5" height="10" rx="2.5"/><path d="M21.5 10.5v3"/>',
-  grid: '<path d="M8 21 11 3h2l3 18M5 8h14M4 12h16M9.6 12l5.6 5M14.4 12l-5.6 5"/>',
-  home: '<path d="m4 11 8-7 8 7M6 9.5V20h12V9.5"/>',
   arrowUp: '<path d="M12 19V5.5M6.5 11 12 5.5 17.5 11"/>',
   arrowDown: '<path d="M12 5v13.5M6.5 13 12 18.5 17.5 13"/>',
   flat: '<path d="M5 12h14"/>',
@@ -1935,7 +1902,6 @@ const DYNAMIS_ICONS = {
   grip: '<path d="M9.5 6v.1M9.5 12v.1M9.5 18v.1M14.5 6v.1M14.5 12v.1M14.5 18v.1"/>',
   bars: '<path d="M6 20v-8M12 20V5M18 20v-5"/>',
   lines: '<path d="m3.5 17 6-6.5 4 4 7-8"/>',
-  loop: '<path d="M4 9h14M14 5l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15.5 15.5 5 5"/>',
   warn: '<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17.2v.1"/>',
 };
@@ -2026,6 +1992,8 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
   --t-large:calc(2.125rem * var(--s));--t-t1:calc(1.75rem * var(--s));--t-t2:calc(1.375rem * var(--s));
   --t-t3:calc(1.25rem * var(--s));--t-head:calc(1.0625rem * var(--s));--t-sub:calc(.9375rem * var(--s));
   --t-foot:calc(.8125rem * var(--s));--t-c1:calc(.75rem * var(--s));
+  --t-total:calc(1.5rem * var(--s));--t-title:calc(1.1875rem * var(--s));--t-value:calc(1.0625rem * var(--s));
+  --t-label:calc(.875rem * var(--s));
   display:flex;flex-direction:column;gap:var(--gap);padding:var(--pad);font-family:var(--font);
   font-size:var(--t-head);line-height:1.3;font-variant-numeric:tabular-nums;background:var(--surface);
   color:var(--label);-webkit-text-size-adjust:100%;transform:translate(var(--sx,0px),var(--sy,0px));
@@ -2035,19 +2003,7 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 .dynamis[data-mode="large"]{--s:1.25;--pad:28px;--gap:24px}
 .dynamis[data-mode="kiosk"]{--s:1.5;--pad:32px;--gap:28px}
 
-/* Large and kiosk: the summary and the tiles stand next to the diagram. */
-.dynamis[data-side="true"]{display:grid;gap:var(--gap) 32px;grid-template-columns:minmax(0,5fr) minmax(0,13fr);
-  grid-template-rows:auto auto auto 1fr auto;
-  grid-template-areas:"head head" "sum ctl" "sum main" "stats main" "foot foot"}
-.dynamis[data-side="true"]:has(>.ctl:empty){grid-template-rows:auto auto 1fr auto;
-  grid-template-areas:"head head" "sum main" "stats main" "foot foot"}
-[data-side="true"]>.head{grid-area:head}[data-side="true"]>.sum{grid-area:sum}[data-side="true"]>.ctl{grid-area:ctl}
-[data-side="true"]>.main{grid-area:main;display:grid}[data-side="true"]>.stats{grid-area:stats;display:grid}
-[data-side="true"]>.foot{grid-area:foot}
-
 .r:empty{display:none}
-.t-green{--c:var(--green)}.t-solar{--c:var(--solar)}.t-grid{--c:var(--grid)}.t-home{--c:var(--home)}
-.t-mute{--c:var(--label3)}
 /* The header stays on top while the page scrolls, below the bar of Home Assistant. */
 .head{position:sticky;top:calc(var(--header-height,0px) + var(--safe-area-inset-top,0px));z-index:6;display:flex;align-items:center;
   gap:8px 20px;margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;padding:12px var(--pad);background:var(--surface);
@@ -2073,7 +2029,8 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
   background:var(--label)}
 .lvl span{display:block;height:100%;border-radius:1px;background:var(--green)}
 /* On a narrow card the views stand below the title. */
-@container (max-width:980px){.head{flex-wrap:wrap}.brand{flex:0 1 auto}
+@container (max-width:980px){.tc{scroll-margin-top:calc(var(--header-height,0px) + var(--safe-area-inset-top,0px) + 116px)}
+  .head{flex-wrap:wrap}.brand{flex:0 1 auto}
   .tabs{order:3;flex:none;width:calc(100% + 24px);margin-inline:-12px}}
 @container (max-width:600px){.head{padding-block:10px 6px}.tabs button{padding:0 11px}.ht{display:none}}
 .cap{font-size:var(--t-sub);color:var(--label2)}
@@ -2101,66 +2058,56 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 .flt:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
 [data-mode="compact"] .ctl,[data-mode="compact"] .tools{flex-direction:column;align-items:stretch;width:100%}
 
-/* Tiles and parts of the diagrams are buttons that open the history of a sensor. */
-.stat{display:flex;flex-direction:column;justify-content:space-between;min-width:0;min-height:44px;margin:0;
-  border:0;border-radius:var(--r-card);background:var(--group);color:var(--label);font:inherit;text-align:start;
-  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .15s}
-.stat{gap:10px;padding:calc(14px * var(--s)) calc(16px * var(--s))}
-.stat>span{display:block}
-.stat .sl{display:flex;align-items:center;gap:6px;font-size:var(--t-foot);font-weight:600;color:var(--label2)}
-.sic{display:inline-flex;flex:none;color:var(--c)}
-.sic .ic{width:calc(18px * var(--s));height:calc(18px * var(--s))}
-.sv{display:block;font-size:var(--t-t1);font-weight:600;line-height:1.15;letter-spacing:-.01em;overflow-wrap:anywhere}
-.su{margin-inline-start:4px;font-size:var(--t-foot);font-weight:400;letter-spacing:0;color:var(--label2)}
-.sx{display:block;margin-top:2px;font-size:var(--t-c1);line-height:1.35;color:var(--label2)}
-.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.dynamis:not([data-mode="compact"]) .sgrid.n6{grid-template-columns:repeat(3,minmax(0,1fr))}
-@container (min-width:900px){.dynamis:not([data-mode="compact"]) .sgrid.n6{grid-template-columns:repeat(6,minmax(0,1fr))}}
-.sgrid.n6 .sv{font-size:var(--t-t2)}
-[data-flow="wide"] .sgrid.n6 .stat{padding:14px}
-.dynamis[data-side="true"]>.stats>.sgrid.sgrid.sgrid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr}
-.bar{display:block;flex:1;height:calc(12px * var(--s));border-radius:calc(6px * var(--s));overflow:hidden;background:var(--fill2)}
-.bar>span{display:block;height:100%;background:var(--green);transition:width .4s var(--ease)}
-.bat .bar{flex:none;width:100%;height:calc(28px * var(--s));border-radius:8px}
-[data-side="true"] .std .sv{font-size:calc(2.125rem * var(--s))}
-[data-side="true"] .std .bat .sv{font-size:calc(2.75rem * var(--s))}
-[data-side="true"] .bat .bar{height:calc(48px * var(--s));border-radius:calc(10px * var(--s))}
-.kvs{display:grid!important;gap:4px}
-.kv{display:flex;justify-content:space-between;gap:8px;font-size:var(--t-foot);color:var(--label2)}
-.kv b{font-weight:600;color:var(--label)}
-
-/* Diagrams: a line fills the cell between two parts. */
-.nl{display:flex;align-items:stretch;min-width:0;flex:1}
-.nl>.stat{flex:1}
-.lk{--h:3px;position:relative;display:flex;align-items:center;justify-content:center;flex:none;color:var(--c)}
-.ll{color:var(--label);font-size:var(--t-foot);font-weight:600;line-height:1.2;white-space:nowrap}
-.ln{position:absolute;display:block}
-[data-flow="wide"] .ln{inset-inline:2px;top:50%;height:var(--h);margin-top:calc(var(--h) / -2);background:var(--c);
-  border-radius:2px}
-[data-flow="wide"] .ln::after{content:"";position:absolute;top:50%;width:0;height:0;margin-top:-6px;
-  border:6px solid transparent}
-[data-flow="wide"] [data-d="r"] .ln{right:8px}[data-flow="wide"] [data-d="l"] .ln{left:8px}
-[data-flow="wide"] [data-d="r"] .ln::after{right:-6px;border-left:9px solid var(--c);border-right:0}
-[data-flow="wide"] [data-d="l"] .ln::after{left:-6px;border-right:9px solid var(--c);border-left:0}
-[data-flow="wide"] [data-d=""] .ln{height:0;background:none;border-top:2px dashed var(--label3);border-radius:0}
-[data-flow="wide"] [data-d=""] .ln::after{content:none}
-[data-flow="wide"] .ll{position:absolute;bottom:calc(50% + 8px)}
-.std{direction:ltr;display:grid;align-items:stretch;
-  grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1.05fr)}
-.std .lk{width:max(48px,30%)}
-.std .side{display:flex;flex-direction:column;justify-content:center;gap:12px}
-.std .side:not(.two) .nl{flex:none}
-.col{display:flex;flex-direction:column;min-width:0}
-.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-[data-flow="tall"] .lk{height:40px;gap:14px}
-[data-flow="tall"] .ln{position:relative;order:-1;width:3px;height:22px;border-radius:2px;background:var(--c)}
-[data-flow="tall"] .ln::after{content:"";position:absolute;left:50%;width:10px;height:10px;margin-left:-5px;
-  border:solid var(--c);border-width:0 3px 3px 0;border-radius:1px}
-[data-flow="tall"] [data-d="d"] .ln::after{bottom:1px;transform:rotate(45deg)}
-[data-flow="tall"] [data-d="u"] .ln::after{top:1px;transform:rotate(225deg)}
-[data-flow="tall"] [data-d=""] .ln{width:0;background:none;border-left:2px dashed var(--label3);border-radius:0}
-[data-flow="tall"] [data-d=""] .ln::after{content:none}
-[data-d=""] .ll{color:var(--label2);font-weight:400}
+/* The Dashboard: tiles on a grid of twelve columns. */
+.dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:calc(14px * var(--s))}
+.tile{grid-column:span 4;min-width:0;padding:calc(18px * var(--s));border-radius:18px;background:var(--group)}
+.tile.half{grid-column:span 6}.tile.whole,.tile.bal{grid-column:1/-1}
+.tile h3{margin:0;font-size:var(--t-title);font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.bal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px calc(40px * var(--s))}
+.tile h3.tot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px;
+  font-size:var(--t-sub);font-weight:400;letter-spacing:0}
+.tot b{font-size:var(--t-total);font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+.parts{display:grid;gap:2px}
+.dash button{margin:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.dash .metric{display:block;width:100%;padding:3px 0 7px;font-size:var(--t-label)}
+.ml{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.metric b,.row b,.temp b{font-size:var(--t-value);font-weight:600;white-space:nowrap}
+.meter{display:block;height:5px;margin-top:4px;border-radius:3px;background:var(--fill);overflow:hidden}
+.meter span{display:block;height:100%;border-radius:3px;background:var(--c);transition:width .4s var(--ease)}
+.dash .row{display:flex;align-items:center;gap:10px;width:100%;min-height:calc(44px * var(--s));padding:6px 0;
+  font-size:var(--t-sub)}
+.row b{margin-inline-start:auto}
+.row+.row,.list>.metric+.metric,.list>.metric+.row{border-top:1px solid var(--sep)}
+.dash .list>.metric{padding:7px 0 11px;font-size:var(--t-sub)}
+.list>:is(.rows,.metric):nth-child(2){margin-top:8px}
+.dot{flex:none;width:11px;height:11px;border-radius:3px;background:var(--c)}
+.ph3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:14px}
+.dash .pw{padding:0;font-size:var(--t-sub);white-space:nowrap}
+.pb{display:grid;grid-template-columns:minmax(0,calc(132px * var(--s))) minmax(0,1fr);gap:18px}
+.half .pb,.whole .pb{grid-template-columns:minmax(0,calc(180px * var(--s))) minmax(0,1fr)}
+.cells{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dash .cell{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;font-size:var(--t-label)}
+.can{position:relative;width:100%;height:calc(92px * var(--s));margin-top:6px;border-radius:9px;background:var(--fill)}
+.can::before{content:"";position:absolute;top:-6px;left:50%;width:18px;height:5px;margin-left:-9px;
+  border-radius:3px 3px 0 0;background:var(--fill)}
+.can span{position:absolute;inset:auto 0 0;border-top:3px solid var(--green);border-radius:3px 3px 9px 9px;
+  background:var(--charge);transition:height .4s var(--ease)}
+.can b{position:absolute;inset:auto 0 9px;font-size:var(--t-sub);font-weight:600;text-align:center;white-space:nowrap}
+.temps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:12px;
+  border-top:1px solid var(--sep)}
+.dash .temp{display:flex;flex-direction:column;min-height:44px;padding:0;font-size:var(--t-label);line-height:1.25}
+.hours{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px;
+  height:calc(92px * var(--s));margin:10px 0}
+.hours::after{content:"";position:absolute;inset-inline:0;top:var(--zero);height:1px;background:var(--sep)}
+.hours i{position:relative}
+.hours b{position:absolute;inset-inline:0;min-height:1px;border-radius:2px}
+.hours .up{bottom:calc(100% - var(--zero) + 1px);background:var(--green)}
+.hours .dn{top:calc(var(--zero) + 2px);background:var(--home)}
+[data-mode="large"] .pb{grid-template-columns:minmax(0,132px) minmax(0,1fr)}[data-mode="large"] .temp{font-size:var(--t-foot)}
+@container (max-width:980px){.dash .tile{grid-column:span 6}.dash .tile:is(.bal,.lone){grid-column:1/-1}}
+@container (max-width:640px){.dash{gap:10px}.dash .tile{grid-column:1/-1;padding:16px}
+  .bal{grid-template-columns:minmax(0,1fr)}}
 
 /* Data view */
 .tables{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
@@ -2270,7 +2217,7 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 /* All tiles are as high as the highest one. The mode kiosk has no room for that; there only the charts are equal. */
 .dynamis:not([data-mode="kiosk"]) .plot{grid-auto-rows:1fr}
 .tc{display:flex;flex-direction:column}.tc>.cv{margin-top:auto}
-.tc{min-width:0;padding:calc(14px * var(--s));border-radius:calc(16px * var(--s));background:var(--group)}
+.tc{min-width:0;scroll-margin-top:calc(var(--header-height,0px) + var(--safe-area-inset-top,0px) + 80px);padding:calc(14px * var(--s));border-radius:calc(16px * var(--s));background:var(--group)}
 .tc header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px calc(28px * var(--s));margin-bottom:4px}
 .tc .vn,.tc .vv{margin:0}
 .vn{font-size:var(--t-foot);font-weight:600;line-height:1.3;color:var(--label2)}
@@ -2372,13 +2319,13 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 ${DYNAMIS_CSS_CTL}
 @media (pointer:coarse){.vb{min-width:44px;min-height:44px}.cps button{min-height:44px}.flt{min-height:44px}.flt input{font-size:16px}
   .dstep .nav,.dstep .dlabel{height:44px}.cbtn{width:48px;height:48px}.rb,.qb{min-height:44px;min-width:44px}.zx{width:44px;height:44px}.zt{height:32px;border-radius:16px}.zr{border-radius:16px}.zh{top:4px}}
-@media (hover:hover) and (pointer:fine){.stat:hover{background:color-mix(in srgb,var(--group) 92%,var(--label))}
-  button.vb:hover{text-decoration:underline}}
+@media (hover:hover) and (pointer:fine){.dash button:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+  .can b,.hours b{text-decoration:none}button.vb:hover{text-decoration:underline}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
-@media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.stat,.tw
+@media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.tile,.tw
   {box-shadow:inset 0 0 0 1px var(--label2)}}
-@media (forced-colors:active){.tabs button[aria-current]{border:2px solid Highlight}.stat,.tw,.bar,.badge{border:1px solid CanvasText}.mk:not(.k-all,.k-same){outline:1px solid CanvasText}
-  .cps button{border:1px solid ButtonText}.cps button[aria-checked="true"]{border:2px solid Highlight}.bar>span,.ln,svg.c,.lk-i
+@media (forced-colors:active){.tabs button[aria-current]{border:2px solid Highlight}.tile,.tw,.meter,.can,.badge{border:1px solid CanvasText}.mk:not(.k-all,.k-same){outline:1px solid CanvasText}
+  .cps button{border:1px solid ButtonText}.cps button[aria-checked="true"]{border:2px solid Highlight}.meter span,.can span,.hours b,.dot,svg.c,.lk-i
   {forced-color-adjust:none}}
 `;
 
@@ -2404,6 +2351,9 @@ class DynamisCard extends HTMLElement {
     this._asked = "";
     this._failed = false;
     this._days = {};
+    // The hours of today, and the last question for them.
+    this._now24 = null;
+    this._askedToday = "";
     // Whether Home Assistant still has short steps for a day or a week.
     this._fine = new Map();
     this._probing = "";
@@ -2494,6 +2444,8 @@ class DynamisCard extends HTMLElement {
       this._ui = {};
     this._trace = null;
     this._asked = "";
+    this._now24 = null;
+    this._askedToday = "";
     this._good = {};
     this._html = {};
     this._used = new Set();
@@ -2615,7 +2567,7 @@ class DynamisCard extends HTMLElement {
   /* ------------------------------------------------------------------ shell and environment */
 
   _buildShell() {
-    const parts = ["head", "sum", "ctl", "main", "stats", "foot"];
+    const parts = ["head", "sum", "ctl", "main", "foot"];
     this.shadowRoot.innerHTML =
       `<style id="tok"></style><style>${DYNAMIS_CSS}</style><ha-card><div class="dynamis" id="root">` +
       parts.map((p) => `<div class="r ${p}" id="${p}"></div>`).join("") +
@@ -2651,10 +2603,7 @@ class DynamisCard extends HTMLElement {
     return w > 1600 ? "kiosk" : "large";
   }
 
-  /**
-   * Resolves the color scheme, the display mode, and the layout: whether the parts of a diagram fit next to each other,
-   * and on a kiosk whether the summary and the tiles fit in a column next to the diagram.
-   */
+  /** Resolves the color scheme, the display mode, and whether two tables fit next to each other. */
   _measure() {
     const cfg = this._config;
     const w = this.getBoundingClientRect().width || this.clientWidth || 0;
@@ -2665,15 +2614,12 @@ class DynamisCard extends HTMLElement {
     const rem = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
     const [scale, pad] = DYNAMIS_SCALE[mode];
     const inner = w - 2 * pad;
-    // The tables need more room than the three columns of the diagram.
-    const diagram = this._view() === "dashboard";
-    const need = (diagram ? (this._big ? 620 : 680) : this._big ? 780 : 860) * rem * scale;
-    const side = this._big && diagram && (cfg.show_summary || cfg.show_stats) && ((inner - 32) * 13) / 18 >= need;
-    this._wide = mode !== "compact" && (!w || side || inner >= need);
+    // Two tables next to each other need this much room.
+    const need = (this._big ? 780 : 860) * rem * scale;
+    this._wide = mode !== "compact" && (!w || inner >= need);
     root.dataset.flow = this._wide ? "wide" : "tall";
-    root.dataset.side = String(side);
     // The room for the charts, and the scale of their text.
-    this._room = (side ? ((inner - 32) * 13) / 18 : inner) || 600;
+    this._room = inner || 600;
     this._k = rem * scale;
 
     let scheme = cfg.color_scheme;
@@ -2800,10 +2746,6 @@ class DynamisCardFormat {
     const day = (d) => this._date("key", d, { year: "numeric", month: "2-digit", day: "2-digit" });
     const time = this._time(date);
     return day(date) === day(new Date()) ? time : `${this._date("wd", date, { weekday: "short" })} ${time}`;
-  }
-
-  _today() {
-    return this._date("long", new Date(), { weekday: "long", year: "numeric", month: "long", day: "numeric" });
   }
 
   _day(date) {
@@ -3017,6 +2959,11 @@ class DynamisCardValues {
 // Calculates what the card shows from the sensors. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardModel {
+  /** True when this power is a flow and not only noise. */
+  _flows(w) {
+    return w !== null && Math.abs(w) >= DYNAMIS_IDLE_W;
+  }
+
   /** Adds the values that are known; null when none is known. */
   _sum(...v) {
     const known = v.filter((x) => x !== null);
@@ -3056,14 +3003,10 @@ class DynamisCardModel {
     m.acOut = v("ac_output");
     m.bypass = v("bypass_power");
 
-    // Power through the inverter, positive from the AC side to the DC side.
     const all = (...x) => x.every((y) => y !== null);
-    m.dcFlow = all(raw, m.pv) ? m.charge - m.discharge - m.pv : null;
-    m.acFlow = all(m.acIn, m.acOut) ? m.acIn - m.acOut : null;
     const loss = all(raw, m.pv, m.acIn, m.acOut) ? m.pv + m.acIn + raw - m.acOut : null;
     // The values are not measured at the same moment, so a small negative result has no meaning.
     m.loss = loss !== null && loss >= 0 ? loss : null;
-    m.efficiency = this._efficiency(m);
     this._trackPower(raw);
     const end = this._end(m);
     // The nearest full minute, because the card shows no seconds.
@@ -3085,19 +3028,22 @@ class DynamisCardModel {
       return {
         i,
         soc: f("soc"),
+        soh: f("soh"),
         voltage,
         current,
         power: voltage !== null && current !== null ? voltage * current : null,
         temperature: f("temperature"),
+        mos: f("temperature_mos"),
+        heater: f("electric_heating_temperature"),
         cells: [f("cell_1_voltage"), f("cell_2_voltage")],
         cycles: f("charge_cycle"),
-        heating: this._txt(this._packName(i, "electric_heating_state")),
       };
     });
 
-    const ratio = (a, b) => (a !== null && b !== null && b > 0 ? (a / b) * 100 : null);
-    m.roundDc = ratio(v("battery_discharging_total_kwh"), v("battery_charging_total_kwh"));
-    m.roundAc = ratio(v("ac_output_total_kwh"), v("ac_input_total_kwh"));
+    // The integration calculates these.
+    m.efficiency = v("inverter_efficiency");
+    m.roundDc = v("dc_round_trip_efficiency");
+    m.roundAc = v("ac_round_trip_efficiency");
     return m;
   }
 
@@ -3204,23 +3150,10 @@ class DynamisCardAverage {
 
 // --- src/card/calculate.js ---
 
-// The values that the battery does not report, such as efficiencies and times. Mixed into DynamisCard (see
+// The values that the battery does not report, such as the time that remains. Mixed into DynamisCard (see
 // card/assemble.js).
 
 class DynamisCardCalculate {
-  /**
-   * How much of the power that goes in comes out, in %; null when the battery waits. While the battery charges, the
-   * power into the battery counts as output.
-   */
-  _efficiency(m) {
-    const into = this._sum(m.pv, m.acIn);
-    if (into === null || m.power === null) return null;
-    let [a, b] = [null, null];
-    if (m.state === "charging") [a, b] = [m.power, into];
-    if (m.state === "discharging") [a, b] = [m.acOut, into + m.discharge];
-    return a > 0 && b > 0 ? Math.min(100, (a / b) * 100) : null;
-  }
-
   /**
    * The moment at which the battery is full or at the reserve, or null. The power is measured at the battery, after the
    * loss of the inverter, so that loss must not count again.
@@ -3244,10 +3177,11 @@ class DynamisCardCalculate {
 
   /**
    * The rows of the table with calculated values. The names are those of the calculated sensors of the integration
-   * (custom_components/dynamis/calculated.py), so the card can open their history. Keep both calculations the same.
+   * (custom_components/dynamis/calculated.py). The card reads those sensors, except for the end time and the usable
+   * energy, which it shows in its own language, and the conversion loss, of which the sensor is off by default. Keep
+   * those calculations the same as in the integration.
    */
   _calculated(m) {
-    // The integration knows the installed power of the panels and the number of charge cycles, so these two are sensors.
     const performance = this._val("solar_panels_performance");
     const days = this._val("battery_lifespan_remaining_days");
     return {
@@ -3351,8 +3285,7 @@ class DynamisCardControls {
 
 // --- src/card/render.js ---
 
-// Renders the parts of the card: header, summary, main area, tiles, and footer. Mixed into DynamisCard (see
-// card/assemble.js).
+// Renders the parts of the card: header, summary, main area, and footer. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardRender {
   /** Changes the HTML of a part only when it is different, and keeps the keyboard focus. True when it changed. */
@@ -3386,7 +3319,6 @@ class DynamisCardRender {
     if (!ready) {
       this._put("sum", "");
       this._put("main", this._statusHtml(status));
-      this._put("stats", "");
       this._put("foot", "");
       return;
     }
@@ -3394,12 +3326,13 @@ class DynamisCardRender {
     const dashboard = view === "dashboard";
     // The charge and the state belong to the Dashboard. The other views have the room for themselves.
     this._put("sum", c.show_summary && dashboard ? this._summaryHtml(m) : "");
+    if (dashboard && c.show_stats) this._loadToday();
     if (traces) {
       this._loadDays();
       this._loadTraces();
     }
     const main = {
-      dashboard: () => this._flowHtml(m),
+      dashboard: () => this._dashboardHtml(m),
       traces: () => this._tracesHtml(),
       data: () => this._tablesHtml(m),
       api: () => this._apiHtml(),
@@ -3409,8 +3342,6 @@ class DynamisCardRender {
     if (this._put("main", main)) [0, 1, 2, 3, 4].forEach((n) => delete this._html[`c_${n}`]);
     if (traces) this._drawTraces();
     if (view === "api") this._syncSegs(this._el.main, this._apiChoice());
-    // The charts, the tables, and the texts stand alone, without the tiles.
-    this._put("stats", c.show_stats && dashboard ? this._statsHtml(m) : "");
     // The keys and the help have no moment of the last change either.
     const at = ["api", "help"].includes(view) ? null : this._updated();
     this._put("foot", at ? `<span>${this._th("updated", { t: this._time(at) })}</span>` : "");
@@ -3507,167 +3438,284 @@ class DynamisCardRender {
       `${left}</div>`
     );
   }
+}
 
-  /** A tile with an icon, a name, a value, and a note. It opens the history of its sensor. */
-  _tile({ icon, tone, name, value, unit, note, entity }) {
-    return (
-      `<button type="button" class="stat t-${tone}" data-e="${dynamisEsc(this._id(entity))}" data-f="t:${entity}">` +
-      `<span class="sl"><span class="sic">${dynamisIcon(icon)}</span>${this._th(name)}</span>` +
-      `<span><span class="sv">${value}<span class="su">${unit}</span></span>` +
-      `<span class="sx">${note}</span></span></button>`
-    );
-  }
+// --- src/card/today.js ---
 
-  _statsHtml(m) {
-    const kwh = (n) => this._num(this._val(n), 2);
-    const t = (k) => this._th(k);
-    const tiles = [
-      {
-        icon: "battery",
-        tone: "green",
-        name: "ready",
-        value: this._num(m.usable, 2),
-        unit: "kWh",
-        note: t("above_reserve"),
-        entity: "battery_soc_high_precision",
-      },
-      {
-        icon: "sun",
-        tone: "solar",
-        name: "solar_today",
-        value: kwh("pv_generation_daily_kwh"),
-        unit: "kWh",
-        note: t("since_midnight"),
-        entity: "pv_generation_daily_kwh",
-      },
-      {
-        icon: "arrowUp",
-        tone: "green",
-        name: "charged_today",
-        value: kwh("battery_charging_daily_kwh"),
-        unit: "kWh",
-        note: t("into_battery"),
-        entity: "battery_charging_daily_kwh",
-      },
-      {
-        icon: "arrowDown",
-        tone: "home",
-        name: "discharged_today",
-        value: kwh("battery_discharging_daily_kwh"),
-        unit: "kWh",
-        note: t("out_of_battery"),
-        entity: "battery_discharging_daily_kwh",
-      },
-      {
-        icon: "loop",
-        tone: "mute",
-        name: "round_trip_dc",
-        value: this._num(m.roundDc, 1),
-        unit: "%",
-        note: t("battery_only"),
-        entity: this._sensorOr("dc_round_trip_efficiency", "battery_discharging_total_kwh"),
-      },
-      {
-        icon: "loop",
-        tone: "mute",
-        name: "round_trip_ac",
-        value: this._num(m.roundAc, 1),
-        unit: "%",
-        note: t("with_solar"),
-        entity: this._sensorOr("ac_round_trip_efficiency", "ac_output_total_kwh"),
-      },
-    ];
-    return `<div class="sgrid n${tiles.length}">${tiles.map((x) => this._tile(x)).join("")}</div>`;
+// The energy of today in hours, and the highest power of a solar input, from the statistics of Home Assistant. Mixed into
+// DynamisCard (see card/assemble.js).
+
+class DynamisCardToday {
+  /**
+   * Reads the statistics of five minutes since midnight, once for every five minutes. The last answer stays until the
+   * next one is there. Without statistics the Dashboard has no bars.
+   */
+  _loadToday() {
+    const now = this._ymd(new Date());
+    const start = this._midnight(now);
+    const end = this._midnight(this._addDays(now, 1));
+    // Home Assistant makes the statistics just after every step.
+    const key = [start, Math.floor((Date.now() - 10000) / DYNAMIS_STEP_MS), this._config.entity_prefix].join("|");
+    if (this._now24 && this._now24.start !== start) this._now24 = null;
+    if (this._askedToday === key) return;
+    this._askedToday = key;
+    const inputs = [1, 2, 3, 4].map((n) => this._id(`mppt_${n}_power`));
+    const [into, out] = ["battery_charging_total_kwh", "battery_discharging_total_kwh"].map((n) => this._id(n));
+    this._statistics([into, out, ...inputs], "5minute", start, end, ["change", "max"])
+      .then((rows) => {
+        if (this._askedToday !== key) return;
+        // A day can have 23 or 25 hours.
+        const count = Math.round((end - start) / DYNAMIS_HOUR_MS);
+        const hours = (id) => {
+          const list = new Array(count).fill(0);
+          for (const row of (rows && rows[id]) || []) {
+            const k = Math.floor((dynamisMs(row.start) - start) / DYNAMIS_HOUR_MS);
+            if (k >= 0 && k < count && Number.isFinite(row.change)) list[k] += Math.max(0, row.change);
+          }
+          return list;
+        };
+        const best = inputs.flatMap((id) => ((rows && rows[id]) || []).map((row) => row.max || 0));
+        this._now24 = { start, into: hours(into), out: hours(out), best: best.reduce((a, b) => Math.max(a, b), 0) };
+        this._update();
+      })
+      // The next step of five minutes tries again.
+      .catch(() => {});
   }
 }
 
-// --- src/card/flow.js ---
+// --- src/card/dashboard.js ---
 
-// The diagram of the Dashboard: the energy flow between the solar panels, the battery, the grid, and the home. Mixed into
-// DynamisCard (see card/assemble.js).
+// The Dashboard: the power in and out, a tile for each battery, and the tiles with the solar inputs, the energy of today,
+// and the efficiency. Mixed into DynamisCard (see card/assemble.js).
 
-class DynamisCardFlow {
+class DynamisCardDashboard {
+  _dashboardHtml(m) {
+    // Without the buttons of the views there is no way back from the traces.
+    this._hasViews = this._tabsHtml() !== "";
+    const tiles = m.packs.map((p, k) => this._packTile(p, k, m.packs.length));
+    if (this._config.show_stats) tiles.push(this._inputsTile(m), this._energyTile(), this._lifeTile(m));
+    // With two tiles in a row, the last one of an odd number takes the whole row.
+    if (tiles.length % 2) tiles[tiles.length - 1] = tiles[tiles.length - 1].replace('class="tile', 'class="tile lone');
+    return `<div class="dash">${this._powerTile(m)}${tiles.join("")}</div>`;
+  }
+
   /**
-   * A line between two parts. `dir` is "r", "l", "d", "u", or "" (no power). In the wide layout the line fills the
-   * width of its cell; in the tall layout it is a short vertical arrow with its text next to it.
+   * What a value does when it is chosen, as attributes: `chart` opens a chart of the traces, and otherwise `sensor` opens
+   * its history in Home Assistant, which is also what happens without the buttons of the views. Null when there is nothing
+   * to open.
    */
-  _link(tone, dir, name, label = "") {
-    const text = label ? `<span class="ll" aria-hidden="true">${dynamisEsc(label)}</span>` : "";
-    return (
-      `<span class="lk t-${tone}" data-d="${dir}" role="img" aria-label="${dynamisEsc(name)}">${text}` +
-      `<span class="ln"></span></span>`
+  _opens(sensor, chart = "") {
+    const id = this._id(sensor);
+    if (chart && this._hasViews) return `data-go="${chart}" data-e="${dynamisEsc(id)}"`;
+    return this._hass.states[id] ? `data-e="${dynamisEsc(id)}"` : null;
+  }
+
+  /** A button, or text without a function when there is nothing to open. */
+  _press(cls, key, opens, html, more = "") {
+    return opens
+      ? `<button type="button" class="${cls}" ${opens} data-f="${key}"${more}>${html}</button>`
+      : `<div class="${cls}">${html}</div>`;
+  }
+
+  /** A name and a value with a thin bar below it: `part` is how much of the bar is filled, from 0 to 1. */
+  _meter({ name, value, part, color, key, opens }) {
+    const width = (Math.max(0, Math.min(1, part || 0)) * 100).toFixed(1);
+    return this._press(
+      "metric",
+      `m:${key}`,
+      opens,
+      `<span class="ml">${name}<b>${value}</b></span><span class="meter"><span style="width:${width}%;` +
+        `--c:var(--${color})"></span></span>`,
     );
   }
 
-  /** True when this power is a flow and not only noise. */
-  _flows(w) {
-    return w !== null && Math.abs(w) >= DYNAMIS_IDLE_W;
+  /** A row of a list: a name, and a value at the end. */
+  _line(name, value, sensor, { chart, color } = {}) {
+    const dot = color ? `<i class="dot" style="--c:var(--${color})"></i>` : "";
+    return this._press("row", `r:${sensor}`, this._opens(sensor, chart), `${dot}${name}<b>${value}</b>`);
   }
 
-  _bar(soc, name) {
-    const p = soc === null ? 0 : Math.max(0, Math.min(100, soc));
-    return (
-      `<span class="bar" role="img" aria-label="${dynamisEsc(name)} ${this._num(soc)} %">` +
-      `<span style="width:${p}%"></span></span>`
-    );
+  _tileHtml(cls, title, html) {
+    return `<section class="tile ${cls}"><h3>${title}</h3>${html}</section>`;
   }
 
-  _flowHtml(m) {
-    const w = (v) => this._num(v);
-    const wide = this._wide;
-    const active = m.mppt.filter((x) => this._flows(x.power)).length;
-    const solar = this._tile({
-      icon: "sun",
-      tone: "solar",
-      name: "solar",
-      value: w(m.pv),
-      unit: "W",
-      note: this._th("inputs_active", { a: active, b: m.mppt.length }),
-      entity: "pv_output",
-    });
-    const grid = this._tile({
-      icon: "grid",
-      tone: "grid",
-      name: "from_grid",
-      value: w(m.acIn),
-      unit: "W",
-      note: this._th(this._flows(m.acIn) ? "grid_on" : "grid_off"),
-      entity: "ac_input",
-    });
-    const limit = this._val("maximum_ac_output_limit");
-    const home = this._tile({
-      icon: "home",
-      tone: "home",
-      name: "to_home",
-      value: w(m.acOut),
-      unit: "W",
-      note: limit === null ? "" : this._th("limit_w", { w: w(limit) }),
-      entity: "ac_output",
-    });
-    const line = (k, v) => `<span class="kv"><span>${this._th(k)}</span><b>${v}</b></span>`;
-    const battery =
-      `<button type="button" class="stat bat t-green" data-e="${dynamisEsc(this._id("battery_power"))}" data-f="n:bat">` +
-      `<span class="sl"><span class="sic">${dynamisIcon("battery")}</span>${this._th("battery")}</span>` +
-      `<span class="sv">${w(m.power)}<span class="su">${this._th("w_" + m.state)}</span></span>` +
-      `${this._bar(m.soc, this._t("battery"))}` +
-      `<span class="kvs">${line("ready", `${this._num(m.usable, 2)} kWh`)}${line("reserve", `${w(m.reserve)} %`)}` +
-      `${line("loss", m.loss === null ? "–" : `${w(m.loss)} W`)}` +
-      `</span></button>`;
-    const say = (key, v) => (this._flows(v) ? this._t(key, { w: w(v) }) : this._t("flow_idle"));
-    const on = (v, dir) => (this._flows(v) ? dir : "");
-    const ls = this._link("solar", on(m.pv, wide ? "r" : "d"), say("flow_solar", m.pv));
-    const lg = this._link("grid", on(m.acIn, wide ? "l" : "d"), say("flow_from_grid", m.acIn));
-    const lh = this._link("home", on(m.acOut, wide ? "r" : "d"), say("flow_to_grid", m.acOut));
-    if (wide) {
-      return (
-        `<div class="std"><div class="side"><div class="nl">${solar}${ls}</div></div>${battery}` +
-        `<div class="side two"><div class="nl">${lg}${grid}</div><div class="nl">${lh}${home}</div></div></div>`
+  /** The power in and out, each with its total and its parts. A full bar is the total, and a part of 0 W stays. */
+  _powerTile(m) {
+    const side = (title, parts) => {
+      const total = this._sum(...parts.map((p) => p.w));
+      const list = parts.map(({ name, w, color, sensor, chart }) =>
+        this._meter({
+          name: this._th(name),
+          value: `${this._num(w)} W`,
+          part: total > 0 ? w / total : 0,
+          color,
+          key: name,
+          opens: this._opens(sensor, chart),
+        }),
       );
-    }
-    return (
-      `<div class="col"><div class="pair">${solar}${grid}</div><div class="pair">${ls}${lg}</div>${battery}` +
-      `${lh}${home}</div>`
+      return (
+        `<div><h3 class="tot">${this._th(title)}<b>${this._num(total)} W</b></h3>` +
+        `<div class="parts">${list.join("")}</div></div>`
+      );
+    };
+    const into = side("power_in", [
+      { name: "solar", w: m.pv, color: "solar", sensor: "pv_output", chart: "solar" },
+      { name: "from_grid", w: m.acIn, color: "grid", sensor: "ac_input" },
+      { name: "from_battery", w: m.discharge, color: "green", sensor: "battery_power", chart: "power" },
+    ]);
+    const out = side("power_out", [
+      { name: "to_battery", w: m.charge, color: "green", sensor: "battery_power", chart: "power" },
+      { name: "to_home", w: m.acOut, color: "home", sensor: "ac_output" },
+      { name: "loss", w: m.loss, color: "label2", sensor: "conversion_loss" },
+    ]);
+    return `<section class="tile bal">${into}${out}</section>`;
+  }
+
+  /** The main unit or a pack: both cells, the charge, the health, the depth of discharge, and three temperatures. */
+  _packTile(p, k, count) {
+    const sensor = (field) => this._packName(p.i, field);
+    const value = (v, unit, dec = 0) => (v === null ? "–" : `${this._num(v, dec)} ${unit}`);
+    const metric = (name, v, color, field, chart) =>
+      this._meter({
+        name: this._th(name),
+        value: value(v, "%"),
+        part: v / 100,
+        color,
+        key: `${name}:${p.i}`,
+        opens: this._opens(sensor(field), chart),
+      });
+    const cells = p.cells.map((v, n) => {
+      const name = this._th("cell", { n: n + 1 });
+      const level = Math.max(0, Math.min(100, p.soc || 0));
+      return this._press(
+        "cell",
+        `c${n + 1}:${p.i}`,
+        this._opens(sensor(`cell_${n + 1}_voltage`), "cells"),
+        `<span class="can"><span style="height:${level}%"></span><b>${value(v, "V", 2)}</b></span>${name}`,
+      );
+    });
+    const temperatures = [
+      ["temp_main", p.temperature, "temperature", "temperature"],
+      ["temp_mos", p.mos, "temperature_mos"],
+      ["temp_heating", p.heater, "electric_heating_temperature"],
+    ].map(([name, v, field, chart]) =>
+      this._press(
+        "temp",
+        `${name}:${p.i}`,
+        this._opens(sensor(field), chart),
+        `<b>${value(v, "°C")}</b>${this._th(name)}`,
+      ),
     );
+    // The battery always reports a depth of discharge of 0%, so it follows from the charge.
+    const dod = p.soc === null ? null : 100 - Math.round(p.soc);
+    const power = this._press(
+      "pw",
+      `p:${p.i}`,
+      this._opens(this._sensorOr(sensor("power"), sensor("voltage")), "power"),
+      `${value(p.power === null ? null : Math.abs(p.power), "W")}, ${value(p.voltage, "V", 1)}`,
+    );
+    // Rows of three tiles; a row with less has wider tiles, so there is no hole.
+    const wide = count === 1 ? " whole" : count === 2 || count === 4 || (count === 5 && k > 2) ? " half" : "";
+    const name = p.i ? this._th("pack", { n: p.i }) : this._th("main_unit");
+    return (
+      `<section class="tile pack${wide}"><div class="ph3"><h3>${name}</h3>${power}</div>` +
+      `<div class="pb"><div class="cells">${cells.join("")}</div><div>` +
+      `${metric("soc", p.soc, "green", "soc", "charge")}${metric("soh", p.soh, "label2", "soh")}` +
+      `${metric("dod", dod, "home", "soc", "charge")}</div></div>` +
+      `<div class="temps">${temperatures.join("")}</div></section>`
+    );
+  }
+
+  /** The solar inputs. A full bar is the highest power of one input today. */
+  _inputsTile(m) {
+    const today = this._now24;
+    const most = Math.max(1, (today && today.best) || 0, ...m.mppt.map((x) => x.power || 0));
+    const rows = m.mppt.map((x) => {
+      const event = x.event && x.event !== "No Events" && !this._flows(x.power);
+      return this._meter({
+        name: `MPPT ${x.n}`,
+        value: event ? dynamisEsc(this._state(x.event)) : x.power === null ? "–" : `${this._num(x.power)} W`,
+        part: x.power / most,
+        color: "solar",
+        key: `mppt_${x.n}`,
+        opens: this._opens(`mppt_${x.n}_power`, "solar"),
+      });
+    });
+    // Without the installed power of the panels, the sensor has no value and the row stays away.
+    const performance = this._val("solar_panels_performance");
+    if (performance !== null)
+      rows.push(this._line(this._th("panel_performance"), `${this._num(performance)} %`, "solar_panels_performance"));
+    return this._tileHtml("third list", this._th("t_mppt"), rows.join(""));
+  }
+
+  /** The energy of today, below a chart with the energy into and out of the battery in each hour. */
+  _energyTile() {
+    const row = (name, sensor, color, chart) =>
+      this._line(this._th(name), `${this._num(this._val(sensor), 2)} kWh`, sensor, { chart, color });
+    return this._tileHtml(
+      "third",
+      this._th("energy_today"),
+      `${this._config.show_energy_chart ? this._hoursHtml() : ""}<div class="rows">` +
+        `${row("solar", "pv_generation_daily_kwh", "solar", "solar")}` +
+        `${row("charged", "battery_charging_daily_kwh", "green", "power")}` +
+        `${row("discharged", "battery_discharging_daily_kwh", "home", "power")}</div>`,
+    );
+  }
+
+  /** A column for each hour of today: energy into the battery goes up, and energy out of it goes down. */
+  _hoursHtml() {
+    const { into, out } = this._now24 || { into: new Array(24).fill(0), out: [] };
+    const [up, down] = [into, out].map((list) => Math.max(0, ...list.map((v) => v || 0)));
+    // Both directions have one scale. A battery that did almost nothing does not get high bars.
+    const all = Math.max(0.2, up + down);
+    const zero = up + down > 0 ? (up + (all - up - down) / 2) / all : 0.6;
+    const height = (v) => `${(((v || 0) / all) * 100).toFixed(1)}%`;
+    const bars = into.map((v, k) => {
+      const bar = (cls, kwh) => (kwh > 0.001 ? `<b class="${cls}" style="height:${height(kwh)}"></b>` : "");
+      return `<i>${bar("up", v)}${bar("dn", out[k])}</i>`;
+    });
+    return (
+      `<div class="hours" role="img" aria-label="${this._th("hours_name")}" ` +
+      `style="--n:${bars.length};--zero:${(zero * 100).toFixed(1)}%">${bars.join("")}</div>`
+    );
+  }
+
+  /** The efficiency of now and of the whole life, and the life that is left, from the sensors of the integration. */
+  _lifeTile(m) {
+    const percent = (v) => (v === null ? "–" : `${this._num(v, 1)} %`);
+    const { cycles } = m.packs[0];
+    const days = this._val("battery_lifespan_remaining_days");
+    const count =
+      cycles === null || days === null
+        ? this._num(cycles)
+        : this._th("of", { a: this._num(cycles), b: this._num(cycles + days) });
+    const end =
+      days === null
+        ? "–"
+        : dynamisEsc(
+            this._date("end", new Date(this._midnight(this._inDays(days)) + 12 * DYNAMIS_HOUR_MS), {
+              year: "numeric",
+              month: "short",
+            }),
+          );
+    const rows = [
+      this._line(this._th("r_inverter_efficiency"), percent(m.efficiency), "inverter_efficiency"),
+      this._line(this._th("r_dc_round_trip_efficiency"), percent(m.roundDc), "dc_round_trip_efficiency"),
+      this._line(this._th("r_ac_round_trip_efficiency"), percent(m.roundAc), "ac_round_trip_efficiency"),
+      this._line(this._th("p_charge_cycle"), count, "master_battery_charge_cycle"),
+      this._line(this._th("end_of_life"), end, "battery_lifespan_remaining_days"),
+    ];
+    return this._tileHtml("third list", this._th("t_life"), `<div class="rows">${rows.join("")}</div>`);
+  }
+
+  /** Opens a chart of the traces from a value on the Dashboard, and puts the focus on the charts. */
+  _openChart(id) {
+    this._ui.view = "traces";
+    this._update();
+    const chart = this._el.main.querySelector(`[data-chart="${id}"]`);
+    if (!chart) return;
+    chart.closest(".tc").scrollIntoView({ block: "start" });
+    this._el.main.querySelector("#plot").focus({ preventScroll: true });
   }
 }
 
@@ -6099,6 +6147,8 @@ class DynamisCardInput {
     } else if (b.dataset.up) {
       this._cal.level = b.dataset.up;
       this._renderCalendar();
+    } else if (b.dataset.go) {
+      this._openChart(b.dataset.go);
     } else if (b.dataset.e) {
       this._moreInfo(b.dataset.e);
     }
@@ -6153,7 +6203,8 @@ dynamisMix(
   DynamisCardCalculate,
   DynamisCardControls,
   DynamisCardRender,
-  DynamisCardFlow,
+  DynamisCardToday,
+  DynamisCardDashboard,
   DynamisCardTables,
   DynamisCardReference,
   DynamisCardHelp,
@@ -6184,7 +6235,8 @@ const DYNAMIS_ED_EN = {
     show_api: "API",
     show_help: "Help",
     show_summary: "Summary",
-    show_stats: "Tiles",
+    show_stats: "Solar inputs, energy, and life",
+    show_energy_chart: "Chart of energy today",
     period: "Start period",
     resolution_today: "Time step of today",
     resolution_other_days: "Time step of other days",
@@ -6230,7 +6282,8 @@ const DYNAMIS_ED_EN = {
     show_api: "An extra view with the API keys of the sensors.",
     show_help: "An extra view that explains the words of the card.",
     show_summary: "Charge, state, and the time that remains. When it is off, the header has the charge.",
-    show_stats: "Totals of today and the efficiency, below the diagram.",
+    show_stats: "The three tiles at the bottom of the Dashboard.",
+    show_energy_chart: "The bars above the totals of today.",
     period: "The period in which the traces start.",
     resolution_today: "Steps of 1 minute are a line, until you zoom in.",
     resolution_other_days: "For one day in the past. A longer period has its own steps.",
@@ -6318,7 +6371,8 @@ const DYNAMIS_ED_NL = {
     show_api: "API",
     show_help: "Hulp",
     show_summary: "Samenvatting",
-    show_stats: "Tegels",
+    show_stats: "Zonne-ingangen, energie en levensduur",
+    show_energy_chart: "Grafiek van energie vandaag",
     period: "Startperiode",
     resolution_today: "Tijdstap van vandaag",
     resolution_other_days: "Tijdstap van andere dagen",
@@ -6364,7 +6418,8 @@ const DYNAMIS_ED_NL = {
     show_api: "Een extra weergave met de API-sleutels van de sensoren.",
     show_help: "Een extra weergave die de woorden van de kaart uitlegt.",
     show_summary: "Lading, status en de resterende tijd. Staat dit uit, dan staat de lading in de kop.",
-    show_stats: "Totalen van vandaag en het rendement, onder het schema.",
+    show_stats: "De drie tegels onderaan het dashboard.",
+    show_energy_chart: "De balken boven de totalen van vandaag.",
     period: "De periode waarin het verloop start.",
     resolution_today: "Stappen van 1 minuut zijn een lijn, tot je inzoomt.",
     resolution_other_days: "Voor één dag in het verleden. Een langere periode heeft eigen stappen.",
@@ -6499,6 +6554,7 @@ const DYNAMIS_FORM = [
     rows: [
       { k: "show_summary", t: "bool" },
       { k: "show_stats", t: "bool" },
+      { k: "show_energy_chart", t: "bool", dep: "show_stats" },
     ],
   },
   {

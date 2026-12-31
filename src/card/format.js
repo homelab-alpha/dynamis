@@ -103,10 +103,6 @@ class DynamisCardFormat {
     return day(date) === day(new Date()) ? time : `${this._date("wd", date, { weekday: "short" })} ${time}`;
   }
 
-  _today() {
-    return this._date("long", new Date(), { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-  }
-
   _day(date) {
     return this._date("day", date, { year: "numeric", month: "short", day: "numeric" });
   }

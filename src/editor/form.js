@@ -34,6 +34,7 @@ const DYNAMIS_FORM = [
     rows: [
       { k: "show_summary", t: "bool" },
       { k: "show_stats", t: "bool" },
+      { k: "show_energy_chart", t: "bool", dep: "show_stats" },
     ],
   },
   {

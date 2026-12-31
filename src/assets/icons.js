@@ -2,12 +2,6 @@
 
 /** Original inline icons: 24 px grid, 1.75 stroke, round caps and joins. */
 const DYNAMIS_ICONS = {
-  sun:
-    '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 ' +
-    '1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
-  battery: '<rect x="2.5" y="7" width="16.5" height="10" rx="2.5"/><path d="M21.5 10.5v3"/>',
-  grid: '<path d="M8 21 11 3h2l3 18M5 8h14M4 12h16M9.6 12l5.6 5M14.4 12l-5.6 5"/>',
-  home: '<path d="m4 11 8-7 8 7M6 9.5V20h12V9.5"/>',
   arrowUp: '<path d="M12 19V5.5M6.5 11 12 5.5 17.5 11"/>',
   arrowDown: '<path d="M12 5v13.5M6.5 13 12 18.5 17.5 13"/>',
   flat: '<path d="M5 12h14"/>',
@@ -20,7 +14,6 @@ const DYNAMIS_ICONS = {
   grip: '<path d="M9.5 6v.1M9.5 12v.1M9.5 18v.1M14.5 6v.1M14.5 12v.1M14.5 18v.1"/>',
   bars: '<path d="M6 20v-8M12 20V5M18 20v-5"/>',
   lines: '<path d="m3.5 17 6-6.5 4 4 7-8"/>',
-  loop: '<path d="M4 9h14M14 5l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15.5 15.5 5 5"/>',
   warn: '<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17.2v.1"/>',
 };

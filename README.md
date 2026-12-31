@@ -493,9 +493,8 @@ that you choose. After zooming in, they are those of the last step that shows.
 | Cell voltage | The lowest and the highest cell of all packs. The area between them is the spread |
 | Temperature  | The main unit and every pack                                                      |
 
-A blue line with the label **Now** marks the present moment, as in
-[Kairos](https://github.com/homelab-alpha/kairos). In steps of a day or longer,
-it stands in the middle of the bar of now.
+A blue line with the label **Now** marks the present moment. In steps of a day
+or longer, it stands in the middle of the bar of now.
 
 All charts have the same height, and they grow with the width of the card. With
 the option `kiosk` the height is fixed, because a wall display does not scroll.
@@ -514,12 +513,11 @@ screen, a tap keeps the moment; tap again to let it go. With the keyboard, the
 arrow keys, Page Up, Page Down, Home, and End choose a moment, and Escape lets
 it go.
 
-**Calendar.** The calendar works as in Kairos. Choose today, this week, this
-month, this year, or a quarter, or select a first and a last day for an own
-period. The same day twice shows one day. Every day shows its energy in kWh:
-discharged, charged, or solar (`calendar_value`). The arrows go one period back
-or forward; a quarter goes to the same quarter of another year. **Today** goes
-back to now.
+**Calendar.** Choose today, this week, this month, this year, or a quarter, or
+select a first and a last day for an own period. The same day twice shows one
+day. Every day shows its energy in kWh: discharged, charged, or solar
+(`calendar_value`). The arrows go one period back or forward; a quarter goes to
+the same quarter of another year. **Today** goes back to now.
 
 **Zoom.** All charts zoom at the same time. It works as in the history of Home
 Assistant:

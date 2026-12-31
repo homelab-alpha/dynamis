@@ -280,7 +280,7 @@ class DynamisCardTraces {
     if (bars) charts = this._charts(d, "bars");
     plot.dataset.style = bars ? "bars" : "line";
     const marks = this._timeMarks(d, v0, v1, pw);
-    // In steps of a day or longer, the line of now stands in the middle of the step of now, as in Kairos.
+    // In steps of a day or longer, the line of now stands in the middle of the step of now.
     const time = Date.now();
     const step = d.span.current ? this._stepOf(d.starts, time) : 0;
     const moment = d.energy ? (d.starts[step] + d.starts[step + 1]) / 2 : time;
@@ -360,7 +360,7 @@ class DynamisCardTraces {
     this._showAt();
   }
 
-  /** The present moment, as in Kairos: a thin line with a label on top. */
+  /** The present moment: a thin line with a label on top. */
   _nowMark(x, top, bottom, named, left, right) {
     const k = this._k;
     const line = `<path class="nowline" d="M${x.toFixed(1)} ${(top - 8 * k).toFixed(1)}V${bottom.toFixed(1)}"/>`;

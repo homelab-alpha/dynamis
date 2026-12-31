@@ -107,8 +107,8 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   Never edit `custom_components/dynamis/frontend/dynamis_card.js` by hand: edit
   `src/`, run `npm run build`, and commit both. `card.py` loads it on every
   dashboard. The card has no runtime dependencies.
-- The design follows `docs/design_guidelines.md`, the same rules as the Kairos
-  card. Read it before every UI change.
+- The design follows `docs/design_guidelines.md`. Read it before every UI
+  change.
 - A new option needs a default (`src/core/shared.js`), a row (`form.js`), a
   label and a hint in English and Dutch, validation in `setConfig`, a line in
   the header comment (`src/core/base.js`), a row in `README.md`, and a test.

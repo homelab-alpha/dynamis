@@ -45,7 +45,7 @@ class DynamisCardControls {
         ? `<label class="flt">${dynamisIcon("search")}<input type="search" id="flt" autocomplete="off" ` +
           `aria-label="${this._th(hint)}" placeholder="${this._th(hint)}"></label>`
         : "";
-    // A kiosk shows one view without controls, as in Kairos.
+    // A kiosk shows one view without controls.
     const show = ok && c.show_controls && this._el.root.dataset.mode !== "kiosk";
     const row = mode || view || filter ? `${mode}<div class="tools">${filter}${view}</div>` : "";
     const traces = show && advanced && this._view() === "traces";

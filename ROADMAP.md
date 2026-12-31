@@ -56,7 +56,8 @@ tested with a real battery. Since v0.8.0 they are one integration that reads the
 battery with a time schedule. v0.9.0 finds the battery by itself and shows in
 the log how the reading goes. v0.10.0 puts the sensors in devices. v0.11.0 adds
 the values that the battery does not report. v0.12.0 meets more rules of the
-quality scale of Home Assistant. The wall display gets a new design.
+quality scale of Home Assistant. v0.13.0 brings a new dashboard and a new wall
+display.
 
 | Area                   | Status      |
 | :--------------------- | :---------- |
@@ -68,7 +69,7 @@ quality scale of Home Assistant. The wall display gets a new design.
 | Card: better data view | ✅ Complete |
 | Card: API and help     | ✅ Complete |
 | Integration            | 🚧 Testing  |
-| Card: wall display     | ⏳ Redesign |
+| Card: new dashboard    | 🚧 Building |
 | Visual editor          | 🚧 Testing  |
 | First stable release   | ⏳ Planned  |
 
@@ -314,15 +315,33 @@ Assistant.
       states do not change. This rule stays open.
 - [ ] Tested with a real battery.
 
-### No Version Yet — Card: Wall Display
+### v0.13.0 — Card: New Dashboard
 
-**Goal:** A new design for a wall display (`kiosk`), because the present one
-does not work as intended yet. It gets a version when the design is clear.
+**Goal:** One calm dashboard that shows everything, in place of the modes
+Standard and Advanced, and a wall display with its own design.
 
-- [ ] Decide what a wall display has to show, and how.
-- [ ] Design it again, from the start.
-- [ ] Build the new design.
-- [ ] Tested on a real wall display.
+- [x] Design the new dashboard and the wall display, and decide on them before
+      the work starts.
+- [x] Own design guidelines for Dynamis.
+- [ ] The views Dashboard and Traces. Data, API, and Help are extra views, off
+      by default.
+- [ ] Dashboard: a street with a house for each hour, that shows the charge of
+      today and yesterday, with the sun, the moon, and the clouds.
+- [ ] Dashboard: tiles for the power, every battery pack, the solar inputs, the
+      energy of today, and the life of the battery.
+- [ ] Wall display (`kiosk`): the battery and the home in three dimensions, with
+      light in the direction of the power.
+- [ ] Wall display: a choice of homes, and decorations on holidays.
+- [ ] Traces: a chart for every value, with a list to choose from.
+- [ ] A list of what stands out and why, and clear messages when something is
+      wrong.
+- [ ] A visual editor with pages and a search field.
+- [ ] A dashboard with the options of v0.12.0 keeps working.
+- [ ] The DoD sensor of the main unit is off by default in a new installation,
+      because the battery always reports 0%.
+- [ ] The system efficiency counts the power to the home while the battery
+      charges.
+- [ ] Tested with a real battery, on a smartphone, and on a real wall display.
 
 ### No Version Yet — Integration: Debug Test
 

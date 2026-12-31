@@ -80,7 +80,7 @@
  *     editor_expand_sections   Every section of the visual editor starts open (true by default).
  */
 
-const DYNAMIS_VERSION = "0.12.0";
+const DYNAMIS_VERSION = "0.13.0.1";
 const DYNAMIS_MODES = ["standard", "advanced"];
 /** The views of the advanced mode in which the card can start. */
 const DYNAMIS_START_VIEWS = ["schematic", "data", "traces"];
@@ -354,7 +354,7 @@ const DYNAMIS_TABLES = {
   ],
 };
 
-/** Semantic color tokens (light and dark); the same as in Kairos, with a color per energy source. */
+/** Semantic color tokens (light and dark), with a color per energy source. */
 const DYNAMIS_TOK = {
   light: {
     label: "#000000",
@@ -996,8 +996,8 @@ function dynamisPatch(el, html) {
 }
 
 /**
- * A bar from `low` to `top`, in pixels, with round corners of `r` pixels at its end only, as in Kairos. A bar is at least
- * `least` pixels high.
+ * A bar from `low` to `top`, in pixels, with round corners of `r` pixels at its end only. A bar is at least `least`
+ * pixels high.
  */
 function dynamisBar(x, w, top, low, r, least) {
   const up = top <= low;
@@ -1014,8 +1014,8 @@ function dynamisBar(x, w, top, low, r, least) {
 }
 
 /**
- * A smooth line through the points, the same as in Kairos. The slope at a point is the harmonic mean of the slopes on
- * both sides, and 0 at a peak or a dip, so the line never goes past a value.
+ * A smooth line through the points. The slope at a point is the harmonic mean of the slopes on both sides, and 0 at a
+ * peak or a dip, so the line never goes past a value.
  */
 function dynamisCurve(pts) {
   const n = pts.length;
@@ -3388,7 +3388,7 @@ class DynamisCardControls {
         ? `<label class="flt">${dynamisIcon("search")}<input type="search" id="flt" autocomplete="off" ` +
           `aria-label="${this._th(hint)}" placeholder="${this._th(hint)}"></label>`
         : "";
-    // A kiosk shows one view without controls, as in Kairos.
+    // A kiosk shows one view without controls.
     const show = ok && c.show_controls && this._el.root.dataset.mode !== "kiosk";
     const row = mode || view || filter ? `${mode}<div class="tools">${filter}${view}</div>` : "";
     const traces = show && advanced && this._view() === "traces";
@@ -4359,15 +4359,15 @@ class DynamisCardHelp {
 
 // --- src/card/period.js ---
 
-// The period of the traces: a day, a week, a month, a year, a quarter, or an own period, as in Kairos. Mixed into
-// DynamisCard (see card/assemble.js).
+// The period of the traces: a day, a week, a month, a year, a quarter, or an own period. Mixed into DynamisCard (see
+// card/assemble.js).
 
 class DynamisCardPeriod {
   _period() {
     return this._ui.period || (this._config && this._config.period) || "day";
   }
 
-  /** First and last day of the period that holds the day `p`. A week starts on Monday, as in Kairos. */
+  /** First and last day of the period that holds the day `p`. A week starts on Monday. */
   _periodOf(p) {
     const period = this._period();
     const months = (m, n) => ({ from: { y: p.y, m, d: 1 }, to: this._addDays({ y: p.y, m: m + n, d: 1 }, -1) });
@@ -4419,7 +4419,7 @@ class DynamisCardPeriod {
     this._update();
   }
 
-  /** The arrows go one period back or forward; a quarter goes one year, as in Kairos. */
+  /** The arrows go one period back or forward; a quarter goes one year. */
   _stepPeriod(dir) {
     const { from, to, days } = this._span();
     const period = this._period();
@@ -4495,8 +4495,8 @@ class DynamisCardPeriod {
 
 // --- src/card/calendar.js ---
 
-// The calendar of the traces, the same as in Kairos: periods next to days, months, and years with a value. Mixed into
-// DynamisCard (see card/assemble.js).
+// The calendar of the traces: periods next to days, months, and years with a value. Mixed into DynamisCard (see
+// card/assemble.js).
 
 class DynamisCardCalendar {
   /**
@@ -5660,7 +5660,7 @@ class DynamisCardTraces {
     if (bars) charts = this._charts(d, "bars");
     plot.dataset.style = bars ? "bars" : "line";
     const marks = this._timeMarks(d, v0, v1, pw);
-    // In steps of a day or longer, the line of now stands in the middle of the step of now, as in Kairos.
+    // In steps of a day or longer, the line of now stands in the middle of the step of now.
     const time = Date.now();
     const step = d.span.current ? this._stepOf(d.starts, time) : 0;
     const moment = d.energy ? (d.starts[step] + d.starts[step + 1]) / 2 : time;
@@ -5740,7 +5740,7 @@ class DynamisCardTraces {
     this._showAt();
   }
 
-  /** The present moment, as in Kairos: a thin line with a label on top. */
+  /** The present moment: a thin line with a label on top. */
   _nowMark(x, top, bottom, named, left, right) {
     const k = this._k;
     const line = `<path class="nowline" d="M${x.toFixed(1)} ${(top - 8 * k).toFixed(1)}V${bottom.toFixed(1)}"/>`;

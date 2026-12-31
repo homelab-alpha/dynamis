@@ -206,7 +206,7 @@ const DYNAMIS_TABLES = {
   ],
 };
 
-/** Semantic color tokens (light and dark); the same as in Kairos, with a color per energy source. */
+/** Semantic color tokens (light and dark), with a color per energy source. */
 const DYNAMIS_TOK = {
   light: {
     label: "#000000",

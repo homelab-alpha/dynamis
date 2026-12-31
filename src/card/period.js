@@ -1,12 +1,12 @@
-// The period of the traces: a day, a week, a month, a year, a quarter, or an own period, as in Kairos. Mixed into
-// DynamisCard (see card/assemble.js).
+// The period of the traces: a day, a week, a month, a year, a quarter, or an own period. Mixed into DynamisCard (see
+// card/assemble.js).
 
 class DynamisCardPeriod {
   _period() {
     return this._ui.period || (this._config && this._config.period) || "day";
   }
 
-  /** First and last day of the period that holds the day `p`. A week starts on Monday, as in Kairos. */
+  /** First and last day of the period that holds the day `p`. A week starts on Monday. */
   _periodOf(p) {
     const period = this._period();
     const months = (m, n) => ({ from: { y: p.y, m, d: 1 }, to: this._addDays({ y: p.y, m: m + n, d: 1 }, -1) });
@@ -58,7 +58,7 @@ class DynamisCardPeriod {
     this._update();
   }
 
-  /** The arrows go one period back or forward; a quarter goes one year, as in Kairos. */
+  /** The arrows go one period back or forward; a quarter goes one year. */
   _stepPeriod(dir) {
     const { from, to, days } = this._span();
     const period = this._period();

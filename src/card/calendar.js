@@ -1,5 +1,5 @@
-// The calendar of the traces, the same as in Kairos: periods next to days, months, and years with a value. Mixed into
-// DynamisCard (see card/assemble.js).
+// The calendar of the traces: periods next to days, months, and years with a value. Mixed into DynamisCard (see
+// card/assemble.js).
 
 class DynamisCardCalendar {
   /**

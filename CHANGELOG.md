@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- feat(card)!: add the new header and the views [cf49794](https://github.com/homelab-alpha/dynamis/commit/cf49794eeb4cd9d5e1155077b10cd0c05cae359c) by [@homelab-alpha](https://github.com/homelab-alpha)
+  - the views Data, API, and Help are off by default, and the options of the modes and the installation have no effect any more.
+- feat(card)!: add the wall display [cc38c42](https://github.com/homelab-alpha/dynamis/commit/cc38c426c1471e06f0664d8c2c79db495b7b73cf) by [@homelab-alpha](https://github.com/homelab-alpha)
+
+### Added
+
+- feat(card): add the tiles of the dashboard [782599d](https://github.com/homelab-alpha/dynamis/commit/782599df527da51efa092714a1022b40beca44cc) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(card): add the street of today [52760df](https://github.com/homelab-alpha/dynamis/commit/52760df0c4332a7dbf6acf24ac7d872c1e13b784) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(card): add homes and holidays [53b38e7](https://github.com/homelab-alpha/dynamis/commit/53b38e7de73e58081777c6bee39aa6525f49f02f) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(card): add the new traces [73b0afe](https://github.com/homelab-alpha/dynamis/commit/73b0afe0bfa3c75060dd8022f3caf8a06fa1abc0) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(card): extend the lookup views [2848609](https://github.com/homelab-alpha/dynamis/commit/2848609781afea443cfd0c6c1fc12636e5c5b10d) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(card): show what stands out, and why [d7afe80](https://github.com/homelab-alpha/dynamis/commit/d7afe80a68a122d637af7f5b81b69e5f20b35719) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(card): add pages to the visual editor [c7911e8](https://github.com/homelab-alpha/dynamis/commit/c7911e8980751b2e270179e90e1126b6ac6f4885) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(sensors): turn the DoD sensor off by default [7425248](https://github.com/homelab-alpha/dynamis/commit/7425248414cb08a560b83a9fe366b743439f3a60) by [@homelab-alpha](https://github.com/homelab-alpha)
+
+### Changed
+
+- docs(design): write own design guidelines [014d5ab](https://github.com/homelab-alpha/dynamis/commit/014d5ab5d466133f809dd196e51561b0471f501e) by [@homelab-alpha](https://github.com/homelab-alpha)
+- docs: describe the new dashboard [fea9312](https://github.com/homelab-alpha/dynamis/commit/fea93126a8463d6bd95cdef0af122f690d2bfe5b) by [@homelab-alpha](https://github.com/homelab-alpha)
+
+### Fixed
+
+- fix(sensors): count the home in the efficiency [ec5af57](https://github.com/homelab-alpha/dynamis/commit/ec5af574a53fbc667249bc70eaedd2a3df41cdbc) by [@homelab-alpha](https://github.com/homelab-alpha)
+
 ## [0.12.0] - 2026-12-31
 
 ### Added

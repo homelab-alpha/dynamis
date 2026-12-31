@@ -35,18 +35,14 @@ function text(page, sel = "#root") {
   }, sel);
 }
 
-/** Text of a tile, or with "d" of a value in a table, by its sensor. */
-function part(page, sensor, kind = "t") {
+/** Text of a value: "m" with a bar, "r" in a list, or "d" in a table, by its name or its sensor. */
+function part(page, sensor, kind = "m") {
   return text(page, `[data-f="${kind}:${sensor}"]`);
 }
 
-/** Direction and name of the lines of the diagram, in document order. */
-function links(page) {
-  return page.evaluate(() =>
-    [...window.card.shadowRoot.querySelectorAll(".lk:not(.void)")].map(
-      (l) => `${l.dataset.d || "-"} ${l.getAttribute("aria-label")}`,
-    ),
-  );
+/** Width of the bar below a value of the Dashboard, in %. */
+function bar(page, name) {
+  return page.evaluate((n) => window.card.shadowRoot.querySelector(`[data-f="m:${n}"] .meter span`).style.width, name);
 }
 
 /** Runs one test on its own page and checks that no page error was raised. */
@@ -78,16 +74,146 @@ async function testDashboard() {
     const sum = await text(page, "#sum");
     check("summary shows charge, energy, state, and time", sum.includes("55.4 % · 2.98 of 5.38 kWh"), sum);
     check("summary shows the charging power and the end", /Charging 800 W Full at 13:45, in 3 h 0 min/.test(sum), sum);
-    const flow = await links(page);
-    const want = ["r Solar 400 W", "l From the grid 500 W", "r To the AC side 20 W"];
-    check("the dashboard draws the flow of a charging battery", flow.join() === want.join(), flow.join());
     const main = await text(page, "#main");
-    check("battery part shows the energy above the reserve", main.includes("Ready to use 2.44 kWh"), main);
-    check("battery part shows the conversion loss", main.includes("Conversion loss 80 W"), main);
-    check("round trip uses the totals of the battery", (await text(page, "#stats")).includes("90.0"));
-    check("the dashboard has six tiles", (await page.evaluate(() => window.card._el.stats.querySelectorAll("button").length)) === 6); // prettier-ignore
+    check(
+      "the power that comes in, with its total",
+      /Power in 900 W Solar 400 W From grid 500 W From battery 0 W/.test(main),
+      main,
+    );
+    check(
+      "the power that goes out, with its total",
+      /Power out 900 W To battery 800 W To home 20 W Conversion loss 80 W/.test(main),
+      main,
+    );
+    const bars = [await bar(page, "from_grid"), await bar(page, "from_battery"), await bar(page, "to_battery")].join();
+    check("a full bar is the total", bars === "55.6%,0%,88.9%", bars);
+    check(
+      "the main unit has its values",
+      main.includes(
+        "Main unit 380 W, 6.7 V 3.33 V Cell 1 3.34 V Cell 2 SoC 55 % SoH 100 % DoD 45 % 24 °C Main 31 °C MOS 21 °C Electric heating",
+      ),
+      main,
+    );
+    check("every pack has a tile", /Pack 1 210 W, 6.7 V.*Pack 2 210 W/.test(main) && !main.includes("Pack 3"), main);
+    check("an input without a panel shows its event", main.includes("MPPT 2 Disconnected"), main);
+    check("the performance of the panels comes from its sensor", main.includes("Panel performance 38 %"), main);
+    check("the energy of today", main.includes("Solar 0.55 kWh Charged 2.10 kWh Discharged 1.40 kWh"), main);
+    check(
+      "the efficiency and the life",
+      main.includes(
+        "System efficiency 88.9 % Round trip DC 90.0 % Round trip AC 80.0 % Charge cycles 120 of 8,000 Expected end of life Jul 2048",
+      ),
+      main,
+    );
     check("the card starts in the dashboard, with two views", (await tabs(page)) === "[Dashboard],Traces");
     check("the header does not repeat the charge", (await text(page, "#head")) === "Dynamis Dashboard Traces");
+  });
+}
+
+async function testTiles() {
+  const count = (page, sel) => page.evaluate((x) => window.card.shadowRoot.querySelectorAll(x).length, sel);
+  // The width of the tiles of each number of packs: no row has a hole.
+  const more = battery({ ...pack("battery_pack_3", {}), ...pack("battery_pack_4", {}), ...pack("battery_pack_5", {}) });
+  for (const [width, columns] of [
+    [1100, 3],
+    [760, 2],
+    [402, 1],
+  ]) {
+    for (const packs of [0, 1, 2, 3, 4, 5]) {
+      await withCard(`${packs} packs at ${width} px`, { packs }, { states: more }, width, async (page) => {
+        const rows = await page.evaluate(() => {
+          const tiles = [...window.card.shadowRoot.querySelectorAll(".dash>.tile")].map((t) =>
+            t.getBoundingClientRect(),
+          );
+          const by = {};
+          tiles.forEach((t) => (by[Math.round(t.top)] = by[Math.round(t.top)] || []).push(t));
+          const ends = Object.values(by).map((row) => [Math.round(row[0].left), Math.round(row[row.length - 1].right)]);
+          return { ends: new Set(ends.map(String)).size, most: Math.max(...Object.values(by).map((x) => x.length)) };
+        });
+        check(
+          `${packs} packs at ${width} px: every row is full`,
+          rows.ends === 1 && rows.most <= columns,
+          JSON.stringify(rows),
+        );
+      });
+    }
+  }
+  const time = { now: "2026-12-27T20:20:00+01:00", statistics: STATISTICS };
+  await withCard("energy of today", {}, time, 1100, async (page) => {
+    const hours = await page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".hours i")]
+        .map((i) => (i.children[0] ? i.children[0].className : "-"))
+        .join(""),
+    );
+    check("a bar for every hour with energy", hours === "--------upupupupupupupupup-dndndn---", hours);
+    check(
+      "a full bar of an input is the highest power of today",
+      (await bar(page, "mppt_1")) === "33.3%",
+      await bar(page, "mppt_1"),
+    );
+    const asked = () =>
+      page.evaluate(() => window.statAsks.map((a) => `${a.period} ${a.types} ${a.statistic_ids.length}`).join("|"));
+    check("the card asks for the hours once", (await asked()) === "5minute change,max 6", await asked());
+    await setStates(page, { battery_power: -500 });
+    check("a new state asks for nothing", (await asked()) === "5minute change,max 6");
+    await page.clock.setFixedTime(new Date("2026-12-27T20:25:15+01:00"));
+    await setStates(page, { battery_power: -510 });
+    check("after five minutes it asks again", (await asked()).split("|").length === 2, await asked());
+  });
+  await withCard("no statistics for the hours", {}, {}, 1100, async (page) => {
+    check(
+      "without statistics there are no bars",
+      (await count(page, ".hours i")) === 24 && (await count(page, ".hours b")) === 0,
+    );
+  });
+  await withCard("no chart", { show_energy_chart: false }, {}, 1100, async (page) => {
+    check(
+      "the chart of the energy can be off",
+      (await count(page, ".hours")) === 0 &&
+        (await part(page, "battery_charging_daily_kwh", "r")) === "Charged 2.10 kWh",
+    );
+  });
+  await withCard("no tiles below", { show_stats: false }, time, 1100, async (page) => {
+    check("the three tiles can be off", (await count(page, ".dash>.tile")) === 4);
+    check("then the card does not ask for the hours", (await page.evaluate(() => window.statAsks.length)) === 0);
+  });
+  // A value opens its chart. One without a chart opens the history of Home Assistant.
+  await withCard("charts of the values", {}, time, 1100, async (page) => {
+    const click = async (key) => {
+      await page.evaluate((k) => window.card.shadowRoot.querySelector(`[data-f="${k}"]`).click(), key);
+      await page.waitForTimeout(60);
+    };
+    for (const [key, chart] of [
+      ["m:solar", "solar"],
+      ["m:to_battery", "power"],
+      ["m:soc:1", "charge"],
+      ["c1:0", "cells"],
+      ["temp_main:2", "temperature"],
+    ]) {
+      await click(key);
+      const got = await page.evaluate((id) => {
+        const box = window.card.shadowRoot.querySelector(`[data-chart="${id}"]`).getBoundingClientRect();
+        const focus = window.card.shadowRoot.activeElement;
+        return `${box.top >= 0 && box.bottom <= window.innerHeight} ${focus && focus.id}`;
+      }, chart);
+      check(`${key} opens the chart ${chart}`, got === "true plot" && (await tabs(page)).includes("[Traces]"), got);
+      await open(page, "dashboard");
+    }
+    await click("m:from_grid");
+    await click("temp_mos:0");
+    const info = await page.evaluate(() => window.moreInfo.join());
+    const want = "sensor.indevolt_api_ac_input,sensor.indevolt_api_master_battery_temperature_mos";
+    check("a value without a chart opens its history", info === want, info);
+    check("a value without a sensor is not a button", (await count(page, 'button[data-f="m:loss"]')) === 0);
+  });
+  await withCard("no way back", { show_view_button: false }, time, 1100, async (page) => {
+    await page.evaluate(() => window.card.shadowRoot.querySelector('[data-f="m:solar"]').click());
+    const info = await page.evaluate(() => window.moreInfo.join());
+    check(
+      "without the views, a value opens its history",
+      info === "sensor.indevolt_api_pv_output" && (await count(page, ".dash")) === 1,
+      info,
+    );
   });
 }
 
@@ -103,7 +229,11 @@ async function testHeader() {
       await open(page, view);
       const there = await page.evaluate((x) => !!window.card.shadowRoot.querySelector(x), sel);
       check(`the button opens ${name}`, there && (await tabs(page)).includes(`[${name}]`), await tabs(page));
-      check(`${name} has no summary and no tiles`, (await text(page, "#sum")) + (await text(page, "#stats")) === "");
+      check(
+        `${name} has no summary and no tiles`,
+        (await text(page, "#sum")) === "" &&
+          !(await page.evaluate(() => !!window.card.shadowRoot.querySelector(".dash"))),
+      );
     }
     await open(page, "dashboard");
     check("the dashboard is back", (await text(page, "#sum")).includes("55.4"));
@@ -142,9 +272,9 @@ async function testHeader() {
     check("but only on the dashboard", (await text(page, "#head")) === "Dynamis Dashboard Traces");
   });
   const none = { show_header: false, show_view_button: false };
-  await withCard("no header", { ...none, show_stats: false }, {}, 1100, async (page) => {
+  await withCard("no header", none, {}, 1100, async (page) => {
     const empty = await page.evaluate(() =>
-      ["head", "ctl", "stats"].every((p) => window.card.shadowRoot.getElementById(p).innerHTML === ""),
+      ["head", "ctl"].every((p) => window.card.shadowRoot.getElementById(p).innerHTML === ""),
     );
     check("every part can be hidden", empty);
     await setStates(page, { inverter_event: "Ground Fault" });
@@ -198,9 +328,17 @@ async function testDischarging() {
       /Discharging 700 W At the reserve at 14:14, in 3 h 29 min/.test(sum),
       sum,
     );
-    const flow = await links(page);
-    check("an idle part has no arrow", flow.join() === "- No power,- No power,r To the AC side 640 W", flow.join());
-    check("loss is what does not come out", (await text(page, "#main")).includes("Conversion loss 60 W"));
+    const main = await text(page, "#main");
+    check(
+      "the battery is a part of the power in",
+      /Power in 700 W Solar 0 W From grid 0 W From battery 700 W/.test(main),
+      main,
+    );
+    check(
+      "loss is what does not come out",
+      /Power out 700 W To battery 0 W To home 640 W Conversion loss 60 W/.test(main),
+      main,
+    );
     await open(page, "data");
     const factor = () => part(page, "inverter_power_factor", "d");
     check("a power factor of 1 is a ratio", (await factor()) === "1.00", await factor());
@@ -210,7 +348,7 @@ async function testDischarging() {
 }
 
 async function testStandby() {
-  const states = battery({ battery_operating_state: "Standby", battery_power: 0 });
+  const states = battery({ battery_operating_state: "Standby", battery_power: 0, inverter_efficiency: "unknown" });
   await withCard("standby", EXTRA, { states }, 1100, async (page) => {
     const sum = await text(page, "#sum");
     check(
@@ -225,7 +363,7 @@ async function testStandby() {
     await setStates(page, { battery_power: -26, pv_output: 59, ac_input: 0, ac_output: 0 });
     const low = await text(page, "#sum");
     check("a battery that charges a little is not on standby", /Charging 26 W Full in more than 24 h$/.test(low), low);
-    check("the battery part agrees with the state", (await text(page, "#main")).includes("26W charging"));
+    check("the power agrees with the state", (await part(page, "to_battery")) === "To battery 26 W");
     await setStates(page, { battery_operating_state: "Charging", battery_power: -3 });
     check("no power is standby, whatever the battery reports", /Standby$/.test(await text(page, "#sum")));
     await setStates(page, { battery_power: 30, ac_output: 20 });
@@ -370,7 +508,7 @@ async function testReference() {
     check("there are five views", (await views(page)) === "Dashboard,Traces,Data,API,Help", await views(page));
     check("the data view has no reference", !(await root(page, (r) => !!r.querySelector("#api,.foot button"))));
     await act(page, API);
-    check("API has no tiles and no last change", (await text(page, "#stats")) + (await text(page, "#foot")) === "");
+    check("API has no last change", (await text(page, "#foot")) === "");
     const all = new Set(await numbers(page));
     check("it starts with the keys of the sensors and of the docs", all.size === 213, String(all.size));
     const buttons = () =>
@@ -503,7 +641,7 @@ async function testHelp() {
       colors.startsWith("mk k-same,mk k-several,mk k-wrong,mk k-absent,mk k-extra,"),
       colors,
     );
-    check("Help has no tiles and no last change", (await text(page, "#stats")) + (await text(page, "#foot")) === "");
+    check("Help has no last change", (await text(page, "#foot")) === "");
     check("the filter finds a word", (await find(page, "mosfet")) === "MOSFET,MOSFET", await find(page, "mosfet"));
     check("the filter finds a confirmed key", (await find(page, "11042")) === "MOSFET", await find(page, "11042"));
     const second = (await find(page, "2278")) + (await text(page, "#help"));
@@ -612,7 +750,7 @@ async function testLimits() {
 async function testUnavailable() {
   await withCard("one request missed", {}, { now: undefined }, 1100, async (page) => {
     await setStates(page, { ac_input: "unavailable" });
-    check("a value stays when one request is missed", (await part(page, "ac_input")).includes("500W"));
+    check("a value stays when one request is missed", (await part(page, "from_grid")) === "From grid 500 W");
     await page.evaluate(() => {
       const real = Date.now;
       Date.now = () => real() + 61000;
@@ -620,8 +758,8 @@ async function testUnavailable() {
     });
     check(
       "the value is gone after a minute",
-      (await part(page, "ac_input")).startsWith("From grid –"),
-      await part(page, "ac_input"),
+      (await part(page, "from_grid")) === "From grid – W",
+      await part(page, "from_grid"),
     );
   });
   const off = Object.fromEntries(Object.keys(battery()).map((k) => [k, "unavailable"]));
@@ -675,10 +813,8 @@ async function testCalculated() {
   };
   const opens = (page, sel) =>
     page.evaluate((x) => [...window.card.shadowRoot.querySelectorAll(x)].map((b) => b.dataset.f), sel);
-  // The integration knows the installed power of the panels and the charge cycles, so these two are its sensors.
-  const known = battery({ solar_panels_performance: 37.5, battery_lifespan_remaining_days: 7880 });
-  await withCard("calculated", DATA, { states: known }, 1100, async (page) => {
-    same("the card calculates every value", await calculated(page), {
+  await withCard("calculated", DATA, {}, 1100, async (page) => {
+    same("the card shows every calculated value", await calculated(page), {
       "Usable energy": "2.44 kWh",
       "Time remaining": "3 h 0 min",
       "End time": "13:45",
@@ -691,8 +827,14 @@ async function testCalculated() {
       "Estimated end of life": "Jul 24, 2048",
     });
     const buttons = (await opens(page, ".o-t_calculated button")).join();
-    const two = "d:solar_panels_performance,d:battery_lifespan_remaining_days";
-    check("a calculated value without a sensor is not a button", buttons === two, buttons);
+    const own = [
+      "inverter_efficiency",
+      "dc_round_trip_efficiency",
+      "ac_round_trip_efficiency",
+      "solar_panels_performance",
+    ];
+    const want = [...own, "battery_lifespan_remaining_days"].map((x) => `d:${x}`).join();
+    check("a calculated value without a sensor is not a button", buttons === want, buttons);
     await setStates(page, { conversion_loss: 80, ac_output: 21 });
     check(
       "a calculated value with a sensor of its own opens a history",
@@ -705,19 +847,9 @@ async function testCalculated() {
   });
   const own = {
     ...battery(),
-    dc_round_trip_efficiency: 90,
-    ac_round_trip_efficiency: 80,
     master_battery_power: -380,
     battery_pack_1_power: -210,
   };
-  await withCard("calculated sensors", {}, { states: own }, 1100, async (page) => {
-    const tiles = (await opens(page, "#stats button")).filter((f) => f.includes("round_trip")).join();
-    check(
-      "a round trip opens its own sensor",
-      tiles === "t:dc_round_trip_efficiency,t:ac_round_trip_efficiency",
-      tiles,
-    );
-  });
   await withCard("power of the packs", DATA, { states: own }, 1100, async (page) => {
     const power = (await opens(page, ".o-t_packs button")).filter(
       (f) => f.endsWith("_power") && !f.includes("heating"),
@@ -1374,7 +1506,7 @@ async function testCharts() {
     check("the charts of a kiosk have the full width", wide > 1800, String(wide));
   });
   await withCard("no tiles", TRACES, time, 1100, async (page) => {
-    const tiles = () => page.evaluate(() => window.card.shadowRoot.getElementById("stats").innerHTML !== "");
+    const tiles = () => page.evaluate(() => window.card.shadowRoot.querySelector(".dash") !== null);
     check("the traces have no tiles", !(await tiles()));
     await open(page, "dashboard");
     check("the dashboard has the tiles", await tiles());
@@ -1594,14 +1726,14 @@ async function testPatch() {
 async function testControls() {
   await withCard("controls", {}, {}, 1100, async (page) => {
     const click = (sensor) =>
-      page.evaluate((x) => window.card.shadowRoot.querySelector(`[data-f="t:${x}"]`).click(), sensor);
-    await click("pv_output");
+      page.evaluate((x) => window.card.shadowRoot.querySelector(`[data-f="m:${x}"]`).click(), sensor);
+    await click("from_grid");
     const info = await page.evaluate(() => window.moreInfo.join());
-    check("a part opens the history of its sensor", info === "sensor.indevolt_api_pv_output", info);
-    await page.evaluate(() => window.card.shadowRoot.querySelector('[data-f="t:pv_output"]').focus());
-    await setStates(page, { pv_output: 470 });
+    check("a part opens the history of its sensor", info === "sensor.indevolt_api_ac_input", info);
+    await page.evaluate(() => window.card.shadowRoot.querySelector('[data-f="m:from_grid"]').focus());
+    await setStates(page, { ac_input: 470 });
     const focus = await page.evaluate(() => (window.card.shadowRoot.activeElement || { dataset: {} }).dataset.f);
-    check("a part keeps the focus when its value changes", focus === "t:pv_output", String(focus));
+    check("a part keeps the focus when its value changes", focus === "m:from_grid", String(focus));
   });
 }
 
@@ -1645,13 +1777,7 @@ async function testDisplayMode() {
     await browser.close();
   }
   await withCard("kiosk", { kiosk: true, pixel_shift: true }, {}, 1920, async (page) => {
-    const got = await page.evaluate(() => {
-      const root = window.card.shadowRoot;
-      const box = (id) => root.getElementById(id).getBoundingClientRect();
-      return { side: box("main").left > box("stats").right, ctl: root.getElementById("ctl").innerHTML };
-    });
-    check("the tiles stand next to the diagram", got.side);
-    check("a kiosk has no buttons", got.ctl === "" && (await tabs(page)) === "");
+    check("a kiosk has no buttons for the views", (await text(page, "#ctl")) === "" && (await tabs(page)) === "");
   });
   for (const [name, config, moves] of [
     ["pixel_shift moves the card on a kiosk", { kiosk: true, pixel_shift: true }, true],
@@ -1673,7 +1799,7 @@ async function testLayout() {
   const cases = [
     [402, {}, "compact", "tall"],
     [500, EXTRA, "compact", "tall"],
-    [760, {}, "regular", "wide"],
+    [760, {}, "regular", "tall"],
     [760, DATA, "regular", "tall"],
     [1100, EXTRA, "regular", "wide"],
     [1100, { ...DATA, display_mode_desktop: "compact" }, "compact", "tall"],
@@ -1684,6 +1810,7 @@ async function testLayout() {
     [320, EXTRA, "compact", "tall"],
     [320, { ...EXTRA, show_summary: false }, "compact", "tall"],
     [1100, { kiosk: true }, "large", "wide"],
+    [900, { packs: 1 }, "regular", "wide"],
     [1276, { ...DATA, kiosk: true }, "large", "wide"],
     [1500, { ...EXTRA, kiosk: true }, "large", "wide"],
     [1700, { kiosk: true }, "kiosk", "wide"],
@@ -1699,9 +1826,9 @@ async function testLayout() {
             mode: root.dataset.mode,
             flow: root.dataset.flow,
             over: document.body.scrollWidth - window.innerWidth,
-            names: [...window.card.shadowRoot.querySelectorAll(".stat .sl,.brand,.hs")].filter(
-              (e) => e.scrollWidth > e.clientWidth + 1,
-            ).length,
+            names: [
+              ...window.card.shadowRoot.querySelectorAll(".dash :is(h3,.ml,.row,.temp,.can,.cell,.ph3),.brand,.hs"),
+            ].filter((e) => e.scrollWidth > e.clientWidth + 1).length,
           };
         });
         check(`${name}: layout`, got.mode === mode && got.flow === flow, JSON.stringify(got));
@@ -1881,6 +2008,7 @@ async function testEditor() {
 (async () => {
   const tests = [
     testDashboard,
+    testTiles,
     testHeader,
     testDischarging,
     testStandby,

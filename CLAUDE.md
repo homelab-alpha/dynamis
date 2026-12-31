@@ -124,11 +124,13 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   that is not plain language needs a row there, and an explanation in English
   and Dutch.
 - The battery does not report efficiencies, the power of each battery, and the
-  time that remains. The integration (`calculated.py`) and the card
-  (`src/card/calculate.js`) calculate them. Change both together, so they show
-  the same. `tests/integration/calculated.json` holds the properties of these
-  sensors, which must stay the same, as in `sensors.json`. Each one is at the
-  device that it is about (`part`). A text needs English and Dutch (`texts.py`).
+  time that remains. The integration calculates them (`calculated.py`), and the
+  card reads those sensors. Only the end time, the usable energy, and the
+  conversion loss are also in the card (`src/card/calculate.js`): change those
+  in both, so they show the same. `tests/integration/calculated.json` holds the
+  properties of these sensors, which must stay the same, as in `sensors.json`.
+  Each one is at the device that it is about (`part`). A text needs English and
+  Dutch (`texts.py`).
 - Dynamis takes over a template sensor with the same unique ID by itself, when
   it is not in the configuration any more (`takeover.py`). Until then it adds no
   sensor for that value, and shows an issue in Repairs.

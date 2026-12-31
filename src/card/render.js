@@ -1,5 +1,4 @@
-// Renders the parts of the card: header, summary, main area, tiles, and footer. Mixed into DynamisCard (see
-// card/assemble.js).
+// Renders the parts of the card: header, summary, main area, and footer. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardRender {
   /** Changes the HTML of a part only when it is different, and keeps the keyboard focus. True when it changed. */
@@ -33,7 +32,6 @@ class DynamisCardRender {
     if (!ready) {
       this._put("sum", "");
       this._put("main", this._statusHtml(status));
-      this._put("stats", "");
       this._put("foot", "");
       return;
     }
@@ -41,12 +39,13 @@ class DynamisCardRender {
     const dashboard = view === "dashboard";
     // The charge and the state belong to the Dashboard. The other views have the room for themselves.
     this._put("sum", c.show_summary && dashboard ? this._summaryHtml(m) : "");
+    if (dashboard && c.show_stats) this._loadToday();
     if (traces) {
       this._loadDays();
       this._loadTraces();
     }
     const main = {
-      dashboard: () => this._flowHtml(m),
+      dashboard: () => this._dashboardHtml(m),
       traces: () => this._tracesHtml(),
       data: () => this._tablesHtml(m),
       api: () => this._apiHtml(),
@@ -56,8 +55,6 @@ class DynamisCardRender {
     if (this._put("main", main)) [0, 1, 2, 3, 4].forEach((n) => delete this._html[`c_${n}`]);
     if (traces) this._drawTraces();
     if (view === "api") this._syncSegs(this._el.main, this._apiChoice());
-    // The charts, the tables, and the texts stand alone, without the tiles.
-    this._put("stats", c.show_stats && dashboard ? this._statsHtml(m) : "");
     // The keys and the help have no moment of the last change either.
     const at = ["api", "help"].includes(view) ? null : this._updated();
     this._put("foot", at ? `<span>${this._th("updated", { t: this._time(at) })}</span>` : "");
@@ -153,77 +150,5 @@ class DynamisCardRender {
       `<div class="chips"><span class="badge b-${m.state}">${dynamisIcon(icon)}${this._th(m.state)}${watt}</span>` +
       `${left}</div>`
     );
-  }
-
-  /** A tile with an icon, a name, a value, and a note. It opens the history of its sensor. */
-  _tile({ icon, tone, name, value, unit, note, entity }) {
-    return (
-      `<button type="button" class="stat t-${tone}" data-e="${dynamisEsc(this._id(entity))}" data-f="t:${entity}">` +
-      `<span class="sl"><span class="sic">${dynamisIcon(icon)}</span>${this._th(name)}</span>` +
-      `<span><span class="sv">${value}<span class="su">${unit}</span></span>` +
-      `<span class="sx">${note}</span></span></button>`
-    );
-  }
-
-  _statsHtml(m) {
-    const kwh = (n) => this._num(this._val(n), 2);
-    const t = (k) => this._th(k);
-    const tiles = [
-      {
-        icon: "battery",
-        tone: "green",
-        name: "ready",
-        value: this._num(m.usable, 2),
-        unit: "kWh",
-        note: t("above_reserve"),
-        entity: "battery_soc_high_precision",
-      },
-      {
-        icon: "sun",
-        tone: "solar",
-        name: "solar_today",
-        value: kwh("pv_generation_daily_kwh"),
-        unit: "kWh",
-        note: t("since_midnight"),
-        entity: "pv_generation_daily_kwh",
-      },
-      {
-        icon: "arrowUp",
-        tone: "green",
-        name: "charged_today",
-        value: kwh("battery_charging_daily_kwh"),
-        unit: "kWh",
-        note: t("into_battery"),
-        entity: "battery_charging_daily_kwh",
-      },
-      {
-        icon: "arrowDown",
-        tone: "home",
-        name: "discharged_today",
-        value: kwh("battery_discharging_daily_kwh"),
-        unit: "kWh",
-        note: t("out_of_battery"),
-        entity: "battery_discharging_daily_kwh",
-      },
-      {
-        icon: "loop",
-        tone: "mute",
-        name: "round_trip_dc",
-        value: this._num(m.roundDc, 1),
-        unit: "%",
-        note: t("battery_only"),
-        entity: this._sensorOr("dc_round_trip_efficiency", "battery_discharging_total_kwh"),
-      },
-      {
-        icon: "loop",
-        tone: "mute",
-        name: "round_trip_ac",
-        value: this._num(m.roundAc, 1),
-        unit: "%",
-        note: t("with_solar"),
-        entity: this._sensorOr("ac_round_trip_efficiency", "ac_output_total_kwh"),
-      },
-    ];
-    return `<div class="sgrid n${tiles.length}">${tiles.map((x) => this._tile(x)).join("")}</div>`;
   }
 }

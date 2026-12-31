@@ -1,7 +1,7 @@
 # Tests
 
 - **Policy ID:** ENG-TEST-001
-- **Version:** 1.6.1
+- **Version:** 1.6.2
 - **Status:** Active
 - **Effective Date:** 2026-12-31
 - **Owner:** Homelab-Alpha
@@ -89,7 +89,9 @@ reports one or more checks.
 
 It covers, among others:
 
-- Charging, discharging, and standby: the values and the direction of the lines.
+- Charging, discharging, and standby: the power that goes in and out.
+- The tiles of the Dashboard with 0 to 5 packs on three widths, the hours of
+  today, and the chart that each value opens.
 - The header: the buttons of the views, the start view, and the warnings.
 - Missing battery packs, missing sensors, and a battery that does not answer.
 - The values that stand out, the calculated values, the views API and Help, and
@@ -321,3 +323,4 @@ For more details on the linting setup, see
 | 1.5.0   | 2026-12-30 | Homelab-Alpha | Add the tests of the calculated sensors, the models, the icons, and the card sensors. |
 | 1.6.0   | 2026-12-30 | Homelab-Alpha | Run the tests with Home Assistant in CI, and check the coverage of every module.      |
 | 1.6.1   | 2026-12-31 | Homelab-Alpha | Add the header with the views, and the options of older versions.                     |
+| 1.6.2   | 2026-12-31 | Homelab-Alpha | Add the tiles of the Dashboard.                                                       |

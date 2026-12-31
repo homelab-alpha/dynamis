@@ -10,6 +10,8 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
   --t-large:calc(2.125rem * var(--s));--t-t1:calc(1.75rem * var(--s));--t-t2:calc(1.375rem * var(--s));
   --t-t3:calc(1.25rem * var(--s));--t-head:calc(1.0625rem * var(--s));--t-sub:calc(.9375rem * var(--s));
   --t-foot:calc(.8125rem * var(--s));--t-c1:calc(.75rem * var(--s));
+  --t-total:calc(1.5rem * var(--s));--t-title:calc(1.1875rem * var(--s));--t-value:calc(1.0625rem * var(--s));
+  --t-label:calc(.875rem * var(--s));
   display:flex;flex-direction:column;gap:var(--gap);padding:var(--pad);font-family:var(--font);
   font-size:var(--t-head);line-height:1.3;font-variant-numeric:tabular-nums;background:var(--surface);
   color:var(--label);-webkit-text-size-adjust:100%;transform:translate(var(--sx,0px),var(--sy,0px));
@@ -19,19 +21,7 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 .dynamis[data-mode="large"]{--s:1.25;--pad:28px;--gap:24px}
 .dynamis[data-mode="kiosk"]{--s:1.5;--pad:32px;--gap:28px}
 
-/* Large and kiosk: the summary and the tiles stand next to the diagram. */
-.dynamis[data-side="true"]{display:grid;gap:var(--gap) 32px;grid-template-columns:minmax(0,5fr) minmax(0,13fr);
-  grid-template-rows:auto auto auto 1fr auto;
-  grid-template-areas:"head head" "sum ctl" "sum main" "stats main" "foot foot"}
-.dynamis[data-side="true"]:has(>.ctl:empty){grid-template-rows:auto auto 1fr auto;
-  grid-template-areas:"head head" "sum main" "stats main" "foot foot"}
-[data-side="true"]>.head{grid-area:head}[data-side="true"]>.sum{grid-area:sum}[data-side="true"]>.ctl{grid-area:ctl}
-[data-side="true"]>.main{grid-area:main;display:grid}[data-side="true"]>.stats{grid-area:stats;display:grid}
-[data-side="true"]>.foot{grid-area:foot}
-
 .r:empty{display:none}
-.t-green{--c:var(--green)}.t-solar{--c:var(--solar)}.t-grid{--c:var(--grid)}.t-home{--c:var(--home)}
-.t-mute{--c:var(--label3)}
 /* The header stays on top while the page scrolls, below the bar of Home Assistant. */
 .head{position:sticky;top:calc(var(--header-height,0px) + var(--safe-area-inset-top,0px));z-index:6;display:flex;align-items:center;
   gap:8px 20px;margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;padding:12px var(--pad);background:var(--surface);
@@ -57,7 +47,8 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
   background:var(--label)}
 .lvl span{display:block;height:100%;border-radius:1px;background:var(--green)}
 /* On a narrow card the views stand below the title. */
-@container (max-width:980px){.head{flex-wrap:wrap}.brand{flex:0 1 auto}
+@container (max-width:980px){.tc{scroll-margin-top:calc(var(--header-height,0px) + var(--safe-area-inset-top,0px) + 116px)}
+  .head{flex-wrap:wrap}.brand{flex:0 1 auto}
   .tabs{order:3;flex:none;width:calc(100% + 24px);margin-inline:-12px}}
 @container (max-width:600px){.head{padding-block:10px 6px}.tabs button{padding:0 11px}.ht{display:none}}
 .cap{font-size:var(--t-sub);color:var(--label2)}
@@ -85,66 +76,56 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 .flt:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
 [data-mode="compact"] .ctl,[data-mode="compact"] .tools{flex-direction:column;align-items:stretch;width:100%}
 
-/* Tiles and parts of the diagrams are buttons that open the history of a sensor. */
-.stat{display:flex;flex-direction:column;justify-content:space-between;min-width:0;min-height:44px;margin:0;
-  border:0;border-radius:var(--r-card);background:var(--group);color:var(--label);font:inherit;text-align:start;
-  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .15s}
-.stat{gap:10px;padding:calc(14px * var(--s)) calc(16px * var(--s))}
-.stat>span{display:block}
-.stat .sl{display:flex;align-items:center;gap:6px;font-size:var(--t-foot);font-weight:600;color:var(--label2)}
-.sic{display:inline-flex;flex:none;color:var(--c)}
-.sic .ic{width:calc(18px * var(--s));height:calc(18px * var(--s))}
-.sv{display:block;font-size:var(--t-t1);font-weight:600;line-height:1.15;letter-spacing:-.01em;overflow-wrap:anywhere}
-.su{margin-inline-start:4px;font-size:var(--t-foot);font-weight:400;letter-spacing:0;color:var(--label2)}
-.sx{display:block;margin-top:2px;font-size:var(--t-c1);line-height:1.35;color:var(--label2)}
-.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.dynamis:not([data-mode="compact"]) .sgrid.n6{grid-template-columns:repeat(3,minmax(0,1fr))}
-@container (min-width:900px){.dynamis:not([data-mode="compact"]) .sgrid.n6{grid-template-columns:repeat(6,minmax(0,1fr))}}
-.sgrid.n6 .sv{font-size:var(--t-t2)}
-[data-flow="wide"] .sgrid.n6 .stat{padding:14px}
-.dynamis[data-side="true"]>.stats>.sgrid.sgrid.sgrid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr}
-.bar{display:block;flex:1;height:calc(12px * var(--s));border-radius:calc(6px * var(--s));overflow:hidden;background:var(--fill2)}
-.bar>span{display:block;height:100%;background:var(--green);transition:width .4s var(--ease)}
-.bat .bar{flex:none;width:100%;height:calc(28px * var(--s));border-radius:8px}
-[data-side="true"] .std .sv{font-size:calc(2.125rem * var(--s))}
-[data-side="true"] .std .bat .sv{font-size:calc(2.75rem * var(--s))}
-[data-side="true"] .bat .bar{height:calc(48px * var(--s));border-radius:calc(10px * var(--s))}
-.kvs{display:grid!important;gap:4px}
-.kv{display:flex;justify-content:space-between;gap:8px;font-size:var(--t-foot);color:var(--label2)}
-.kv b{font-weight:600;color:var(--label)}
-
-/* Diagrams: a line fills the cell between two parts. */
-.nl{display:flex;align-items:stretch;min-width:0;flex:1}
-.nl>.stat{flex:1}
-.lk{--h:3px;position:relative;display:flex;align-items:center;justify-content:center;flex:none;color:var(--c)}
-.ll{color:var(--label);font-size:var(--t-foot);font-weight:600;line-height:1.2;white-space:nowrap}
-.ln{position:absolute;display:block}
-[data-flow="wide"] .ln{inset-inline:2px;top:50%;height:var(--h);margin-top:calc(var(--h) / -2);background:var(--c);
-  border-radius:2px}
-[data-flow="wide"] .ln::after{content:"";position:absolute;top:50%;width:0;height:0;margin-top:-6px;
-  border:6px solid transparent}
-[data-flow="wide"] [data-d="r"] .ln{right:8px}[data-flow="wide"] [data-d="l"] .ln{left:8px}
-[data-flow="wide"] [data-d="r"] .ln::after{right:-6px;border-left:9px solid var(--c);border-right:0}
-[data-flow="wide"] [data-d="l"] .ln::after{left:-6px;border-right:9px solid var(--c);border-left:0}
-[data-flow="wide"] [data-d=""] .ln{height:0;background:none;border-top:2px dashed var(--label3);border-radius:0}
-[data-flow="wide"] [data-d=""] .ln::after{content:none}
-[data-flow="wide"] .ll{position:absolute;bottom:calc(50% + 8px)}
-.std{direction:ltr;display:grid;align-items:stretch;
-  grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1.05fr)}
-.std .lk{width:max(48px,30%)}
-.std .side{display:flex;flex-direction:column;justify-content:center;gap:12px}
-.std .side:not(.two) .nl{flex:none}
-.col{display:flex;flex-direction:column;min-width:0}
-.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-[data-flow="tall"] .lk{height:40px;gap:14px}
-[data-flow="tall"] .ln{position:relative;order:-1;width:3px;height:22px;border-radius:2px;background:var(--c)}
-[data-flow="tall"] .ln::after{content:"";position:absolute;left:50%;width:10px;height:10px;margin-left:-5px;
-  border:solid var(--c);border-width:0 3px 3px 0;border-radius:1px}
-[data-flow="tall"] [data-d="d"] .ln::after{bottom:1px;transform:rotate(45deg)}
-[data-flow="tall"] [data-d="u"] .ln::after{top:1px;transform:rotate(225deg)}
-[data-flow="tall"] [data-d=""] .ln{width:0;background:none;border-left:2px dashed var(--label3);border-radius:0}
-[data-flow="tall"] [data-d=""] .ln::after{content:none}
-[data-d=""] .ll{color:var(--label2);font-weight:400}
+/* The Dashboard: tiles on a grid of twelve columns. */
+.dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:calc(14px * var(--s))}
+.tile{grid-column:span 4;min-width:0;padding:calc(18px * var(--s));border-radius:18px;background:var(--group)}
+.tile.half{grid-column:span 6}.tile.whole,.tile.bal{grid-column:1/-1}
+.tile h3{margin:0;font-size:var(--t-title);font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.bal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px calc(40px * var(--s))}
+.tile h3.tot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px;
+  font-size:var(--t-sub);font-weight:400;letter-spacing:0}
+.tot b{font-size:var(--t-total);font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+.parts{display:grid;gap:2px}
+.dash button{margin:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.dash .metric{display:block;width:100%;padding:3px 0 7px;font-size:var(--t-label)}
+.ml{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.metric b,.row b,.temp b{font-size:var(--t-value);font-weight:600;white-space:nowrap}
+.meter{display:block;height:5px;margin-top:4px;border-radius:3px;background:var(--fill);overflow:hidden}
+.meter span{display:block;height:100%;border-radius:3px;background:var(--c);transition:width .4s var(--ease)}
+.dash .row{display:flex;align-items:center;gap:10px;width:100%;min-height:calc(44px * var(--s));padding:6px 0;
+  font-size:var(--t-sub)}
+.row b{margin-inline-start:auto}
+.row+.row,.list>.metric+.metric,.list>.metric+.row{border-top:1px solid var(--sep)}
+.dash .list>.metric{padding:7px 0 11px;font-size:var(--t-sub)}
+.list>:is(.rows,.metric):nth-child(2){margin-top:8px}
+.dot{flex:none;width:11px;height:11px;border-radius:3px;background:var(--c)}
+.ph3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:14px}
+.dash .pw{padding:0;font-size:var(--t-sub);white-space:nowrap}
+.pb{display:grid;grid-template-columns:minmax(0,calc(132px * var(--s))) minmax(0,1fr);gap:18px}
+.half .pb,.whole .pb{grid-template-columns:minmax(0,calc(180px * var(--s))) minmax(0,1fr)}
+.cells{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dash .cell{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;font-size:var(--t-label)}
+.can{position:relative;width:100%;height:calc(92px * var(--s));margin-top:6px;border-radius:9px;background:var(--fill)}
+.can::before{content:"";position:absolute;top:-6px;left:50%;width:18px;height:5px;margin-left:-9px;
+  border-radius:3px 3px 0 0;background:var(--fill)}
+.can span{position:absolute;inset:auto 0 0;border-top:3px solid var(--green);border-radius:3px 3px 9px 9px;
+  background:var(--charge);transition:height .4s var(--ease)}
+.can b{position:absolute;inset:auto 0 9px;font-size:var(--t-sub);font-weight:600;text-align:center;white-space:nowrap}
+.temps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:12px;
+  border-top:1px solid var(--sep)}
+.dash .temp{display:flex;flex-direction:column;min-height:44px;padding:0;font-size:var(--t-label);line-height:1.25}
+.hours{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px;
+  height:calc(92px * var(--s));margin:10px 0}
+.hours::after{content:"";position:absolute;inset-inline:0;top:var(--zero);height:1px;background:var(--sep)}
+.hours i{position:relative}
+.hours b{position:absolute;inset-inline:0;min-height:1px;border-radius:2px}
+.hours .up{bottom:calc(100% - var(--zero) + 1px);background:var(--green)}
+.hours .dn{top:calc(var(--zero) + 2px);background:var(--home)}
+[data-mode="large"] .pb{grid-template-columns:minmax(0,132px) minmax(0,1fr)}[data-mode="large"] .temp{font-size:var(--t-foot)}
+@container (max-width:980px){.dash .tile{grid-column:span 6}.dash .tile:is(.bal,.lone){grid-column:1/-1}}
+@container (max-width:640px){.dash{gap:10px}.dash .tile{grid-column:1/-1;padding:16px}
+  .bal{grid-template-columns:minmax(0,1fr)}}
 
 /* Data view */
 .tables{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
@@ -254,7 +235,7 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 /* All tiles are as high as the highest one. The mode kiosk has no room for that; there only the charts are equal. */
 .dynamis:not([data-mode="kiosk"]) .plot{grid-auto-rows:1fr}
 .tc{display:flex;flex-direction:column}.tc>.cv{margin-top:auto}
-.tc{min-width:0;padding:calc(14px * var(--s));border-radius:calc(16px * var(--s));background:var(--group)}
+.tc{min-width:0;scroll-margin-top:calc(var(--header-height,0px) + var(--safe-area-inset-top,0px) + 80px);padding:calc(14px * var(--s));border-radius:calc(16px * var(--s));background:var(--group)}
 .tc header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px calc(28px * var(--s));margin-bottom:4px}
 .tc .vn,.tc .vv{margin:0}
 .vn{font-size:var(--t-foot);font-weight:600;line-height:1.3;color:var(--label2)}
@@ -356,12 +337,12 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 ${DYNAMIS_CSS_CTL}
 @media (pointer:coarse){.vb{min-width:44px;min-height:44px}.cps button{min-height:44px}.flt{min-height:44px}.flt input{font-size:16px}
   .dstep .nav,.dstep .dlabel{height:44px}.cbtn{width:48px;height:48px}.rb,.qb{min-height:44px;min-width:44px}.zx{width:44px;height:44px}.zt{height:32px;border-radius:16px}.zr{border-radius:16px}.zh{top:4px}}
-@media (hover:hover) and (pointer:fine){.stat:hover{background:color-mix(in srgb,var(--group) 92%,var(--label))}
-  button.vb:hover{text-decoration:underline}}
+@media (hover:hover) and (pointer:fine){.dash button:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+  .can b,.hours b{text-decoration:none}button.vb:hover{text-decoration:underline}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
-@media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.stat,.tw
+@media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.tile,.tw
   {box-shadow:inset 0 0 0 1px var(--label2)}}
-@media (forced-colors:active){.tabs button[aria-current]{border:2px solid Highlight}.stat,.tw,.bar,.badge{border:1px solid CanvasText}.mk:not(.k-all,.k-same){outline:1px solid CanvasText}
-  .cps button{border:1px solid ButtonText}.cps button[aria-checked="true"]{border:2px solid Highlight}.bar>span,.ln,svg.c,.lk-i
+@media (forced-colors:active){.tabs button[aria-current]{border:2px solid Highlight}.tile,.tw,.meter,.can,.badge{border:1px solid CanvasText}.mk:not(.k-all,.k-same){outline:1px solid CanvasText}
+  .cps button{border:1px solid ButtonText}.cps button[aria-checked="true"]{border:2px solid Highlight}.meter span,.can span,.hours b,.dot,svg.c,.lk-i
   {forced-color-adjust:none}}
 `;

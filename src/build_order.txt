@@ -23,7 +23,8 @@ card/average.js
 card/calculate.js
 card/controls.js
 card/render.js
-card/flow.js
+card/today.js
+card/dashboard.js
 card/tables.js
 card/reference.js
 card/help.js

@@ -18,6 +18,9 @@ class DynamisCard extends HTMLElement {
     this._asked = "";
     this._failed = false;
     this._days = {};
+    // The hours of today, and the last question for them.
+    this._now24 = null;
+    this._askedToday = "";
     // Whether Home Assistant still has short steps for a day or a week.
     this._fine = new Map();
     this._probing = "";
@@ -108,6 +111,8 @@ class DynamisCard extends HTMLElement {
       this._ui = {};
     this._trace = null;
     this._asked = "";
+    this._now24 = null;
+    this._askedToday = "";
     this._good = {};
     this._html = {};
     this._used = new Set();
@@ -229,7 +234,7 @@ class DynamisCard extends HTMLElement {
   /* ------------------------------------------------------------------ shell and environment */
 
   _buildShell() {
-    const parts = ["head", "sum", "ctl", "main", "stats", "foot"];
+    const parts = ["head", "sum", "ctl", "main", "foot"];
     this.shadowRoot.innerHTML =
       `<style id="tok"></style><style>${DYNAMIS_CSS}</style><ha-card><div class="dynamis" id="root">` +
       parts.map((p) => `<div class="r ${p}" id="${p}"></div>`).join("") +
@@ -265,10 +270,7 @@ class DynamisCard extends HTMLElement {
     return w > 1600 ? "kiosk" : "large";
   }
 
-  /**
-   * Resolves the color scheme, the display mode, and the layout: whether the parts of a diagram fit next to each other,
-   * and on a kiosk whether the summary and the tiles fit in a column next to the diagram.
-   */
+  /** Resolves the color scheme, the display mode, and whether two tables fit next to each other. */
   _measure() {
     const cfg = this._config;
     const w = this.getBoundingClientRect().width || this.clientWidth || 0;
@@ -279,15 +281,12 @@ class DynamisCard extends HTMLElement {
     const rem = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
     const [scale, pad] = DYNAMIS_SCALE[mode];
     const inner = w - 2 * pad;
-    // The tables need more room than the three columns of the diagram.
-    const diagram = this._view() === "dashboard";
-    const need = (diagram ? (this._big ? 620 : 680) : this._big ? 780 : 860) * rem * scale;
-    const side = this._big && diagram && (cfg.show_summary || cfg.show_stats) && ((inner - 32) * 13) / 18 >= need;
-    this._wide = mode !== "compact" && (!w || side || inner >= need);
+    // Two tables next to each other need this much room.
+    const need = (this._big ? 780 : 860) * rem * scale;
+    this._wide = mode !== "compact" && (!w || inner >= need);
     root.dataset.flow = this._wide ? "wide" : "tall";
-    root.dataset.side = String(side);
     // The room for the charts, and the scale of their text.
-    this._room = (side ? ((inner - 32) * 13) / 18 : inner) || 600;
+    this._room = inner || 600;
     this._k = rem * scale;
 
     let scheme = cfg.color_scheme;

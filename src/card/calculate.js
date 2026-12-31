@@ -1,20 +1,7 @@
-// The values that the battery does not report, such as efficiencies and times. Mixed into DynamisCard (see
+// The values that the battery does not report, such as the time that remains. Mixed into DynamisCard (see
 // card/assemble.js).
 
 class DynamisCardCalculate {
-  /**
-   * How much of the power that goes in comes out, in %; null when the battery waits. While the battery charges, the
-   * power into the battery counts as output.
-   */
-  _efficiency(m) {
-    const into = this._sum(m.pv, m.acIn);
-    if (into === null || m.power === null) return null;
-    let [a, b] = [null, null];
-    if (m.state === "charging") [a, b] = [m.power, into];
-    if (m.state === "discharging") [a, b] = [m.acOut, into + m.discharge];
-    return a > 0 && b > 0 ? Math.min(100, (a / b) * 100) : null;
-  }
-
   /**
    * The moment at which the battery is full or at the reserve, or null. The power is measured at the battery, after the
    * loss of the inverter, so that loss must not count again.
@@ -38,10 +25,11 @@ class DynamisCardCalculate {
 
   /**
    * The rows of the table with calculated values. The names are those of the calculated sensors of the integration
-   * (custom_components/dynamis/calculated.py), so the card can open their history. Keep both calculations the same.
+   * (custom_components/dynamis/calculated.py). The card reads those sensors, except for the end time and the usable
+   * energy, which it shows in its own language, and the conversion loss, of which the sensor is off by default. Keep
+   * those calculations the same as in the integration.
    */
   _calculated(m) {
-    // The integration knows the installed power of the panels and the number of charge cycles, so these two are sensors.
     const performance = this._val("solar_panels_performance");
     const days = this._val("battery_lifespan_remaining_days");
     return {

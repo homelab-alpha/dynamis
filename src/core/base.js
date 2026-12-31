@@ -25,7 +25,9 @@
  *   Elements
  *     show_summary             Charge, state, and the time that remains, on the Dashboard. When it is off, the header has
  *                              the charge and the state.
- *     show_stats               The tiles with the totals of today and the efficiency. Only on the Dashboard.
+ *     show_stats               The three tiles at the bottom of the Dashboard: the solar inputs, the energy of today, and
+ *                              the efficiency and life.
+ *     show_energy_chart        The bars above the energy of today (true by default).
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
  *     resolution_today         1min (default) | 5min | 15min: the steps in which today starts.
@@ -74,7 +76,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.2";
+const DYNAMIS_VERSION = "0.13.0.3";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */

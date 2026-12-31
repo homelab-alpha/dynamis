@@ -19,6 +19,8 @@ class DynamisCardInput {
     } else if (b.dataset.up) {
       this._cal.level = b.dataset.up;
       this._renderCalendar();
+    } else if (b.dataset.go) {
+      this._openChart(b.dataset.go);
     } else if (b.dataset.e) {
       this._moreInfo(b.dataset.e);
     }

@@ -1,4 +1,4 @@
-// The calendar of the traces: periods next to days, months, and years with a value. Mixed into DynamisCard (see
+// The calendar of the traces: quarters above days, months, and years with a value. Mixed into DynamisCard (see
 // card/assemble.js).
 
 class DynamisCardCalendar {
@@ -120,30 +120,18 @@ class DynamisCardCalendar {
     if (again) again.focus({ preventScroll: true });
   }
 
-  /** The periods next to the calendar; a quarter only when it has data. */
-  _periodsHtml() {
-    const now = this._span();
-    const period = this._period();
-    const row = (id) => {
-      const on = period === id && now.current;
+  /** The quarters above the calendar, each with its year; only those with data. */
+  _quartersHtml() {
+    const chip = (q) => {
+      const year = this._quarterYear(q);
+      if (!year) return "";
       return (
-        `<button type="button" class="rb" data-period="${id}" data-c="r${id}" aria-pressed="${on}">` +
-        `<span>${this._th(id === "day" ? "today" : `this_${id}`)}</span>${on ? dynamisIcon("check") : ""}</button>`
-      );
-    };
-    const quarters = [1, 2, 3, 4].filter((q) => this._quarterYear(q));
-    const tab = (q) => {
-      const name = `${this._t(`quarter_${q}`)} ${this._quarterYear(q)}`;
-      return (
-        `<button type="button" class="qb" data-period="q${q}" data-c="rq${q}" aria-pressed="${period === `q${q}`}" ` +
-        `aria-label="Q${q}, ${dynamisEsc(name)}" title="${dynamisEsc(name)}">Q${q}</button>`
+        `<button type="button" class="qb" data-period="q${q}" data-c="rq${q}" aria-pressed="${this._period() === `q${q}`}" ` +
+        `aria-label="${this._th(`quarter_${q}`)} ${year}">Q${q} <small>${year}</small></button>`
       );
     };
     return (
-      `<div class="prng" role="group" aria-label="${this._th("g_period")}">` +
-      `<div class="rg">${DYNAMIS_PERIODS.map(row).join("")}</div>` +
-      `<div class="rg rq" role="group" aria-label="${this._th("quarter")}"><div class="sh">${this._th("quarter")}</div>` +
-      `<div class="qs" style="--n:${quarters.length}">${quarters.map(tab).join("")}</div></div></div>`
+      `<div class="qs" role="group" aria-label="${this._th("quarter")}">` + `${[1, 2, 3, 4].map(chip).join("")}</div>`
     );
   }
 
@@ -199,19 +187,26 @@ class DynamisCardCalendar {
       .map((c) => {
         const value = c.kwh === null ? "" : `, ${what} ${this._num(c.kwh, 1)} kWh`;
         const now = today.startsWith(c.key) ? ' aria-current="date"' : "";
-        // The bar is stronger with more energy: one color from light to full.
-        const bar = c.kwh === null ? "" : `<i class="hb" style="--v:${Math.round(20 + (80 * c.kwh) / most)}%"></i>`;
+        // The background is stronger with more energy: one color from light to full.
+        const tint = c.kwh === null ? "" : ` style="--v:${Math.round((55 * c.kwh) / most)}%"`;
         return (
           `<button type="button" data-pick="${c.v}" data-c="p${c.v}" aria-pressed="${c.on}"${now}` +
-          `${c.part ? ' class="inr"' : ""} aria-label="${dynamisEsc(c.name + value)}"` +
+          `${c.part ? ' class="inr"' : ""}${tint} aria-label="${dynamisEsc(c.name + value)}"` +
           `${this._hasData(c.key) ? "" : " disabled"}><span>${dynamisEsc(c.text)}</span>` +
-          `${c.kwh === null ? "" : `<span class="dv">${this._num(c.kwh, 1)}</span>`}${bar}</button>`
+          `${c.kwh === null ? "" : `<span class="dv">${this._num(c.kwh, c.kwh < 100 ? 1 : 0)}</span>`}</button>`
         );
       })
       .join("");
+    // There is nothing before the first day with data, and nothing after today.
+    const edge = { days: 7, months: 4, years: 0 }[level];
+    const [first, last] = [cells[0].key, cells[cells.length - 1].key];
+    const ends = {
+      [-1]: edge ? first.slice(0, edge) <= (this._days.first || "").slice(0, edge) : first <= (this._days.first || ""),
+      1: edge ? last.slice(0, edge) >= today.slice(0, edge) : last >= today.slice(0, 4),
+    };
     const turn = (dir, icon) => {
       const name = this._th(`${dir < 0 ? "prev" : "next"}_${{ days: "month", months: "year", years: "years" }[level]}`);
-      return `<button type="button" data-turn="${dir}" data-c="t${dir}" aria-label="${name}">${dynamisIcon(icon)}</button>`;
+      return `<button type="button" data-turn="${dir}" data-c="t${dir}" aria-label="${name}"${ends[dir] ? " disabled" : ""}>${dynamisIcon(icon)}</button>`;
     };
     const up = { days: "cal_months", months: "cal_years" }[level];
     const head = up
@@ -220,10 +215,10 @@ class DynamisCardCalendar {
       : `<b class="pt">${title}</b>`;
     const tone = { discharged: "home", charged: "green", solar: "solar" }[this._config.calendar_value];
     return (
-      `<div class="pop t-${tone}" role="dialog" aria-label="${this._th("choose_date")}"><div class="pbody">` +
-      `${this._periodsHtml()}<div class="pcal"><div class="ph">${turn(-1, "left")}${head}${turn(1, "right")}</div>` +
+      `<div class="pop" style="--c:var(--${tone})" role="dialog" aria-label="${this._th("choose_date")}">` +
+      `${this._quartersHtml()}<div class="ph">${turn(-1, "left")}${head}${turn(1, "right")}</div>` +
       `<div class="pg ${level}">${lead}${grid}</div>` +
-      `<div class="pf" role="status">${start ? this._th("cal_end") : `${dynamisEsc(what)}, kWh`}</div></div></div></div>`
+      `<div class="pf" role="status">${this._th(start ? "cal_end" : level === "days" ? "cal_start" : "cal_unit", { w: what })}</div></div>`
     );
   }
 }

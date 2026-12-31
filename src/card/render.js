@@ -29,6 +29,7 @@ class DynamisCardRender {
     // The keys and the help do not come from the battery, so they are there without an answer.
     const ready = status === "ok" || (status !== "loading" && ["api", "help"].includes(view));
     const m = status === "ok" ? this._model() : null;
+    this._el.root.dataset.view = view;
     if (this._put("head", wall ? "" : this._headHtml(m))) this._showTab();
     this._renderControls(ready);
     if (!ready) {
@@ -57,8 +58,14 @@ class DynamisCardRender {
       help: () => this._helpHtml(),
     }[view]();
     // New charts have to be drawn again, also when they are the same as before.
-    if (this._put("main", main)) [0, 1, 2, 3, 4].forEach((n) => delete this._html[`c_${n}`]);
-    if (traces) this._drawTraces();
+    if (this._put("main", main)) DYNAMIS_TRACES.forEach((id) => delete this._html[`c_${id}`]);
+    if (traces) {
+      // The buttons stay below the header, and the list of the charts below the buttons.
+      this._el.root.style.setProperty("--hh", `${this._el.head.offsetHeight}px`);
+      this._el.root.style.setProperty("--bh", `${this._el.ctl.offsetHeight}px`);
+      this._drawTraces();
+      this._markChart();
+    }
     if (view === "api") this._syncSegs(this._el.main, this._apiChoice());
     // The keys and the help have no moment of the last change either, and a wall display has a clock.
     const at = ["wall", "api", "help"].includes(view) ? null : this._updated();

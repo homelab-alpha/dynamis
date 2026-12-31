@@ -4,7 +4,13 @@ class DynamisCardInput {
   _onClick(e) {
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.k) {
+    if (b.dataset.k === "period") {
+      this._closeCalendar();
+      this._choosePeriod(b.dataset.v);
+    } else if (b.dataset.jump) this._jump(b.dataset.jump);
+    else if (b.dataset.show) this._toggleChart(b.dataset.show);
+    else if (b.dataset.pack) this._togglePack(Number(b.dataset.pack));
+    else if (b.dataset.k) {
       this._ui[b.dataset.k] = b.dataset.v;
       this._update();
     } else if (b.dataset.act) {
@@ -28,12 +34,11 @@ class DynamisCardInput {
 
   /** The buttons of the traces. */
   _act(name) {
-    if (name === "now") this._choosePeriod("day");
-    else if (name === "back" || name === "forward") this._stepPeriod(name === "back" ? -1 : 1);
+    if (name === "back" || name === "forward") this._stepPeriod(name === "back" ? -1 : 1);
     else if (name === "unzoom") {
       this._applyZoom(0, 1);
       // The bar hides, so the focus goes to the charts.
-      this._el.main.querySelector("#plot").focus({ preventScroll: true });
+      this._el.main.querySelector(".cv").focus({ preventScroll: true });
     } else if (this._cal) this._closeCalendar(true);
     else this._openCalendar();
   }

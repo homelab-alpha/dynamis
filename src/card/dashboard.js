@@ -101,14 +101,14 @@ class DynamisCardDashboard {
       return this._press(
         "cell",
         `c${n + 1}:${p.i}`,
-        this._opens(sensor(`cell_${n + 1}_voltage`), "cells"),
+        this._opens(sensor(`cell_${n + 1}_voltage`), `cell_${n + 1}`),
         `<span class="can"><span style="height:${level}%"></span><b>${value(v, "V", 2)}</b></span>${name}`,
       );
     });
     const temperatures = [
       ["temp_main", p.temperature, "temperature", "temperature"],
-      ["temp_mos", p.mos, "temperature_mos"],
-      ["temp_heating", p.heater, "electric_heating_temperature"],
+      ["temp_mos", p.mos, "temperature_mos", "mos"],
+      ["temp_heating", p.heater, "electric_heating_temperature", "heating"],
     ].map(([name, v, field, chart]) =>
       this._press(
         "temp",
@@ -122,7 +122,7 @@ class DynamisCardDashboard {
     const power = this._press(
       "pw",
       `p:${p.i}`,
-      this._opens(this._sensorOr(sensor("power"), sensor("voltage")), "power"),
+      this._opens(sensor("voltage"), "voltage"),
       `${value(p.power === null ? null : Math.abs(p.power), "W")}, ${value(p.voltage, "V", 1)}`,
     );
     // Rows of three tiles; a row with less has wider tiles, so there is no hole.
@@ -131,8 +131,8 @@ class DynamisCardDashboard {
     return (
       `<section class="tile pack${wide}"><div class="ph3"><h3>${name}</h3>${power}</div>` +
       `<div class="pb"><div class="cells">${cells.join("")}</div><div>` +
-      `${metric("soc", p.soc, "green", "soc", "charge")}${metric("soh", p.soh, "label2", "soh")}` +
-      `${metric("dod", dod, "home", "soc", "charge")}</div></div>` +
+      `${metric("soc", p.soc, "green", "soc", "soc")}${metric("soh", p.soh, "label2", "soh", "soh")}` +
+      `${metric("dod", dod, "home", "soc", "dod")}</div></div>` +
       `<div class="temps">${temperatures.join("")}</div></section>`
     );
   }
@@ -169,8 +169,8 @@ class DynamisCardDashboard {
       this._th("energy_today"),
       `${this._config.show_energy_chart ? this._hoursHtml() : ""}<div class="rows">` +
         `${row("solar", "pv_generation_daily_kwh", "solar", "solar")}` +
-        `${row("charged", "battery_charging_daily_kwh", "green", "power")}` +
-        `${row("discharged", "battery_discharging_daily_kwh", "home", "power")}</div>`,
+        `${row("charged", "battery_charging_daily_kwh", "green", "charge")}` +
+        `${row("discharged", "battery_discharging_daily_kwh", "home", "charge")}</div>`,
     );
   }
 
@@ -223,10 +223,10 @@ class DynamisCardDashboard {
   /** Opens a chart of the traces from a value on the Dashboard, and puts the focus on the charts. */
   _openChart(id) {
     this._ui.view = "traces";
+    if (!this._chartOn(id)) this._ui.charts = { ...this._ui.charts, [id]: true };
     this._update();
+    this._jump(id);
     const chart = this._el.main.querySelector(`[data-chart="${id}"]`);
-    if (!chart) return;
-    chart.closest(".tc").scrollIntoView({ block: "start" });
-    this._el.main.querySelector("#plot").focus({ preventScroll: true });
+    if (chart) chart.focus({ preventScroll: true });
   }
 }

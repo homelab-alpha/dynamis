@@ -1,7 +1,7 @@
 # Tests
 
 - **Policy ID:** ENG-TEST-001
-- **Version:** 1.6.2
+- **Version:** 1.6.6
 - **Status:** Active
 - **Effective Date:** 2026-12-31
 - **Owner:** Homelab-Alpha
@@ -102,8 +102,9 @@ It covers, among others:
   the filter.
 - The sensors that the card opens: each one belongs to the integration, and the
   data view shows its key.
-- The traces: the periods, the steps, the calendar, and zooming with the mouse,
-  the keyboard, and touch.
+- The traces: the twelve charts, the energy since midnight, the list of the
+  charts, and the sensors that each chart asks for. Also the periods, the steps,
+  the calendar, and zooming with the mouse, the keyboard, and touch.
 - The wall display: its values, the light, the clock, and screens from small to
   large with 0 to 5 packs. A smartphone shows the views.
 - The homes of the wall display, the lights of the neighbors, the garden in
@@ -215,7 +216,7 @@ async function testExample() {
   );
 
   // Assert
-  check("the traces have five charts", charts === 5, errors.join(" | "));
+  check("the traces have twelve charts", charts === 12, errors.join(" | "));
   await browser.close();
 }
 ```
@@ -338,3 +339,4 @@ For more details on the linting setup, see
 | 1.6.3   | 2026-12-31 | Homelab-Alpha | Add the street, the sun and the moon, and how to run a part of the smoke test.        |
 | 1.6.4   | 2026-12-31 | Homelab-Alpha | Add the wall display.                                                                 |
 | 1.6.5   | 2026-12-31 | Homelab-Alpha | Add the homes and the holidays.                                                       |
+| 1.6.6   | 2026-12-31 | Homelab-Alpha | Add the twelve charts of the traces.                                                  |

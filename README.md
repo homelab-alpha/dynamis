@@ -422,8 +422,8 @@ there. Turn on **Data**, **API**, and **Help** in the visual editor, or with
 - the solar inputs, the energy of today for every hour, and the efficiency and
   the life of the battery.
 
-**Traces** shows the past in charts below each other: power, solar, charge, cell
-voltages, and temperatures. See [Traces](#traces).
+**Traces** shows the past in twelve charts below each other, from the power to
+the temperature of every battery pack. See [Traces](#traces).
 
 **Data** shows the values of the sensors in tables, with their API keys. The
 filter finds a row by its name or its key. Cell voltages have two decimals, as
@@ -488,41 +488,66 @@ it, such as 26010 in 26000–26047. The card cannot start in **API** or **Help**
 
 ### Traces
 
-The traces show the past in five tiles below each other, on one time axis. A
-tile has the values above its chart: the latest ones, or those of the moment
-that you choose. After zooming in, they are those of the last step that shows.
+The traces show the past in twelve charts below each other, on one time axis.
+The names and the values stand above each chart: the latest ones, or those of
+the moment that you choose. After zooming in, they are those of the last step
+that shows.
 
-| Tile         | Shows                                                                             |
-| :----------- | :-------------------------------------------------------------------------------- |
-| Power        | The power of the battery: charging above zero, discharging below zero             |
-| Solar        | The total solar power. With `show_mppt` also every input (MPPT) that gave power   |
-| Charge       | The charge of the battery, with the reserve as a dashed line                      |
-| Cell voltage | The lowest and the highest cell of all packs. The area between them is the spread |
-| Temperature  | The main unit and every pack                                                      |
+| Chart                        | Shows                                                                         |
+| :--------------------------- | :---------------------------------------------------------------------------- |
+| Power                        | The power of the battery: charging above zero, discharging below zero         |
+| Solar                        | Every solar input (MPPT) that gave power, on top of each other, and the total |
+| Charge                       | The energy that went in and out of the battery since midnight                 |
+| Voltage                      | The voltage of every battery pack                                             |
+| Cell 1, Cell 2               | The voltage of one cell of every pack                                         |
+| Main temperature             | The temperature of every pack                                                 |
+| MOS temperature              | The temperature of the power electronics (MOSFETs) of every pack              |
+| Electric heating temperature | The temperature of the heating element of every pack                          |
+| SoC, DoD                     | The charge that is left, and the charge that is used, of every pack           |
+| SoH                          | The health of every pack                                                      |
 
-A blue line with the label **Now** marks the present moment. In steps of a day
-or longer, it stands in the middle of the bar of now.
+The two dotted lines in the SoC and the DoD are the reserve that you set, and
+5%: the charge at which the battery always stops. A blue line marks the present
+moment, except in steps of a day or longer.
 
-All charts have the same height, and they grow with the width of the card.
+**Choose what you see.** A wide card has a list of the charts on the left.
+Select a name to go to its chart, and use the box behind it to hide or show it.
+On a narrow card the names stand in a row above the charts. The buttons **Main**
+and **1** to **5** hide or show a battery pack in all charts. These choices last
+until you load the page again. To keep a choice of charts, use the option
+`traces`:
 
-**Bars and lines.** Power, solar, and charge are bars: a higher bar has more
-color. A bar fills its whole step, such as a day or an hour. The cells and the
-temperature are lines. When bars would be too thin, for example 1,440 minutes on
-one screen, they become a line. Zoom in, and the bars come back. With
-`chart_style: line`, all charts are lines.
+```yaml
+type: custom:dynamis-card
+traces:
+  - power
+  - solar
+  - charge
+  - soc
+```
 
-**One moment.** Point at a chart, or put a finger on it. Every tile shows its
-values at that moment, with the time in the corner. The other bars become paler,
-and a thin line goes through the lines. The moment follows the mouse. On a touch
-screen, a tap keeps the moment; tap again to let it go. With the keyboard, the
-arrow keys, Page Up, Page Down, Home, and End choose a moment, and Escape lets
-it go.
+The names are `power`, `solar`, `charge`, `voltage`, `cell_1`, `cell_2`,
+`temperature`, `mos`, `heating`, `soc`, `soh`, and `dod`.
 
-**Calendar.** Choose today, this week, this month, this year, or a quarter, or
-select a first and a last day for an own period. The same day twice shows one
-day. Every day shows its energy in kWh: discharged, charged, or solar
-(`calendar_value`). The arrows go one period back or forward; a quarter goes to
-the same quarter of another year. **Today** goes back to now.
+**Bars and lines.** Steps up to an hour are lines, and steps of a day or longer
+are bars. Choose one of them for all steps with the buttons, or with
+`chart_style`. The values of the battery packs are always lines, and so is the
+energy since midnight. When bars would be too thin, for example 1,440 minutes on
+one screen, they become a line. Zoom in, and the bars come back.
+
+**One moment.** Point at a chart, or put a finger on it. Every chart shows its
+values at that moment, and the time stands next to the buttons. The moment
+follows the mouse. On a touchscreen, a tap keeps the moment; tap again to let it
+go. With the keyboard, the arrow keys, Page Up, Page Down, Home, and End choose
+a moment, and Escape lets it go.
+
+**Period and calendar.** Choose a day, a week, a month, or a year. The arrows go
+one period back or forward, and the same button again goes back to now. The
+button between the arrows opens the calendar. Select a quarter there, or a first
+and a last day for an own period. The same day twice shows one day. The number
+of a day is its energy in kWh: discharged, charged, or solar (`calendar_value`).
+A day with more energy has more color. The arrows of a quarter go to the same
+quarter of another year.
 
 **Zoom.** All charts zoom at the same time. It works as in the history of Home
 Assistant:
@@ -551,8 +576,11 @@ and no other settings. The buttons at the top choose the step:
 An own period has the steps of the period that is as long. Longer than a year,
 it has a week or a month.
 
-Steps up to an hour show the average power in W. Longer steps show energy in
-kWh, and the average charge.
+Steps up to an hour show the average power in W. Longer steps show the highest
+power of the battery, the energy in kWh of the sun and the battery, and the
+average of all other values.
+
+The card only loads a chart when it is on the screen, or almost.
 
 Home Assistant keeps short steps for about 10 days (`purge_keep_days` of its
 recorder). After that, a day has only steps of 1 hour, and a week has 1 hour or
@@ -697,23 +725,24 @@ type: custom:dynamis-card
 | `show_panel_angle`       | `false`                | The best angle of the solar panels in each season, below the solar inputs                                  |
 | `panel_direction`        | `south`                | The side to which the panels look: `south`, `southeast_southwest`, `east_west`, or `custom`                |
 | `panel_azimuth`          | `180`                  | That side in degrees, with `custom`: `0` is north, `90` east, `180` south, and `270` west                  |
+| `traces`                 | `all`                  | The charts of the traces: `all`, or a list of their names, see [Traces](#traces)                           |
 | `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                                    |
 | `resolution_today`       | `1min`                 | The step in which today starts: `1min`, `5min`, or `15min`                                                 |
 | `resolution_other_days`  | `5min`                 | The step in which another day starts: `1min`, `5min`, or `15min`                                           |
-| `chart_style`            | `bars`                 | `bars`, or `line` for lines in all charts                                                                  |
+| `chart_style`            | `auto`                 | `auto` is lines up to an hour, and bars for longer steps; or `bars` or `line`                              |
 | `calendar_value`         | `discharged`           | The energy of each day in the calendar: `discharged`, `charged`, or `solar`                                |
-| `show_mppt`              | `false`                | Every solar input (MPPT) that gave power, next to the total                                                |
+| `show_mppt`              | `true`                 | Every solar input (MPPT) that gave power, on top of each other. When it is off, only the total             |
 | `show_hour_grid`         | `false`                | Vertical lines at the hours or days in the charts                                                          |
-| `show_now_marker`        | `true`                 | The line at the present moment, with its label                                                             |
+| `show_now_marker`        | `true`                 | The line at the present moment                                                                             |
 | `show_extremes`          | `false`                | Labels at the highest and the lowest cell voltage and temperature                                          |
 | `show_average_line`      | `false`                | The average cell voltage and temperature of the part that shows, with its value                            |
 | `average_line_size`      | `medium`               | The thickness of that line: `small`, `medium`, or `large`                                                  |
 | `show_legend`            | `true`                 | The names and values above each chart                                                                      |
 | `show_controls`          | `true`                 | All buttons of the card; the next four options hide one group                                              |
 | `show_view_button`       | `true`                 | The buttons Dashboard and Traces, and those of the extra views                                             |
-| `show_period_button`     | `true`                 | The arrows and the calendar of the traces                                                                  |
+| `show_period_button`     | `true`                 | The buttons for the period, the arrows, and the calendar of the traces                                     |
 | `show_resolution_button` | `true`                 | The buttons for the step of the traces                                                                     |
-| `show_chart_type_button` | `false`                | The buttons for bars or a line                                                                             |
+| `show_chart_type_button` | `true`                 | The buttons for bars or a line                                                                             |
 | `bar_opacity`            | `100`                  | The opacity of the bars in %; `0` shows only their outline                                                 |
 | `line_opacity`           | `60`                   | The opacity of the area below a line in %; `0` shows only the line                                         |
 | `limit_cell_spread`      | `0.03`                 | Orange: a cell this many volts or more from the median of all cells                                        |
@@ -724,7 +753,7 @@ type: custom:dynamis-card
 | `limit_electronics_high` | `60`                   | Orange: the MOSFETs of a pack at this temperature in °C or warmer                                          |
 | `time_format`            | `auto`                 | `auto` follows your Home Assistant profile; or `12` or `24`                                                |
 | `axis_am_pm`             | `false`                | AM and PM below the charts, with a 12-hour clock                                                           |
-| `axis_minutes`           | `false`                | `00:00` in place of `00` below the charts                                                                  |
+| `axis_minutes`           | `true`                 | `00:00` in place of `00` below the charts and the street                                                   |
 | `color_scheme`           | `auto`                 | `auto` follows the Home Assistant theme; or `light` or `dark`                                              |
 | `display_mode_desktop`   | `auto`                 | `auto`, `compact`, or `regular` on desktop and laptop. Auto is compact below 720 px                        |
 | `display_mode_touch`     | `auto`                 | The same values, on tablet and smartphone                                                                  |

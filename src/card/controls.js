@@ -25,6 +25,8 @@ class DynamisCardControls {
       const idx = btns.findIndex((b) => b.dataset.v === cur[el.dataset.g]);
       btns.forEach((b, i) => b.setAttribute("aria-checked", String(i === idx)));
       dynamisRadioTabs(btns, idx);
+      // A quarter or an own period is none of the four periods.
+      el.classList.toggle("none", idx < 0);
       el.style.setProperty("--i", Math.max(0, idx));
     });
   }
@@ -42,9 +44,8 @@ class DynamisCardControls {
       ? `<label class="flt">${dynamisIcon("search")}<input type="search" id="flt" autocomplete="off" ` +
         `aria-label="${this._th(hint)}" placeholder="${this._th(hint)}"></label>`
       : "";
-    const show = ok && c.show_controls;
-    const traces = show && view === "traces";
-    const html = !show ? "" : traces ? this._traceControls(seg) : filter;
+    const traces = ok && view === "traces";
+    const html = traces ? this._traceControls(seg) : ok && c.show_controls ? filter : "";
     if (this._put("ctl", html)) {
       const input = this.shadowRoot.getElementById("flt");
       if (input) input.value = this._filter;
@@ -52,27 +53,44 @@ class DynamisCardControls {
     if (traces) {
       this._syncSegs(this._el.ctl, {
         res: this._step(this._span()),
-        chart_style: this._ui.chart_style || c.chart_style,
+        chart_style: this._style(!DYNAMIS_STEPS_MS[this._step(this._span())]),
+        period: this._period(),
       });
     }
     this._syncPeriod();
   }
 
-  /** The controls of the traces: the date, the steps, and the chart type. */
+  /** The controls of the traces: the period, the step, and the chart type, and below them the packs and the moment. */
   _traceControls(seg) {
     const c = this._config;
-    const date = c.show_period_button ? this._periodHtml() : "";
+    const buttons = c.show_controls;
     const steps = this._steps(this._span());
-    const res =
-      c.show_resolution_button && steps.length > 1
-        ? seg("res", "g_res", steps.map((r) => [r, this._th(`res_${r}`)])) // prettier-ignore
+    const heading = `<h2 class="cap" id="when"></h2>`;
+    const parts = [
+      buttons && c.show_period_button
+        ? seg("period", "g_period", DYNAMIS_PERIODS.map((p) => [p, this._th(`per_${p}`)])) + this._periodHtml()
+        : buttons ? heading : "",
+      buttons && c.show_resolution_button && steps.length > 1
+        ? seg("res", "g_res", steps.map((r) => [r, this._th(`res_${r}`)]))
+        : "",
+      buttons && c.show_chart_type_button
+        ? seg("chart_style", "g_style", [
+            ["line", dynamisIcon("lines"), this._th("n_line")],
+            ["bars", dynamisIcon("bars"), this._th("n_bars")],
+          ])
+        : "",
+    ]; // prettier-ignore
+    const packs = this._packs();
+    const key = (i) => this._legendKey({ c: `p${i}`, dash: DYNAMIS_DASH[i] });
+    const chips = packs.map(
+      (i) =>
+        `<button type="button" class="pk" data-pack="${i}" data-f="pk:${i}" aria-pressed="${!this._hidden.has(i)}" ` +
+        `aria-label="${i ? this._th("pack", { n: i }) : this._th("main_unit")}">${key(i)}${i || this._th("main")}</button>`,
+    );
+    const group =
+      packs.length > 1
+        ? `<div class="pks" role="group" aria-label="${this._th("t_packs")}">${chips.join("")}</div>`
         : "";
-    const type = c.show_chart_type_button
-      ? seg("chart_style", "g_style", [
-          ["bars", dynamisIcon("bars"), this._th("n_bars")],
-          ["line", dynamisIcon("lines"), this._th("n_line")],
-        ])
-      : "";
-    return date || res || type ? `<div class="when">${date}<div class="tools">${res}${type}</div></div>` : "";
+    return `<div class="when">${parts.join("")}<div class="row2">${buttons ? group : heading}<span class="moment" id="moment"></span></div></div>`;
   }
 }

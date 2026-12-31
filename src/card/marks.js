@@ -30,10 +30,10 @@ class DynamisCardMarks {
     return list;
   }
 
-  /** The bars of one list, as one path for each of five tints. `side` 1 is above zero, -1 below, and 0 both. */
-  _barPaths(b, side, c) {
-    const { x0, x1, y, i0, i1, zero, k, now, energy } = c;
-    const paths = {};
+  /** The bars of one list as one path. `side` 1 is above zero, -1 below, and 0 both. */
+  _barPath(b, side, c) {
+    const { x0, x1, y, i0, i1, zero, now, energy } = c;
+    let path = "";
     for (let i = i0; i <= i1; i += 1) {
       const v = b.v[i];
       if (v === null || v === undefined || (side && v * side <= 0) || (!side && v === 0 && !b.base)) continue;
@@ -43,18 +43,9 @@ class DynamisCardMarks {
       const right = !energy && now !== null && x0(i) <= now ? Math.min(x1(i), now) : x1(i);
       const pitch = right - x0(i);
       const w = Math.max(1, pitch - (pitch > 3 ? 1 : 0.7));
-      const tint = b.full ? Math.round(dynamisClamp(Math.abs(v) / b.full, 0, 1) * 4) : 4;
-      const path = dynamisBar(
-        (x0(i) + right - w) / 2,
-        w,
-        y(v),
-        low,
-        b.flat ? 0 : Math.min(3, w / 5) * k,
-        b.base ? 0 : 1,
-      );
-      paths[tint] = (paths[tint] || "") + path;
+      path += dynamisBar((x0(i) + right - w) / 2, w, y(v), low, b.base ? 0 : Math.min(3, w / 5), b.base ? 0 : 1);
     }
-    return paths;
+    return path;
   }
 
   /** The bars of one list. Without a fill they keep their outline, so the values stay visible. */
@@ -62,64 +53,50 @@ class DynamisCardMarks {
     const solid = this._opacity("bar_opacity");
     const parts = b.down && b.down !== b.c ? [[1, b.c], [-1, b.down]] : [[0, b.c]]; // prettier-ignore
     return parts
-      .flatMap(([side, tone]) =>
-        Object.entries(this._barPaths(b, side, c)).map(([tint, d]) =>
-          solid
-            ? `<path class="ba" d="${d}" fill-opacity="${(solid * (0.6 + 0.1 * tint)).toFixed(2)}" style="fill:var(--${tone})"/>`
-            : `<path class="bo" d="${d}" style="stroke:var(--${tone})"/>`,
-        ),
+      .map(([side, tone]) => [this._barPath(b, side, c), tone])
+      .filter(([d]) => d)
+      .map(([d, tone]) =>
+        solid
+          ? `<path class="ba" d="${d}" fill-opacity="${solid}" style="fill:var(--${tone})"/>`
+          : `<path class="bo" d="${d}" style="stroke:var(--${tone})"/>`,
       )
       .join("");
   }
 
+  /**
+   * One side of a list: the values above zero (1) or below it (-1). A step at zero stays only next to a step with a value,
+   * because a line on zero would cover the other side.
+   */
+  _side(values, side) {
+    const on = (v) => v !== null && v !== undefined && v * side > 0.5;
+    return values.map((v, i) =>
+      v !== null && [values[i - 1], v, values[i + 1]].some(on) ? side * Math.max(0, v * side) : null,
+    );
+  }
+
   /** All marks of a chart. `c` holds the scales and the part that shows; `id` makes the names in the SVG unique. */
   _marks(chart, c, id) {
-    const { ml, pw, H, zero, y, i0, i1, top, bottom } = c;
+    const { ml, pw, H, zero, i0, i1 } = c;
     const paint = (name, prop) => `style="${prop}:var(--${name})"`;
-    const clip = (name, from, to) =>
-      `<clipPath id="${name}"><rect x="${ml}" y="${from.toFixed(1)}" width="${pw}" height="${Math.max(0, to - from).toFixed(1)}"/></clipPath>`;
-    const line = (d, tone, dash, thin) =>
-      d
-        ? `<path class="li${thin ? " th" : ""}" d="${d}" ${paint(tone, "stroke")}${dash ? ` stroke-dasharray="${dash}"` : ""}/>`
-        : "";
-    let defs = clip(id, 0, H);
-    let html = "";
-    for (const b of chart.bars) html += this._bars(b, c);
+    const line = (d, tone, dash) =>
+      d ? `<path class="li" d="${d}" ${paint(tone, "stroke")}${dash ? ` stroke-dasharray="${dash}"` : ""}/>` : "";
+    const defs = `<clipPath id="${id}"><rect x="${ml}" width="${pw}" height="${H}"/></clipPath>`;
+    let html = chart.bars.map((b) => this._bars(b, c)).join("");
     const soft = this._opacity("line_opacity");
-    const fade = (name, tone, from, to) =>
-      `<linearGradient id="${name}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${from.toFixed(1)}" ` +
-      `y2="${to.toFixed(1)}"><stop offset="0" stop-opacity="${(soft * 0.75).toFixed(2)}" ` +
-      `${paint(tone, "stop-color")}/><stop offset="1" stop-opacity=".02" ${paint(tone, "stop-color")}/></linearGradient>`;
-    chart.areas.forEach((a, n) => {
-      const { hi, lo } = this._extremes([a.v], i0, i1);
-      if (!hi) return;
-      const sides = [["u", a.c, hi.v, 0, zero]];
-      if (a.down && lo.v < 0) sides.push(["d", a.down, lo.v, zero, H]);
-      const runs = this._runs(a.v, i0, i1).map((r) => this._points(a.v, r, c));
-      const edge = runs.map(dynamisCurve).join("");
-      const shape = runs
-        .map((p) => `M${p[0][0].toFixed(1)} ${zero.toFixed(1)}L${dynamisCurve(p).slice(1)}V${zero.toFixed(1)}Z`)
-        .join("");
-      // One shape, cut at zero: the part above has the first color, the part below the second.
-      for (const [side, tone, far, from, to] of sides) {
-        const name = `${id}${side}${n}`;
-        const end = Math.abs(y(far) - zero) < 1 ? (side === "u" ? top : bottom) : y(far);
-        // The line on zero is as wide as the others, so the clip has room for it.
-        defs += clip(name, from ? from - 1 : 0, side === "u" ? to + 1 : to);
-        let fill = "";
-        if (soft) {
-          defs += fade(`${name}f`, tone, end, zero);
-          fill = `<path d="${shape}" fill="url(#${name}f)"/>`;
-        }
-        html += `<g clip-path="url(#${name})">${fill}${line(edge, tone)}</g>`;
+    const fill = (d, tone) => (soft ? `<path class="ar" d="${d}" fill-opacity="${soft}" ${paint(tone, "fill")}/>` : "");
+    for (const a of chart.areas) {
+      const sides = a.down ? [[1, a.c], [-1, a.down]] : [[0, a.c]]; // prettier-ignore
+      for (const [side, tone] of sides) {
+        const v = side ? this._side(a.v, side) : a.v;
+        const runs = this._runs(v, i0, i1).map((r) => [this._points(v, r, c), a.base && this._points(a.base, r, c)]);
+        const shape = runs.map(([top, low]) => {
+          const up = dynamisCurve(top);
+          if (low) return `${up}L${dynamisCurve(low.reverse()).slice(1)}Z`;
+          return `M${top[0][0].toFixed(1)} ${zero.toFixed(1)}L${up.slice(1)}V${zero.toFixed(1)}Z`;
+        });
+        if (runs.length)
+          html += fill(shape.join(""), tone) + line(runs.map(([top]) => dynamisCurve(top)).join(""), tone);
       }
-    });
-    if (chart.band) {
-      const { low, high, o } = chart.band;
-      const runs = this._runs(high, i0, i1).map((r) => [high, low].map((v) => this._points(v, r, c)));
-      const d = runs.map(([up, down]) => `${dynamisCurve(up)}L${dynamisCurve(down.reverse()).slice(1)}Z`).join("");
-      if (d && o) html += `<path class="bd" d="${d}" fill-opacity="${o.toFixed(2)}" ${paint("green", "fill")}/>`;
-      html += [0, 1].map((n) => line(runs.map((r) => dynamisCurve(r[n])).join(""), "green", "", n)).join("");
     }
     for (const l of chart.lines) {
       const d = this._runs(l.v, i0, i1)
@@ -127,7 +104,26 @@ class DynamisCardMarks {
         .join("");
       html += line(d, l.c, l.dash);
     }
+    for (const r of chart.rules) {
+      const runs = r.all ? [`M${ml} ${c.y(r.v[0]).toFixed(1)}H${ml + pw}`] : this._ruleRuns(r.v, c);
+      html += `<path class="ru" d="${runs.join("")}" ${paint(r.c, "stroke")}/>`;
+    }
     return { defs, html: `<g clip-path="url(#${id})">${html}</g>` };
+  }
+
+  /** A limit that can change, as steps. Its last value goes on to the edge, because it also counts for what comes. */
+  _ruleRuns(values, { x0, y, i0, i1, ml, pw }) {
+    const known = values.slice(0, i1 + 1).reduce((k, v, i) => (v === null ? k : i), -1);
+    if (known < 0) return [];
+    let path = "";
+    let old = null;
+    for (let i = i0; i <= known; i += 1) {
+      const v = values[i];
+      if (v === null || v === old) continue;
+      path += `${path ? `H${x0(i).toFixed(1)}V` : `M${x0(i).toFixed(1)} `}${y(v).toFixed(1)}`;
+      old = v;
+    }
+    return path ? [`${path}H${ml + pw}`] : [`M${ml} ${y(values[known]).toFixed(1)}H${ml + pw}`];
   }
 
   /** The average of the part that shows as a dashed line, in the charts that have `main`. */

@@ -25,12 +25,13 @@ const DYNAMIS_DEFAULTS = {
   show_energy_chart: true,
   show_panel_angle: false,
   // Traces
+  traces: "all",
   period: "day",
   resolution_today: "1min",
   resolution_other_days: "5min",
-  chart_style: "bars",
+  chart_style: "auto",
   calendar_value: "discharged",
-  show_mppt: false,
+  show_mppt: true,
   // Chart elements
   show_hour_grid: false,
   show_now_marker: true,
@@ -43,7 +44,7 @@ const DYNAMIS_DEFAULTS = {
   show_view_button: true,
   show_period_button: true,
   show_resolution_button: true,
-  show_chart_type_button: false,
+  show_chart_type_button: true,
   // Opacity
   bar_opacity: 100,
   line_opacity: 60,
@@ -57,7 +58,7 @@ const DYNAMIS_DEFAULTS = {
   // Formatting
   time_format: "auto",
   axis_am_pm: false,
-  axis_minutes: false,
+  axis_minutes: true,
   // Appearance
   color_scheme: "auto",
   display_mode_desktop: "auto",

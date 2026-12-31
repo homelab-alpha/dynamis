@@ -1,9 +1,9 @@
 # Tests
 
 - **Policy ID:** ENG-TEST-001
-- **Version:** 1.6.0
+- **Version:** 1.7.0
 - **Status:** Active
-- **Effective Date:** 2026-12-30
+- **Effective Date:** 2026-12-31
 - **Owner:** Homelab-Alpha
 - **Applies To:** All repositories using GitHub Actions within the organization
 
@@ -251,6 +251,11 @@ the lines of every module, and every line of the config flow. The job **Test
 with Home Assistant** in `smoke_test.yml` measures this, shows it in its
 summary, and fails when a module has less.
 
+This job takes about 12 minutes, so a pull request into a development branch
+(`dev/**`) skips it. After a change of the integration on such a branch, run
+**Smoke Test** by hand from the Actions tab, or `home_assistant.py` on your own
+machine. The job always runs for a pull request into `main`.
+
 Coverage reports should be generated as part of the test run and reviewed during
 pull request review for any significant regressions.
 
@@ -318,3 +323,4 @@ For more details on the linting setup, see
 | 1.4.1   | 2026-12-30 | Homelab-Alpha | Add the checks of the devices.                                                        |
 | 1.5.0   | 2026-12-30 | Homelab-Alpha | Add the tests of the calculated sensors, the models, the icons, and the card sensors. |
 | 1.6.0   | 2026-12-30 | Homelab-Alpha | Run the tests with Home Assistant in CI, and check the coverage of every module.      |
+| 1.7.0   | 2026-12-31 | Homelab-Alpha | Skip the tests with Home Assistant for a pull request into a development branch.      |

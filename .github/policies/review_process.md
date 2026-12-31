@@ -1,9 +1,9 @@
 # Review Process
 
 - **Policy ID:** ENG-REVIEW-001
-- **Version:** 1.5.0
+- **Version:** 1.6.0
 - **Status:** Active
-- **Effective Date:** 2026-12-27
+- **Effective Date:** 2026-12-31
 - **Owner:** Homelab-Alpha
 - **Applies To:** All repositories using GitHub Actions within the organization
 
@@ -98,7 +98,7 @@ linters:
 | Merge conflicts     | `merge_conflicts.yml`   | Labels a pull request that has a merge conflict; runs on new commits in the pull request and on pushes to `main` or `dev/**`, not when it is opened                                                             |
 | Dependency review   | `dependency_review.yml` | Reviews the dependency changes of the pull request                                                                                                                                                              |
 | Code scanning       | `codeql.yml`            | CodeQL analysis of the changes                                                                                                                                                                                  |
-| Smoke test          | `smoke_test.yml`        | Runs the tests of the integration, and the browser smoke test when the card, the tests, or the package files change                                                                                             |
+| Smoke test          | `smoke_test.yml`        | Runs the tests of the integration, and the browser smoke test when the card, the tests, or the package files change. A pull request into `dev/**` skips the tests with Home Assistant                           |
 | HACS validation     | `hacs_validation.yml`   | Checks the HACS and Home Assistant Marketplace requirements                                                                                                                                                     |
 | Concurrency control | The checks above        | Cancels duplicate lint, dependency review, merge conflict, smoke test, and HACS validation runs for the same pull request                                                                                       |
 
@@ -280,3 +280,4 @@ For the full conflict resolution process, see
 | 1.4.0   | 2026-12-27 | Homelab-Alpha | Add the smoke test and the HACS validation to the automated checks.                                          |
 | 1.4.1   | 2026-12-28 | Homelab-Alpha | Add the build check, and complete the list of workflows that cancel duplicate runs.                          |
 | 1.5.0   | 2026-12-31 | Homelab-Alpha | Add the weekly lockfile refresh and the rebase of Renovate pull requests.                                    |
+| 1.6.0   | 2026-12-31 | Homelab-Alpha | Skip the tests with Home Assistant for a pull request into `dev/**`.                                         |

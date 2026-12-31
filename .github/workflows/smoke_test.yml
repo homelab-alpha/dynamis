@@ -59,8 +59,11 @@ jobs:
             echo "- **Result:** $(grep -E '^Ran [0-9]+ tests' integration.log || echo 'no tests ran')"
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # This job takes about 12 minutes, so a pull request into a development branch (dev/**) skips it. It runs for a pull
+  # request into main, so also when the development branch goes there, on main itself, and by hand.
   home_assistant:
     name: 🏠 Test with Home Assistant
+    if: ${{ !startsWith(github.base_ref, 'dev/') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:

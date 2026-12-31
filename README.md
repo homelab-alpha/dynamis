@@ -992,12 +992,13 @@ firmware; the battery does not report these for the other parts:
   the packs differ, or when the main unit is not a SolidFlex 2000.
 - Facts about the hardware, the health, the settings, and the firmware are under
   **Diagnostic**.
-- In a new installation eight sensors are off, because few users need them, or
+- In a new installation nine sensors are off, because few users need them, or
   because they change every few seconds and only repeat other values: the
   charging power, the discharging power, the solar production power, the
-  conversion loss, and the operating mode of the four solar inputs. Turn them on
-  in the settings of the sensor. After an update your sensors stay on, and the
-  card does not need these.
+  conversion loss, the operating mode of the four solar inputs, and the depth of
+  discharge (DoD) of the master battery, which the battery always reports as 0%.
+  Turn them on in the settings of the sensor. After an update your sensors stay
+  on, and the card does not need these.
 - The names of the sensors are in English or Dutch, as Home Assistant itself.
   The entity IDs are always in English. The names of the devices are only in
   English.

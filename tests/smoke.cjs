@@ -1190,6 +1190,11 @@ async function testAttention() {
       "m:mppt_3 Short Circuit, an event of the battery",
     ];
     check("the same values are orange in the tiles", tiles.join() === values.join(), tiles.join(" / "));
+    const lines = await page.evaluate(() => {
+      const b = window.card.shadowRoot.querySelector(".dash .cell>b");
+      return b.getBoundingClientRect().height / parseFloat(getComputedStyle(b).fontSize);
+    });
+    check("an orange cell voltage stays on one line", lines > 0 && lines < 2, lines);
     const green = await page.evaluate(() => window.card.shadowRoot.querySelectorAll(".can .odd").length);
     check("no orange on the green of a cell", green === 0, String(green));
     check("a high value is not a warning in the header", (await head(page)) === "", await head(page));

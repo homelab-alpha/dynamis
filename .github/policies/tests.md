@@ -1,7 +1,7 @@
 # Tests
 
 - **Policy ID:** ENG-TEST-001
-- **Version:** 1.6.9
+- **Version:** 1.6.10
 - **Status:** Active
 - **Effective Date:** 2026-12-31
 - **Owner:** Homelab-Alpha
@@ -57,6 +57,7 @@ All tests live in the `tests/` directory at the root of the repository.
 ```treeview
 tests/
 ├── smoke.cjs                         # Browser smoke test: the card and the editor in Chromium
+├── screenshots.cjs                   # Makes the screenshots of README.md in docs/images/
 ├── helpers/
 │   └── mock_hass.cjs                 # Mocked Home Assistant with a simulated battery
 └── integration/
@@ -241,6 +242,10 @@ npm run test:smoke
 
 # Run only the tests that you name
 node tests/smoke.cjs testStreet testSky
+
+# Make the screenshots of README.md again, all or those with this word in their name
+node tests/screenshots.cjs
+node tests/screenshots.cjs traces
 
 # Run the tests of the integration (needs Python 3.12 or higher)
 npm run test:integration

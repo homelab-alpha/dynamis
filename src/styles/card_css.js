@@ -151,6 +151,7 @@ button.street{cursor:pointer;-webkit-tap-highlight-color:transparent}button.stre
 .half .pb,.whole .pb{grid-template-columns:minmax(0,180px) minmax(0,1fr)}
 .cells{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .dash .cell{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;font-size:var(--t-label)}
+.dash .cell>b{white-space:nowrap}
 .can{position:relative;width:100%;height:92px;margin-top:6px;border-radius:9px;background:var(--fill)}
 .can::before{content:"";position:absolute;top:-6px;left:50%;width:18px;height:5px;margin-left:-9px;
   border-radius:3px 3px 0 0;background:var(--fill)}

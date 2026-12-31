@@ -323,20 +323,20 @@ Standard and Advanced, and a wall display with its own design.
 - [x] Design the new dashboard and the wall display, and decide on them before
       the work starts.
 - [x] Own design guidelines for Dynamis.
-- [ ] The views Dashboard and Traces. Data, API, and Help are extra views, off
+- [x] The views Dashboard and Traces. Data, API, and Help are extra views, off
       by default.
-- [ ] Dashboard: a street with a house for each hour, that shows the charge of
+- [x] Dashboard: a street with a house for each hour, that shows the charge of
       today and yesterday, with the sun, the moon, and the clouds.
-- [ ] Dashboard: tiles for the power, every battery pack, the solar inputs, the
+- [x] Dashboard: tiles for the power, every battery pack, the solar inputs, the
       energy of today, and the life of the battery.
-- [ ] Wall display (`kiosk`): the battery and the home in three dimensions, with
+- [x] Wall display (`kiosk`): the battery and the home in three dimensions, with
       light in the direction of the power.
-- [ ] Wall display: a choice of homes, and decorations on holidays.
-- [ ] Traces: a chart for every value, with a list to choose from.
-- [ ] A list of what stands out and why, and clear messages when something is
+- [x] Wall display: a choice of homes, and decorations on holidays.
+- [x] Traces: a chart for every value, with a list to choose from.
+- [x] A list of what stands out and why, and clear messages when something is
       wrong.
-- [ ] A visual editor with pages and a search field.
-- [ ] A dashboard with the options of v0.12.0 keeps working.
+- [x] A visual editor with pages and a search field.
+- [x] A dashboard with the options of v0.12.0 keeps working.
 - [ ] The DoD sensor of the main unit is off by default in a new installation,
       because the battery always reports 0%.
 - [ ] The system efficiency counts the power to the home while the battery
@@ -370,7 +370,6 @@ milestone. Community feedback on priority is welcome via
 
 - Control the battery with the integration and the card, such as the LED
   indicator and the bypass socket.
-- Turn the views **API** and **Help** on and off in the visual editor.
 - Review the explanations in **Help** again: are they correct, clear, and
   complete?
 - Find the keys for the AC input and the AC output of today, and add a sensor

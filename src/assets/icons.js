@@ -13,7 +13,10 @@ const DYNAMIS_ICONS = {
   bars: '<path d="M6 20v-8M12 20V5M18 20v-5"/>',
   lines: '<path d="m3.5 17 6-6.5 4 4 7-8"/>',
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15.5 15.5 5 5"/>',
-  warn: '<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17.2v.1"/>',
+  warn:
+    '<path d="M12 4 3 19.5h18z" style="fill:currentColor"/>' +
+    '<path d="M12 10v4.5M12 17.2v.1" style="stroke:var(--on,var(--group))"/>',
+  no_battery: '<rect x="2.5" y="6" width="17" height="12" rx="3"/><path d="M22 10.5v3M8.5 9.5l5 5M13.5 9.5l-5 5"/>',
 };
 
 /** An icon as inline SVG; decorative, so hidden for screen readers. */

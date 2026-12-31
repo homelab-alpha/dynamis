@@ -53,6 +53,9 @@ class DynamisCardValues {
     const own = String(this._config.packs);
     const all = [1, 2, 3, 4, 5];
     if (own !== "auto") return [0, ...all.slice(0, Number(own))];
+    // Without an answer of the battery there are no values, so the packs that have sensors count.
+    if (this._status() === "off")
+      return [0, ...all.filter((i) => this._hass.states[this._id(this._packName(i, "soc"))])];
     const there = (i) => this._val(this._packName(i, "soc")) !== null && this._val(this._packName(i, "voltage")) > 0;
     return [0, ...all.filter(there)];
   }

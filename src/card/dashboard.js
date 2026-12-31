@@ -3,7 +3,8 @@
 
 class DynamisCardDashboard {
   _dashboardHtml(m) {
-    const tiles = m.packs.map((p, k) => this._packTile(p, k, m.packs.length));
+    const middle = this._middleNow(m);
+    const tiles = m.packs.map((p, k) => this._packTile(p, k, m.packs.length, middle));
     if (this._config.show_stats) tiles.push(this._inputsTile(m), this._energyTile(), this._lifeTile(m));
     // With two tiles in a row, the last one of an odd number takes the whole row.
     if (tiles.length % 2) tiles[tiles.length - 1] = tiles[tiles.length - 1].replace('class="tile', 'class="tile lone');
@@ -83,13 +84,14 @@ class DynamisCardDashboard {
   }
 
   /** The main unit or a pack: both cells, the charge, the health, the depth of discharge, and three temperatures. */
-  _packTile(p, k, count) {
+  _packTile(p, k, count, middle) {
     const sensor = (field) => this._packName(p.i, field);
     const value = (v, unit, dec = 0) => (v === null ? "–" : `${this._num(v, dec)} ${unit}`);
     const metric = (name, v, color, field, chart) =>
       this._meter({
         name: this._th(name),
-        value: value(v, "%"),
+        // The depth of discharge follows from the charge, so only the charge stands out.
+        value: this._flag(this._oddReason(name, v, middle), value(v, "%")),
         part: v / 100,
         color,
         key: `${name}:${p.i}`,
@@ -97,12 +99,16 @@ class DynamisCardDashboard {
       });
     const cells = p.cells.map((v, n) => {
       const name = this._th("cell", { n: n + 1 });
+      const why = this._oddReason(`cell_${n + 1}`, v, middle);
       const level = Math.max(0, Math.min(100, p.soc || 0));
       return this._press(
         "cell",
         `c${n + 1}:${p.i}`,
         this._opens(sensor(`cell_${n + 1}_voltage`), `cell_${n + 1}`),
-        `<span class="can"><span style="height:${level}%"></span><b>${value(v, "V", 2)}</b></span>${name}`,
+        // Orange is hard to read on the green of a cell, so a value that stands out is below it.
+        why
+          ? `<span class="can"><span style="height:${level}%"></span></span><b>${this._flag(why, value(v, "V", 2))}</b>${name}`
+          : `<span class="can"><span style="height:${level}%"></span><b>${value(v, "V", 2)}</b></span>${name}`,
       );
     });
     const temperatures = [
@@ -114,16 +120,19 @@ class DynamisCardDashboard {
         "temp",
         `${name}:${p.i}`,
         this._opens(sensor(field), chart),
-        `<b>${value(v, "°C")}</b>${this._th(name)}`,
+        `<b>${this._flag(this._oddReason(chart, v, middle), value(v, "°C"))}</b>${this._th(name)}`,
       ),
     );
     // The battery always reports a depth of discharge of 0%, so it follows from the charge.
     const dod = p.soc === null ? null : 100 - Math.round(p.soc);
+    const guarded = this._txt(sensor("state")) === "Protection";
     const power = this._press(
       "pw",
       `p:${p.i}`,
-      this._opens(sensor("voltage"), "voltage"),
-      `${value(p.power === null ? null : Math.abs(p.power), "W")}, ${value(p.voltage, "V", 1)}`,
+      this._opens(sensor(guarded ? "state" : "voltage"), guarded ? "" : "voltage"),
+      guarded
+        ? this._flag(this._t("why_protection"), dynamisEsc(this._state("Protection")))
+        : `${value(p.power === null ? null : Math.abs(p.power), "W")}, ${value(p.voltage, "V", 1)}`,
     );
     // Rows of three tiles; a row with less has wider tiles, so there is no hole.
     const wide = count === 1 ? " whole" : count === 2 || count === 4 || (count === 5 && k > 2) ? " half" : "";
@@ -142,10 +151,18 @@ class DynamisCardDashboard {
     const today = this._now24;
     const most = Math.max(1, (today && today.best) || 0, ...m.mppt.map((x) => x.power || 0));
     const rows = m.mppt.map((x) => {
-      const event = x.event && x.event !== "No Events" && !this._flows(x.power);
+      const odd = this._inputProblem(x.event);
+      const event = odd || (x.event && x.event !== "No Events" && !this._flows(x.power));
+      const state = dynamisEsc(this._state(x.event));
       return this._meter({
         name: `MPPT ${x.n}`,
-        value: event ? dynamisEsc(this._state(x.event)) : x.power === null ? "–" : `${this._num(x.power)} W`,
+        value: odd
+          ? this._flag(this._t("why_event"), state)
+          : event
+            ? state
+            : x.power === null
+              ? "–"
+              : `${this._num(x.power)} W`,
         part: x.power / most,
         color: "solar",
         key: `mppt_${x.n}`,

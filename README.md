@@ -853,23 +853,33 @@ know the shade on your roof or the weather in a season.
 
 ### Values That Stand Out
 
-The data view shows a value in orange when it is outside a limit. The limits are
-a hint to look closer, not limits of the manufacturer. Change them in the visual
-editor, section **Values that stand out**:
+A value outside a limit is orange with a sign, on the Dashboard, in the view
+Data, and above the charts. The list **What stands out** on top of the Dashboard
+says why. Select a row to open its chart. The limits are a hint to look closer,
+not limits of the manufacturer. Change them in the visual editor, section
+**Values that stand out**:
 
-| Value                                  | Stands out                                           | Option                                            |
-| :------------------------------------- | :--------------------------------------------------- | :------------------------------------------------ |
-| Voltage of a cell                      | 0.03 V or more from the median of all cells          | `limit_cell_spread`                               |
-| State of charge of a pack              | 5% or more from the median of all packs              | `limit_charge_spread`                             |
-| Health of a pack                       | Below 80%                                            | `limit_health_low`                                |
-| Temperature of a pack                  | 5 °C and lower, or 45 °C and higher                  | `limit_temperature_low`, `limit_temperature_high` |
-| Temperature of the MOSFETs             | 60 °C and higher                                     | `limit_electronics_high`                          |
-| State of a pack                        | Protection                                           | —                                                 |
-| Firmware of a pack                     | Differs between the packs; the main unit has its own | —                                                 |
-| Event of a solar input or the inverter | Every event, except a solar input without a panel    | —                                                 |
+| Value                                  | Stands out                                        | Option                                            |
+| :------------------------------------- | :------------------------------------------------ | :------------------------------------------------ |
+| Voltage of a cell                      | 0.03 V or more from the median of all cells       | `limit_cell_spread`                               |
+| State of charge of a pack              | 5% or more from the median of all packs           | `limit_charge_spread`                             |
+| Health of a pack                       | Below 80%                                         | `limit_health_low`                                |
+| Temperature of a pack                  | 5 °C and lower, or 45 °C and higher               | `limit_temperature_low`, `limit_temperature_high` |
+| Temperature of the MOSFETs             | 60 °C and higher                                  | `limit_electronics_high`                          |
+| State of a pack                        | Protection                                        | —                                                 |
+| Firmware of a pack                     | Differs from most packs, only in the view Data    | —                                                 |
+| Event of a solar input or the inverter | Every event, except a solar input without a panel | —                                                 |
 
-The header has a warning for every event of the inverter, and for four events of
-the system: an inverter fault, current limiting, shutting down, and powered off.
+In the traces, a cell or a charge is compared with the other packs at the same
+moment.
+
+The header and the wall display only have a warning for what stops or limits the
+battery. That is every event of the inverter, a pack in the state
+**Protection**, and four events of the system: an inverter fault, current
+limiting, shutting down, and powered off.
+
+When the battery does not answer, the card says since when. The traces, **API**,
+and **Help** stay available.
 
 ## Sensors
 

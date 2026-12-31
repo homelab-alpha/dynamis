@@ -88,12 +88,4 @@ class DynamisCardModel {
     m.roundAc = v("ac_round_trip_efficiency");
     return m;
   }
-
-  /** Events that need attention: every event of the inverter, and the events of the system that limit or stop it. */
-  _warning() {
-    const inv = this._txt("inverter_event");
-    if (inv && inv !== "No Events") return inv;
-    const sys = this._txt("system_event");
-    return ["Inverter Fault", "Current Limiting", "Shutting Down", "Powered Off"].includes(sys) ? sys : null;
-  }
 }

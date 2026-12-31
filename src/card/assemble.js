@@ -18,6 +18,7 @@ dynamisMix(
   DynamisCardHolidays,
   DynamisCardWall,
   DynamisCardDashboard,
+  DynamisCardAttention,
   DynamisCardTables,
   DynamisCardReference,
   DynamisCardHelp,

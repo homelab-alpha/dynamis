@@ -170,6 +170,10 @@ async function installMock(
         if (name.startsWith("battery_soc")) return soc;
         if (name === "backup_reserve_soc") return 10;
         if (name === "solar_panels_performance") return sun * (window.sunPart ?? 60);
+        if (name === "ac_input") return sun * 20;
+        if (name === "ac_output") return night * 0.92 + 5;
+        if (name === "master_battery_voltage") return 6.4 + soc / 200;
+        if (name === "transformer_temperature") return 28 + sun * 14 + (night ? 6 : 0);
         if (name.includes("cell")) return 3.2 + soc / 700 + (name.includes("cell_2") ? 0.004 : 0) + i * 0.003;
         return 17 - i * 2 + sun * 6 + (night ? 3 : 0);
       };

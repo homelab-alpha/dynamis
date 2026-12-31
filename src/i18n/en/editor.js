@@ -51,7 +51,9 @@ const DYNAMIS_ED_EN = {
     color_scheme: "Color scheme",
     display_mode_desktop: "Display mode on desktop / laptop",
     display_mode_touch: "Display mode on tablet / smartphone",
-    kiosk: "Kiosk / wall display",
+    kiosk: "Wall display",
+    show_clock: "Clock",
+    show_date: "Date",
     pixel_shift: "Pixel shift",
   },
   hint: {
@@ -105,8 +107,11 @@ const DYNAMIS_ED_EN = {
     color_scheme: "Automatic follows the Home Assistant theme.",
     display_mode_desktop: "Automatic is compact on a narrow card and regular otherwise.",
     display_mode_touch: "Automatic is compact on a narrow card and regular otherwise.",
-    kiosk: "Turn on for a wall display. The card is then larger on a wide screen.",
-    pixel_shift: "Moves the card slightly to prevent burn-in on wall displays.",
+    kiosk:
+      "The battery in 3D, without buttons, on a screen of about 8 inches or larger. A smaller screen shows the views.",
+    show_clock: "The time at the bottom right.",
+    show_date: "The date below the time.",
+    pixel_shift: "Moves the picture slightly every five minutes, against burn-in.",
   },
   opt: {
     auto: "Automatic",

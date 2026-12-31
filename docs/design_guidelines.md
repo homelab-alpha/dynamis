@@ -233,7 +233,9 @@ The street shows the charge of today, with a house for each hour.
 - Light runs over the floor in the direction of the power. The line is thicker
   with more power, and gray without power. The direction is also there in words.
 - Everything scales with the width of the screen, and the picture fills any
-  shape. On 900 px or narrower, the values stand below the picture.
+  shape. On 900 px or narrower, and on a screen that is higher than wide, the
+  values stand below the picture.
+- A shadow is a soft gradient, not a blur, because a blur is slow on a tablet.
 - It is dark by default, because it is on all night.
 - It shows only on a screen of which the shortest side is 600 px or more, about
   8 inches. A smaller screen shows the Dashboard.

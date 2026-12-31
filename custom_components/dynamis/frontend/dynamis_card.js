@@ -79,15 +79,17 @@
  *     display_mode_desktop     Display mode on desktop and laptop: auto | compact | regular. Auto is compact below
  *                              720 px card width and regular above.
  *     display_mode_touch       Display mode on tablet and smartphone (touch screens), same values as above.
- *     kiosk                    This card is on a kiosk or wall display (false by default). It then follows the width of
- *                              the card, whatever the two options above say: larger from 1024 px, and largest from
- *                              1600 px.
- *     pixel_shift              Moves the card slightly in the large and kiosk modes, against burn-in.
+ *   Wall display
+ *     kiosk                    The wall display in place of the views (false by default). It needs a screen of which the
+ *                              shortest side is 600 px or more; a smaller screen shows the views. It is dark, unless
+ *                              color_scheme is light.
+ *     show_clock, show_date    The time and the date on it (true by default).
+ *     pixel_shift              Moves its content slightly every five minutes, against burn-in.
  *
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.4";
+const DYNAMIS_VERSION = "0.13.0.5";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -101,10 +103,12 @@ const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
 const DYNAMIS_RESOLUTIONS = ["1min", "5min", "15min"];
 const DYNAMIS_CHART_STYLES = ["bars", "line"];
 const DYNAMIS_LINE_SIZES = ["small", "medium", "large"];
-/** Display modes for desktop, laptop, tablet, and smartphone. A kiosk also has large and kiosk, from its width. */
+/** Display modes for desktop, laptop, tablet, and smartphone. A wall display has its own, `wall`. */
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
-/** Per display mode: the scale of the text and the padding in px, the same as `--s` and `--pad` in the CSS. */
-const DYNAMIS_SCALE = { compact: [1, 16], regular: [1, 20], large: [1.25, 28], kiosk: [1.5, 32] };
+/** Per display mode: the padding in px, the same as `--pad` in the CSS. */
+const DYNAMIS_PAD = { compact: 16, regular: 20, wall: 0 };
+/** The shortest side in px of a screen that is large enough for the wall display, about 8 inches. */
+const DYNAMIS_WALL_PX = 600;
 /** The side to which the solar panels look. */
 const DYNAMIS_DIRECTIONS = ["south", "southeast_southwest", "east_west", "custom"];
 const DYNAMIS_PACKS = ["auto", "0", "1", "2", "3", "4", "5"];
@@ -217,7 +221,10 @@ const DYNAMIS_DEFAULTS = {
   color_scheme: "auto",
   display_mode_desktop: "auto",
   display_mode_touch: "auto",
+  // Wall display
   kiosk: false,
+  show_clock: true,
+  show_date: true,
   pixel_shift: false,
 };
 
@@ -492,9 +499,55 @@ const DYNAMIS_HA_VARS = {
   surface: "--card-background-color",
 };
 
+/** The colors of the wall display: its blocks, the ground, the windows, the solar panels, and the mast. */
+const DYNAMIS_TOK_WALL = {
+  light: {
+    "w-pool": "#ffffff",
+    "w-rim": "#eceef3",
+    "w-floor": "#c9ccd5",
+    "w-top": "#ffffff",
+    "w-front": "#dfe1e7",
+    "w-side": "#c3c6cf",
+    "w-edge": "#ffffff",
+    "w-groove": "#cfd1d9",
+    "w-track": "#b9bcc6",
+    "w-vent": "#d5d7de",
+    "w-pane": "#aeb3bf",
+    "w-lit": "#ffd873",
+    "w-glass": "#3d5f94",
+    "w-sun": "#2f6cc4",
+    "w-frame": "#f5f6f9",
+    "w-leg": "#9a9eaa",
+    "w-mast": "#7c808c",
+  },
+  dark: {
+    "w-pool": "#2b2d32",
+    "w-rim": "#17181b",
+    "w-floor": "#3b3d43",
+    "w-top": "#4a4c52",
+    "w-front": "#2c2e33",
+    "w-side": "#1e2024",
+    "w-edge": "#7d8088",
+    "w-groove": "#3c3e44",
+    "w-track": "#4c4f56",
+    "w-vent": "#5c5f66",
+    "w-pane": "#15161a",
+    "w-lit": "#ffd98a",
+    "w-glass": "#1b2c49",
+    "w-sun": "#2459a8",
+    "w-frame": "#8d929c",
+    "w-leg": "#6a6d75",
+    "w-mast": "#a6a9b1",
+  },
+};
+
 /** Token stylesheet; Home Assistant theme variables override text and surface colors in `auto` mode. */
 function dynamisTokens(scheme, auto) {
-  const t = { ...(DYNAMIS_TOK[scheme] || DYNAMIS_TOK.light), ...DYNAMIS_TOK_STREET[scheme] };
+  const t = {
+    ...(DYNAMIS_TOK[scheme] || DYNAMIS_TOK.light),
+    ...DYNAMIS_TOK_STREET[scheme],
+    ...DYNAMIS_TOK_WALL[scheme],
+  };
   const val = (k) => (auto && DYNAMIS_HA_VARS[k] ? `var(${DYNAMIS_HA_VARS[k]},${t[k]})` : t[k]);
   return `.dynamis,.ed{${Object.keys(t)
     .map((k) => `--${k}:${val(k)}`)
@@ -1388,6 +1441,13 @@ const DYNAMIS_I18N_EN = {
   autumn: "Autumn",
   all_year: "All year",
   flat_best: "Flat gives the most in every season",
+  inverter: "Inverter",
+  grid: "Grid",
+  no_flow: "No power",
+  ac_dc: "AC to DC",
+  dc_ac: "DC to AC",
+  dc_voltage: "DC voltage",
+  reserve_short: "Reserve at {t}",
   power_in: "Power in",
   power_out: "Power out",
   from_battery: "From battery",
@@ -1835,6 +1895,13 @@ const DYNAMIS_I18N_NL = {
   autumn: "Herfst",
   all_year: "Hele jaar",
   flat_best: "Plat geeft in elk seizoen het meest",
+  inverter: "Omvormer",
+  grid: "Net",
+  no_flow: "Geen vermogen",
+  ac_dc: "AC naar DC",
+  dc_ac: "DC naar AC",
+  dc_voltage: "DC-spanning",
+  reserve_short: "Reserve om {t}",
   power_in: "Vermogen in",
   power_out: "Vermogen uit",
   from_battery: "Van de accu",
@@ -2301,21 +2368,21 @@ const DYNAMIS_CSS = `
 ha-card{display:block;background:var(--surface);color:var(--label);border:0;border-radius:22px;
   --ha-card-border-radius:22px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.07);overflow:hidden;overflow:clip}
 .dynamis{--font:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;--pad:16px;
-  --s:1;--gap:16px;--ease:cubic-bezier(.22,1,.36,1);--hair:1px;--r-card:14px;
-  --t-t1:calc(1.75rem * var(--s));--t-t2:calc(1.375rem * var(--s));
-  --t-t3:calc(1.25rem * var(--s));--t-head:calc(1.0625rem * var(--s));--t-sub:calc(.9375rem * var(--s));
-  --t-foot:calc(.8125rem * var(--s));--t-c1:calc(.75rem * var(--s));
-  --t-total:calc(1.5rem * var(--s));--t-title:calc(1.1875rem * var(--s));--t-value:calc(1.0625rem * var(--s));
-  --t-label:calc(.875rem * var(--s));--t-row:calc(.9375rem * var(--s));--t-body:calc(1rem * var(--s));
-  --t-when:calc(1.375rem * var(--s));--t-soc:calc(4.5rem * var(--s));
+  --gap:16px;--ease:cubic-bezier(.22,1,.36,1);--hair:1px;--r-card:14px;
+  --t-t1:1.75rem;--t-t2:1.375rem;
+  --t-t3:1.25rem;--t-head:1.0625rem;--t-sub:.9375rem;
+  --t-foot:.8125rem;--t-c1:.75rem;
+  --t-total:1.5rem;--t-title:1.1875rem;--t-value:1.0625rem;
+  --t-label:.875rem;--t-row:.9375rem;--t-body:1rem;
+  --t-when:1.375rem;--t-soc:4.5rem;
   display:flex;flex-direction:column;gap:var(--gap);padding:var(--pad);font-family:var(--font);
   font-size:var(--t-head);line-height:1.3;font-variant-numeric:tabular-nums;background:var(--surface);
   color:var(--label);-webkit-text-size-adjust:100%;transform:translate(var(--sx,0px),var(--sy,0px));
   transition:transform 1.2s ease}
 @media (min-resolution:2dppx){.dynamis{--hair:.5px}}
 .dynamis[data-mode="regular"]{--pad:20px}
-.dynamis[data-mode="large"]{--s:1.25;--pad:28px;--gap:24px}
-.dynamis[data-mode="kiosk"]{--s:1.5;--pad:32px;--gap:28px}
+.dynamis[data-mode="wall"]{--pad:0px;--gap:0px;transform:none;
+  background:radial-gradient(ellipse 62% 70% at 50% 50%,var(--w-pool),var(--w-rim))}
 
 .r:empty{display:none}
 /* The header stays on top while the page scrolls, below the bar of Home Assistant. */
@@ -2325,7 +2392,7 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 [data-preview="true"] .head{position:static}
 .brand{display:flex;align-items:center;gap:10px;min-width:0;font-size:var(--t-head);font-weight:600;line-height:1.2}
 .brand>span{min-width:0;overflow-wrap:anywhere}
-.mark{flex:none;width:calc(38px * var(--s));height:calc(26px * var(--s))}
+.mark{flex:none;width:38px;height:26px}
 .mark .bl{stroke:var(--label)}.mark .bd{fill:var(--green)}
 .tabs{display:flex;align-items:center;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
@@ -2364,7 +2431,7 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 .soft{color:var(--label2)}
 .tile.hero{padding:0;overflow:hidden;
   background:radial-gradient(ellipse 62% 70% at 50% 62%,var(--pool),var(--pool-edge))}
-.ht0{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;padding:calc(16px * var(--s)) calc(22px * var(--s)) 0;
+.ht0{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;padding:16px 22px 0;
   font-size:var(--t-row)}
 .soc{font-size:var(--t-soc);font-weight:600;line-height:.95;letter-spacing:-.045em}
 .soc small{margin-inline-start:.12em;font-size:.5em;letter-spacing:0}
@@ -2391,7 +2458,7 @@ button.street{cursor:pointer;-webkit-tap-highlight-color:transparent}button.stre
 .s-glow{stroke-width:8;stroke-opacity:.2}.s-now :is(.s-light,.s-glow){stroke:var(--lamp-now)}
 @container (min-width:641px) and (max-width:980px){.ht0{gap:10px 26px}.say{flex-basis:165px}
   .facts{flex:1 0 100%;gap:10px 40px;text-align:start}}
-@container (max-width:640px){.soc{font-size:calc(3.75rem * var(--s))}.ht0{gap:8px 20px;padding:14px 16px 0}.soc{flex:1}
+@container (max-width:640px){.soc{font-size:3.75rem}.ht0{gap:8px 20px;padding:14px 16px 0}.soc{flex:1}
   .sky{order:1}.say{flex:1 0 100%;order:2}
   .facts{order:3;flex:1 0 100%;justify-content:space-between;gap:10px 14px;text-align:start}
   .facts .wn{font-size:var(--t-value)}}
@@ -2399,12 +2466,12 @@ button.street{cursor:pointer;-webkit-tap-highlight-color:transparent}button.stre
   .facts .soft{font-size:var(--t-foot)}.facts .wn{font-size:var(--t-row)}}
 
 /* The Dashboard: tiles on a grid of twelve columns. */
-.dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:calc(14px * var(--s))}
-#sum:not(:empty)~#main>.dash{margin-top:calc(14px * var(--s) - var(--gap))}
-.tile{grid-column:span 4;min-width:0;padding:calc(18px * var(--s));border-radius:18px;background:var(--group)}
+.dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+#sum:not(:empty)~#main>.dash{margin-top:calc(14px - var(--gap))}
+.tile{grid-column:span 4;min-width:0;padding:18px;border-radius:18px;background:var(--group)}
 .tile.half{grid-column:span 6}.tile.whole,.tile.bal{grid-column:1/-1}
 .tile h3{margin:0;font-size:var(--t-title);font-weight:600;line-height:1.3;letter-spacing:-.01em}
-.bal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px calc(40px * var(--s))}
+.bal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 40px}
 .tile h3.tot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px;
   font-size:var(--t-sub);font-weight:400;letter-spacing:0}
 .tot b{font-size:var(--t-total);font-weight:600;letter-spacing:-.02em;white-space:nowrap}
@@ -2416,7 +2483,7 @@ button.street{cursor:pointer;-webkit-tap-highlight-color:transparent}button.stre
 .metric b,.row b,.temp b{font-size:var(--t-value);font-weight:600;white-space:nowrap}
 .meter{display:block;height:5px;margin-top:4px;border-radius:3px;background:var(--fill);overflow:hidden}
 .meter span{display:block;height:100%;border-radius:3px;background:var(--c);transition:width .4s var(--ease)}
-.dash .row{display:flex;align-items:center;gap:10px;width:100%;min-height:calc(44px * var(--s));padding:6px 0;
+.dash .row{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 0;
   font-size:var(--t-sub)}
 .row b{margin-inline-start:auto}
 .row+.row,.list>.metric+.metric,.list>.metric+.row{border-top:1px solid var(--sep)}
@@ -2435,11 +2502,11 @@ button.street{cursor:pointer;-webkit-tap-highlight-color:transparent}button.stre
 .dot{flex:none;width:11px;height:11px;border-radius:3px;background:var(--c)}
 .ph3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:14px}
 .dash .pw{padding:0;font-size:var(--t-sub);white-space:nowrap}
-.pb{display:grid;grid-template-columns:minmax(0,calc(132px * var(--s))) minmax(0,1fr);gap:18px}
-.half .pb,.whole .pb{grid-template-columns:minmax(0,calc(180px * var(--s))) minmax(0,1fr)}
+.pb{display:grid;grid-template-columns:minmax(0,132px) minmax(0,1fr);gap:18px}
+.half .pb,.whole .pb{grid-template-columns:minmax(0,180px) minmax(0,1fr)}
 .cells{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .dash .cell{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;font-size:var(--t-label)}
-.can{position:relative;width:100%;height:calc(92px * var(--s));margin-top:6px;border-radius:9px;background:var(--fill)}
+.can{position:relative;width:100%;height:92px;margin-top:6px;border-radius:9px;background:var(--fill)}
 .can::before{content:"";position:absolute;top:-6px;left:50%;width:18px;height:5px;margin-left:-9px;
   border-radius:3px 3px 0 0;background:var(--fill)}
 .can span{position:absolute;inset:auto 0 0;border-top:3px solid var(--green);border-radius:3px 3px 9px 9px;
@@ -2449,13 +2516,12 @@ button.street{cursor:pointer;-webkit-tap-highlight-color:transparent}button.stre
   border-top:1px solid var(--sep)}
 .dash .temp{display:flex;flex-direction:column;min-height:44px;padding:0;font-size:var(--t-label);line-height:1.25}
 .hours{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px;
-  height:calc(92px * var(--s));margin:10px 0}
+  height:92px;margin:10px 0}
 .hours::after{content:"";position:absolute;inset-inline:0;top:var(--zero);height:1px;background:var(--sep)}
 .hours i{position:relative}
 .hours b{position:absolute;inset-inline:0;min-height:1px;border-radius:2px}
 .hours .up{bottom:calc(100% - var(--zero) + 1px);background:var(--green)}
 .hours .dn{top:calc(var(--zero) + 2px);background:var(--home)}
-[data-mode="large"] .pb{grid-template-columns:minmax(0,132px) minmax(0,1fr)}[data-mode="large"] .temp{font-size:var(--t-foot)}
 @container (max-width:980px){.dash .tile{grid-column:span 6}.dash .tile:is(.bal,.lone){grid-column:1/-1}}
 @container (max-width:640px){.dash{gap:10px}.dash .tile{grid-column:1/-1;padding:16px}
   .bal{grid-template-columns:minmax(0,1fr)}}
@@ -2548,7 +2614,7 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
   font:inherit;font-size:var(--t-foot);cursor:pointer}
 .pg:not(.days) button{min-height:56px;font-size:var(--t-sub)}
 .pg button.inr{box-shadow:inset 0 0 0 1px var(--accent);background:color-mix(in srgb,var(--accent) 22%,var(--group))}
-.pg .dv{font-size:calc(.6875rem * var(--s));color:var(--label2)}
+.pg .dv{font-size:.6875rem;color:var(--label2)}
 .pg .inr .dv{color:var(--label)}
 .pg .hb{position:absolute;inset-inline:0;bottom:0;height:4px;background:color-mix(in srgb,var(--c) var(--v),transparent)}
 .pf{margin-top:10px;font-size:var(--t-c1);color:var(--label2)}
@@ -2562,31 +2628,25 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 [data-mode="compact"] .when>.tools>.seg+.seg{grid-row:1;grid-column:2}
 .tm{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin-bottom:12px}
 .tm .note{font-size:var(--t-foot);color:var(--label2)}
-.plot{direction:ltr;position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(12px * var(--s));touch-action:pan-y;
+.plot{direction:ltr;position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;touch-action:pan-y;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:opacity .2s}
 .plot.busy{opacity:.45}
-/* All tiles are as high as the highest one. The mode kiosk has no room for that; there only the charts are equal. */
-.dynamis:not([data-mode="kiosk"]) .plot{grid-auto-rows:1fr}
+/* All tiles are as high as the highest one. */
+.plot{grid-auto-rows:1fr}
 .tc{display:flex;flex-direction:column}.tc>.cv{margin-top:auto}
-.tc{min-width:0;scroll-margin-top:calc(var(--header-height,0px) + var(--safe-area-inset-top,0px) + 80px);padding:calc(14px * var(--s));border-radius:calc(16px * var(--s));background:var(--group)}
-.tc header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px calc(28px * var(--s));margin-bottom:4px}
+.tc{min-width:0;scroll-margin-top:calc(var(--header-height,0px) + var(--safe-area-inset-top,0px) + 80px);padding:14px;border-radius:16px;background:var(--group)}
+.tc header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px 28px;margin-bottom:4px}
 .tc .vn,.tc .vv{margin:0}
 .vn{font-size:var(--t-foot);font-weight:600;line-height:1.3;color:var(--label2)}
 .vv{font-size:var(--t-foot);line-height:1.2;color:var(--label2);white-space:nowrap}
-.vv b{font-size:calc(26px * var(--s));font-weight:700;letter-spacing:-.01em;color:var(--label)}
+.vv b{font-size:26px;font-weight:700;letter-spacing:-.01em;color:var(--label)}
 .wh{margin-inline-start:auto;font-size:var(--t-foot);line-height:1.3;color:var(--label2);white-space:nowrap}
 .lgs{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px}
 .lg{display:inline-flex;align-items:center;gap:5px;font-size:var(--t-foot);line-height:1.5;color:var(--label2);
   white-space:nowrap}
 .lg b{font-size:var(--t-sub);font-weight:700;color:var(--label)}
 [data-mode="compact"] .tc header{column-gap:18px}[data-mode="compact"] .lgs{column-gap:12px}
-/* A wall display has little height, so there a name and its value stand on one line. */
-:is([data-mode="large"],[data-mode="kiosk"]) .plot{gap:calc(6px * var(--s))}
-:is([data-mode="large"],[data-mode="kiosk"]) .tc{padding:calc(5px * var(--s)) calc(10px * var(--s))}
-:is([data-mode="large"],[data-mode="kiosk"]) .tc header{align-items:baseline;column-gap:calc(18px * var(--s));margin:0}
-:is([data-mode="large"],[data-mode="kiosk"]) .va{display:flex;align-items:baseline;gap:calc(6px * var(--s))}
-:is([data-mode="large"],[data-mode="kiosk"]) .vv b{font-size:calc(17px * var(--s))}
-.lk-i{flex:none;width:calc(18px * var(--s));height:calc(9px * var(--s));fill:none;stroke:var(--c);stroke-width:2.5}
+.lk-i{flex:none;width:18px;height:9px;fill:none;stroke:var(--c);stroke-width:2.5}
 .lk-i rect{fill:var(--c);stroke:none}
 [data-style="bars"] .bx path,[data-style="line"] .bx rect{display:none}
 .cv{position:relative;min-width:0}
@@ -2601,9 +2661,9 @@ svg.c{display:block;max-width:100%;overflow:visible}
 .nowline{stroke:var(--accent);stroke-width:1.5;fill:none}
 .nowpill{fill:var(--accent)}
 .nowtxt{fill:var(--onaccent);font-size:var(--t-c1);font-weight:600;font-family:var(--font)}
-.li{fill:none;stroke-width:calc(var(--lw,2.25px) * var(--s));stroke-linejoin:round;stroke-linecap:round}
+.li{fill:none;stroke-width:var(--lw,2.25px);stroke-linejoin:round;stroke-linecap:round}
 .bo{fill:none;stroke-width:1.5}
-.li.th{stroke-width:calc(1.5px * var(--s));stroke-opacity:.7}
+.li.th{stroke-width:1.5px;stroke-opacity:.7}
 .cur{stroke:var(--label);stroke-width:1.5;stroke-opacity:.7;fill:none}
 .dot{stroke:var(--group);stroke-width:2}
 .lit{fill:var(--label);fill-opacity:.18}
@@ -2629,6 +2689,80 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .traces{position:relative;min-width:0}
 .foot{font-size:var(--t-c1);color:var(--label2)}
+
+/* The wall display. Everything on a wide one has a size in --u, a part of its width. */
+.wall{--u:1cqw;position:relative;display:flex;flex-direction:column;overflow:hidden;line-height:1.35;
+  height:calc(var(--h) - var(--safe-area-inset-bottom,0px));font-size:calc(1.12 * var(--u))}
+ha-card:has([data-mode="wall"]){border-radius:0;--ha-card-border-radius:0}
+.wall>*{transform:translate(var(--sx,0px),var(--sy,0px));transition:transform 1.2s ease}
+.scene{display:block;flex:1 1 0;min-height:0;width:100%}
+.scene path{stroke-linejoin:round}.scene .floor{fill:none;stroke:var(--w-floor)}
+.scene .b1{fill:var(--w-top)}.scene .b2{fill:var(--w-front)}.scene .b3{fill:var(--w-side)}
+.scene .edge{fill:none;stroke:var(--w-edge);stroke-width:1.2}
+.scene :is(.groove,.glow,.beam,.pulse,.track,.level,.led,.vent,.lattice,.leg,.cross,.mast,.lead,.key){fill:none}
+.scene .groove{stroke:var(--w-groove);stroke-width:3}
+.scene :is(.glow,.beam){stroke:var(--c)}.scene .glow{stroke-opacity:.2;stroke-linecap:round}.scene .beam{stroke-opacity:.75}
+.scene .pulse{stroke:#fff;stroke-opacity:.95;stroke-linecap:round;stroke-dasharray:14 66;animation:beam 2.4s linear infinite}
+.scene .back{animation-direction:reverse}@keyframes beam{to{stroke-dashoffset:-160}}
+.scene :is(.track,.level){stroke-width:4;stroke:var(--w-track)}.scene .level{stroke:var(--lamp)}
+.scene .led{stroke:var(--c);stroke-width:3}.scene .vent{stroke:var(--w-vent);stroke-width:1.5}
+.scene .pane{fill:var(--w-pane)}.scene .pane.on{fill:var(--w-lit)}
+.scene .glass{fill:var(--w-glass);stroke:var(--w-frame);stroke-width:2}.scene .glass.on{fill:var(--w-sun)}
+.scene .lattice{stroke:#fff;stroke-opacity:.28;stroke-width:1.2}.scene .leg{stroke:var(--w-leg);stroke-width:3}
+.scene .cross{stroke:#fff;stroke-opacity:.75;stroke-width:3;stroke-linecap:round}
+.scene .mast{stroke:var(--w-mast);stroke-width:2;stroke-linecap:round}
+.scene .base{fill:var(--w-groove);opacity:.6}.scene .base.on{fill:var(--grid);opacity:.45}
+.scene .plug{stroke:var(--label);stroke-width:3;stroke-linecap:round}
+.scene .lead{stroke:var(--label2);stroke-width:1.2}.scene .spot{fill:var(--label2)}
+.scene .key{stroke:var(--w-groove);stroke-width:4;stroke-linecap:round}.scene .key.on{stroke:var(--solar)}
+.scene text{font-size:15px;fill:var(--label2)}.scene :is(.end text,.end,.watt,.volt){text-anchor:end}
+.scene .big{font-size:32px;font-weight:500;letter-spacing:-.03em;fill:var(--label)}
+.scene .watt{font-size:16px;font-weight:600;fill:var(--label)}
+.scene text.on{font-size:16px;fill:var(--label)}.scene text.on.end{font-size:19px;font-weight:600}
+.w-strip{display:grid;grid-template-columns:auto minmax(0,1fr) auto;flex:none;height:calc(9.4 * var(--u));
+  border-top:1px solid var(--sep)}
+.w-main{display:flex;align-items:center;gap:calc(1.2 * var(--u));min-width:calc(33 * var(--u));white-space:nowrap;
+  padding:0 calc(1.3 * var(--u)) 0 calc(1.8 * var(--u))}
+.w-soc{font-size:calc(4.5 * var(--u));font-weight:600;line-height:1;letter-spacing:-.05em}
+.w-soc small{margin-inline-start:.08em;font-size:.45em;font-weight:500;letter-spacing:0}
+.w-when{font-size:calc(1.45 * var(--u));font-weight:600;line-height:1.3;letter-spacing:-.015em}
+.w-more{display:flex;flex-direction:column;color:var(--label2)}.w-more .hw{white-space:nowrap}
+.lives{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.live{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:1px;padding:0 calc(.95 * var(--u));
+  font-size:calc(1.05 * var(--u));white-space:nowrap;border-inline-start:1px solid var(--sep)}
+.live b{font-size:calc(1.5 * var(--u));font-weight:600;letter-spacing:-.02em}
+.live svg{display:block;width:100%;height:calc(2.7 * var(--u));margin-top:calc(.35 * var(--u))}
+.live path{vector-effect:non-scaling-stroke;fill:none;stroke:var(--c);stroke-width:2}
+.live .l-area{fill:var(--c);fill-opacity:.16;stroke:none}.live .l-old{stroke:var(--label2);stroke-opacity:.6;stroke-width:1.5}
+.w-clock{display:flex;flex-direction:column;justify-content:center;gap:calc(.5 * var(--u));padding:0 calc(1.8 * var(--u));
+  text-align:end;white-space:nowrap;border-inline-start:1px solid var(--sep)}
+.w-time{font-size:calc(4.2 * var(--u));font-weight:300;line-height:1;letter-spacing:-.03em}
+.w-time small{margin-inline-start:.25em;font-size:.38em;font-weight:500;letter-spacing:0}.w-date{color:var(--label2)}
+.wall .status{margin:auto;max-width:60%;gap:calc(1 * var(--u))}
+.wall .status .ic{width:calc(5 * var(--u));height:calc(5 * var(--u));color:var(--orange)}
+.wall .st{font-size:calc(2.6 * var(--u))}.wall .sd{font-size:calc(1.4 * var(--u))}
+.wall.small{--u:1.75cqw;--v:clamp(.875rem,1.75cqw,3rem);height:auto;min-height:max(100cqw,var(--h) - var(--safe-area-inset-bottom,0px))}
+.small .scene{flex:1 0 auto;aspect-ratio:1130/600}
+.small .w-top{display:flex;align-items:center;justify-content:space-between;padding-top:calc(1.6 * var(--u))}
+.small .w-main{min-width:0}.small .w-clock{border:0}
+.vals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.vals.packs{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.small :is(.vals,.lives){gap:1px;padding-top:1px;background:var(--sep)}
+.small :is(.val,.live){background:var(--w-rim)}
+.val{display:flex;flex-direction:column;gap:1px;min-width:0;padding:.78em 1em;font-size:var(--v);line-height:1.25}
+.val .soft{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.val i{flex:none;width:.57em;height:.57em;border-radius:.2em;background:var(--c,var(--w-groove))}
+.val b{font-size:1.43em;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+.val small{font-size:.93em;font-weight:400;letter-spacing:0;color:var(--label2)}
+.small .lives{grid-template-columns:repeat(6,minmax(0,1fr))}
+.small .live{grid-column:span 2;padding:.93em 1.28em .86em;border:0;font-size:var(--v)}
+.small .live:nth-child(n+4){grid-column:span 3}.small .live b{font-size:1.43em}.small .live svg{height:3em;margin-top:.43em}
+@container (max-width:560px){.wall.small{--u:2.3cqw}.small .scene text{display:none}
+  .small .w-top{flex-wrap:wrap;gap:6px 0;padding-inline:14px}.small .w-main{display:contents}
+  .small .w-clock{order:2;margin-inline-start:auto;padding:0}.small .w-say{order:3;flex:1 0 100%;white-space:normal}
+  .small .w-more{flex-direction:row;flex-wrap:wrap;gap:0 14px;font-size:var(--t-label)}.small .w-when{font-size:1rem}
+  .small .w-date{font-size:var(--t-c1)}.vals{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vals.packs .val{align-items:center;padding:10px 6px}.packs .meter{width:100%}
+  .small .live{padding:11px 12px}.small .live b,.packs b{font-size:var(--t-value)}}
 
 /* The tab API, and the tab Help */
 .mx th,.mx td{padding-inline:5px}
@@ -2672,7 +2806,7 @@ ${DYNAMIS_CSS_CTL}
   .dstep .nav,.dstep .dlabel{height:44px}.cbtn{width:48px;height:48px}.rb,.qb{min-height:44px;min-width:44px}.zx{width:44px;height:44px}.zt{height:32px;border-radius:16px}.zr{border-radius:16px}.zh{top:4px}}
 @media (hover:hover) and (pointer:fine){.dash button:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
   .can b,.hours b{text-decoration:none}button.vb:hover{text-decoration:underline}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.tile,.tw
   {box-shadow:inset 0 0 0 1px var(--label2)}}
 @media (forced-colors:active){.tabs button[aria-current]{border:2px solid Highlight}.tile,.tw,.meter,.can{border:1px solid CanvasText}.mk:not(.k-all,.k-same){outline:1px solid CanvasText}
@@ -2735,6 +2869,7 @@ class DynamisCard extends HTMLElement {
         this._update();
       });
     };
+    this._onWindow = () => this._isWall() && this._onResize();
     this.attachShadow({ mode: "open" });
     this._buildShell();
   }
@@ -2831,6 +2966,7 @@ class DynamisCard extends HTMLElement {
   /** Home Assistant sets this in a dialog and while a dashboard is edited. There the header does not stay on top. */
   set preview(on) {
     this._el.root.dataset.preview = String(!!on);
+    if (this._isWall()) this._onResize();
   }
 
   connectedCallback() {
@@ -2844,6 +2980,8 @@ class DynamisCard extends HTMLElement {
         this._onResize();
       });
       this._ro.observe(this);
+      // A wall display also fills the height of the window.
+      window.addEventListener("resize", this._onWindow);
     } else {
       window.addEventListener("resize", this._onResize);
     }
@@ -2860,6 +2998,7 @@ class DynamisCard extends HTMLElement {
     if (this._ro) this._ro.disconnect();
     this._ro = null;
     window.removeEventListener("resize", this._onResize);
+    window.removeEventListener("resize", this._onWindow);
     if (this._mql && this._mql.removeEventListener) this._mql.removeEventListener("change", this._onScheme);
     this._mql = null;
     clearTimeout(this._hold);
@@ -2873,7 +3012,7 @@ class DynamisCard extends HTMLElement {
   }
 
   getCardSize() {
-    return this._view() === "dashboard" ? 9 : 14;
+    return { dashboard: 9, wall: 12 }[this._view()] || 14;
   }
 
   getGridOptions() {
@@ -2893,13 +3032,13 @@ class DynamisCard extends HTMLElement {
   }
 
   /**
-   * Burn-in protection for wall displays: every five minutes the content moves by up to 4 px in each direction. It only
-   * moves with `pixel_shift` in the large and kiosk display modes; otherwise it returns to its place.
+   * Burn-in protection for a wall display with `pixel_shift`: every five minutes the content moves by up to 4 px in each
+   * direction.
    */
   _scheduleShift() {
     clearTimeout(this._shift);
     this._shift = setTimeout(() => {
-      const on = this._config && this._config.pixel_shift && this._big;
+      const on = this._config && this._config.pixel_shift && this._isWall();
       const px = () => `${on ? Math.round((Math.random() * 2 - 1) * 4) : 0}px`;
       this._el.root.style.setProperty("--sx", px());
       this._el.root.style.setProperty("--sy", px());
@@ -2914,6 +3053,7 @@ class DynamisCard extends HTMLElement {
 
   /** The view that shows now: a button overrides the start view. A view that is off or gone becomes the Dashboard. */
   _view() {
+    if (this._isWall()) return "wall";
     const views = this._views();
     return [this._ui.view, this._config && this._config.view].find((v) => views.includes(v)) || "dashboard";
   }
@@ -2947,14 +3087,12 @@ class DynamisCard extends HTMLElement {
     return !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
   }
 
-  /** The display mode, from the option for this kind of device; `auto` and a kiosk follow the width `w` of the card. */
+  /** The display mode, from the option for this kind of device; `auto` follows the width `w` of the card. */
   _displayMode(w) {
-    const cfg = this._config;
-    const own = cfg.kiosk ? "auto" : cfg[`display_mode_${this._coarse() ? "touch" : "desktop"}`];
+    if (this._isWall()) return "wall";
+    const own = this._config[`display_mode_${this._coarse() ? "touch" : "desktop"}`];
     if (own !== "auto") return own;
-    if (w && w < 720) return "compact";
-    if (!cfg.kiosk || w <= 1024) return "regular";
-    return w > 1600 ? "kiosk" : "large";
+    return w && w < 720 ? "compact" : "regular";
   }
 
   /** Resolves the color scheme, the display mode, and whether two tables fit next to each other. */
@@ -2964,19 +3102,18 @@ class DynamisCard extends HTMLElement {
     const mode = this._displayMode(w);
     const root = this._el.root;
     root.dataset.mode = mode;
-    this._big = mode === "large" || mode === "kiosk";
     const rem = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
-    const [scale, pad] = DYNAMIS_SCALE[mode];
-    const inner = w - 2 * pad;
+    const inner = w - 2 * DYNAMIS_PAD[mode];
     // Two tables next to each other need this much room.
-    const need = (this._big ? 780 : 860) * rem * scale;
-    this._wide = mode !== "compact" && (!w || inner >= need);
+    this._wide = mode !== "compact" && (!w || inner >= 860 * rem);
     root.dataset.flow = this._wide ? "wide" : "tall";
     // The room for the charts, and the scale of their text.
     this._room = inner || 600;
-    this._k = rem * scale;
+    this._k = rem;
 
-    let scheme = cfg.color_scheme;
+    // A wall display is on all night, so it is dark unless the user chooses light.
+    const wall = mode === "wall";
+    let scheme = wall && cfg.color_scheme !== "light" ? "dark" : cfg.color_scheme;
     if (scheme !== "light" && scheme !== "dark") {
       const dm = this._hass && this._hass.themes && this._hass.themes.darkMode;
       const dark =
@@ -2985,7 +3122,7 @@ class DynamisCard extends HTMLElement {
           : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
       scheme = dark ? "dark" : "light";
     }
-    const auto = cfg.color_scheme === "auto";
+    const auto = cfg.color_scheme === "auto" && !wall;
     const key = scheme + "|" + auto;
     if (key !== this._tokKey) {
       this._tokKey = key;
@@ -3601,8 +3738,7 @@ class DynamisCardControls {
       ? `<label class="flt">${dynamisIcon("search")}<input type="search" id="flt" autocomplete="off" ` +
         `aria-label="${this._th(hint)}" placeholder="${this._th(hint)}"></label>`
       : "";
-    // The largest wall display shows one view without controls.
-    const show = ok && c.show_controls && this._el.root.dataset.mode !== "kiosk";
+    const show = ok && c.show_controls;
     const traces = show && view === "traces";
     const html = !show ? "" : traces ? this._traceControls(seg) : filter;
     if (this._put("ctl", html)) {
@@ -3665,14 +3801,16 @@ class DynamisCardRender {
     const c = this._config;
     const status = this._status();
     const view = this._view();
+    // A wall display has no header, no buttons, and no footer.
+    const wall = view === "wall";
     // The keys and the help do not come from the battery, so they are there without an answer.
     const ready = status === "ok" || (status !== "loading" && ["api", "help"].includes(view));
     const m = status === "ok" ? this._model() : null;
-    if (this._put("head", this._headHtml(m))) this._showTab();
+    if (this._put("head", wall ? "" : this._headHtml(m))) this._showTab();
     this._renderControls(ready);
     if (!ready) {
       this._put("sum", "");
-      this._put("main", this._statusHtml(status));
+      this._put("main", wall ? this._wallStatus(status) : this._statusHtml(status));
       this._put("foot", "");
       return;
     }
@@ -3681,13 +3819,14 @@ class DynamisCardRender {
     // The charge and the state belong to the Dashboard. The other views have the room for themselves.
     // Without the buttons of the views there is no way back from the traces.
     this._hasViews = this._tabsHtml() !== "";
-    if (dashboard && (c.show_summary || c.show_stats)) this._loadToday();
+    if (wall || (dashboard && (c.show_summary || c.show_stats))) this._loadToday();
     this._put("sum", c.show_summary && dashboard ? this._streetTile(m) : "");
     if (traces) {
       this._loadDays();
       this._loadTraces();
     }
     const main = {
+      wall: () => this._wallHtml(m),
       dashboard: () => this._dashboardHtml(m),
       traces: () => this._tracesHtml(),
       data: () => this._tablesHtml(m),
@@ -3698,8 +3837,8 @@ class DynamisCardRender {
     if (this._put("main", main)) [0, 1, 2, 3, 4].forEach((n) => delete this._html[`c_${n}`]);
     if (traces) this._drawTraces();
     if (view === "api") this._syncSegs(this._el.main, this._apiChoice());
-    // The keys and the help have no moment of the last change either.
-    const at = ["api", "help"].includes(view) ? null : this._updated();
+    // The keys and the help have no moment of the last change either, and a wall display has a clock.
+    const at = ["wall", "api", "help"].includes(view) ? null : this._updated();
     this._put("foot", at ? `<span>${this._th("updated", { t: this._time(at) })}</span>` : "");
     this._scheduleHold();
   }
@@ -3719,10 +3858,10 @@ class DynamisCardRender {
     return brand + this._tabsHtml() + (m ? this._sayHtml(m) : "");
   }
 
-  /** The buttons of the views, with a line before the extra ones. The largest wall display has no buttons. */
+  /** The buttons of the views, with a line before the extra ones. */
   _tabsHtml() {
     const c = this._config;
-    if (!c.show_controls || !c.show_view_button || this._el.root.dataset.mode === "kiosk") return "";
+    if (!c.show_controls || !c.show_view_button) return "";
     const views = this._views();
     const now = this._view();
     const button = (v) =>
@@ -3776,8 +3915,8 @@ class DynamisCardRender {
 // --- src/card/today.js ---
 
 // Today and yesterday from the statistics of Home Assistant: the charge of each hour for the street, the energy of each
-// hour, the highest power of a solar input, and the performance of the panels. Mixed into DynamisCard (see
-// card/assemble.js).
+// hour, the highest power of a solar input, the performance of the panels, and the lines of the wall display. Mixed into
+// DynamisCard (see card/assemble.js).
 
 class DynamisCardToday {
   /**
@@ -3788,7 +3927,8 @@ class DynamisCardToday {
     const now = this._ymd(new Date());
     const [before, start, end] = [-1, 0, 1].map((n) => this._midnight(this._addDays(now, n)));
     // Home Assistant makes the statistics just after every step.
-    const key = [start, Math.floor((Date.now() - 10000) / DYNAMIS_STEP_MS), this._config.entity_prefix].join("|");
+    const wall = this._isWall();
+    const key = [start, Math.floor((Date.now() - 10000) / DYNAMIS_STEP_MS), this._config.entity_prefix, wall].join("|");
     if (this._now24 && this._now24.start !== start) this._now24 = null;
     if (this._askedToday === key) return;
     this._askedToday = key;
@@ -3798,6 +3938,15 @@ class DynamisCardToday {
       soc: "battery_soc_high_precision",
       whole: "battery_soc_total",
       sun: "solar_panels_performance",
+      // The lines of the wall display.
+      ...(wall && {
+        power: "battery_power",
+        pv: "pv_output",
+        acIn: "ac_input",
+        acOut: "ac_output",
+        volt: this._packName(0, "voltage"),
+        heat: "transformer_temperature",
+      }),
     };
     const inputs = [1, 2, 3, 4].map((n) => this._id(`mppt_${n}_power`));
     const ids = [...Object.values(names).map((n) => this._id(n)), ...inputs];
@@ -3813,7 +3962,9 @@ class DynamisCardToday {
 
   _todayData(rows, names, inputs, { before, start, end }) {
     const of = (name) =>
-      (rows[this._id(names[name])] || []).map((row) => ({ ...row, t: dynamisMs(row.start) })).sort((a, b) => a.t - b.t);
+      ((names[name] && rows[this._id(names[name])]) || [])
+        .map((row) => ({ ...row, t: dynamisMs(row.start) }))
+        .sort((a, b) => a.t - b.t);
     // A day can have 23 or 25 hours.
     const count = Math.round((end - start) / DYNAMIS_HOUR_MS);
     const energy = (name) => {
@@ -3845,8 +3996,32 @@ class DynamisCardToday {
     const best = inputs.flatMap((id) =>
       (rows[id] || []).filter((row) => dynamisMs(row.start) >= start).map((row) => row.max || 0),
     );
+    /** The averages of a day as points: the part of the day that is over, from 0 to 1, and the value. */
+    const line = (list, from = start, to = end) =>
+      list
+        .filter((row) => row.t >= from && row.t < to)
+        .map(({ t, mean }) => [(t + DYNAMIS_STEP_MS / 2 - from) / (to - from), mean]);
+    const [power, ...others] = ["power", "pv", "acIn", "acOut"].map((name) => known(of(name)));
+    const maps = others.map((list) => new Map(list.map((row) => [row.t, row.mean])));
+    // The conversion loss is what goes in and does not come out. Its own sensor is off by default.
+    const loss = power
+      .filter(({ t }) => maps.every((map) => map.has(t)))
+      .map(({ t, mean }) => {
+        const [pv, acIn, acOut] = maps.map((map) => map.get(t));
+        return { t, mean: Math.max(0, pv + acIn + mean - acOut) };
+      });
     return {
       start,
+      lines: {
+        soc: line(charge),
+        old: line(charge, before, start),
+        power: line(power).map(([t, v]) => [t, Math.abs(v)]),
+        volt: line(known(of("volt"))),
+        loss: line(loss),
+        heat: line(known(of("heat"))),
+      },
+      /** Whether a solar input gave power since yesterday. */
+      gave: inputs.map((id) => (rows[id] || []).some((row) => row.max >= DYNAMIS_IDLE_W)),
       into: energy("into"),
       out: energy("out"),
       soc: hours(start, end),
@@ -4061,8 +4236,8 @@ class DynamisCardStreet {
     return v >= 100 ? this._num(100) : this._num(Math.min(v, 100 - 10 ** -dec), dec);
   }
 
-  /** What the battery does, in words: a title, and the parts of the line below it. */
-  _headline(m) {
+  /** What the battery does, in words: a title, and the parts of the line below it. A wall display has a `short` title. */
+  _headline(m, short) {
     const w = this._num(m.power);
     const full = m.soc !== null && m.soc >= 100;
     if (m.state === "standby")
@@ -4073,7 +4248,7 @@ class DynamisCardStreet {
     if (m.end === null) return [this._t(m.state), [m.power === null ? "" : `${w} W`]];
     if (m.minutes > DYNAMIS_LONG_MIN) return [this._t(`${goal}_later`), [word]];
     return [
-      this._t(`${goal}_at`, { t: this._moment(new Date(m.end)) }),
+      this._t(short && goal === "reserve" ? "reserve_short" : `${goal}_at`, { t: this._moment(new Date(m.end)) }),
       [word, this._t("to_go", { d: this._dur(m.minutes) })],
     ];
   }
@@ -4227,6 +4402,434 @@ class DynamisCardStreet {
   /** Midnight at the end of a day: 24, or 24:00 with minutes. */
   _axisTime24() {
     return this._config.axis_minutes ? "24:00" : "24";
+  }
+}
+
+// --- src/card/scene.js ---
+
+// The picture of the wall display, in three dimensions: the battery as a tower in the middle, and light that runs over the
+// floor between the solar panels, the home, the grid, and the bypass. It is an SVG, drawn without a library. Mixed into
+// DynamisCard (see card/assemble.js).
+
+const [DYNAMIS_COS, DYNAMIS_SIN] = [Math.cos(Math.PI / 6), 0.5];
+/** From a place on the floor (x to the front right, y to the front left) and a height, to a place in the picture. */
+const dynamisIso = (x, y, z = 0) => [628 + (x - y) * DYNAMIS_COS, 442 + (x + y) * DYNAMIS_SIN - z];
+const dynamisSpot = (x, y, z) =>
+  dynamisIso(x, y, z)
+    .map((v) => v.toFixed(1))
+    .join(" ");
+/** A line through places, and a filled shape. */
+const dynamisWay = (...points) => `M${points.map((p) => dynamisSpot(...p)).join("L")}`;
+const dynamisShape = (points, cls) => `<path d="${dynamisWay(...points)}Z" class="${cls}"/>`;
+/** A block between two corners, with the three sides that show. */
+const dynamisBlock = (x1, y1, z1, x2, y2, z2) =>
+  dynamisShape([[x1, y2, z1], [x2, y2, z1], [x2, y2, z2], [x1, y2, z2]], "b2") +
+  dynamisShape([[x2, y2, z1], [x2, y1, z1], [x2, y1, z2], [x2, y2, z2]], "b3") +
+  dynamisShape([[x1, y1, z2], [x2, y1, z2], [x2, y2, z2], [x1, y2, z2]], "b1") +
+  `<path d="${dynamisWay([x1, y2, z2], [x2, y2, z2], [x2, y1, z2])}" class="edge"/>`; // prettier-ignore
+/** A soft shadow on the floor. It is a gradient, because a blur is slow on the tablet of a wall display. */
+function dynamisShadow(x1, y1, x2, y2) {
+  const place = dynamisSpot((x1 + x2) / 2, (y1 + y2) / 2);
+  const flat = `matrix(${DYNAMIS_COS} ${DYNAMIS_SIN} ${-DYNAMIS_COS} ${DYNAMIS_SIN} ${place})`;
+  return `<ellipse transform="${flat}" rx="${(x2 - x1) * 0.72}" ry="${(y2 - y1) * 0.72}" fill="url(#w-shade)"/>`;
+}
+/** The front of the home: the door is where the light of the power arrives (x = 30). */
+const DYNAMIS_FRONT = -288;
+/** The place of a solar panel on the floor, for the inputs 0 to 3. */
+const dynamisPanelX = (i) => -442 + i * 96;
+/** The part of the floor that a picture shows without the values next to it: x, y, width, and height. */
+const DYNAMIS_SCENE_SMALL = [38, 24, 1130, 600];
+
+class DynamisCardScene {
+  /** The picture, as the content of an SVG. With `names` it has the values too, between `left` and `left + wide`. */
+  _scene(m, names, [left, , wide]) {
+    const busy = (w) => this._flows(w);
+    let grid = "";
+    for (let i = -720; i <= 720; i += 60) grid += dynamisWay([i, -720], [i, 720]) + dynamisWay([-720, i], [720, i]);
+    const panels = m.mppt.map((x, i) => this._panelHtml(i, busy(x.power), this._noPanel(x, i)));
+    return (
+      `<defs><radialGradient id="w-fade"><stop offset=".2" stop-color="#fff"/><stop offset="1" stop-color="#fff" ` +
+      `stop-opacity="0"/></radialGradient><radialGradient id="w-shade"><stop offset=".45" stop-opacity=".34"/>` +
+      `<stop offset="1" stop-opacity="0"/></radialGradient><mask id="w-floor"><ellipse cx="628" cy="440" rx="640" ` +
+      `ry="300" fill="url(#w-fade)"/></mask></defs><path d="${grid}" class="floor" mask="url(#w-floor)"/>` +
+      `<g>${this._lightsHtml(m)}</g><g>${dynamisShadow(-90, -440, 150, -280)}${this._homeHtml(busy(m.acOut))}</g>` +
+      `<g>${this._towerHtml(m)}</g><g>${panels.join("")}</g><g>${this._mastHtml(busy(m.acIn))}${this._socketHtml()}</g>` +
+      (names ? `<g>${this._namesHtml(m, left, left + wide)}</g>` : "")
+    );
+  }
+
+  /** No panel on this solar input: it says so, and it gave no power since yesterday. Some panels only sleep at night. */
+  _noPanel(x, i) {
+    const gave = this._now24 && this._now24.gave[i];
+    return x.event === "Disconnected" && !this._flows(x.power) && !gave;
+  }
+
+  /** The light on the floor, from the source of the power to where it goes. */
+  _lightsHtml(m) {
+    const solar = m.mppt.map((x, i) =>
+      this._lightHtml([[dynamisPanelX(i) + 42, 128], [dynamisPanelX(i) + 42, 0]], x.power, "solar"),
+    ); // prettier-ignore
+    return [
+      ...solar,
+      this._lightHtml([[dynamisPanelX(0) + 42, 0], [-100, 0]], m.pv, "solar"),
+      this._lightHtml([[30, -56], [30, DYNAMIS_FRONT]], m.acOut, "home"),
+      this._lightHtml([[292, -10], [100, -10]], m.acIn, "grid"),
+      this._lightHtml([[52, 56], [52, 176]], m.bypass, "home"),
+    ].join(""); // prettier-ignore
+  }
+
+  /** A line of light. It is thicker with more power, and it runs back with a negative power. Without power it is gray. */
+  _lightHtml(points, watt, color) {
+    const d = dynamisWay(...points);
+    const groove = `<path d="${d}" class="groove"/>`;
+    if (!this._flows(watt)) return `<g>${groove}</g>`;
+    const px = dynamisClamp(Math.abs(watt) / 220, 2.5, 7);
+    const line = (cls, w) => `<path d="${d}" class="${cls}" stroke-width="${w.toFixed(1)}"/>`;
+    return (
+      `<g style="--c:var(--${color})">${groove}${line("glow", px * 3.4)}${line("beam", px)}` +
+      `${line(watt > 0 ? "pulse" : "pulse back", Math.max(2.5, px * 0.8))}</g>`
+    );
+  }
+
+  /** The modern home. The windows have light while power goes to the home. */
+  _homeHtml(lit) {
+    const y = DYNAMIS_FRONT;
+    const pane = (a, b, c, d) =>
+      dynamisShape([[a, y, c], [b, y, c], [b, y, d], [a, y, d]], lit ? "pane on" : "pane"); // prettier-ignore
+    return (
+      dynamisBlock(-80, -430, 0, 140, y, 74) +
+      pane(-62, 14, 20, 56) +
+      pane(32, 50, 0, 56) +
+      pane(68, 122, 20, 56) +
+      dynamisBlock(-80, -430, 74, 62, y, 138) +
+      pane(-62, -14, 92, 124) +
+      pane(0, 44, 92, 124)
+    );
+  }
+
+  /** The battery: a tower with the inverter and the main unit on top of the packs. */
+  _towerHtml(m) {
+    const count = m.packs.length;
+    const each = Math.min(54, 250 / count);
+    const text = (x, z, html, cls) =>
+      `<text transform="matrix(${DYNAMIS_COS} ${DYNAMIS_SIN} 0 1 ${dynamisSpot(x, 56, z)})" class="${cls}">${html}</text>`;
+    // The lowest pack comes first, because the blocks above it cover its top.
+    const layers = m.packs.map((p, i) => {
+      const low = (count - 1 - i) * each;
+      const middle = low + (each - 3) / 2 - 1;
+      const line = (part, cls) =>
+        `<path d="${dynamisWay([-86, 56, low + 9], [-86 + part * 172, 56, low + 9])}" class="${cls}"/>`;
+      const level = dynamisClamp(p.soc || 0, 0, 100) / 100;
+      return (
+        `<g>${dynamisBlock(-100, -56, low, 100, 56, low + each - 3)}${line(1, "track")}` +
+        `${level ? line(level, "level") : ""}${text(-86, middle, this._packShort(p), "on")}` +
+        `${text(86, middle, p.soc === null ? "–" : `${this._num(p.soc)} %`, "on end")}</g>`
+      );
+    });
+    const top = count * each;
+    const color = { charging: "green", discharging: "home", standby: "label2" }[m.state];
+    const vent = [[-34, -18], [34, -18], [34, 18], [-34, 18]].map(([x, y]) => [x, y, top + 58]); // prettier-ignore
+    return (
+      `${dynamisShadow(-112, -66, 116, 74)}${layers.reverse().join("")}<g>` +
+      `${dynamisBlock(-100, -56, top, 100, 56, top + 58)}${text(-86, top + 21, this._th("inverter"), "on")}` +
+      `<path d="${dynamisWay([-100, 56, top + 1], [100, 56, top + 1], [100, -56, top + 1])}" class="led" ` +
+      `style="--c:var(--${color})"/>${dynamisShape(vent, "vent")}</g>`
+    );
+  }
+
+  _packShort(p) {
+    return p.i ? this._th("pack", { n: p.i }) : this._th("main");
+  }
+
+  /** A solar panel that leans to the sun. A cross says that there is no panel. */
+  _panelHtml(i, on, none) {
+    const x = dynamisPanelX(i);
+    const glass = [[x, 128, 78], [x + 84, 128, 78], [x + 84, 214, 14], [x, 214, 14]]; // prettier-ignore
+    const across = (a, b) => dynamisWay(a, b);
+    const legs = across([x + 8, 128, 74], [x + 8, 128, 0]) + across([x + 76, 128, 74], [x + 76, 128, 0]);
+    const cells =
+      across([x + 28, 128, 78], [x + 28, 214, 14]) +
+      across([x + 56, 128, 78], [x + 56, 214, 14]) +
+      across([x, 157, 56.4], [x + 84, 157, 56.4]) +
+      across([x, 185, 35.6], [x + 84, 185, 35.6]);
+    const cross = across([x + 30, 158, 56], [x + 54, 184, 36]) + across([x + 54, 158, 56], [x + 30, 184, 36]);
+    return (
+      `<g>${dynamisShadow(x + 6, 134, x + 90, 226)}<path d="${legs}" class="leg"/>` +
+      `${dynamisShape(glass, on ? "glass on" : "glass")}<path d="${cells}" class="lattice"/>` +
+      `<path d="${across([x, 214, 14], [x + 84, 214, 14])}" class="edge"/>` +
+      `${none ? `<path d="${cross}" class="cross"/>` : ""}</g>`
+    );
+  }
+
+  /** The grid: a mast. */
+  _mastHtml(on) {
+    const [x, y] = [292, -10];
+    const corners = (z, r) => [[x - r, y - r, z], [x + r, y - r, z], [x + r, y + r, z], [x - r, y + r, z]]; // prettier-ignore
+    const [low, waist] = [corners(0, 17), corners(126, 6)];
+    const legs = low.map((p, k) => dynamisWay(p, waist[k], [x, y, 188]) + dynamisWay(p, waist[(k + 1) % 4]));
+    const arms = [[128, 46], [156, 34]].map(([z, r]) => dynamisWay([x, y - r, z], [x, y + r, z])); // prettier-ignore
+    const [cx, cy] = dynamisIso(x, y).map((v) => v.toFixed(1));
+    return (
+      `<g><ellipse cx="${cx}" cy="${cy}" rx="34" ry="17" class="${on ? "base on" : "base"}"/>` +
+      `<path d="${legs.join("")}${arms.join("")}" class="mast"/></g>`
+    );
+  }
+
+  /** The bypass: a post with a socket. */
+  _socketHtml() {
+    const pin = (x) => dynamisWay([x, 190, 28], [x, 190, 18]);
+    return `<g>${dynamisShadow(34, 164, 74, 196)}${dynamisBlock(34, 160, 0, 70, 190, 46)}<path d="${pin(46)}${pin(58)}" class="plug"/></g>`;
+  }
+
+  /** What the inverter does with the power between the battery and the grid: the power, and a text. */
+  _inverter(m) {
+    const w = m.acIn === null || m.acOut === null ? null : m.acIn - m.acOut;
+    return { w, text: this._th(!this._flows(w) ? "no_flow" : w > 0 ? "ac_dc" : "dc_ac") };
+  }
+
+  /** The values next to the parts, between the left and the right side of the picture. */
+  _namesHtml(m, left, right) {
+    const watt = (w) => (w === null ? "–" : `${this._num(Math.abs(w))} W`);
+    const say = (x, y, name, value, more, end) =>
+      `<g class="${end ? "say end" : "say"}"><text x="${x}" y="${y}">${name}</text><text x="${x}" y="${y + 35}" ` +
+      `class="big">${value}</text>${more ? `<text x="${x}" y="${y + 58}">${more}</text>` : ""}</g>`;
+    const inputs = m.mppt.map((x, i) => {
+      const y = 122 + i * 25;
+      const [a, power, more] = [left + 40, ...this._inputTexts(x, i)];
+      return (
+        `<g class="say"><path d="M${a} ${y - 5}h8" class="key${this._flows(x.power) ? " on" : ""}"/>` +
+        `<text x="${a + 18}" y="${y}">MPPT ${x.n}</text><text x="${a + 138}" y="${y}" class="watt">${power}</text>` +
+        `<text x="${a + 224}" y="${y}" class="volt">${more}</text></g>`
+      );
+    });
+    const [tx, ty] = dynamisIso(-100, 56, m.packs.length * Math.min(54, 250 / m.packs.length) + 58);
+    const inverter = this._inverter(m);
+    const [volt, hertz] = this._gridTexts();
+    return (
+      `${say(left + 40, 52, this._th("solar"), watt(m.pv), "")}${inputs.join("")}` +
+      `<path d="M${tx.toFixed(1)} ${ty.toFixed(1)}V${Math.min(ty - 16, 92).toFixed(1)}H456" class="lead"/>` +
+      `<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="3" class="spot"/>` +
+      say(446, 60, this._th("inverter"), watt(inverter.w), inverter.text, true) +
+      say(right - 40, 52, this._th("r_ac_output"), watt(m.acOut), volt, true) +
+      say(right - 40, 500, this._th("grid"), watt(m.acIn), [volt, hertz].filter(Boolean).join(", "), true) +
+      say((dynamisIso(52, 175)[0] + 44).toFixed(1), 590, this._th("t_bypass"), watt(m.bypass), "", false)
+    );
+  }
+
+  /** The power of a solar input, and its voltage or what is going on with it. */
+  _inputTexts(x, i) {
+    if (this._noPanel(x, i)) return ["–", ""];
+    const event = x.event && !["No Events", "Disconnected"].includes(x.event) && !this._flows(x.power);
+    return [
+      event ? "" : x.power === null ? "–" : `${this._num(x.power)} W`,
+      event ? dynamisEsc(this._state(x.event)) : x.voltage === null ? "" : `${this._num(x.voltage, 1)} V`,
+    ];
+  }
+
+  /** The voltage and the frequency of the grid. An unknown value is empty. */
+  _gridTexts() {
+    const [volt, hertz] = [this._val("grid_voltage"), this._val("grid_frequency")];
+    return [volt === null ? "" : `${this._num(volt, 1)} V`, hertz === null ? "" : `${this._num(hertz, 2)} Hz`];
+  }
+}
+
+// --- src/card/wall.js ---
+
+// The wall display: the picture of the battery (see card/scene.js) with the charge, five values with their line of today,
+// and the clock. It has no buttons. On a small or a high screen, the values stand below the picture. Mixed into
+// DynamisCard (see card/assemble.js).
+
+class DynamisCardWall {
+  /**
+   * Whether the card is a wall display now. That needs a screen of about 8 inches. A browser does not know inches, so
+   * the shortest side of the screen counts. A smartphone shows the Dashboard, also when it lies on its side.
+   */
+  _isWall() {
+    const { width = Infinity, height = Infinity } = window.screen || {};
+    return !!(this._config && this._config.kiosk) && Math.min(width, height) >= DYNAMIS_WALL_PX;
+  }
+
+  /**
+   * The width and the height of the wall display in px, and whether the values stand below the picture. A card that has
+   * almost the whole width of the window fills it to the bottom, and any other card is 16:9.
+   */
+  _wallSize() {
+    const { width, top } = this.getBoundingClientRect();
+    const W = width || 960;
+    const alone = W >= window.innerWidth * 0.6 && this._el.root.dataset.preview !== "true";
+    const room = window.innerHeight - top - window.scrollY;
+    const H = Math.round(alone ? dynamisClamp(room, W * 0.42, W * 2.2) : (W * 9) / 16);
+    return { W, H, small: W <= 900 || H > W };
+  }
+
+  _wallHtml(m) {
+    const { W, H, small } = this._wallSize();
+    const picture = (part, names) =>
+      `<svg class="scene" viewBox="${part.map((v) => Number(v.toFixed(1))).join(" ")}" aria-hidden="true">` +
+      `${this._scene(m, names, part)}</svg>`;
+    const words = `<p class="sr">${this._wallWords(m)}</p>`;
+    if (small)
+      return (
+        `<div class="wall small" style="--h:${H}px">${words}<div class="w-top">${this._wallCharge(m)}${this._wallClock()}</div>` +
+        `${picture(DYNAMIS_SCENE_SMALL, false)}${this._wallValues(m)}<div class="lives">${this._livesHtml(m)}</div></div>`
+      );
+    // The picture fills the room above the strip, whatever the shape of the screen is.
+    const shape = W / Math.max(1, H - W * 0.094);
+    const wide = Math.max(1240, 660 * shape);
+    const high = wide / shape;
+    return (
+      `<div class="wall" style="--h:${H}px">${words}` +
+      `${picture([(1240 - wide) / 2, (660 - high) / 2, wide, high], true)}<div class="w-strip">` +
+      `${this._wallCharge(m)}<div class="lives">${this._livesHtml(m)}</div>${this._wallClock()}</div></div>`
+    );
+  }
+
+  /** The message of a battery that does not answer, on a wall display. */
+  _wallStatus(status) {
+    const { H, small } = this._wallSize();
+    return `<div class="wall${small ? " small" : ""}" style="--h:${H}px">${this._statusHtml(status)}</div>`;
+  }
+
+  /** The charge, and next to it what the battery does. A warning takes the place of the second line. */
+  _wallCharge(m) {
+    const [title, parts] = this._headline(m, true);
+    const event = this._warning();
+    const more = event
+      ? `<span class="hw" role="status">${dynamisIcon("warn")}${dynamisEsc(this._state(event))}</span>`
+      : parts
+          .filter(Boolean)
+          .map((x) => `<span>${dynamisEsc(x)}</span>`)
+          .join("");
+    return (
+      `<div class="w-main"><div class="w-soc">${this._charge(m.soc, m.socDec)}<small>%</small></div>` +
+      `<div class="w-say"><div class="w-when">${dynamisEsc(title)}</div><div class="w-more">${more}</div></div></div>`
+    );
+  }
+
+  _wallClock() {
+    const c = this._config;
+    if (!c.show_clock && !c.show_date) return "";
+    const now = new Date();
+    // A small AM or PM behind the time.
+    const [, time, half] = this._time(now).match(/^(.*?)(?:\s([AP]M))?$/i);
+    const date = this._date("wall", now, { weekday: "long", month: "long", day: "numeric" });
+    return (
+      `<div class="w-clock">${c.show_clock ? `<div class="w-time">${time}${half ? `<small>${half}</small>` : ""}</div>` : ""}` +
+      `${c.show_date ? `<div class="w-date">${dynamisEsc(date)}</div>` : ""}</div>`
+    );
+  }
+
+  /** What the picture shows, in words. */
+  _wallWords(m) {
+    const flows = [
+      ["solar", m.pv],
+      ["from_grid", m.acIn],
+      ["from_battery", m.discharge],
+      ["to_battery", m.charge],
+      ["to_home", m.acOut],
+      ["t_bypass", m.bypass],
+    ].filter(([, w]) => this._flows(w));
+    const packs = m.packs.map((p) => `${this._packShort(p)} ${this._num(p.soc)} %`);
+    return [...flows.map(([name, w]) => `${this._th(name)} ${this._num(Math.abs(w))} W`), ...packs].join(", ");
+  }
+
+  /** The values of the parts, below the picture on a narrow card. */
+  _wallValues(m) {
+    const watt = (w) => (w === null ? "–" : `${this._num(Math.abs(w))} W`);
+    const cell = (name, value, more, on, color) =>
+      `<div class="val"><span class="soft"><i class="on"${on ? ` style="--c:var(--${color})"` : ""}></i>${name}</span>` +
+      `<b>${value}</b><small>${more || "&nbsp;"}</small></div>`;
+    const power = (name, w, more, color) => cell(this._th(name), watt(w), more, this._flows(w), color);
+    const inputs = m.mppt.map((x, i) => {
+      const [value, more] = this._inputTexts(x, i);
+      const none = this._noPanel(x, i);
+      return cell(`MPPT ${x.n}`, value || "–", none ? this._stateHtml(x.event) : more, this._flows(x.power), "solar");
+    });
+    const inverter = this._inverter(m);
+    const [volt, hertz] = this._gridTexts();
+    const mode = this._txt("bypass_operating_mode");
+    const parts = [
+      power("inverter", inverter.w, inverter.text, inverter.w > 0 ? "grid" : "home"),
+      power("r_ac_output", m.acOut, volt, "home"),
+      power("grid", m.acIn, hertz, "grid"),
+      power("t_bypass", m.bypass, mode ? this._stateHtml(mode) : "", "home"),
+    ];
+    const packs = m.packs.map(
+      (p) =>
+        `<div class="val"><span class="soft">${p.i || this._th("main")}</span><b>${this._num(p.soc)}<small>%</small></b>` +
+        `<span class="meter"><span style="width:${dynamisClamp(p.soc || 0, 0, 100)}%;--c:var(--green)"></span></span></div>`,
+    );
+    return (
+      `<div class="vals">${inputs.join("")}${parts.join("")}</div>` +
+      `<div class="vals packs" style="--n:${packs.length}">${packs.join("")}</div>`
+    );
+  }
+
+  _stateHtml(state) {
+    return dynamisEsc(this._state(state));
+  }
+
+  /** Five values with their line of today. Yesterday stands behind the charge. */
+  _livesHtml(m) {
+    const lines = (this._now24 && this._now24.lines) || {};
+    const now = this._dayPart(Date.now());
+    const color = m.state === "discharging" ? "home" : "green";
+    const kwh = m.stored === null ? "–" : `${this._num(m.stored, 2)} kWh`;
+    const volt = m.packs[0].voltage;
+    const heat = this._val("transformer_temperature");
+    const cell = (name, value, line) =>
+      `<div class="live"><span class="soft">${name}</span><b>${value}</b>${line}</div>`;
+    const spark = (key, v, c, lo, hi, old) => this._spark(lines[key] || [], v, now, `var(--${c})`, lo, hi, old);
+    const watt = (w) => (w === null ? "–" : `${this._num(w)} W`);
+    const old = this._config.show_yesterday ? lines.old : null;
+    return (
+      cell(this._th("t_battery"), kwh, spark("soc", m.soc, "green", 0, 100, old)) +
+      cell(this._th(m.state), watt(m.power), spark("power", m.power, color, 0)) +
+      cell(this._th("dc_voltage"), volt === null ? "–" : `${this._num(volt, 2)} V`, spark("volt", volt, "accent")) +
+      cell(this._th("loss"), watt(m.loss), spark("loss", m.loss, "label2", 0)) +
+      cell(
+        this._th("r_transformer_temperature"),
+        heat === null ? "–" : `${this._num(heat, 0)} °C`,
+        spark("heat", heat, "grid"),
+      )
+    );
+  }
+
+  /** The part of today that is over, from 0 to 1. */
+  _dayPart(time) {
+    const day = this._ymd(new Date());
+    const [start, end] = [this._midnight(day), this._midnight(this._addDays(day, 1))];
+    return (time - start) / (end - start);
+  }
+
+  /**
+   * A small line of today with a soft area below it, up to the present value `v`. A point is [part of the day, value], and
+   * without data for a quarter of an hour the line stops. The width is that of a whole day.
+   */
+  _spark(points, v, now, color, lo, hi, old) {
+    const list = v === null ? points : [...points.filter(([t]) => t < now), [now, v]];
+    const values = list.map((p) => p[1]);
+    const low = lo ?? values.reduce((a, b) => Math.min(a, b), Infinity);
+    const top = hi ?? values.reduce((a, b) => Math.max(a, b), -Infinity);
+    const place = ([t, y]) => `${(t * 200).toFixed(1)} ${(38 - ((y - low) / (top - low || 1)) * 34).toFixed(1)}`;
+    const parts = (all) => {
+      const out = [];
+      all.forEach((p, i) => {
+        if (!i || p[0] - all[i - 1][0] > 0.0125) out.push([]);
+        out[out.length - 1].push(p);
+      });
+      return out.filter((part) => part.length > 1);
+    };
+    const line = (all) => parts(all).map((part) => `M${part.map(place).join("L")}`);
+    const area = parts(list).map((part) => {
+      const [a, b] = [part[0], part[part.length - 1]].map(([t]) => (t * 200).toFixed(1));
+      return `M${a} 42L${part.map(place).join("L")}L${b} 42Z`;
+    });
+    return (
+      `<svg viewBox="0 0 200 42" preserveAspectRatio="none" aria-hidden="true" style="--c:${color}">` +
+      `<path d="${line(old || []).join("")}" class="l-old"/><path d="${area.join("")}" class="l-area"/>` +
+      `<path d="${line(list).join("")}" class="l-now"/></svg>`
+    );
   }
 }
 
@@ -5974,8 +6577,7 @@ class DynamisCardTraces {
     if (!this._config.show_legend) return `<header><h3 class="vn">${this._th(c.title)}</h3>${time}</header>`;
     // The name of the only value is the heading. Names that change, or two of them, get a heading that is only read.
     const compact = mode === "compact";
-    // A wall display has little height, so there all values stand on one line.
-    const inline = c.inline || this._big;
+    const { inline } = c;
     const own = c.values.length === 1 && !c.values[0].state;
     const large = c.values
       .map((x) => {
@@ -6207,19 +6809,12 @@ class DynamisCardTraces {
     this._drawn = d;
     const cfg = this._config;
     const k = this._k;
-    const mode = this._el.root.dataset.mode;
     const W = Math.max(200, plot.querySelector(".cv").clientWidth || Math.floor(this._room - 28 * k));
     // All charts have the same height. It grows with the width, because a wide and low chart hides the changes.
-    // A wall display does not scroll, so there the heights are fixed. The mode kiosk fits on 1080 pixels.
-    const wide = W / k;
-    const size =
-      k *
-      (cfg.kiosk || mode === "kiosk"
-        ? { compact: 72, regular: 90, large: 62, kiosk: 49 }[mode]
-        : dynamisClamp(wide * 0.13, 112, 236));
+    const size = k * dynamisClamp((W / k) * 0.13, 112, 236);
     let charts = this._charts(d, "line");
     const range = this._timeScale(d, 0, W);
-    const axes = charts.map((c, n) => this._axis(c, range.i0, range.i1, size));
+    const axes = charts.map((c) => this._axis(c, range.i0, range.i1, size));
     // The values of the axis have their own room, the same in all charts, so one moment is at one place in all of them.
     const longest = Math.max(...axes.flatMap((a) => a.ticks.map((t) => this._num(t, a.dec).length)));
     const ml = Math.ceil((longest * 6.6 + 8) * k);
@@ -6243,12 +6838,9 @@ class DynamisCardTraces {
     charts.forEach((c, n) => {
       const h = size;
       const axis = axes[n];
-      // A kiosk has little room, so there only the first chart has the label of now, and only the last one has the times.
-      const named = marked && (mode !== "kiosk" || n === 0);
-      const timed = mode !== "kiosk" || n === charts.length - 1;
-      const top = Math.ceil((named ? 28 : 10) * k);
+      const top = Math.ceil((marked ? 28 : 10) * k);
       const bottom = top + h;
-      const H = Math.ceil(bottom + (timed ? 22 : 6) * k);
+      const H = Math.ceil(bottom + 22 * k);
       const { ticks } = axis;
       const [lo, hi] = [ticks[0], ticks[ticks.length - 1]];
       const y = (v) => bottom - ((v - lo) / (hi - lo)) * h;
@@ -6273,7 +6865,7 @@ class DynamisCardTraces {
             .join("")
         : "";
       const names = marks
-        .filter((m) => m.text && timed)
+        .filter((m) => m.text)
         .map((m) => ({ ...m, x: at(m.at === undefined ? m.t : m.at), w: (m.text.length * 7 * k) / 2 }))
         .map(
           (m) =>
@@ -6289,7 +6881,7 @@ class DynamisCardTraces {
         `<rect class="lit" y="${top - 8 * k}" height="${(h + 8 * k).toFixed(1)}" rx="2"/>${html}<g class="hi"></g>` +
         `${this._averageLine(c, all)}` +
         `${lo < 0 ? `<path class="zero" d="M${ml} ${zero.toFixed(1)}H${right}"/>` : ""}` +
-        `${now === null || !marked ? "" : this._nowMark(now, top, bottom, named, ml, right)}` +
+        `${now === null || !marked ? "" : this._nowMark(now, top, bottom, ml, right)}` +
         `<path class="cur" d="M0 ${top - 8 * k}V${bottom.toFixed(1)}"/>${values}${names}` +
         `${this._extremeLabels(c, ends, all)}<rect class="sel" x="0" y="${top}" width="0" height="${h.toFixed(1)}"/>` +
         `<g class="ds">${dots.join("")}</g></svg>`;
@@ -6313,10 +6905,9 @@ class DynamisCardTraces {
   }
 
   /** The present moment: a thin line with a label on top. */
-  _nowMark(x, top, bottom, named, left, right) {
+  _nowMark(x, top, bottom, left, right) {
     const k = this._k;
     const line = `<path class="nowline" d="M${x.toFixed(1)} ${(top - 8 * k).toFixed(1)}V${bottom.toFixed(1)}"/>`;
-    if (!named) return line;
     const text = this._t("now");
     const w = (text.length * 6.8 + 18) * k;
     const at = dynamisClamp(x - w / 2, left, right - w);
@@ -6953,6 +7544,8 @@ dynamisMix(
   DynamisCardToday,
   DynamisCardSky,
   DynamisCardStreet,
+  DynamisCardScene,
+  DynamisCardWall,
   DynamisCardDashboard,
   DynamisCardTables,
   DynamisCardReference,
@@ -7023,7 +7616,9 @@ const DYNAMIS_ED_EN = {
     color_scheme: "Color scheme",
     display_mode_desktop: "Display mode on desktop / laptop",
     display_mode_touch: "Display mode on tablet / smartphone",
-    kiosk: "Kiosk / wall display",
+    kiosk: "Wall display",
+    show_clock: "Clock",
+    show_date: "Date",
     pixel_shift: "Pixel shift",
   },
   hint: {
@@ -7077,8 +7672,11 @@ const DYNAMIS_ED_EN = {
     color_scheme: "Automatic follows the Home Assistant theme.",
     display_mode_desktop: "Automatic is compact on a narrow card and regular otherwise.",
     display_mode_touch: "Automatic is compact on a narrow card and regular otherwise.",
-    kiosk: "Turn on for a wall display. The card is then larger on a wide screen.",
-    pixel_shift: "Moves the card slightly to prevent burn-in on wall displays.",
+    kiosk:
+      "The battery in 3D, without buttons, on a screen of about 8 inches or larger. A smaller screen shows the views.",
+    show_clock: "The time at the bottom right.",
+    show_date: "The date below the time.",
+    pixel_shift: "Moves the picture slightly every five minutes, against burn-in.",
   },
   opt: {
     auto: "Automatic",
@@ -7175,7 +7773,9 @@ const DYNAMIS_ED_NL = {
     color_scheme: "Kleurenschema",
     display_mode_desktop: "Weergavemodus op desktop / laptop",
     display_mode_touch: "Weergavemodus op tablet / smartphone",
-    kiosk: "Kiosk / wandscherm",
+    kiosk: "Wandscherm",
+    show_clock: "Klok",
+    show_date: "Datum",
     pixel_shift: "Pixelverschuiving",
   },
   hint: {
@@ -7229,8 +7829,11 @@ const DYNAMIS_ED_NL = {
     color_scheme: "Automatisch volgt het thema van Home Assistant.",
     display_mode_desktop: "Automatisch is compact op een smalle kaart en anders normaal.",
     display_mode_touch: "Automatisch is compact op een smalle kaart en anders normaal.",
-    kiosk: "Zet aan voor een wandscherm. De kaart is dan groter op een breed scherm.",
-    pixel_shift: "Verschuift de kaart een beetje om inbranden op wandschermen te voorkomen.",
+    kiosk:
+      "De accu in 3D, zonder knoppen, op een scherm van ongeveer 8 inch of groter. Een kleiner scherm toont de weergaven.",
+    show_clock: "De tijd rechtsonder.",
+    show_date: "De datum onder de tijd.",
+    pixel_shift: "Verschuift het beeld elke vijf minuten een beetje, tegen inbranden.",
   },
   opt: {
     auto: "Automatisch",
@@ -7277,6 +7880,7 @@ const DYNAMIS_ED_NL = {
     "Values that stand out": "Waarden die opvallen",
     Formatting: "Notatie",
     Appearance: "Uiterlijk",
+    "Wall display": "Wandscherm",
   },
   ui: {
     bad_prefix: "Vul het begin van een sensor-ID in, zoals sensor.indevolt_api_",
@@ -7414,8 +8018,15 @@ const DYNAMIS_FORM = [
       { k: "color_scheme", t: "seg", o: ["auto", "light", "dark"] },
       { k: "display_mode_desktop", t: "select", o: DYNAMIS_DISPLAY },
       { k: "display_mode_touch", t: "select", o: DYNAMIS_DISPLAY },
+    ],
+  },
+  {
+    title: "Wall display",
+    rows: [
       { k: "kiosk", t: "bool" },
-      { k: "pixel_shift", t: "bool" },
+      { k: "show_clock", t: "bool", dep: "kiosk" },
+      { k: "show_date", t: "bool", dep: "kiosk" },
+      { k: "pixel_shift", t: "bool", dep: "kiosk" },
     ],
   },
 ];

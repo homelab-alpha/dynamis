@@ -883,7 +883,7 @@ async function testReference() {
     check("API keeps its choice", (await numbers(page)).includes("7593"));
   });
   for (const [name, config, width] of [
-    ["a kiosk", { ...EXTRA, kiosk: true }, 1920],
+    ["a wall display", { ...EXTRA, kiosk: true }, 1920],
     ["a card without controls", { ...EXTRA, show_controls: false }, 1100],
   ]) {
     await withCard(name, config, {}, width, async (page) =>
@@ -1624,13 +1624,27 @@ async function testTraces() {
   await withCard("empty statistics", TRACES, { ...time, statistics: "2026-12-28T00:00:00Z" }, 1100, async (page) => {
     check("an empty period says so", (await text(page, "#tnote")) === "No data for this period.");
   });
-  await withCard("kiosk traces", { ...TRACES, period: "week", kiosk: true }, time, 1920, async (page) => {
-    check("a kiosk shows the period of the options", (await when(page)).startsWith("Dec 21 – 27"), await when(page));
-    await page.clock.setFixedTime(new Date("2026-12-28T10:20:00+01:00"));
-    await setStates(page, { battery_power: -520 });
-    await page.waitForTimeout(100);
-    check("a kiosk goes to the next period by itself", (await when(page)).startsWith("Dec 28"), await when(page));
-  });
+  await withCard(
+    "traces without buttons",
+    { ...TRACES, period: "week", show_controls: false },
+    time,
+    1920,
+    async (page) => {
+      check(
+        "a card without buttons shows the period of the options",
+        (await when(page)).startsWith("Dec 21 – 27"),
+        await when(page),
+      );
+      await page.clock.setFixedTime(new Date("2026-12-28T10:20:00+01:00"));
+      await setStates(page, { battery_power: -520 });
+      await page.waitForTimeout(100);
+      check(
+        "a card without buttons goes to the next period by itself",
+        (await when(page)).startsWith("Dec 28"),
+        await when(page),
+      );
+    },
+  );
   // The clock changes on March 29, 2026: that day has 23 hours.
   const spring = { now: "2026-03-29T20:00:00+02:00", statistics: "2026-03-01T00:00:00Z" };
   await withCard("summer time", TRACES, spring, 1100, async (page) => {
@@ -1808,15 +1822,6 @@ async function testCharts() {
   });
   await withCard("small steps", { ...TRACES, resolution_today: "5min" }, time, 402, async (page) => {
     check("bars that are too thin become a line", (await count(page, ".ba")) === 0);
-  });
-  await withCard("kiosk", { ...TRACES, kiosk: true }, time, 1920, async (page) => {
-    const height = await page.evaluate(() => window.card.getBoundingClientRect().height);
-    check("all charts fit on a kiosk", height <= 1080, String(height));
-    const got = await sizes(page);
-    check("all charts are equally high on a kiosk", got.charts.length === 1, JSON.stringify(got));
-    check("a kiosk has the label of now once", (await count(page, ".nowpill")) === 1);
-    const wide = await page.evaluate(() => window.card._el.main.getBoundingClientRect().width);
-    check("the charts of a kiosk have the full width", wide > 1800, String(wide));
   });
   await withCard("no tiles", TRACES, time, 1100, async (page) => {
     const tiles = () => page.evaluate(() => window.card.shadowRoot.querySelector(".dash") !== null);
@@ -2065,6 +2070,237 @@ async function testRenders() {
   });
 }
 
+/** The wall display on a screen of its own: the card has the whole window. */
+async function withWall(name, config, options, [width, height], fn) {
+  const { browser, page, errors } = await launch({ width, height }, { screen: { width, height } });
+  await installMock(page, { kiosk: true, ...config }, { now: NOW, statistics: STATISTICS, ...options });
+  await fn(page);
+  check(`${name}: no page errors`, errors.length === 0, errors.join(" | "));
+  await browser.close();
+}
+
+async function testWall() {
+  const read = (page) =>
+    page.evaluate(() => {
+      const root = window.card.shadowRoot;
+      const all = (sel) => [...root.querySelectorAll(sel)];
+      const words = (e) => e.textContent.replace(/\s+/g, " ").trim();
+      return {
+        wall: root.querySelector(".wall") !== null,
+        small: root.querySelector(".wall.small") !== null,
+        scheme: root.getElementById("root").dataset.scheme,
+        buttons: all("button").length,
+        soc: (root.querySelector(".w-soc") || { textContent: "" }).textContent,
+        say: all(".w-when, .w-more > span").map(words).join(" | "),
+        clock: all(".w-time, .w-date").map(words).join(" | "),
+        lives: all(".live")
+          .map((e) => [...e.children].slice(0, 2).map(words).join(" "))
+          .join(" | "),
+        names: all(".scene .say")
+          .map((e) => [...e.querySelectorAll("text")].map(words).join(" ").trim())
+          .join(" | "),
+        vals: all(".val")
+          .map((e) => [...e.children].map(words).filter(Boolean).join(" "))
+          .join(" | "),
+        tower: all(".scene text.on").map(words).join(" "),
+        cross: all(".scene .cross").length,
+        lit: all(".scene .pane.on").length,
+        // The lines of light: the color, and whether the light runs back.
+        beams: all(".scene g:has(> .beam)")
+          .map((g) => `${g.style.getPropertyValue("--c").slice(6, -1)}${g.querySelector(".back") ? " back" : ""}`)
+          .join(),
+        width: all(".scene .beam").map((e) => Number(e.getAttribute("stroke-width"))),
+        sr: (root.querySelector(".wall .sr") || { textContent: "" }).textContent,
+        lines: all(".live svg")
+          .map((e) => [...e.querySelectorAll("path")].filter((p) => p.getAttribute("d")).length)
+          .join(),
+        high: root.querySelector(".wall") ? root.querySelector(".wall").getBoundingClientRect().height : 0,
+        scroll: document.documentElement.scrollHeight - window.innerHeight,
+        over: all(".live, .live *, .w-main, .w-clock, .val, .val *, .w-strip")
+          .filter((e) => e.scrollWidth > e.clientWidth + 1 && !e.closest("svg"))
+          .map((e) => e.className + e.textContent)
+          .join(),
+      };
+    });
+  await withWall("wall display", {}, {}, [1920, 1080], async (page) => {
+    const got = await read(page);
+    check("the wall display has no buttons", got.wall && !got.small && got.buttons === 0 && (await tabs(page)) === "");
+    check("it is dark", got.scheme === "dark", got.scheme);
+    check("it fills the window without scrolling", got.high === 1080 && got.scroll === 0, `${got.high} ${got.scroll}`);
+    check("the charge has two decimals", got.soc === "55.40%", got.soc);
+    check("the end time and the power", got.say === "Full at 14:14 | Charging with 800 W | 3 h 29 min to go", got.say);
+    check("the clock and the date", got.clock === "10:45 | Sunday, December 27", got.clock);
+    const lives = "Battery 2.98 kWh | Charging 800 W | DC voltage 6.70 V | Conversion loss 80 W | Transformer 41 °C";
+    check("five values", got.lives === lives, got.lives);
+    check("each value has its line of today, and the charge that of yesterday", got.lines === "3,2,2,2,2", got.lines);
+    const names =
+      "Solar 400 W | MPPT 1 200 W 36.2 V | MPPT 2 – | MPPT 3 100 W 33.1 V | MPPT 4 100 W 33.0 V | " +
+      "Inverter 480 W AC to DC | AC output 20 W 231.4 V | Grid 500 W 231.4 V, 50.01 Hz | Bypass 0 W";
+    check("the values stand next to the parts", got.names === names, got.names);
+    check("the tower has a layer for each pack", got.tower === "Pack 2 55 % Pack 1 56 % Main 55 % Inverter", got.tower);
+    check("an input without a panel has a cross", got.cross === 1, String(got.cross));
+    check(
+      "light runs from the panels and the grid, and to the home",
+      got.beams === "solar,solar,solar,solar,home,grid",
+      got.beams,
+    );
+    check("the home has light", got.lit === 5, String(got.lit));
+    const words = "Solar 400 W, From grid 500 W, To battery 800 W, To home 20 W, Main 55 %, Pack 1 56 %, Pack 2 55 %";
+    check("the picture also exists in words", got.sr === words, got.sr);
+    const asked = await page.evaluate(() => window.statAsks.map((a) => a.statistic_ids.length).join());
+    check("one question for all lines", asked === "15", asked);
+    const before = got.width;
+    await setStates(page, {
+      pv_output: 1500,
+      ac_input: 0,
+      ac_output: 0,
+      bypass_power: 200,
+      inverter_event: "Grid Lost",
+    });
+    await page.waitForTimeout(80);
+    const next = await read(page);
+    check("more power has a thicker line", next.width[3] > before[3] + 3, `${before} ${next.width}`);
+    check(
+      "the bypass has light, and the home and the grid are dark",
+      next.beams === "solar,solar,solar,solar,home" && next.lit === 0,
+      next.beams,
+    );
+    check("a warning stands next to the charge", next.say.includes("Grid Lost"), next.say);
+  });
+  const night = {
+    battery_operating_state: "Discharging",
+    battery_power: 700,
+    pv_output: 0,
+    mppt_1_power: 0,
+    mppt_3_power: 0,
+    mppt_4_power: 0,
+    mppt_1_event: "Disconnected",
+    ac_input: 0,
+    ac_output: 640,
+  };
+  const evening = { states: battery(night), now: "2026-12-27T20:20:00+01:00", language: "nl" };
+  await withWall(
+    "wall display at night",
+    { color_scheme: "light", show_yesterday: false },
+    evening,
+    [1280, 800],
+    async (page) => {
+      const got = await read(page);
+      check("the reserve has a short text", got.say.startsWith("Reserve om ma 01:46 | Ontlaadt met 700 W"), got.say);
+      check("it can be light", got.scheme === "light", got.scheme);
+      check("a panel that sleeps has no cross", got.cross === 1, String(got.cross));
+      check("the direction in words", got.names.includes("Omvormer 640 W DC naar AC"), got.names);
+      check("yesterday can be off", got.lines === "2,2,2,2,2", got.lines);
+      check("every name fits, Dutch", got.over === "", got.over);
+      await page.clock.setFixedTime(new Date("2026-12-28T00:00:20+01:00"));
+      await setStates(page, { battery_power: 690 });
+      await page.waitForTimeout(80);
+      check(
+        "the next day starts by itself",
+        (await read(page)).clock === "00:00 | maandag 28 december",
+        (await read(page)).clock,
+      );
+    },
+  );
+  await withWall("wall display, 12 hours", { time_format: "12", show_date: false }, {}, [1280, 800], async (page) =>
+    check("the clock has a small AM", (await read(page)).clock === "10:45AM", (await read(page)).clock),
+  );
+  await withWall(
+    "wall display without a clock",
+    { show_clock: false, show_date: false },
+    {},
+    [1280, 800],
+    async (page) => check("the clock can be off", (await read(page)).clock === ""),
+  );
+  await withWall("wall display without data", {}, { statistics: undefined }, [1280, 800], async (page) => {
+    const got = await read(page);
+    check("without statistics there are no lines", got.wall && got.lines === "0,0,0,0,0", got.lines);
+  });
+  const gone = battery({
+    battery_operating_state: "unavailable",
+    battery_soc_total: "unavailable",
+    battery_power: "unavailable",
+  });
+  await withWall("wall display without an answer", {}, { states: gone }, [1280, 800], async (page) => {
+    const got = await read(page);
+    const main = await text(page, "#main");
+    check(
+      "a battery that does not answer says so",
+      main.startsWith("The battery does not answer") && got.high === 800,
+      main,
+    );
+  });
+  // Screens from small to large, with 0 to 5 packs. The small and the high ones have the values below the picture.
+  const five = Object.assign({}, ...[3, 4, 5].map((n) => pack(`battery_pack_${n}`, { soc: 48 })));
+  for (const [width, height, packs, small] of [
+    [600, 960, 5, true],
+    [820, 1180, 3, true],
+    [960, 600, 2, false],
+    [1080, 1920, 1, true],
+    [1276, 800, 0, false],
+    [1500, 1000, 4, false],
+    [1920, 1200, 5, false],
+    [2560, 1080, 2, false],
+  ]) {
+    for (const language of ["en", "nl"]) {
+      const name = `wall display ${width} x ${height}, ${packs} packs, ${language}`;
+      await withWall(name, { packs }, { language, states: battery(five) }, [width, height], async (page) => {
+        const got = await read(page);
+        check(
+          `${name}: nothing is too wide, and it fits`,
+          got.over === "" && got.scroll <= 0,
+          `${got.over} ${got.scroll}`,
+        );
+        const layers = (got.tower.match(/%/g) || []).length;
+        check(
+          `${name}: the layout`,
+          got.small === small && layers === packs + 1,
+          JSON.stringify([got.small, got.tower]),
+        );
+        if (small)
+          check(`${name}: every value stands below the picture`, got.vals.split(" | ").length === 9 + packs, got.vals);
+      });
+    }
+  }
+  // A smartphone also has a small screen when it lies on its side.
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+  ]) {
+    await withWall(`kiosk on a smartphone, ${width} px`, { show_data: true }, {}, [width, height], async (page) => {
+      const got = await read(page);
+      check(
+        `a smartphone shows the views, ${width} px`,
+        !got.wall && (await tabs(page)) === "[Dashboard],Traces,Data",
+        await tabs(page),
+      );
+    });
+  }
+  await withCard("wall display in a column", { kiosk: true }, {}, 1100, async (page) => {
+    await page.evaluate(() => (window.card.parentElement.style.width = "500px"));
+    await page.waitForTimeout(120);
+    const got = await read(page);
+    check("a wall display in a narrow column fits", got.small && got.over === "", got.over);
+    await page.evaluate(() => (window.card.parentElement.style.width = ""));
+    await page.setViewportSize({ width: 1100, height: 700 });
+    await page.waitForTimeout(120);
+    const next = await read(page);
+    check("it follows the height of the window", !next.small && next.high === 700, String(next.high));
+    await page.evaluate(() => (window.card.preview = true));
+    await page.waitForTimeout(120);
+    check(
+      "while a dashboard is edited it is 16:9",
+      Math.round((await read(page)).high) === 619,
+      String((await read(page)).high),
+    );
+  });
+  const still = await launch({ width: 1280, height: 800 }, { reducedMotion: "reduce" });
+  await installMock(still.page, { kiosk: true });
+  const running = await still.page.evaluate(() => window.card.shadowRoot.getAnimations({ subtree: true }).length);
+  check("with less motion the light stands still", running === 0, String(running));
+  await still.browser.close();
+}
+
 async function testDisplayMode() {
   const cases = [
     ["desktop auto at 600 px is compact", 600, false, {}, "compact"],
@@ -2074,13 +2310,22 @@ async function testDisplayMode() {
     ["touch option is ignored with a mouse", 1200, false, { display_mode_touch: "compact" }, "regular"],
     ["touch option applies on a touch screen", 1200, true, { display_mode_touch: "compact" }, "compact"],
     ["desktop option is ignored on a touch screen", 1200, true, { display_mode_desktop: "compact" }, "regular"],
-    ["kiosk auto at 600 px is compact", 600, false, { kiosk: true }, "compact"],
-    ["kiosk auto at 900 px is regular", 900, false, { kiosk: true }, "regular"],
-    ["kiosk auto at 1200 px is large", 1200, false, { kiosk: true }, "large"],
-    ["kiosk auto at 1800 px is kiosk", 1800, false, { kiosk: true }, "kiosk"],
-    ["the old kiosk option has no effect", 600, false, { kiosk: true, display_mode_kiosk: "large" }, "compact"],
-    ["kiosk wins over the desktop option", 1200, false, { kiosk: true, display_mode_desktop: "compact" }, "large"],
-    ["kiosk wins on a touch screen", 1200, true, { kiosk: true, display_mode_touch: "compact" }, "large"],
+    ["a wall display has its own mode", 1200, false, { kiosk: true }, "wall"],
+    [
+      "the options for a desktop do not change it",
+      1200,
+      false,
+      { kiosk: true, display_mode_desktop: "compact" },
+      "wall",
+    ],
+    [
+      "the options for a touch screen do not change it",
+      1200,
+      true,
+      { kiosk: true, display_mode_touch: "compact" },
+      "wall",
+    ],
+    ["the old kiosk option has no effect", 600, false, { display_mode_kiosk: "large" }, "compact"],
   ];
   for (const [name, width, touch, config, want] of cases) {
     const { browser, page, errors } = await launch({ width, height: 800 }, touch ? { hasTouch: true } : {});
@@ -2089,11 +2334,8 @@ async function testDisplayMode() {
     check(name, got === want && errors.length === 0, `got ${got} ${errors.join(" | ")}`);
     await browser.close();
   }
-  await withCard("kiosk", { kiosk: true, pixel_shift: true }, {}, 1920, async (page) => {
-    check("a kiosk has no buttons for the views", (await text(page, "#ctl")) === "" && (await tabs(page)) === "");
-  });
   for (const [name, config, moves] of [
-    ["pixel_shift moves the card on a kiosk", { kiosk: true, pixel_shift: true }, true],
+    ["pixel_shift moves a wall display", { kiosk: true, pixel_shift: true }, true],
     ["pixel_shift does nothing on a desktop", { pixel_shift: true }, false],
     ["without pixel_shift nothing moves", { kiosk: true }, false],
   ]) {
@@ -2119,16 +2361,13 @@ async function testLayout() {
     [402, DATA, "compact", "tall"],
     [320, TRACES, "compact", "tall"],
     [760, TRACES, "regular", "tall"],
-    [1276, { ...TRACES, kiosk: true }, "large", "wide"],
+    [1276, TRACES, "regular", "wide"],
     [320, EXTRA, "compact", "tall"],
     [320, { ...EXTRA, show_summary: false }, "compact", "tall"],
-    [1100, { kiosk: true }, "large", "wide"],
+    [1700, {}, "regular", "wide"],
     [900, { packs: 1, show_panel_angle: true }, "regular", "wide"],
     [320, { show_panel_angle: true }, "compact", "tall"],
-    [1276, { ...DATA, kiosk: true }, "large", "wide"],
-    [1500, { ...EXTRA, kiosk: true }, "large", "wide"],
-    [1700, { kiosk: true }, "kiosk", "wide"],
-    [1920, { ...DATA, kiosk: true }, "kiosk", "wide"],
+    [1920, DATA, "regular", "wide"],
   ];
   for (const language of ["en", "nl"]) {
     for (const [width, config, mode, flow] of cases) {
@@ -2197,7 +2436,7 @@ async function testConfig() {
       { packs: 6 },
       { time_format: "13" },
       { color_scheme: "blue" },
-      { display_mode_desktop: "kiosk" },
+      { display_mode_desktop: "wall" },
       { display_mode_touch: "large" },
       { entity_prefix: "light.x_" },
       { entity_prefix: 'sensor."><img>' },
@@ -2355,6 +2594,7 @@ async function testEditor() {
     testPatch,
     testControls,
     testRenders,
+    testWall,
     testDisplayMode,
     testLayout,
     testDutch,

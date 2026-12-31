@@ -22,8 +22,7 @@ class DynamisCardTraces {
     if (!this._config.show_legend) return `<header><h3 class="vn">${this._th(c.title)}</h3>${time}</header>`;
     // The name of the only value is the heading. Names that change, or two of them, get a heading that is only read.
     const compact = mode === "compact";
-    // A wall display has little height, so there all values stand on one line.
-    const inline = c.inline || this._big;
+    const { inline } = c;
     const own = c.values.length === 1 && !c.values[0].state;
     const large = c.values
       .map((x) => {
@@ -255,19 +254,12 @@ class DynamisCardTraces {
     this._drawn = d;
     const cfg = this._config;
     const k = this._k;
-    const mode = this._el.root.dataset.mode;
     const W = Math.max(200, plot.querySelector(".cv").clientWidth || Math.floor(this._room - 28 * k));
     // All charts have the same height. It grows with the width, because a wide and low chart hides the changes.
-    // A wall display does not scroll, so there the heights are fixed. The mode kiosk fits on 1080 pixels.
-    const wide = W / k;
-    const size =
-      k *
-      (cfg.kiosk || mode === "kiosk"
-        ? { compact: 72, regular: 90, large: 62, kiosk: 49 }[mode]
-        : dynamisClamp(wide * 0.13, 112, 236));
+    const size = k * dynamisClamp((W / k) * 0.13, 112, 236);
     let charts = this._charts(d, "line");
     const range = this._timeScale(d, 0, W);
-    const axes = charts.map((c, n) => this._axis(c, range.i0, range.i1, size));
+    const axes = charts.map((c) => this._axis(c, range.i0, range.i1, size));
     // The values of the axis have their own room, the same in all charts, so one moment is at one place in all of them.
     const longest = Math.max(...axes.flatMap((a) => a.ticks.map((t) => this._num(t, a.dec).length)));
     const ml = Math.ceil((longest * 6.6 + 8) * k);
@@ -291,12 +283,9 @@ class DynamisCardTraces {
     charts.forEach((c, n) => {
       const h = size;
       const axis = axes[n];
-      // A kiosk has little room, so there only the first chart has the label of now, and only the last one has the times.
-      const named = marked && (mode !== "kiosk" || n === 0);
-      const timed = mode !== "kiosk" || n === charts.length - 1;
-      const top = Math.ceil((named ? 28 : 10) * k);
+      const top = Math.ceil((marked ? 28 : 10) * k);
       const bottom = top + h;
-      const H = Math.ceil(bottom + (timed ? 22 : 6) * k);
+      const H = Math.ceil(bottom + 22 * k);
       const { ticks } = axis;
       const [lo, hi] = [ticks[0], ticks[ticks.length - 1]];
       const y = (v) => bottom - ((v - lo) / (hi - lo)) * h;
@@ -321,7 +310,7 @@ class DynamisCardTraces {
             .join("")
         : "";
       const names = marks
-        .filter((m) => m.text && timed)
+        .filter((m) => m.text)
         .map((m) => ({ ...m, x: at(m.at === undefined ? m.t : m.at), w: (m.text.length * 7 * k) / 2 }))
         .map(
           (m) =>
@@ -337,7 +326,7 @@ class DynamisCardTraces {
         `<rect class="lit" y="${top - 8 * k}" height="${(h + 8 * k).toFixed(1)}" rx="2"/>${html}<g class="hi"></g>` +
         `${this._averageLine(c, all)}` +
         `${lo < 0 ? `<path class="zero" d="M${ml} ${zero.toFixed(1)}H${right}"/>` : ""}` +
-        `${now === null || !marked ? "" : this._nowMark(now, top, bottom, named, ml, right)}` +
+        `${now === null || !marked ? "" : this._nowMark(now, top, bottom, ml, right)}` +
         `<path class="cur" d="M0 ${top - 8 * k}V${bottom.toFixed(1)}"/>${values}${names}` +
         `${this._extremeLabels(c, ends, all)}<rect class="sel" x="0" y="${top}" width="0" height="${h.toFixed(1)}"/>` +
         `<g class="ds">${dots.join("")}</g></svg>`;
@@ -361,10 +350,9 @@ class DynamisCardTraces {
   }
 
   /** The present moment: a thin line with a label on top. */
-  _nowMark(x, top, bottom, named, left, right) {
+  _nowMark(x, top, bottom, left, right) {
     const k = this._k;
     const line = `<path class="nowline" d="M${x.toFixed(1)} ${(top - 8 * k).toFixed(1)}V${bottom.toFixed(1)}"/>`;
-    if (!named) return line;
     const text = this._t("now");
     const w = (text.length * 6.8 + 18) * k;
     const at = dynamisClamp(x - w / 2, left, right - w);

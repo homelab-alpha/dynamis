@@ -51,7 +51,9 @@ const DYNAMIS_ED_NL = {
     color_scheme: "Kleurenschema",
     display_mode_desktop: "Weergavemodus op desktop / laptop",
     display_mode_touch: "Weergavemodus op tablet / smartphone",
-    kiosk: "Kiosk / wandscherm",
+    kiosk: "Wandscherm",
+    show_clock: "Klok",
+    show_date: "Datum",
     pixel_shift: "Pixelverschuiving",
   },
   hint: {
@@ -105,8 +107,11 @@ const DYNAMIS_ED_NL = {
     color_scheme: "Automatisch volgt het thema van Home Assistant.",
     display_mode_desktop: "Automatisch is compact op een smalle kaart en anders normaal.",
     display_mode_touch: "Automatisch is compact op een smalle kaart en anders normaal.",
-    kiosk: "Zet aan voor een wandscherm. De kaart is dan groter op een breed scherm.",
-    pixel_shift: "Verschuift de kaart een beetje om inbranden op wandschermen te voorkomen.",
+    kiosk:
+      "De accu in 3D, zonder knoppen, op een scherm van ongeveer 8 inch of groter. Een kleiner scherm toont de weergaven.",
+    show_clock: "De tijd rechtsonder.",
+    show_date: "De datum onder de tijd.",
+    pixel_shift: "Verschuift het beeld elke vijf minuten een beetje, tegen inbranden.",
   },
   opt: {
     auto: "Automatisch",
@@ -153,6 +158,7 @@ const DYNAMIS_ED_NL = {
     "Values that stand out": "Waarden die opvallen",
     Formatting: "Notatie",
     Appearance: "Uiterlijk",
+    "Wall display": "Wandscherm",
   },
   ui: {
     bad_prefix: "Vul het begin van een sensor-ID in, zoals sensor.indevolt_api_",

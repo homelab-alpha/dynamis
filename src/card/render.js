@@ -24,14 +24,16 @@ class DynamisCardRender {
     const c = this._config;
     const status = this._status();
     const view = this._view();
+    // A wall display has no header, no buttons, and no footer.
+    const wall = view === "wall";
     // The keys and the help do not come from the battery, so they are there without an answer.
     const ready = status === "ok" || (status !== "loading" && ["api", "help"].includes(view));
     const m = status === "ok" ? this._model() : null;
-    if (this._put("head", this._headHtml(m))) this._showTab();
+    if (this._put("head", wall ? "" : this._headHtml(m))) this._showTab();
     this._renderControls(ready);
     if (!ready) {
       this._put("sum", "");
-      this._put("main", this._statusHtml(status));
+      this._put("main", wall ? this._wallStatus(status) : this._statusHtml(status));
       this._put("foot", "");
       return;
     }
@@ -40,13 +42,14 @@ class DynamisCardRender {
     // The charge and the state belong to the Dashboard. The other views have the room for themselves.
     // Without the buttons of the views there is no way back from the traces.
     this._hasViews = this._tabsHtml() !== "";
-    if (dashboard && (c.show_summary || c.show_stats)) this._loadToday();
+    if (wall || (dashboard && (c.show_summary || c.show_stats))) this._loadToday();
     this._put("sum", c.show_summary && dashboard ? this._streetTile(m) : "");
     if (traces) {
       this._loadDays();
       this._loadTraces();
     }
     const main = {
+      wall: () => this._wallHtml(m),
       dashboard: () => this._dashboardHtml(m),
       traces: () => this._tracesHtml(),
       data: () => this._tablesHtml(m),
@@ -57,8 +60,8 @@ class DynamisCardRender {
     if (this._put("main", main)) [0, 1, 2, 3, 4].forEach((n) => delete this._html[`c_${n}`]);
     if (traces) this._drawTraces();
     if (view === "api") this._syncSegs(this._el.main, this._apiChoice());
-    // The keys and the help have no moment of the last change either.
-    const at = ["api", "help"].includes(view) ? null : this._updated();
+    // The keys and the help have no moment of the last change either, and a wall display has a clock.
+    const at = ["wall", "api", "help"].includes(view) ? null : this._updated();
     this._put("foot", at ? `<span>${this._th("updated", { t: this._time(at) })}</span>` : "");
     this._scheduleHold();
   }
@@ -78,10 +81,10 @@ class DynamisCardRender {
     return brand + this._tabsHtml() + (m ? this._sayHtml(m) : "");
   }
 
-  /** The buttons of the views, with a line before the extra ones. The largest wall display has no buttons. */
+  /** The buttons of the views, with a line before the extra ones. */
   _tabsHtml() {
     const c = this._config;
-    if (!c.show_controls || !c.show_view_button || this._el.root.dataset.mode === "kiosk") return "";
+    if (!c.show_controls || !c.show_view_button) return "";
     const views = this._views();
     const now = this._view();
     const button = (v) =>

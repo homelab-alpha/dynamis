@@ -13,6 +13,8 @@ dynamisMix(
   DynamisCardToday,
   DynamisCardSky,
   DynamisCardStreet,
+  DynamisCardScene,
+  DynamisCardWall,
   DynamisCardDashboard,
   DynamisCardTables,
   DynamisCardReference,

@@ -74,15 +74,17 @@
  *     display_mode_desktop     Display mode on desktop and laptop: auto | compact | regular. Auto is compact below
  *                              720 px card width and regular above.
  *     display_mode_touch       Display mode on tablet and smartphone (touch screens), same values as above.
- *     kiosk                    This card is on a kiosk or wall display (false by default). It then follows the width of
- *                              the card, whatever the two options above say: larger from 1024 px, and largest from
- *                              1600 px.
- *     pixel_shift              Moves the card slightly in the large and kiosk modes, against burn-in.
+ *   Wall display
+ *     kiosk                    The wall display in place of the views (false by default). It needs a screen of which the
+ *                              shortest side is 600 px or more; a smaller screen shows the views. It is dark, unless
+ *                              color_scheme is light.
+ *     show_clock, show_date    The time and the date on it (true by default).
+ *     pixel_shift              Moves its content slightly every five minutes, against burn-in.
  *
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.4";
+const DYNAMIS_VERSION = "0.13.0.5";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -96,10 +98,12 @@ const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
 const DYNAMIS_RESOLUTIONS = ["1min", "5min", "15min"];
 const DYNAMIS_CHART_STYLES = ["bars", "line"];
 const DYNAMIS_LINE_SIZES = ["small", "medium", "large"];
-/** Display modes for desktop, laptop, tablet, and smartphone. A kiosk also has large and kiosk, from its width. */
+/** Display modes for desktop, laptop, tablet, and smartphone. A wall display has its own, `wall`. */
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
-/** Per display mode: the scale of the text and the padding in px, the same as `--s` and `--pad` in the CSS. */
-const DYNAMIS_SCALE = { compact: [1, 16], regular: [1, 20], large: [1.25, 28], kiosk: [1.5, 32] };
+/** Per display mode: the padding in px, the same as `--pad` in the CSS. */
+const DYNAMIS_PAD = { compact: 16, regular: 20, wall: 0 };
+/** The shortest side in px of a screen that is large enough for the wall display, about 8 inches. */
+const DYNAMIS_WALL_PX = 600;
 /** The side to which the solar panels look. */
 const DYNAMIS_DIRECTIONS = ["south", "southeast_southwest", "east_west", "custom"];
 const DYNAMIS_PACKS = ["auto", "0", "1", "2", "3", "4", "5"];

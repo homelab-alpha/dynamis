@@ -100,7 +100,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.8";
+const DYNAMIS_VERSION = "0.13.0.9";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -1852,7 +1852,19 @@ const DYNAMIS_I18N_EN = {
   t_limits: "Limits and settings",
   t_system: "System",
   t_calculated: "Calculated",
-  stands_out: "Orange stands out",
+  stands_out: "What stands out",
+  hd_off: "No answer",
+  hd_none: "No sensors",
+  why_cell_below: "{v} V below the other cells",
+  why_cell_above: "{v} V above the other cells",
+  why_soc_below: "{v} % below the other packs",
+  why_soc_above: "{v} % above the other packs",
+  why_below: "below {v} %",
+  why_warm: "{v} °C or warmer",
+  why_cold: "{v} °C or colder",
+  why_protection: "The pack protects itself",
+  why_event: "an event of the battery",
+  why_firmware: "other firmware than most packs",
   total_w: "Total {w} W",
   read_only: "Read only",
   value: "Value",
@@ -1953,7 +1965,8 @@ const DYNAMIS_I18N_EN = {
   st_none_d: "The card looks for {id}. Install the sensors, or change the entity prefix in the card editor.",
   st_off: "The battery does not answer",
   st_off_d: "The sensors are unavailable. Check that the battery is on and that its address is right.",
-  st_config: "Not configured",
+  st_off_since: "No answer since {t}.",
+  st_off_traces: "Show the traces until then",
   // States of the sensors with a shorter or lowercase text; the others show the text of the sensor.
   s_enabled: "enabled",
   s_disabled: "disabled",
@@ -2401,7 +2414,19 @@ const DYNAMIS_I18N_NL = {
   t_limits: "Limieten en instellingen",
   t_system: "Systeem",
   t_calculated: "Berekend",
-  stands_out: "Oranje valt op",
+  stands_out: "Dit valt op",
+  hd_off: "Geen antwoord",
+  hd_none: "Geen sensoren",
+  why_cell_below: "{v} V lager dan de andere cellen",
+  why_cell_above: "{v} V hoger dan de andere cellen",
+  why_soc_below: "{v} % lager dan de andere packs",
+  why_soc_above: "{v} % hoger dan de andere packs",
+  why_below: "lager dan {v} %",
+  why_warm: "{v} °C of warmer",
+  why_cold: "{v} °C of kouder",
+  why_protection: "Het pack beschermt zichzelf",
+  why_event: "een melding van de accu",
+  why_firmware: "andere firmware dan de meeste packs",
   total_w: "Totaal {w} W",
   read_only: "Alleen lezen",
   value: "Waarde",
@@ -2502,7 +2527,8 @@ const DYNAMIS_I18N_NL = {
   st_none_d: "De kaart zoekt {id}. Installeer de sensoren of wijzig het entiteitvoorvoegsel in de kaarteditor.",
   st_off: "De accu antwoordt niet",
   st_off_d: "De sensoren zijn niet beschikbaar. Controleer of de accu aan staat en of het adres klopt.",
-  st_config: "Niet ingesteld",
+  st_off_since: "Geen antwoord sinds {t}.",
+  st_off_traces: "Toon het verloop tot dan",
   // States of the sensors
   s_charging: "Laadt",
   s_discharging: "Ontlaadt",
@@ -2545,6 +2571,27 @@ const DYNAMIS_I18N_NL = {
   s_inverter_fault: "Omvormerstoring",
   s_grid_charging: "Laden van het net",
   s_grid_discharging: "Ontladen naar het net",
+  s_dc_side_overvoltage: "Overspanning aan de DC-kant",
+  s_ac_connection_disconnected: "AC-aansluiting verbroken",
+  s_dc_connection_disconnected: "DC-aansluiting verbroken",
+  s_grid_connection_disconnected: "Netaansluiting verbroken",
+  s_ground_fault: "Aardfout",
+  s_ac_output_short_circuit: "Kortsluiting op de AC-uitgang",
+  s_inverter_overtemperature: "Omvormer te warm",
+  s_inverter_overfrequency: "Frequentie van de omvormer te hoog",
+  s_inverter_underfrequency: "Frequentie van de omvormer te laag",
+  s_ac_input_overvoltage: "Overspanning op de AC-ingang",
+  s_ac_input_undervoltage: "Onderspanning op de AC-ingang",
+  s_inverter_input_short_circuit: "Kortsluiting op de ingang van de omvormer",
+  s_inverter_low_temperature: "Omvormer te koud",
+  s_off_grid_phase_a_overvoltage: "Zonder net: overspanning op fase A",
+  s_off_grid_phase_a_undervoltage: "Zonder net: onderspanning op fase A",
+  s_off_grid_phase_a_overcurrent_overload: "Zonder net: overbelasting op fase A",
+  s_power_limited_operation: "Begrensd vermogen",
+  s_test_mode: "Testmodus",
+  s_coordinated: "Gecoördineerd",
+  s_master: "Hoofdapparaat",
+  s_slave: "Volgapparaat",
   g_api: "Koppeling",
   g_keys: "Sleutels",
   g_model: "Accu",
@@ -2807,7 +2854,10 @@ const DYNAMIS_ICONS = {
   bars: '<path d="M6 20v-8M12 20V5M18 20v-5"/>',
   lines: '<path d="m3.5 17 6-6.5 4 4 7-8"/>',
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15.5 15.5 5 5"/>',
-  warn: '<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17.2v.1"/>',
+  warn:
+    '<path d="M12 4 3 19.5h18z" style="fill:currentColor"/>' +
+    '<path d="M12 10v4.5M12 17.2v.1" style="stroke:var(--on,var(--group))"/>',
+  no_battery: '<rect x="2.5" y="6" width="17" height="12" rx="3"/><path d="M22 10.5v3M8.5 9.5l5 5M13.5 9.5l-5 5"/>',
 };
 
 /** An icon as inline SVG; decorative, so hidden for screen readers. */
@@ -2991,7 +3041,14 @@ button.street{cursor:pointer;-webkit-tap-highlight-color:transparent}button.stre
 
 /* The Dashboard: tiles on a grid of twelve columns. */
 .dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
-#sum:not(:empty)~#main>.dash{margin-top:calc(14px - var(--gap))}
+#sum:not(:empty)~#main>.dash,#att:not(:empty)~#sum:not(:empty),#att:not(:empty)~#sum:empty~#main>.dash{margin-top:calc(14px - var(--gap))}
+/* What stands out: a value in orange with a sign, and the list on the Dashboard */
+.odd{color:var(--orange)}.odd .ic{width:1.05em;height:1.05em;margin-inline-end:.25em;vertical-align:-.16em}
+.tile.stand{padding-block:14px 6px}.stand h3{display:flex;align-items:center;gap:8px}.stand h3 .ic{width:22px;height:22px;color:var(--orange)}
+.stand .row{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;width:100%;min-height:44px;margin:0;padding:6px 0;
+  border:0;background:none;color:inherit;font:inherit;font-size:var(--t-label);text-align:start}
+.stand button.row{cursor:pointer}.stand .row+.row{border-top:1px solid var(--sep)}
+.stand small{font-size:inherit;color:var(--label2)}.stand .row b{color:var(--orange)}
 .tile{grid-column:span 4;min-width:0;padding:18px;border-radius:18px;background:var(--group)}
 .tile.half{grid-column:span 6}.tile.whole,.tile.bal{grid-column:1/-1}
 .tile h3{margin:0;font-size:var(--t-title);font-weight:600;line-height:1.3;letter-spacing:-.01em}
@@ -3047,7 +3104,8 @@ button.street{cursor:pointer;-webkit-tap-highlight-color:transparent}button.stre
 .hours .up{bottom:calc(100% - var(--zero) + 1px);background:var(--green)}
 .hours .dn{top:calc(var(--zero) + 2px);background:var(--home)}
 @container (max-width:980px){.dash .tile{grid-column:span 6}.dash .tile:is(.bal,.lone){grid-column:1/-1}}
-@container (max-width:640px){.dash{gap:10px}.dash .tile{grid-column:1/-1;padding:16px}
+@container (max-width:640px){.stand .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px}.stand .row b{grid-area:1/2/3/3}
+  .dash{gap:10px}.dash .tile{grid-column:1/-1;padding:16px}
   .bal{grid-template-columns:minmax(0,1fr)}}
 
 /* Data view */
@@ -3072,7 +3130,6 @@ button.street{cursor:pointer;-webkit-tap-highlight-color:transparent}button.stre
 .vb{min-height:32px;margin:0;padding:0;border:0;background:none;color:var(--label);font:inherit;font-weight:600;
   text-align:end;-webkit-tap-highlight-color:transparent}
 button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-content:flex-end}
-.vb.odd{color:var(--orange)}
 .tbl.packs .vb,.o-t_calculated .vb,.tbl.mppt td:not(:last-child) .vb,.tbl.mppt tbody th{white-space:nowrap}
 .tbl.mppt tbody th{min-width:0}
 [data-mode="compact"] .tbl.mppt th,[data-mode="compact"] .tbl.mppt td{padding-inline-end:4px;padding-inline-start:4px}
@@ -3135,7 +3192,12 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 .rc{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:38px;padding:0}
 .rc .ic{width:18px;height:18px;padding:2px;border-radius:5px;stroke-width:3.5;color:transparent;box-shadow:inset 0 0 0 1.5px var(--label2)}
 .rc[aria-checked="true"] .ic{background:var(--accent);color:var(--onaccent);box-shadow:none}
-.note{margin:0;font-size:var(--t-label);color:var(--label2)}.note:not(:empty){margin-bottom:12px}
+.note{display:none;margin:0 0 12px;font-size:var(--t-label);color:var(--label2)}
+.note:is([data-note="tr_none"],[data-note="tr_failed"],[data-note="st_loading"]){display:flex}.note .ic{display:none}
+.note:is([data-note="tr_none"],[data-note="tr_failed"]){flex-direction:column;gap:8px;padding:28px;border-radius:18px;
+  background:var(--group);color:var(--label);font-size:var(--t-title);font-weight:600}
+.note[data-note="tr_failed"] .ic{display:block;width:34px;height:34px;color:var(--orange)}
+.plot.gone{height:0;overflow:hidden;visibility:hidden}.plot.gone~.hint{display:none}.lg b:not(.odd) .ic{display:none}.lg b.odd{color:var(--orange)}
 .hint{margin:12px 0 0;font-size:var(--t-label);color:var(--label2)}
 .plot{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;transition:opacity .2s}
 .plot.busy,.cv.wait{opacity:.45}
@@ -3298,9 +3360,9 @@ ha-card:has([data-mode="wall"]){border-radius:0;--ha-card-border-radius:0}
   text-align:end;white-space:nowrap;border-inline-start:1px solid var(--sep)}
 .w-time{font-size:calc(4.2 * var(--u));font-weight:300;line-height:1;letter-spacing:-.03em}
 .w-time small{margin-inline-start:.25em;font-size:.38em;font-weight:500;letter-spacing:0}.w-date{color:var(--label2)}
-.wall .status{margin:auto;max-width:60%;gap:calc(1 * var(--u))}
-.wall .status .ic{width:calc(5 * var(--u));height:calc(5 * var(--u));color:var(--orange)}
-.wall .st{font-size:calc(2.6 * var(--u))}.wall .sd{font-size:calc(1.4 * var(--u))}
+.wall .tile.msg{margin:auto;max-width:60%;background:none;gap:calc(1 * var(--u))}
+.wall .tile.msg h3{font-size:calc(3.2 * var(--u))}.wall .msg p{font-size:calc(1.6 * var(--u))}
+.wall .msg .ic{width:calc(6 * var(--u));height:calc(6 * var(--u))}
 .wall.small{--u:1.75cqw;--v:clamp(.875rem,1.75cqw,3rem);height:auto;min-height:max(100cqw,var(--h) - var(--safe-area-inset-bottom,0px))}
 .small .scene{flex:1 0 auto;aspect-ratio:1130/600}
 .small .w-top{display:flex;align-items:center;justify-content:space-between;padding-top:calc(1.6 * var(--u))}
@@ -3353,9 +3415,15 @@ ha-card:has([data-mode="wall"]){border-radius:0;--ha-card-border-radius:0}
 .words.tbl td{padding-block:8px;color:var(--label2);font-weight:400;text-align:start;vertical-align:top;overflow-wrap:anywhere}
 .words td .mk{display:table;margin:0 0 5px;color:var(--label)}.words td .mk.col{margin:-1px 0 5px;color:var(--c)}
 .help .tbl.tbl{order:0}
+.tile.msg{display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:640px;padding:28px}
+.msg .ic{width:44px;height:44px;margin:-6px 0 -2px -3px;color:var(--orange)}.tile.msg h3{font-size:24px}
+.msg p{margin:0;font-size:var(--t-body);line-height:1.45;overflow-wrap:anywhere}
+.btn{min-height:44px;margin:10px 0 0;padding:0 16px;border:0;border-radius:12px;background:var(--fill);color:var(--label);
+  font:inherit;font-size:var(--t-label);font-weight:600;cursor:pointer}
+.load{display:grid;grid-template-columns:7fr 5fr;gap:14px}
+.load i{height:150px;border-radius:18px;background:var(--group);animation:wait 1.6s ease-in-out infinite}
+.load i:nth-child(-n+2){height:330px}@keyframes wait{50%{opacity:.45}}
 .status{display:flex;flex-direction:column;align-items:center;gap:6px;padding:32px 16px;text-align:center}
-.status .ic{width:34px;height:34px;margin-bottom:6px;color:var(--label2)}
-.status .st{font-size:var(--t-head);font-weight:600}
 .status .sd{max-width:46em;font-size:var(--t-foot);color:var(--label2);overflow-wrap:anywhere}
 ${DYNAMIS_CSS_CTL}
 @media (pointer:coarse){.vb{min-width:44px;min-height:44px}.cps button{min-height:44px}.flt{min-height:44px}.flt input{font-size:16px}
@@ -3650,7 +3718,7 @@ class DynamisCard extends HTMLElement {
   /* ------------------------------------------------------------------ shell and environment */
 
   _buildShell() {
-    const parts = ["head", "sum", "ctl", "main", "foot"];
+    const parts = ["head", "att", "sum", "ctl", "main", "foot"];
     this.shadowRoot.innerHTML =
       `<style id="tok"></style><style>${DYNAMIS_CSS}</style><ha-card><div class="dynamis" id="root">` +
       parts.map((p) => `<div class="r ${p}" id="${p}"></div>`).join("") +
@@ -4004,6 +4072,9 @@ class DynamisCardValues {
     const own = String(this._config.packs);
     const all = [1, 2, 3, 4, 5];
     if (own !== "auto") return [0, ...all.slice(0, Number(own))];
+    // Without an answer of the battery there are no values, so the packs that have sensors count.
+    if (this._status() === "off")
+      return [0, ...all.filter((i) => this._hass.states[this._id(this._packName(i, "soc"))])];
     const there = (i) => this._val(this._packName(i, "soc")) !== null && this._val(this._packName(i, "voltage")) > 0;
     return [0, ...all.filter(there)];
   }
@@ -4125,14 +4196,6 @@ class DynamisCardModel {
     m.roundDc = v("dc_round_trip_efficiency");
     m.roundAc = v("ac_round_trip_efficiency");
     return m;
-  }
-
-  /** Events that need attention: every event of the inverter, and the events of the system that limit or stop it. */
-  _warning() {
-    const inv = this._txt("inverter_event");
-    if (inv && inv !== "No Events") return inv;
-    const sys = this._txt("system_event");
-    return ["Inverter Fault", "Current Limiting", "Shutting Down", "Powered Off"].includes(sys) ? sys : null;
   }
 }
 
@@ -4419,13 +4482,17 @@ class DynamisCardRender {
     const view = this._view();
     // A wall display has no header, no buttons, and no footer.
     const wall = view === "wall";
-    // The keys and the help do not come from the battery, so they are there without an answer.
-    const ready = status === "ok" || (status !== "loading" && ["api", "help"].includes(view));
+    // The keys, the help, and the past do not come from the battery, so they are there without an answer.
+    const ready =
+      status === "ok" ||
+      (status !== "loading" && ["api", "help"].includes(view)) ||
+      (status === "off" && view === "traces");
     const m = status === "ok" ? this._model() : null;
     this._el.root.dataset.view = view;
-    if (this._put("head", wall ? "" : this._headHtml(m))) this._showTab();
+    if (this._put("head", wall ? "" : this._headHtml(m, status))) this._showTab();
     this._renderControls(ready);
     if (!ready) {
+      this._put("att", "");
       this._put("sum", "");
       this._put("main", wall ? this._wallStatus(status) : this._statusHtml(status));
       this._put("foot", "");
@@ -4437,6 +4504,7 @@ class DynamisCardRender {
     // Without the buttons of the views there is no way back from the traces.
     this._hasViews = this._tabsHtml() !== "";
     if (wall || (dashboard && (c.show_summary || c.show_stats))) this._loadToday();
+    this._put("att", dashboard ? this._attentionHtml(m) : "");
     this._put("sum", c.show_summary && dashboard ? this._streetTile(m) : "");
     if (traces) {
       this._loadDays();
@@ -4473,12 +4541,12 @@ class DynamisCardRender {
   }
 
   /** The logo and the title, the views, and what the user has to know. `m` is null without values of the battery. */
-  _headHtml(m) {
+  _headHtml(m, status) {
     const c = this._config;
     const brand = c.show_header
       ? `<div class="brand">${DYNAMIS_MARK}<span>${dynamisEsc(c.title || DYNAMIS_DEFAULTS.title)}</span></div>`
       : "";
-    return brand + this._tabsHtml() + (m ? this._sayHtml(m) : "");
+    return brand + this._tabsHtml() + this._sayHtml(m, status);
   }
 
   /** The buttons of the views, with a line before the extra ones. */
@@ -4507,30 +4575,18 @@ class DynamisCardRender {
   }
 
   /** The end of the header: a warning, and on a Dashboard without its summary the state and the charge. */
-  _sayHtml(m) {
-    const event = this._warning();
-    const alone = this._view() === "dashboard" && !this._config.show_summary;
+  _sayHtml(m, status) {
+    const event = m ? this._warning() : status === "loading" ? "" : this._t(`hd_${status}`);
+    const alone = m && this._view() === "dashboard" && !this._config.show_summary;
     if (!event && !alone) return "";
-    const warning = event ? `${dynamisIcon("warn")}${dynamisEsc(this._state(event))}` : "";
+    const warning = event ? `${dynamisIcon("warn")}${dynamisEsc(event)}` : "";
+    if (!alone) return `<div class="hs"><span class="hw" role="status">${warning}</span></div>`;
     const watt = m.state === "standby" || m.power === null ? "" : ` ${this._num(m.power)} W`;
     const level = Math.max(0, Math.min(100, m.soc || 0));
     return (
-      `<div class="hs"><span class="hw" role="status">${warning}</span>` +
-      (alone
-        ? `<span class="ht">${this._th(m.state)}${watt}</span><span class="lvl" aria-hidden="true">` +
-          `<span style="width:${level}%"></span></span><b>${this._charge(m.soc, m.socDec)} %</b>`
-        : "") +
-      `</div>`
-    );
-  }
-
-  _statusHtml(status) {
-    if (status === "loading")
-      return `<div class="status" role="status"><div class="st">${this._th("st_loading")}</div></div>`;
-    const id = this._id("battery_operating_state");
-    return (
-      `<div class="status" role="status">${dynamisIcon("warn")}<div class="st">${this._th("st_" + status)}</div>` +
-      `<div class="sd">${this._th(`st_${status}_d`, { id })}</div></div>`
+      `<div class="hs"><span class="hw" role="status">${warning}</span><span class="ht">${this._th(m.state)}${watt}</span>` +
+      `<span class="lvl" aria-hidden="true"><span style="width:${level}%"></span></span>` +
+      `<b>${this._charge(m.soc, m.socDec)} %</b></div>`
     );
   }
 }
@@ -6446,7 +6502,7 @@ class DynamisCardWall {
     const [title, parts] = this._headline(m, true);
     const event = this._warning();
     const more = event
-      ? `<span class="hw" role="status">${dynamisIcon("warn")}${dynamisEsc(this._state(event))}</span>`
+      ? `<span class="hw" role="status">${dynamisIcon("warn")}${dynamisEsc(event)}</span>`
       : parts
           .filter(Boolean)
           .map((x) => `<span>${dynamisEsc(x)}</span>`)
@@ -6591,7 +6647,8 @@ class DynamisCardWall {
 
 class DynamisCardDashboard {
   _dashboardHtml(m) {
-    const tiles = m.packs.map((p, k) => this._packTile(p, k, m.packs.length));
+    const middle = this._middleNow(m);
+    const tiles = m.packs.map((p, k) => this._packTile(p, k, m.packs.length, middle));
     if (this._config.show_stats) tiles.push(this._inputsTile(m), this._energyTile(), this._lifeTile(m));
     // With two tiles in a row, the last one of an odd number takes the whole row.
     if (tiles.length % 2) tiles[tiles.length - 1] = tiles[tiles.length - 1].replace('class="tile', 'class="tile lone');
@@ -6671,13 +6728,14 @@ class DynamisCardDashboard {
   }
 
   /** The main unit or a pack: both cells, the charge, the health, the depth of discharge, and three temperatures. */
-  _packTile(p, k, count) {
+  _packTile(p, k, count, middle) {
     const sensor = (field) => this._packName(p.i, field);
     const value = (v, unit, dec = 0) => (v === null ? "–" : `${this._num(v, dec)} ${unit}`);
     const metric = (name, v, color, field, chart) =>
       this._meter({
         name: this._th(name),
-        value: value(v, "%"),
+        // The depth of discharge follows from the charge, so only the charge stands out.
+        value: this._flag(this._oddReason(name, v, middle), value(v, "%")),
         part: v / 100,
         color,
         key: `${name}:${p.i}`,
@@ -6685,12 +6743,16 @@ class DynamisCardDashboard {
       });
     const cells = p.cells.map((v, n) => {
       const name = this._th("cell", { n: n + 1 });
+      const why = this._oddReason(`cell_${n + 1}`, v, middle);
       const level = Math.max(0, Math.min(100, p.soc || 0));
       return this._press(
         "cell",
         `c${n + 1}:${p.i}`,
         this._opens(sensor(`cell_${n + 1}_voltage`), `cell_${n + 1}`),
-        `<span class="can"><span style="height:${level}%"></span><b>${value(v, "V", 2)}</b></span>${name}`,
+        // Orange is hard to read on the green of a cell, so a value that stands out is below it.
+        why
+          ? `<span class="can"><span style="height:${level}%"></span></span><b>${this._flag(why, value(v, "V", 2))}</b>${name}`
+          : `<span class="can"><span style="height:${level}%"></span><b>${value(v, "V", 2)}</b></span>${name}`,
       );
     });
     const temperatures = [
@@ -6702,16 +6764,19 @@ class DynamisCardDashboard {
         "temp",
         `${name}:${p.i}`,
         this._opens(sensor(field), chart),
-        `<b>${value(v, "°C")}</b>${this._th(name)}`,
+        `<b>${this._flag(this._oddReason(chart, v, middle), value(v, "°C"))}</b>${this._th(name)}`,
       ),
     );
     // The battery always reports a depth of discharge of 0%, so it follows from the charge.
     const dod = p.soc === null ? null : 100 - Math.round(p.soc);
+    const guarded = this._txt(sensor("state")) === "Protection";
     const power = this._press(
       "pw",
       `p:${p.i}`,
-      this._opens(sensor("voltage"), "voltage"),
-      `${value(p.power === null ? null : Math.abs(p.power), "W")}, ${value(p.voltage, "V", 1)}`,
+      this._opens(sensor(guarded ? "state" : "voltage"), guarded ? "" : "voltage"),
+      guarded
+        ? this._flag(this._t("why_protection"), dynamisEsc(this._state("Protection")))
+        : `${value(p.power === null ? null : Math.abs(p.power), "W")}, ${value(p.voltage, "V", 1)}`,
     );
     // Rows of three tiles; a row with less has wider tiles, so there is no hole.
     const wide = count === 1 ? " whole" : count === 2 || count === 4 || (count === 5 && k > 2) ? " half" : "";
@@ -6730,10 +6795,18 @@ class DynamisCardDashboard {
     const today = this._now24;
     const most = Math.max(1, (today && today.best) || 0, ...m.mppt.map((x) => x.power || 0));
     const rows = m.mppt.map((x) => {
-      const event = x.event && x.event !== "No Events" && !this._flows(x.power);
+      const odd = this._inputProblem(x.event);
+      const event = odd || (x.event && x.event !== "No Events" && !this._flows(x.power));
+      const state = dynamisEsc(this._state(x.event));
       return this._meter({
         name: `MPPT ${x.n}`,
-        value: event ? dynamisEsc(this._state(x.event)) : x.power === null ? "–" : `${this._num(x.power)} W`,
+        value: odd
+          ? this._flag(this._t("why_event"), state)
+          : event
+            ? state
+            : x.power === null
+              ? "–"
+              : `${this._num(x.power)} W`,
         part: x.power / most,
         color: "solar",
         key: `mppt_${x.n}`,
@@ -6819,6 +6892,187 @@ class DynamisCardDashboard {
   }
 }
 
+// --- src/card/attention.js ---
+
+// What needs attention: values outside the limits of the options `limit_*`, the events of the battery, and the messages
+// of a card without values. Mixed into DynamisCard (see card/assemble.js).
+
+class DynamisCardAttention {
+  _median(list) {
+    const s = list.filter((x) => x !== null && x !== undefined).sort((a, b) => a - b);
+    if (!s.length) return null;
+    const i = Math.floor(s.length / 2);
+    return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2;
+  }
+
+  /** The middle of all cells and of all charges, with which a value of a pack is compared. */
+  _middle(cells, socs) {
+    return { cell: this._median(cells), soc: this._median(socs) };
+  }
+
+  /** The middle of the present values. */
+  _middleNow(m) {
+    return this._middle(
+      m.packs.flatMap((p) => p.cells),
+      m.packs.map((p) => p.soc),
+    );
+  }
+
+  /** Why a value of a pack stands out, or an empty text. `id` is a chart, and `middle` comes from `_middle`. */
+  _oddReason(id, v, middle) {
+    if (v === null || v === undefined) return "";
+    const c = this._config;
+    const say = (key, n, dec = 0) => this._t(`why_${key}`, { v: this._num(n, dec) });
+    if (id === "cell_1" || id === "cell_2") {
+      const by = v - middle.cell;
+      if (Math.abs(by) < c.limit_cell_spread - 1e-9) return "";
+      return say(by < 0 ? "cell_below" : "cell_above", Math.abs(by), 2);
+    }
+    if (id === "soc") {
+      const by = v - middle.soc;
+      if (Math.abs(by) < c.limit_charge_spread) return "";
+      return say(by < 0 ? "soc_below" : "soc_above", Math.abs(by), Number.isInteger(by) ? 0 : 1);
+    }
+    if (id === "soh") return v < c.limit_health_low ? say("below", c.limit_health_low) : "";
+    if (id === "mos") return v >= c.limit_electronics_high ? say("warm", c.limit_electronics_high) : "";
+    if (id !== "temperature") return "";
+    if (v <= c.limit_temperature_low) return say("cold", c.limit_temperature_low);
+    return v >= c.limit_temperature_high ? say("warm", c.limit_temperature_high) : "";
+  }
+
+  /** The HTML of a value, in orange with a sign when there is a reason. A screen reader also gets the reason. */
+  _flag(why, html) {
+    if (!why) return html;
+    const text = dynamisEsc(why);
+    return `<span class="odd" title="${text}">${dynamisIcon("warn")}${html}<span class="sr">, ${text}</span></span>`;
+  }
+
+  /** An event of a solar input that is a problem, or null. "Disconnected" is an input without a panel, which is normal. */
+  _inputProblem(event) {
+    return event && !["No Events", "Disconnected"].includes(event) ? event : null;
+  }
+
+  /**
+   * What stops or limits the battery: every event of the inverter, four events of the system, and a pack that protects
+   * itself. Each one has the name of its part, its sensor, and its text.
+   */
+  _alarms() {
+    const list = [];
+    const inverter = this._txt("inverter_event");
+    if (inverter && inverter !== "No Events")
+      list.push({ part: this._t("inverter"), what: this._t("h_event"), sensor: "inverter_event", state: inverter });
+    const system = this._txt("system_event");
+    if (["Inverter Fault", "Current Limiting", "Shutting Down", "Powered Off"].includes(system))
+      list.push({ part: this._t("t_system"), what: this._t("h_event"), sensor: "system_event", state: system });
+    for (const i of this._packs()) {
+      const sensor = this._packName(i, "state");
+      if (this._txt(sensor) !== "Protection") continue;
+      const part = i ? this._t("pack", { n: i }) : this._t("main_unit");
+      list.push({
+        part,
+        what: this._t("p_state"),
+        sensor,
+        state: "Protection",
+        why: this._t("why_protection"),
+        pack: i,
+      });
+    }
+    return list;
+  }
+
+  /** The most important alarm as text, for the header and the wall display. Empty when there is none. */
+  _warning() {
+    const [first] = this._alarms();
+    if (!first) return "";
+    const text = this._state(first.state);
+    return first.pack === undefined ? text : `${first.part}: ${text}`;
+  }
+
+  /** The values of the packs that stand out: the pack, the chart, the reason, and the value. */
+  _oddValues(m) {
+    const middle = this._middleNow(m);
+    const fields = [
+      ["cell_1", (p) => p.cells[0], "V", 2, "cell_1_voltage"],
+      ["cell_2", (p) => p.cells[1], "V", 2, "cell_2_voltage"],
+      ["temperature", (p) => p.temperature, "°C", 0, "temperature"],
+      ["mos", (p) => p.mos, "°C", 0, "temperature_mos"],
+      ["soc", (p) => p.soc, "%", 0, "soc"],
+      ["soh", (p) => p.soh, "%", 0, "soh"],
+    ];
+    return m.packs.flatMap((p) =>
+      fields.flatMap(([id, get, unit, dec, field]) => {
+        const why = this._oddReason(id, get(p), middle);
+        if (!why) return [];
+        const part = p.i ? this._t("pack", { n: p.i }) : this._t("main_unit");
+        const value = `${this._num(get(p), dec)} ${unit}`;
+        return [{ part, what: this._chartTitle(id), why, value, sensor: this._packName(p.i, field), chart: id }];
+      }),
+    );
+  }
+
+  /**
+   * The list on the Dashboard with what stands out, and why: first the events, and then the values. Different firmware
+   * is only in the view Data, because it is not a problem.
+   */
+  _attentionHtml(m) {
+    const inputs = m.mppt
+      .filter((x) => this._inputProblem(x.event))
+      .map((x) => ({
+        part: `MPPT ${x.n}`,
+        what: this._t("h_event"),
+        value: this._state(x.event),
+        sensor: `mppt_${x.n}_event`,
+        chart: "solar",
+      }));
+    const alarms = this._alarms().map((x) => ({ ...x, value: this._state(x.state) }));
+    const list = [...alarms, ...inputs, ...this._oddValues(m)];
+    if (!list.length) return "";
+    const rows = list.map((x) =>
+      this._press(
+        "row",
+        `o:${x.sensor}`,
+        this._opens(x.sensor, x.chart),
+        `<span>${dynamisEsc(`${x.part}, ${x.what}`)}</span>` +
+          `${x.why ? `<small>${dynamisEsc(x.why)}</small>` : ""}<b>${dynamisEsc(x.value)}</b>`,
+      ),
+    );
+    return (
+      `<section class="tile stand"><h3>${dynamisIcon("warn")}${this._th("stands_out")}</h3>` +
+      `<div class="rows">${rows.join("")}</div></section>`
+    );
+  }
+
+  /** The packs with other firmware than most packs. Without a version that most packs have, all packs differ. */
+  _oddFirmware(values) {
+    // The main unit has firmware of its own, so only the packs are compared with each other.
+    const list = values.slice(1).filter((v) => v !== null);
+    const usual = list.find((v) => list.filter((x) => x === v).length > list.length / 2);
+    const differ = new Set(list).size > 1;
+    return values.map((v, k) => differ && k > 0 && v !== null && v !== usual);
+  }
+
+  /** The message in place of the values: the card loads, finds no sensors, or the battery does not answer. */
+  _statusHtml(status) {
+    if (status === "loading")
+      return `<div class="load" role="status" aria-label="${this._th("st_loading")}">${"<i></i>".repeat(5)}</div>`;
+    const id = this._id("battery_operating_state");
+    const state = this._hass.states[id];
+    const since = status === "off" && state ? new Date(state.last_changed) : null;
+    const when = () => (Date.now() - since > 6 * DYNAMIS_DAY_MS ? this._day(since) : this._moment(since));
+    const wall = this._view() === "wall";
+    const traces =
+      status === "off" && !wall && this._tabsHtml()
+        ? `<button type="button" class="btn" data-k="view" data-v="traces" data-f="off">${this._th("st_off_traces")}</button>`
+        : "";
+    return (
+      `<section class="tile msg" role="status">${dynamisIcon("no_battery")}<h3>${this._th(`st_${status}`)}</h3>` +
+      `<p>${this._th(`st_${status}_d`, { id })}</p>` +
+      `${since && !Number.isNaN(since.getTime()) ? `<p class="soft">${this._th("st_off_since", { t: when() })}</p>` : ""}` +
+      `${traces}</section>`
+    );
+  }
+}
+
 // --- src/card/tables.js ---
 
 // The view Data: every sensor in tables, with the API key and a filter. Mixed into DynamisCard (see
@@ -6833,9 +7087,9 @@ class DynamisCardTables {
   }
 
   /** A value in a table: a button that opens the history of its sensor. */
-  _cell(name, html, tone = "") {
+  _cell(name, html) {
     return (
-      `<td><button type="button" class="vb${tone ? ` ${tone}` : ""}" data-e="${dynamisEsc(this._id(name))}" ` +
+      `<td><button type="button" class="vb" data-e="${dynamisEsc(this._id(name))}" ` +
       `data-f="d:${name}">${html}</button></td>`
     );
   }
@@ -6852,33 +7106,17 @@ class DynamisCardTables {
     return `<div class="tw"><table aria-label="${this._th(name)}"><thead><tr>${th}</tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 
-  _median(list) {
-    const s = list.filter((x) => x !== null).sort((a, b) => a - b);
-    if (!s.length) return null;
-    const i = Math.floor(s.length / 2);
-    return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2;
-  }
-
   _packTable(m) {
-    const c = this._config;
     const text = ["state", "electric_heating_state", "bms_firmware_version", "dc_dc_firmware_version", "serial_number"];
     const dec = { voltage: 1, current: 2, power: 0, cell_1_voltage: 2, cell_2_voltage: 2 };
     const ids = m.packs.map((p) => p.i);
     const fields = ["state", "soc", "soh", "power", ...Object.keys(DYNAMIS_PACK_KEYS).slice(3)];
-    const cellMid = this._median(m.packs.flatMap((p) => p.cells));
-    const socMid = this._median(m.packs.map((p) => p.soc));
-    /** True when a value stands out, see the options `limit_*`. */
-    const odd = (field, v, all, k) => {
-      if (v === null) return false;
-      if (field.startsWith("cell_")) return Math.abs(v - cellMid) >= c.limit_cell_spread - 1e-9;
-      if (field === "soc") return Math.abs(v - socMid) >= c.limit_charge_spread;
-      if (field === "soh") return v < c.limit_health_low;
-      if (field === "temperature") return v <= c.limit_temperature_low || v >= c.limit_temperature_high;
-      if (field === "temperature_mos") return v >= c.limit_electronics_high;
-      if (field === "state") return v === "Protection";
-      // The main unit has firmware of its own, so only the packs are compared with each other.
-      if (field.endsWith("firmware_version")) return k > 0 && all.slice(1).some((x) => x !== null && x !== v);
-      return false;
+    const middle = this._middleNow(m);
+    const charts = Object.fromEntries(Object.entries(DYNAMIS_TRACE_FIELDS).map(([chart, field]) => [field, chart]));
+    /** Why a value stands out, see the options `limit_*`. */
+    const reason = (field, v) => {
+      if (field === "state") return v === "Protection" ? this._t("why_protection") : "";
+      return this._oddReason(charts[field], v, middle);
     };
     let rows = "";
     for (const field of fields) {
@@ -6894,17 +7132,18 @@ class DynamisCardTables {
             : this._val(this._packName(i, field)),
       );
       if (vals.every((v) => v === null)) continue;
+      const firmware = field.endsWith("firmware_version") ? this._oddFirmware(vals) : [];
       const cells = vals.map((v, k) => {
         const show = isText ? dynamisEsc(this._state(v)) : this._num(v, dec[field] || 0);
         const name = this._packName(ids[k], field);
         const sensor = field === "power" ? this._sensorOr(name, this._packName(ids[k], "voltage")) : name;
-        return this._cell(sensor, show, odd(field, v, vals, k) ? "odd" : "");
+        return this._cell(sensor, this._flag(firmware[k] ? this._t("why_firmware") : reason(field, v), show));
       });
       rows += `<tr><th scope="row">${this._th("p_" + field)}</th>${cells.join("")}</tr>`;
     }
     if (!rows) return "";
     const head = ["", ...ids.map((i) => i || this._th("main"))];
-    return this._section("t_packs", this._th("stands_out"), this._table("t_packs", head, rows), "packs");
+    return this._section("t_packs", "", this._table("t_packs", head, rows), "packs");
   }
 
   _mpptTable(m) {
@@ -6913,12 +7152,11 @@ class DynamisCardTables {
       const keys = Object.values(DYNAMIS_MPPT_KEYS).map((k) => k[x.n - 1]);
       if (!this._match(`MPPT ${x.n}`, this._t("t_mppt"), keys)) continue;
       const c = (field, v, d, u) => this._cell(`mppt_${x.n}_${field}`, v === null ? "–" : `${this._num(v, d)} ${u}`);
-      // An input without a panel reports "Disconnected"; that is normal, so only other events stand out.
-      const odd = x.event !== null && !["No Events", "Disconnected"].includes(x.event);
+      const why = this._inputProblem(x.event) ? this._t("why_event") : "";
       rows +=
         `<tr><th scope="row">MPPT ${x.n}</th>${c("voltage", x.voltage, 1, "V")}${c("current", x.current, 2, "A")}` +
         `${c("power", x.power, 0, "W")}${c("temperature", x.temperature, 0, "°C")}` +
-        `${this._cell(`mppt_${x.n}_event`, dynamisEsc(this._state(x.event)), odd ? "odd" : "")}</tr>`;
+        `${this._cell(`mppt_${x.n}_event`, this._flag(why, dynamisEsc(this._state(x.event))))}</tr>`;
     }
     if (!rows) return "";
     const head = ["", ...["h_voltage", "h_current", "h_power", "h_temp", "h_event"].map((k) => this._th(k))];
@@ -6952,10 +7190,10 @@ class DynamisCardTables {
         return unit === "min" ? dynamisEsc(this._dur(v)) : `${this._num(v * factor, dec)} ${unit}`;
       };
       const html = unit ? number() : dynamisEsc(this._state(v));
-      const odd = sensor === "inverter_event" && v !== null && v !== "No Events";
+      const why = this._alarms().some((x) => x.sensor === sensor) ? this._t("why_event") : "";
       rows +=
         `<tr><th scope="row">${this._th("r_" + sensor)}</th>` +
-        `${own ? this._ownCell(sensor, html) : this._cell(sensor, html, odd ? "odd" : "")}` +
+        `${own ? this._ownCell(sensor, html) : this._cell(sensor, this._flag(why, html))}` +
         `${own ? "" : `<td class="dim">${key}</td>`}</tr>`;
     }
     if (!rows) return "";
@@ -7762,8 +8000,9 @@ class DynamisCardHistory {
       solar: () => ["pv_output", total("solar"), ...[1, 2, 3, 4].map((n) => `mppt_${n}_power`)],
       charge: () => [total("charged"), total("discharged")],
       voltage: () => pack("voltage"),
-      cell_1: () => pack("cell_1_voltage"),
-      cell_2: () => pack("cell_2_voltage"),
+      // A cell is compared with all cells, see `_oddAt`.
+      cell_1: () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage")],
+      cell_2: () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage")],
       temperature: () => pack("temperature"),
       mos: () => pack("temperature_mos"),
       heating: () => pack("electric_heating_temperature"),
@@ -8201,7 +8440,7 @@ class DynamisCardCharts {
   _packChart({ s, packs }, field, { group, ...rest }) {
     const lines = packs
       .filter((i) => !this._hidden.has(i))
-      .map((i) => ({ v: s[`${field}_${i}`], c: `p${i}`, dash: DYNAMIS_DASH[i], name: this._packTitle(i) }));
+      .map((i) => ({ v: s[`${field}_${i}`], c: `p${i}`, dash: DYNAMIS_DASH[i], name: this._packTitle(i), pack: i }));
     const main = group ? lines.map((l) => l.v) : [];
     return {
       about: this._t(`about_${field}`),
@@ -8450,7 +8689,10 @@ class DynamisCardTraces {
 
   /** The name of a chart with a few words about it, and the names and values next to them. */
   _tileHead(c) {
-    const legend = c.legend.map((x) => `<span class="lg">${this._legendKey(x)}${dynamisEsc(x.name)} <b></b></span>`);
+    const legend = c.legend.map(
+      (x) =>
+        `<span class="lg">${this._legendKey(x)}${dynamisEsc(x.name)} <b>${dynamisIcon("warn")}<span></span></b></span>`,
+    );
     return (
       `<header><h3>${dynamisEsc(this._chartTitle(c.id))} <small class="ab">${dynamisEsc(c.about)}</small>` +
       `<small class="wh"></small></h3>${this._config.show_legend ? `<div class="lgs">${legend.join("")}</div>` : ""}</header>`
@@ -8493,7 +8735,7 @@ class DynamisCardTraces {
     const none = charts.length ? "" : `<p class="an">${this._th("tr_off")}</p>`;
     return (
       `<div class="tr${this._config.show_controls ? "" : " alone"}">${this._config.show_controls ? this._railHtml() : ""}` +
-      `<div class="traces"><p class="note" id="tnote" role="status"></p>` +
+      `<div class="traces"><p class="note" id="tnote" role="status">${dynamisIcon("warn")}<span data-keep></span></p>` +
       `<div class="plot" id="plot" role="group" aria-label="${this._th("traces_name")}">${charts.join("")}</div>${none}${this._zoomHtml()}` +
       `${charts.length ? `<p class="hint">${this._th("traces_hint")}</p>` : ""}` +
       `<p class="sr" id="thelp">${this._th("traces_help")}</p><p class="sr" id="say" aria-live="polite"></p></div></div>`
@@ -8826,7 +9068,11 @@ class DynamisCardTraces {
     const note = wrong ? "tr_failed" : wait ? "st_loading" : none ? "tr_none" : "";
     const el = this._el.main.querySelector("#tnote");
     const said = note ? this._t(note) : "";
-    if (el.textContent !== said) el.textContent = said;
+    const words = el.lastElementChild;
+    if (words.textContent !== said) words.textContent = said;
+    el.dataset.note = note;
+    // Without data there is nothing to see in the charts. They keep their place, so the card knows which ones to load.
+    plot.classList.toggle("gone", !!none || (wrong && !this._trace));
     // While another period loads, the previous one stays, but dimmed.
     plot.classList.toggle("busy", other);
     this._syncZoom();
@@ -8888,6 +9134,14 @@ class DynamisCardTraces {
     return `${c.id === "soc" ? this._charge(v, c.dec) : this._num(v, c.dec)} ${c.unit}`;
   }
 
+  /** Why a value of a pack stands out at a step, compared with the other packs at the same step. */
+  _oddAt(c, x, i) {
+    if (x.pack === undefined || i < 0) return "";
+    const { s, packs } = this._drawn;
+    const all = (field) => packs.map((p) => s[`${field}_${p}`][i]);
+    return this._oddReason(c.id, x.get(i), this._middle([...all("cell_1"), ...all("cell_2")], all("soc")));
+  }
+
   /** The latest step with values. After zooming in, it is the last one that shows, so the values fit the chart. */
   _lastStep() {
     const { last } = this._drawn;
@@ -8919,7 +9173,10 @@ class DynamisCardTraces {
       // On a narrow card the buttons scroll away, so there the time takes the place of the words about the chart.
       tile.querySelector(".wh").textContent = chosen && i >= 0 ? this._stepShort(i) : "";
       tile.querySelectorAll(".lg b").forEach((b, j) => {
-        b.textContent = this._legendValue(c, c.legend[j], i);
+        const why = this._oddAt(c, c.legend[j], i);
+        b.classList.toggle("odd", !!why);
+        b.title = why;
+        b.lastElementChild.textContent = this._legendValue(c, c.legend[j], i);
       });
       svg.classList.toggle("on", seen);
       this._showBar(svg, c, g.charts[c.id], seen ? i : -1);
@@ -8956,7 +9213,9 @@ class DynamisCardTraces {
     this._showAt();
     const c = say && this._series[say];
     if (!c) return;
-    const values = c.legend.filter((x) => !x.still).map((x) => `${x.name} ${this._legendValue(c, x, i)}`);
+    const values = c.legend
+      .filter((x) => !x.still)
+      .map((x) => [`${x.name} ${this._legendValue(c, x, i)}`, this._oddAt(c, x, i)].filter(Boolean).join(", "));
     this._el.main.querySelector("#say").textContent =
       `${this._stepText(i)}: ${this._chartTitle(c.id)}. ${values.join(", ")}`;
   }
@@ -9473,6 +9732,7 @@ dynamisMix(
   DynamisCardHolidays,
   DynamisCardWall,
   DynamisCardDashboard,
+  DynamisCardAttention,
   DynamisCardTables,
   DynamisCardReference,
   DynamisCardHelp,

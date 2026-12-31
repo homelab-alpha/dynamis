@@ -302,6 +302,8 @@ The street shows the charge of today, with a house for each hour.
 
 - A value that stands out is orange, with a warning sign. The limits are the
   options `limit_*`; `README.md` lists them.
+- On a cell, the orange value stands below the cell, because orange is hard to
+  read on its green fill.
 - A list on the Dashboard says what stands out, and why. A value that is orange
   without an explanation is not allowed.
 - Only what stops or limits the battery also shows in the header and on the wall

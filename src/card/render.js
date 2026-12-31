@@ -26,13 +26,17 @@ class DynamisCardRender {
     const view = this._view();
     // A wall display has no header, no buttons, and no footer.
     const wall = view === "wall";
-    // The keys and the help do not come from the battery, so they are there without an answer.
-    const ready = status === "ok" || (status !== "loading" && ["api", "help"].includes(view));
+    // The keys, the help, and the past do not come from the battery, so they are there without an answer.
+    const ready =
+      status === "ok" ||
+      (status !== "loading" && ["api", "help"].includes(view)) ||
+      (status === "off" && view === "traces");
     const m = status === "ok" ? this._model() : null;
     this._el.root.dataset.view = view;
-    if (this._put("head", wall ? "" : this._headHtml(m))) this._showTab();
+    if (this._put("head", wall ? "" : this._headHtml(m, status))) this._showTab();
     this._renderControls(ready);
     if (!ready) {
+      this._put("att", "");
       this._put("sum", "");
       this._put("main", wall ? this._wallStatus(status) : this._statusHtml(status));
       this._put("foot", "");
@@ -44,6 +48,7 @@ class DynamisCardRender {
     // Without the buttons of the views there is no way back from the traces.
     this._hasViews = this._tabsHtml() !== "";
     if (wall || (dashboard && (c.show_summary || c.show_stats))) this._loadToday();
+    this._put("att", dashboard ? this._attentionHtml(m) : "");
     this._put("sum", c.show_summary && dashboard ? this._streetTile(m) : "");
     if (traces) {
       this._loadDays();
@@ -80,12 +85,12 @@ class DynamisCardRender {
   }
 
   /** The logo and the title, the views, and what the user has to know. `m` is null without values of the battery. */
-  _headHtml(m) {
+  _headHtml(m, status) {
     const c = this._config;
     const brand = c.show_header
       ? `<div class="brand">${DYNAMIS_MARK}<span>${dynamisEsc(c.title || DYNAMIS_DEFAULTS.title)}</span></div>`
       : "";
-    return brand + this._tabsHtml() + (m ? this._sayHtml(m) : "");
+    return brand + this._tabsHtml() + this._sayHtml(m, status);
   }
 
   /** The buttons of the views, with a line before the extra ones. */
@@ -114,30 +119,18 @@ class DynamisCardRender {
   }
 
   /** The end of the header: a warning, and on a Dashboard without its summary the state and the charge. */
-  _sayHtml(m) {
-    const event = this._warning();
-    const alone = this._view() === "dashboard" && !this._config.show_summary;
+  _sayHtml(m, status) {
+    const event = m ? this._warning() : status === "loading" ? "" : this._t(`hd_${status}`);
+    const alone = m && this._view() === "dashboard" && !this._config.show_summary;
     if (!event && !alone) return "";
-    const warning = event ? `${dynamisIcon("warn")}${dynamisEsc(this._state(event))}` : "";
+    const warning = event ? `${dynamisIcon("warn")}${dynamisEsc(event)}` : "";
+    if (!alone) return `<div class="hs"><span class="hw" role="status">${warning}</span></div>`;
     const watt = m.state === "standby" || m.power === null ? "" : ` ${this._num(m.power)} W`;
     const level = Math.max(0, Math.min(100, m.soc || 0));
     return (
-      `<div class="hs"><span class="hw" role="status">${warning}</span>` +
-      (alone
-        ? `<span class="ht">${this._th(m.state)}${watt}</span><span class="lvl" aria-hidden="true">` +
-          `<span style="width:${level}%"></span></span><b>${this._charge(m.soc, m.socDec)} %</b>`
-        : "") +
-      `</div>`
-    );
-  }
-
-  _statusHtml(status) {
-    if (status === "loading")
-      return `<div class="status" role="status"><div class="st">${this._th("st_loading")}</div></div>`;
-    const id = this._id("battery_operating_state");
-    return (
-      `<div class="status" role="status">${dynamisIcon("warn")}<div class="st">${this._th("st_" + status)}</div>` +
-      `<div class="sd">${this._th(`st_${status}_d`, { id })}</div></div>`
+      `<div class="hs"><span class="hw" role="status">${warning}</span><span class="ht">${this._th(m.state)}${watt}</span>` +
+      `<span class="lvl" aria-hidden="true"><span style="width:${level}%"></span></span>` +
+      `<b>${this._charge(m.soc, m.socDec)} %</b></div>`
     );
   }
 }

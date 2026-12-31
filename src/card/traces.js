@@ -14,7 +14,10 @@ class DynamisCardTraces {
 
   /** The name of a chart with a few words about it, and the names and values next to them. */
   _tileHead(c) {
-    const legend = c.legend.map((x) => `<span class="lg">${this._legendKey(x)}${dynamisEsc(x.name)} <b></b></span>`);
+    const legend = c.legend.map(
+      (x) =>
+        `<span class="lg">${this._legendKey(x)}${dynamisEsc(x.name)} <b>${dynamisIcon("warn")}<span></span></b></span>`,
+    );
     return (
       `<header><h3>${dynamisEsc(this._chartTitle(c.id))} <small class="ab">${dynamisEsc(c.about)}</small>` +
       `<small class="wh"></small></h3>${this._config.show_legend ? `<div class="lgs">${legend.join("")}</div>` : ""}</header>`
@@ -57,7 +60,7 @@ class DynamisCardTraces {
     const none = charts.length ? "" : `<p class="an">${this._th("tr_off")}</p>`;
     return (
       `<div class="tr${this._config.show_controls ? "" : " alone"}">${this._config.show_controls ? this._railHtml() : ""}` +
-      `<div class="traces"><p class="note" id="tnote" role="status"></p>` +
+      `<div class="traces"><p class="note" id="tnote" role="status">${dynamisIcon("warn")}<span data-keep></span></p>` +
       `<div class="plot" id="plot" role="group" aria-label="${this._th("traces_name")}">${charts.join("")}</div>${none}${this._zoomHtml()}` +
       `${charts.length ? `<p class="hint">${this._th("traces_hint")}</p>` : ""}` +
       `<p class="sr" id="thelp">${this._th("traces_help")}</p><p class="sr" id="say" aria-live="polite"></p></div></div>`
@@ -390,7 +393,11 @@ class DynamisCardTraces {
     const note = wrong ? "tr_failed" : wait ? "st_loading" : none ? "tr_none" : "";
     const el = this._el.main.querySelector("#tnote");
     const said = note ? this._t(note) : "";
-    if (el.textContent !== said) el.textContent = said;
+    const words = el.lastElementChild;
+    if (words.textContent !== said) words.textContent = said;
+    el.dataset.note = note;
+    // Without data there is nothing to see in the charts. They keep their place, so the card knows which ones to load.
+    plot.classList.toggle("gone", !!none || (wrong && !this._trace));
     // While another period loads, the previous one stays, but dimmed.
     plot.classList.toggle("busy", other);
     this._syncZoom();
@@ -452,6 +459,14 @@ class DynamisCardTraces {
     return `${c.id === "soc" ? this._charge(v, c.dec) : this._num(v, c.dec)} ${c.unit}`;
   }
 
+  /** Why a value of a pack stands out at a step, compared with the other packs at the same step. */
+  _oddAt(c, x, i) {
+    if (x.pack === undefined || i < 0) return "";
+    const { s, packs } = this._drawn;
+    const all = (field) => packs.map((p) => s[`${field}_${p}`][i]);
+    return this._oddReason(c.id, x.get(i), this._middle([...all("cell_1"), ...all("cell_2")], all("soc")));
+  }
+
   /** The latest step with values. After zooming in, it is the last one that shows, so the values fit the chart. */
   _lastStep() {
     const { last } = this._drawn;
@@ -483,7 +498,10 @@ class DynamisCardTraces {
       // On a narrow card the buttons scroll away, so there the time takes the place of the words about the chart.
       tile.querySelector(".wh").textContent = chosen && i >= 0 ? this._stepShort(i) : "";
       tile.querySelectorAll(".lg b").forEach((b, j) => {
-        b.textContent = this._legendValue(c, c.legend[j], i);
+        const why = this._oddAt(c, c.legend[j], i);
+        b.classList.toggle("odd", !!why);
+        b.title = why;
+        b.lastElementChild.textContent = this._legendValue(c, c.legend[j], i);
       });
       svg.classList.toggle("on", seen);
       this._showBar(svg, c, g.charts[c.id], seen ? i : -1);
@@ -520,7 +538,9 @@ class DynamisCardTraces {
     this._showAt();
     const c = say && this._series[say];
     if (!c) return;
-    const values = c.legend.filter((x) => !x.still).map((x) => `${x.name} ${this._legendValue(c, x, i)}`);
+    const values = c.legend
+      .filter((x) => !x.still)
+      .map((x) => [`${x.name} ${this._legendValue(c, x, i)}`, this._oddAt(c, x, i)].filter(Boolean).join(", "));
     this._el.main.querySelector("#say").textContent =
       `${this._stepText(i)}: ${this._chartTitle(c.id)}. ${values.join(", ")}`;
   }

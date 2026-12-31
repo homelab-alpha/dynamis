@@ -126,7 +126,7 @@ class DynamisCardCharts {
   _packChart({ s, packs }, field, { group, ...rest }) {
     const lines = packs
       .filter((i) => !this._hidden.has(i))
-      .map((i) => ({ v: s[`${field}_${i}`], c: `p${i}`, dash: DYNAMIS_DASH[i], name: this._packTitle(i) }));
+      .map((i) => ({ v: s[`${field}_${i}`], c: `p${i}`, dash: DYNAMIS_DASH[i], name: this._packTitle(i), pack: i }));
     const main = group ? lines.map((l) => l.v) : [];
     return {
       about: this._t(`about_${field}`),

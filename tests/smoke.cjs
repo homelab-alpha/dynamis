@@ -719,7 +719,10 @@ async function testData() {
     const none = await part(page, "mppt_2_event", "d");
     check("an input without a panel shows its event", none === "Disconnected", none);
     check("serial numbers are hidden by default", !all.includes("TEST-") && !all.includes("Serial"), "found a serial");
-    const odd = () => page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".odd")].map((e) => e.dataset.f));
+    const odd = () =>
+      page.evaluate(() =>
+        [...window.card.shadowRoot.querySelectorAll("#main .odd")].map((e) => e.closest("[data-f]").dataset.f),
+      );
     check("nothing stands out for a healthy battery", (await odd()).length === 0, String(await odd()));
 
     await page.evaluate(() => window.card.shadowRoot.getElementById("flt").focus());
@@ -1070,6 +1073,10 @@ async function testHelp() {
 }
 
 async function testLimits() {
+  const orange = (page) =>
+    page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll("#main .odd")].map((e) => e.closest("[data-f]").dataset.f).join(),
+    );
   const cases = [
     ["battery_pack_1_soc", 40],
     ["battery_pack_1_soh", 70],
@@ -1085,14 +1092,21 @@ async function testLimits() {
       const before = battery()[sensor];
       await setStates(page, { [sensor]: value });
       const odd = await page.evaluate(() =>
-        [...window.card.shadowRoot.querySelectorAll(".odd")].map((e) => e.dataset.f),
+        [...window.card.shadowRoot.querySelectorAll("#main .odd")].map((e) => e.closest("[data-f]").dataset.f),
       );
       check(`${sensor} ${value} stands out`, String(odd) === `d:${sensor}`, String(odd));
       await setStates(page, { [sensor]: before });
     }
     await setStates(page, { battery_pack_1_bms_firmware_version: 11050 });
-    const packs = await page.evaluate(() => window.card.shadowRoot.querySelectorAll(".odd").length);
-    check("different firmware stands out on the packs, not on the main unit", packs === 2, String(packs));
+    const both = await orange(page);
+    check(
+      "without a version that most packs have, all packs stand out",
+      both === "d:battery_pack_1_bms_firmware_version,d:battery_pack_2_bms_firmware_version",
+      both,
+    );
+    await setStates(page, pack("battery_pack_3", {}));
+    const one = await orange(page);
+    check("only the pack with other firmware stands out", one === "d:battery_pack_1_bms_firmware_version", one);
     await setStates(page, { inverter_event: "Ground Fault" });
     check("an inverter event shows in the header", (await text(page, "#head")).includes("Ground Fault"));
   });
@@ -1105,8 +1119,6 @@ async function testLimits() {
     limit_temperature_high: 40,
     limit_electronics_high: 50,
   };
-  const orange = (page) =>
-    page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".odd")].map((e) => e.dataset.f).join());
   await withCard("own limits", { ...DATA, ...own }, {}, 1100, async (page) => {
     for (const [field, value, odd] of [
       ["cell_2_voltage", 3.4, false],
@@ -1128,6 +1140,180 @@ async function testLimits() {
       );
       await setStates(page, { [sensor]: battery()[sensor] });
     }
+  });
+}
+
+/** What stands out: the list on the Dashboard, the tiles, the traces, the header, and the wall display. */
+async function testAttention() {
+  const time = { now: "2026-12-27T14:20:00+01:00", statistics: "2026-11-20T00:00:00Z" };
+  const count = (page, sel) => page.evaluate((q) => window.card.shadowRoot.querySelectorAll(q).length, sel);
+  const act = (page, sel) => page.evaluate((q) => window.card.shadowRoot.querySelector(q).click(), sel);
+  /** The warning in the header. */
+  const head = async (page) => ((await count(page, ".hs")) ? text(page, ".hs") : "");
+  const list = (page) =>
+    page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".stand .row")].map((r) =>
+        [...r.children].map((c) => c.textContent).join(" | "),
+      ),
+    );
+  const flags = (page) =>
+    page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll("#main .odd")].map(
+        (e) => `${e.closest("[data-f]").dataset.f} ${e.textContent}`,
+      ),
+    );
+  const states = battery({
+    ...pack("battery_pack_3", { soc: 46, cell_1_voltage: 3.28 }),
+    ...pack("battery_pack_4", { soc: 54, temperature: 47 }),
+    battery_pack_1_temperature_mos: 63,
+    battery_pack_2_soh: 70,
+    mppt_3_event: "Short Circuit",
+  });
+  await withCard("what stands out", {}, { ...time, states }, 1100, async (page) => {
+    const got = await list(page);
+    const want = [
+      "MPPT 3, Event | Short Circuit",
+      "Pack 1, MOS temperature | 60 °C or warmer | 63 °C",
+      "Pack 2, SoH | below 80 % | 70 %",
+      "Pack 3, Cell 1 | 0.06 V below the other cells | 3.28 V",
+      "Pack 3, SoC | 9 % below the other packs | 46 %",
+      "Pack 4, Main temperature | 45 °C or warmer | 47 °C",
+    ];
+    check("the Dashboard lists what stands out, and why", got.join() === want.join(), got.join(" / "));
+    const tiles = await flags(page);
+    const values = [
+      "temp_mos:1 63 °C, 60 °C or warmer",
+      "m:soh:2 70 %, below 80 %",
+      "c1:3 3.28 V, 0.06 V below the other cells",
+      "m:soc:3 46 %, 9 % below the other packs",
+      "temp_main:4 47 °C, 45 °C or warmer",
+      "m:mppt_3 Short Circuit, an event of the battery",
+    ];
+    check("the same values are orange in the tiles", tiles.join() === values.join(), tiles.join(" / "));
+    const green = await page.evaluate(() => window.card.shadowRoot.querySelectorAll(".can .odd").length);
+    check("no orange on the green of a cell", green === 0, String(green));
+    check("a high value is not a warning in the header", (await head(page)) === "", await head(page));
+    await page.evaluate(() => window.card.shadowRoot.querySelector('[data-f="o:battery_pack_3_soc"]').click());
+    await page.waitForTimeout(80);
+    const focus = await page.evaluate(() => window.card.shadowRoot.activeElement.dataset.chart);
+    check("a row of the list opens its chart", focus === "soc", focus);
+    await open(page, "dashboard");
+    await setStates(page, battery({ ...pack("battery_pack_3", {}), ...pack("battery_pack_4", {}) }));
+    check("without them the list is gone", (await count(page, ".stand,.odd")) === 0);
+  });
+  await withCard("one pack", {}, { ...time, states: battery({ battery_pack_1_soc: 40 }) }, 1100, async (page) => {
+    const got = (await list(page)).join();
+    check(
+      "the charge is compared with the middle of all packs",
+      got === "Pack 1, SoC | 15 % below the other packs | 40 %",
+      got,
+    );
+  });
+  // The events.
+  await withCard(
+    "alarms",
+    {},
+    { ...time, states: battery({ battery_pack_2_state: "Protection" }) },
+    1100,
+    async (page) => {
+      check("a pack in protection shows in the header", (await head(page)) === "Pack 2: Protection", await head(page));
+      const tile = await page.evaluate(() => window.card.shadowRoot.querySelector('[data-f="p:2"]').textContent);
+      check("and in its tile", tile.startsWith("Protection"), tile);
+      await setStates(page, { system_event: "Current Limiting" });
+      check("an event of the system goes first", (await head(page)) === "Current Limiting", await head(page));
+      await setStates(page, { inverter_event: "Ground Fault" });
+      check("and an event of the inverter before that", (await head(page)) === "Ground Fault", await head(page));
+      const rows = await list(page);
+      const want = [
+        "Inverter, Event | Ground Fault",
+        "System, Event | Current Limiting",
+        "Pack 2, State | The pack protects itself | Protection",
+      ];
+      check("the list has all of them", rows.join() === want.join(), rows.join(" / "));
+      await setStates(page, {
+        system_event: "Grid Charging",
+        inverter_event: "No Events",
+        battery_pack_2_state: "Charging",
+      });
+      check("a normal event of the system is no alarm", (await list(page)).length === 0 && (await head(page)) === "");
+    },
+  );
+  const sensors = JSON.parse(fs.readFileSync(path.join(__dirname, "integration/sensors.json"), "utf8"));
+  const events = Object.values(sensors.find((s) => s.name.endsWith("Inverter Event")).codes);
+  await withCard("Dutch events", {}, { ...time, language: "nl" }, 1100, async (page) => {
+    const same = await page.evaluate((all) => all.filter((e) => window.card._state(e) === e), events);
+    check(`all ${events.length} events of the inverter have a Dutch text`, same.length === 0, same.join());
+  });
+  // The traces compare every pack at the same step.
+  const strict = { view: "traces", resolution_today: "15min", limit_cell_spread: 0.004, limit_temperature_high: 15 };
+  await withCard("orange in the traces", strict, time, 1100, async (page) => {
+    const odd = (id) =>
+      page.evaluate(
+        (tile) =>
+          [...window.card.shadowRoot.querySelectorAll(`[data-tile="${tile}"] .lg`)]
+            .map((e) =>
+              e.querySelector("b").classList.contains("odd")
+                ? `${e.textContent.trim()} (${e.querySelector("b").title})`
+                : "",
+            )
+            .filter(Boolean)
+            .join(),
+        id,
+      );
+    const cells = await odd("cell_1");
+    check(
+      "a cell stands out above its chart, with the reason",
+      /^Main 3\.\d\d V \(0\.\d\d V below the other cells\)/.test(cells),
+      cells,
+    );
+    await act(page, '[data-jump="temperature"]');
+    await page.waitForTimeout(150);
+    await page.evaluate(() => window.card._choose(2, true, "temperature"));
+    const night = await odd("temperature");
+    await page.evaluate(() => window.card._choose(50, true, "temperature"));
+    const noon = await odd("temperature");
+    const say = await text(page, "#say");
+    check(
+      "a value follows the chosen moment",
+      !night.includes("Pack 2") && noon.includes("Pack 2"),
+      `${night} / ${noon}`,
+    );
+    check("a screen reader gets the reason", say.includes("15 °C or warmer"), say);
+  });
+  // Messages.
+  const off = Object.fromEntries(Object.keys(battery()).map((k) => [k, "unavailable"]));
+  await withCard("no answer", {}, { ...time, states: off }, 1100, async (page) => {
+    check("the header says that there is no answer", (await head(page)) === "No answer", await text(page, "#head"));
+    const main = await text(page, "#main");
+    check("the message says since when", main.includes("No answer since 14:20."), main);
+    await act(page, '[data-f="off"]');
+    await page.waitForTimeout(100);
+    const chips = await page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".pk")].map((b) => b.textContent).join(),
+    );
+    check("the traces stay there, with all packs", (await count(page, "svg.c .li")) > 5 && chips === "Main,1,2", chips);
+    await open(page, "dashboard");
+    check("the Dashboard has the message again", (await text(page, "#main")).startsWith("The battery does not answer"));
+  });
+  await withCard("no answer on the wall", { kiosk: true }, { ...time, states: off }, 1280, async (page) => {
+    check("a wall display has no button", (await count(page, "button")) === 0 && (await count(page, ".msg")) === 1);
+  });
+  await withCard("no data", { view: "traces" }, time, 1100, async (page) => {
+    await page.evaluate(() => {
+      const { card } = window;
+      card._hass = { ...card._hass, callWS: async () => ({}) };
+      card._past.clear();
+      card._trace = null;
+      card._update();
+    });
+    await page.waitForTimeout(100);
+    const note = await text(page, "#tnote");
+    const shown = await page.evaluate(() => getComputedStyle(window.card.shadowRoot.querySelector("#plot")).visibility);
+    check(
+      "a period without data has a message in place of the charts",
+      note === "No data for this period." && shown === "hidden",
+      `${note} ${shown}`,
+    );
   });
 }
 
@@ -3112,6 +3298,7 @@ async function testEditor() {
     testReference,
     testHelp,
     testLimits,
+    testAttention,
     testUnavailable,
     testCalculated,
     testAverage,

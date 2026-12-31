@@ -34,6 +34,7 @@ card/holidays.js
 card/decorations.js
 card/wall.js
 card/dashboard.js
+card/attention.js
 card/tables.js
 card/reference.js
 card/help.js

@@ -22,8 +22,9 @@ class DynamisCardHistory {
       solar: () => ["pv_output", total("solar"), ...[1, 2, 3, 4].map((n) => `mppt_${n}_power`)],
       charge: () => [total("charged"), total("discharged")],
       voltage: () => pack("voltage"),
-      cell_1: () => pack("cell_1_voltage"),
-      cell_2: () => pack("cell_2_voltage"),
+      // A cell is compared with all cells, see `_oddAt`.
+      cell_1: () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage")],
+      cell_2: () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage")],
       temperature: () => pack("temperature"),
       mos: () => pack("temperature_mos"),
       heating: () => pack("electric_heating_temperature"),

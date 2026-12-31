@@ -61,7 +61,7 @@ class DynamisCardWall {
     const [title, parts] = this._headline(m, true);
     const event = this._warning();
     const more = event
-      ? `<span class="hw" role="status">${dynamisIcon("warn")}${dynamisEsc(this._state(event))}</span>`
+      ? `<span class="hw" role="status">${dynamisIcon("warn")}${dynamisEsc(event)}</span>`
       : parts
           .filter(Boolean)
           .map((x) => `<span>${dynamisEsc(x)}</span>`)

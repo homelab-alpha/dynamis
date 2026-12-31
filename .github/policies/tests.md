@@ -1,7 +1,7 @@
 # Tests
 
 - **Policy ID:** ENG-TEST-001
-- **Version:** 1.6.7
+- **Version:** 1.6.8
 - **Status:** Active
 - **Effective Date:** 2026-12-31
 - **Owner:** Homelab-Alpha
@@ -98,8 +98,8 @@ It covers, among others:
   today, and the chart that each value opens.
 - The header: the buttons of the views, the start view, and the warnings.
 - Missing battery packs, missing sensors, and a battery that does not answer.
-- The values that stand out, the calculated values, the views API and Help, and
-  the filter.
+- The values that stand out and the reasons, the events, and the messages.
+- The calculated values, the views API and Help, and the filter.
 - The sensors that the card opens: each one belongs to the integration, and the
   data view shows its key.
 - The traces: the twelve charts, the energy since midnight, the list of the
@@ -341,3 +341,4 @@ For more details on the linting setup, see
 | 1.6.5   | 2026-12-31 | Homelab-Alpha | Add the homes and the holidays.                                                       |
 | 1.6.6   | 2026-12-31 | Homelab-Alpha | Add the twelve charts of the traces.                                                  |
 | 1.6.7   | 2026-12-31 | Homelab-Alpha | Add the interfaces and the BK1600 of the view API.                                    |
+| 1.6.8   | 2026-12-31 | Homelab-Alpha | Add what stands out, the events, and the messages.                                    |

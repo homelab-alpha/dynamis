@@ -1,7 +1,7 @@
 # Tests
 
 - **Policy ID:** ENG-TEST-001
-- **Version:** 1.6.8
+- **Version:** 1.6.9
 - **Status:** Active
 - **Effective Date:** 2026-12-31
 - **Owner:** Homelab-Alpha
@@ -110,8 +110,9 @@ It covers, among others:
 - The homes of the wall display, the lights of the neighbors, the garden in
   every season, and the first and last moment of the holidays.
 - The display modes, and the layout on several widths, in English and Dutch.
-- The validation of the options, the options of older versions, and the visual
-  editor.
+- The validation of the options, and the options of older versions.
+- The visual editor: its pages, the search, the keyboard, wrong values, the
+  dates of the holidays, and a narrow dialog.
 
 ### Mocked Home Assistant
 
@@ -342,3 +343,4 @@ For more details on the linting setup, see
 | 1.6.6   | 2026-12-31 | Homelab-Alpha | Add the twelve charts of the traces.                                                  |
 | 1.6.7   | 2026-12-31 | Homelab-Alpha | Add the interfaces and the BK1600 of the view API.                                    |
 | 1.6.8   | 2026-12-31 | Homelab-Alpha | Add what stands out, the events, and the messages.                                    |
+| 1.6.9   | 2026-12-31 | Homelab-Alpha | Add the pages of the visual editor.                                                   |

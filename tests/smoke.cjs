@@ -3068,15 +3068,22 @@ async function testDutch() {
     const edEn = window.eval("DYNAMIS_ED_EN");
     const edNl = window.eval("DYNAMIS_ED_NL");
     const out = Object.keys(en).filter((k) => nl[k] === undefined);
-    for (const g of ["label", "hint", "opt", "ui"]) {
+    for (const g of ["label", "hint", "opt", "page", "group", "ui"]) {
       for (const k of Object.keys(edEn[g])) if (edNl[g][k] === undefined) out.push(`${g}.${k}`);
     }
-    const form = window.eval("DYNAMIS_FORM");
-    for (const s of form) {
-      if (!edNl.section[s.title]) out.push(`section.${s.title}`);
-      for (const r of s.rows) if (!edEn.label[r.k] || !edEn.hint[r.k]) out.push(`row.${r.k}`);
+    const pages = window.eval("DYNAMIS_PAGES");
+    const options = [];
+    for (const page of pages) {
+      if (!edEn.page[page.id]) out.push(`page.${page.id}`);
+      for (const group of page.groups) {
+        if (!edEn.group[group.id]) out.push(`group.${group.id}`);
+        for (const r of group.rows) {
+          options.push(r.k);
+          if (!edEn.label[r.k] || !edEn.hint[r.k]) out.push(`row.${r.k}`);
+        }
+      }
     }
-    const options = form.flatMap((s) => s.rows.map((r) => r.k));
+    if (new Set(options).size !== options.length) out.push("an option is there twice");
     for (const k of Object.keys(window.eval("DYNAMIS_DEFAULTS"))) if (!options.includes(k)) out.push(`option.${k}`);
     const tables = window.eval("DYNAMIS_TABLES");
     for (const rows of Object.values(tables)) for (const [k] of rows) if (!en[`r_${k}`]) out.push(`r_${k}`);
@@ -3166,107 +3173,230 @@ async function testConfig() {
 }
 
 async function testEditor() {
-  const { browser, page, errors } = await launch({ width: 500, height: 900 });
+  const { browser, page, errors } = await launch({ width: 420, height: 900 });
+  await page.clock.setFixedTime(new Date("2026-12-31T12:00:00+01:00"));
   await installEditor(page);
   const act = (sel) => page.evaluate((s) => window.ed.shadowRoot.querySelector(s).click(), sel);
   const last = () => page.evaluate(() => window.changes[window.changes.length - 1]);
+  const count = (sel) => page.evaluate((s) => window.ed.shadowRoot.querySelectorAll(s).length, sel);
+  const texts = (sel) =>
+    page.evaluate(
+      (s) => [...window.ed.shadowRoot.querySelectorAll(s)].map((e) => e.innerText.replace(/\s+/g, " ").trim()),
+      sel,
+    );
+  const rows = () =>
+    page.evaluate(() => [...window.ed.shadowRoot.querySelectorAll("[data-row]")].map((e) => e.dataset.row).join());
+  const config = (c) => page.evaluate((x) => window.ed.setConfig({ type: "custom:dynamis-card", ...x }), c);
+  const go = async (id) => {
+    if (await count('[data-act="back"]')) await act('[data-act="back"]');
+    if (id) await act(`[data-page="${id}"]`);
+  };
+  const focus = () =>
+    page.evaluate(() => {
+      const el = window.ed.shadowRoot.activeElement;
+      return el ? el.dataset.page || el.dataset.b || el.id || el.tagName : "";
+    });
+  // The menu and the pages.
+  const menu = await texts(".link");
+  check("the menu has seven pages", menu.length === 7 && menu[0].startsWith("Battery Sensors"), menu.join(" / "));
+  await go("general");
+  check("a page puts the focus on its title", (await focus()) === "H2", await focus());
   await act('[data-k="view"][data-v="traces"]');
   check("the editor sets the start view", (await last()).view === "traces");
-  const serials = () => page.evaluate(() => window.ed.shadowRoot.querySelector('[data-b="show_serials"]').disabled);
-  const without = await serials();
+  check("the serial numbers belong to the view Data", !(await rows()).includes("show_serials"), await rows());
   await act('[data-b="show_data"]');
-  check("the serial numbers belong to the view Data", without && !(await serials()) && (await last()).show_data);
-  const shut = await page.evaluate(() => window.ed.shadowRoot.querySelectorAll('.sec:not([data-open="true"])').length);
-  const azimuth = () => page.evaluate(() => window.ed.shadowRoot.querySelector('[data-n="panel_azimuth"]').disabled);
-  const before3 = await azimuth();
+  const child = await page.evaluate(() => window.ed.shadowRoot.querySelector('[data-row="show_serials"]').className);
+  check("with that view they show below it", child === "er child" && (await last()).show_data === true, child);
+  check("then the card can also start there", (await count('[data-k="view"][data-v="data"]')) === 1);
+  await act('[data-b="show_data"]');
+  check("a default is not saved", (await last()).show_data === undefined && (await last()).view === "traces");
+  await act('[data-k="time_format"][data-v="24"]');
+  check("AM and PM are not there with a 24-hour clock", !(await rows()).includes("axis_am_pm"));
+  await act('[data-b="show_header"]');
+  check(
+    "the title is gone while the header is off",
+    !(await rows()).includes("title") && (await last()).show_header === false,
+  );
+  // Escape goes back, and does not reach the dialog of Home Assistant.
+  await page.evaluate(() => {
+    window.escaped = 0;
+    window.addEventListener("keydown", (e) => (window.escaped += e.key === "Escape" ? 1 : 0));
+  });
+  await page.keyboard.press("Escape");
+  check("Escape goes back to the menu", (await focus()) === "general" && (await count(".link")) === 7, await focus());
+  check("and does not close the dialog", (await page.evaluate(() => window.escaped)) === 0);
+  await page.keyboard.press("Escape");
+  check("in the menu Escape does close it", (await page.evaluate(() => window.escaped)) === 1);
+  const changed = await texts('[data-page="general"] em');
+  check("the menu counts the changed options", changed.join() === "3 changed", changed.join());
+  await go("general");
+  await act('[data-act="reset"]');
+  const clean = JSON.stringify(await last());
+  check("a page goes back to its defaults", clean === '{"type":"custom:dynamis-card"}', clean);
+  check("without changes there is no button for that", (await count('[data-act="reset"]')) === 0);
+  // The search.
+  const find = async (word) => {
+    await page.evaluate((w) => {
+      const el = window.ed.shadowRoot.getElementById("find");
+      el.focus();
+      el.value = w;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    }, word);
+    return texts(".found h3, .found .t, .found .link > span");
+  };
+  await go("");
+  check("the search finds an option by its hint", (await find("burn-in")).join() === "Wall display,Pixel shift");
+  const legend = (await find("legend")).join();
+  check("and by its name", legend === "Traces,Legend", legend);
+  const days = (await find("easter")).join();
+  check("a list only shows the names that fit", days === "Holidays,Easter", days);
+  const degrees = (await find("degrees")).join();
+  check(
+    "an option that is not there leads to the one above it",
+    degrees === "Battery,Direction of the panels",
+    degrees,
+  );
+  const villa = (await find("villa")).join();
+  check("a home leads to its page", villa === "Wall display,Wall display The home, the lights, and the clock", villa);
+  await find("pixel");
+  await act('[data-b="pixel_shift"]');
+  check("a found option works", (await last()).pixel_shift === true && (await count(".found .er")) === 1);
+  check("no result says so", (await find("xyz")).length === 0 && (await texts(".none")).join() === "No setting found.");
+  await page.evaluate(() => window.ed.shadowRoot.getElementById("find").focus());
+  await page.keyboard.press("Escape");
+  check("Escape ends the search", (await count(".link")) === 7 && (await focus()) === "find", await focus());
+  // The homes.
+  await config({});
+  await go("wall");
+  const homes = await page.evaluate(() => {
+    const all = [...window.ed.shadowRoot.querySelectorAll(".homes button")];
+    return `${all.length} ${all.filter((b) => b.querySelectorAll("path").length > 5 && b.querySelector(".pane.on")).length}`;
+  });
+  check("every home has a picture with light", homes === "13 13", homes);
+  check("a home alone has no neighbors", !(await rows()).includes("show_neighbors"));
+  await page.evaluate(() => window.ed.shadowRoot.querySelector('[data-v="modern"]').focus());
+  for (let i = 0; i < 3; i += 1) await page.keyboard.press("ArrowRight");
+  const terraced = await page.evaluate(() => window.ed.shadowRoot.activeElement.dataset.v);
+  check("the arrow keys choose a home", terraced === "terraced" && (await last()).home_type === "terraced", terraced);
+  check("a building with more homes has neighbors", (await rows()).includes("show_neighbors"));
+  // The holidays.
+  await go("holidays");
+  const list = await texts('.er:has([data-d="holiday_days"])');
+  const first = list.slice(0, 3).join(" / ");
+  check(
+    "the holidays have their next date, with the first one on top",
+    list.length === 20 &&
+      first ===
+        "New Year Thursday, December 31, 2026 / Epiphany Wednesday, January 6, 2027 / Carnival Sunday, February 7, 2027",
+    first,
+  );
+  const on = () =>
+    page.evaluate(() =>
+      [...window.ed.shadowRoot.querySelectorAll('[data-d="holiday_days"][aria-checked="true"]')]
+        .map((b) => b.dataset.v)
+        .join(),
+    );
+  check("the editor shows the holidays of the country", (await on()) === "new_year,easter,christmas", await on());
+  await act('[data-d="holiday_days"][data-v="easter"]');
+  const less = JSON.stringify((await last()).holiday_days);
+  check("a holiday can be off", less === '["new_year","christmas"]', less);
+  await act('[data-d="holiday_days"][data-v="easter"]');
+  check("the automatic list is not saved", (await last()).holiday_days === undefined);
+  await act('[data-all="on"]');
+  check("all holidays can be on", (await last()).holiday_days.length === 20);
+  await act('[data-all="off"]');
+  check("and off", (await last()).holiday_days.length === 0 && (await on()) === "", await on());
+  await act('[data-k="holidays"][data-v="off"]');
+  check("without decorations there is no list", (await count("[data-d]")) === 0);
+  // The dates of the list are those on which the wall display has the decorations.
+  const dates = await page.evaluate(() => {
+    const next = window.eval("dynamisNextHolidays")(new Date(2027, 0, 7));
+    return Object.entries(next).map(([k, v]) => `${k} ${new Date(v).toISOString().slice(0, 10)}`);
+  });
+  const known = [
+    "epiphany 2028-01-06",
+    "easter 2027-03-28",
+    "kings_day 2027-04-27",
+    "princes_day 2027-09-21",
+    "veterans_day 2027-06-26",
+  ];
+  check(
+    "a day that is over has the date of next year",
+    dates.length === 20 && known.every((d) => dates.includes(d)),
+    dates.join(),
+  );
+  // The charts.
+  await config({});
+  await go("traces");
+  const charts = async () => count('[data-d="traces"][aria-checked="true"]');
+  const all = await charts();
+  await act('[data-d="traces"][data-v="voltage"]');
+  const left = (await last()).traces.length;
+  await act('[data-d="traces"][data-v="voltage"]');
+  check(
+    "the editor turns charts on and off",
+    all === 12 && left === 11 && (await last()).traces === undefined,
+    `${all} ${left}`,
+  );
+  const slide = (value, event) =>
+    page.evaluate(
+      ([v, e]) => {
+        const el = window.ed.shadowRoot.querySelector('[data-r="bar_opacity"]');
+        el.value = v;
+        el.dispatchEvent(new Event(e, { bubbles: true }));
+        return `${el.closest(".er").querySelector("b").textContent} ${window.changes.length}`;
+      },
+      [value, event],
+    );
+  const saved = await page.evaluate(() => window.changes.length);
+  const moving = await slide("40", "input");
+  check("the value moves along with the slider", moving === `40 % ${saved}`, moving);
+  await slide("40", "change");
+  check("and is saved at the end", (await last()).bar_opacity === 40);
+  // Fields.
+  const type = (sel, value) =>
+    page.evaluate(
+      ([q, v]) => {
+        const root = window.ed.shadowRoot;
+        root.querySelector(q).value = v;
+        root.querySelector(q).dispatchEvent(new Event("change", { bubbles: true }));
+        const el = root.querySelector(q);
+        return `${el.value} ${el.getAttribute("aria-invalid")} ${el.closest(".er").querySelector(".d").textContent}`;
+      },
+      [sel, value],
+    );
+  await go("battery");
+  const before = await page.evaluate(() => window.changes.length);
+  const wrong = await type('[data-t="entity_prefix"]', "Sensor.My Battery");
+  check(
+    "an invalid prefix is flagged and not saved",
+    wrong.startsWith("Sensor.My Battery true Enter the start") &&
+      before === (await page.evaluate(() => window.changes.length)),
+    wrong,
+  );
+  await type('[data-t="entity_prefix"]', "sensor.battery_");
+  check("a valid prefix is saved", (await last()).entity_prefix === "sensor.battery_");
+  await act('[data-k="packs"][data-v="3"]');
+  check("the number of packs is saved", String((await last()).packs) === "3");
   await page.evaluate(() => {
     const el = window.ed.shadowRoot.querySelector('[data-s="panel_direction"]');
     el.value = "custom";
     el.dispatchEvent(new Event("change", { bubbles: true }));
   });
-  check("the direction in degrees belongs to a direction of your own", before3 && !(await azimuth()));
-  // The list of the holidays, with all rows above it on.
-  const days = await page.evaluate(() => {
-    const ed = window.ed;
-    const root = ed.shadowRoot;
-    const chip = (name) => root.querySelector(`[data-d="holiday_days"][data-v="${name}"]`);
-    const list = () =>
-      [...root.querySelectorAll('[data-d="holiday_days"][aria-pressed="true"]')].map((b) => b.dataset.v).join();
-    const idle = (name) => root.querySelector(`.er[data-row="${name}"]`).classList.contains("off");
-    ed.setConfig({ type: "custom:dynamis-card" });
-    const out = { off: [idle("home_type"), idle("holidays"), idle("holiday_days"), idle("show_neighbors")].join() };
-    ed.setConfig({ type: "custom:dynamis-card", kiosk: true });
-    out.on = [idle("home_type"), idle("holidays"), idle("holiday_days"), idle("show_neighbors")].join();
-    ed.setConfig({ type: "custom:dynamis-card", kiosk: true, home_type: "terraced", holidays: "off" });
-    out.other = [idle("holiday_days"), idle("show_neighbors")].join();
-    ed.setConfig({ type: "custom:dynamis-card", kiosk: true });
-    out.start = list();
-    chip("easter").click();
-    out.less = JSON.stringify(ed._config.holiday_days);
-    chip("easter").click();
-    out.same = String(ed._config.holiday_days);
-    return out;
-  });
-  check("without a wall display its rows are off", days.off === "true,true,true,true", days.off);
-  check(
-    "with a wall display only the neighbors are off, for a home alone",
-    days.on === "false,false,false,true",
-    days.on,
-  );
-  check("a row can need a value of another option", days.other === "true,false", days.other);
-  // The list of the charts.
-  const charts = await page.evaluate(() => {
-    const ed = window.ed;
-    const chip = (name) => ed.shadowRoot.querySelector(`[data-d="traces"][data-v="${name}"]`);
-    ed.setConfig({ type: "custom:dynamis-card" });
-    const count = ed.shadowRoot.querySelectorAll('[data-d="traces"][aria-pressed="true"]').length;
-    chip("voltage").click();
-    const less = ed._config.traces.length;
-    chip("voltage").click();
-    return `${count} ${less} ${ed._config.traces}`;
-  });
-  check("the editor turns charts on and off", charts === "12 11 undefined", charts);
-  check("the editor shows the holidays of the country", days.start === "new_year,easter,christmas", days.start);
-  check("a holiday can be off", days.less === '["new_year","christmas"]', days.less);
-  check("the automatic list is not saved", days.same === "undefined", days.same);
-  check("every section of the editor starts open", shut === 0, String(shut));
-  await act('[data-b="show_header"]');
-  const off = await page.evaluate(() => window.ed.shadowRoot.querySelector('[data-t="title"]').disabled);
-  check("the title is off while the header is off", off && (await last()).show_header === false);
-  const type = (value) =>
-    page.evaluate((v) => {
-      const el = window.ed.shadowRoot.querySelector('[data-t="entity_prefix"]');
-      el.value = v;
-      el.dispatchEvent(new Event("change", { bubbles: true }));
-      return [el.getAttribute("aria-invalid"), window.changes.length];
-    }, value);
-  const before = await page.evaluate(() => window.changes.length);
-  const wrong = await type("Sensor.My Battery");
-  check("an invalid prefix is flagged and not saved", wrong[0] === "true" && wrong[1] === before, String(wrong));
-  await type("sensor.battery_");
-  const number = (key, value) =>
-    page.evaluate(
-      ([k, v]) => {
-        const el = window.ed.shadowRoot.querySelector(`[data-n="${k}"]`);
-        el.value = v;
-        el.dispatchEvent(new Event("change", { bubbles: true }));
-        return `${el.getAttribute("aria-invalid")} ${window.ed.shadowRoot.getElementById(`d-${k}`).textContent}`;
-      },
-      [key, value],
-    );
-  await number("limit_temperature_low", "-5");
+  const whole = await type('[data-n="panel_azimuth"]', "10.5");
+  check("an invalid number is flagged", whole === "10.5 true Enter a whole number from 0 to 359.", whole);
+  check("and not saved", (await last()).panel_azimuth === undefined);
+  await act('[data-k="packs"][data-v="2"]');
+  const stay = await page.evaluate(() => window.ed.shadowRoot.querySelector('[data-n="panel_azimuth"]').value);
+  check("it stays in its field after another change", stay === "10.5", stay);
+  await go("limits");
+  await type('[data-n="limit_temperature_low"]', "-5");
   check("a limit below zero is saved", (await last()).limit_temperature_low === -5);
-  await number("limit_cell_spread", "0,05");
+  await type('[data-n="limit_cell_spread"]', "0,05");
   check("a number with a decimal comma is saved", (await last()).limit_cell_spread === 0.05);
-  await number("bar_opacity", "40");
-  check("the opacity of the bars is saved", (await last()).bar_opacity === 40);
-  const whole = await number("line_opacity", "10.5");
-  check(
-    "an invalid number is flagged and not saved",
-    whole === "true Enter a whole number from 0 to 100." && (await last()).line_opacity === undefined,
-    whole,
-  );
-  check("a valid prefix is saved", (await last()).entity_prefix === "sensor.battery_");
+  await type('[data-n="limit_cell_spread"]', "");
+  const back = await page.evaluate(() => window.ed.shadowRoot.querySelector('[data-n="limit_cell_spread"]').value);
+  check("an empty field is the default again", (await last()).limit_cell_spread === undefined && back === "0.03", back);
   const valid = await page.evaluate(
     (c) => {
       try {
@@ -3281,6 +3411,28 @@ async function testEditor() {
   check("the card accepts the config of the editor", valid === true, String(valid));
   check("the editor raises no page errors", errors.length === 0, errors.join(" | "));
   await browser.close();
+  // Every page fits in a narrow dialog, in both languages.
+  for (const language of ["en", "nl"]) {
+    const small = await launch({ width: 320, height: 900 });
+    await installEditor(small.page, { panel_direction: "custom", show_data: true, home_type: "terraced" }, language);
+    const wide = await small.page.evaluate(() => {
+      const root = window.ed.shadowRoot;
+      const out = [];
+      for (const id of ["battery", "general", "dashboard", "traces", "limits", "wall", "holidays"]) {
+        root.querySelector(`[data-page="${id}"]`).click();
+        const edge = root.getElementById("ed").getBoundingClientRect().right + 0.5;
+        const bad = [...root.querySelectorAll("#ed *")].filter(
+          (e) => !e.closest("svg") && e.getBoundingClientRect().right > edge,
+        );
+        const cut = [...root.querySelectorAll(".seg button")].filter((e) => e.scrollWidth > e.clientWidth + 1);
+        if (bad.length + cut.length) out.push(`${id}: ${[...bad, ...cut][0].textContent.slice(0, 30)}`);
+        root.querySelector('[data-act="back"]').click();
+      }
+      return out.join();
+    });
+    check(`every page of the editor fits at 320 px, ${language}`, wide === "", wide);
+    await small.browser.close();
+  }
 }
 
 (async () => {

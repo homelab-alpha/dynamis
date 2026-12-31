@@ -95,7 +95,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.9";
+const DYNAMIS_VERSION = "0.13.0.10";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -173,6 +173,8 @@ const DYNAMIS_HOLIDAYS = [
   "christmas",
 ];
 const DYNAMIS_HOLIDAYS_ABROAD = ["new_year", "easter", "christmas"];
+/** How the visual editor writes a day. */
+const DYNAMIS_DATE_LONG = { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" };
 const DYNAMIS_MOTION = ["animated", "still", "off"];
 const DYNAMIS_PACKS = ["auto", "0", "1", "2", "3", "4", "5"];
 /** The first part of a sensor entity id: `sensor.` and lowercase letters, digits, and underscores. */

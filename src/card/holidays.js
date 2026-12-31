@@ -51,6 +51,21 @@ function dynamisHolidays({ year, month, day, hour }, light) {
     .map(([name, , picture]) => [name, picture]);
 }
 
+/** The next day of every holiday from today, as the start of that day in UTC. Good for a list, not for the hour. */
+function dynamisNextHolidays(now) {
+  const next = {};
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  // Every holiday comes back within 13 months. The hours are those at which one of them starts.
+  for (let n = 0; n < 400 && Object.keys(next).length < DYNAMIS_HOLIDAYS.length; n += 1) {
+    const date = new Date(today + n * DYNAMIS_DAY_MS);
+    const day = { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() };
+    for (const hour of [12, 18])
+      for (const light of [true, false])
+        for (const [name] of dynamisHolidays({ ...day, hour }, light)) next[name] = next[name] ?? date.getTime();
+  }
+  return next;
+}
+
 /** The holidays that show with `holiday_days: auto`: all of them in the Netherlands, and elsewhere those of most countries. */
 function dynamisOwnHolidays(hass) {
   const { country } = (hass && hass.config) || {};

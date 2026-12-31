@@ -1,34 +1,89 @@
-// Keeps the form and the config in step. Mixed into DynamisCardEditor (see editor/assemble.js).
+// Keeps the form and the config in step, and handles the input. Mixed into DynamisCardEditor (see editor/assemble.js).
 
 class DynamisCardEditorSync {
-  /** Marks a row invalid (red outline, message in place of the hint) or clears it. */
-  _flag(input, bad, msg) {
-    const row = input.closest(".er");
-    const d = row.querySelector(".d");
-    input.setAttribute("aria-invalid", String(bad));
-    row.classList.toggle("bad", bad);
-    d.textContent = bad ? msg : d.dataset.hint;
+  /** Attaches the event handlers once, on the root; the rows come and go. */
+  _wire(root) {
+    root.addEventListener("keydown", (e) => {
+      if (dynamisRadioKey(e)) return;
+      if (e.key !== "Escape" || !(this._page || this._find)) return;
+      // Escape goes back to the menu, and does not close the dialog of Home Assistant.
+      e.preventDefault();
+      e.stopPropagation();
+      if (this._page) this._open("");
+      else this._search("");
+    });
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const d = b.dataset;
+      if (d.page) this._open(d.page);
+      else if (d.act === "back") this._open("");
+      else if (d.act === "reset") this._reset();
+      else if (d.k) this._set(d.k, d.v);
+      else if (d.all) this._setList(d.of, d.all === "on" ? [...DYNAMIS_ROWS[d.of].o] : []);
+      else if (d.d) this._toggle(d.d, d.v);
+      else if (d.b) this._set(d.b, b.getAttribute("aria-checked") !== "true");
+    });
+    root.addEventListener("input", (e) => {
+      const t = e.target;
+      if (t.id === "find") this._search(t.value);
+      // The value moves along with the slider; the card gets it at the end.
+      else if (t.dataset.r) t.closest(".er").querySelector("b").textContent = `${t.value} %`;
+    });
+    root.addEventListener("change", (e) => {
+      const t = e.target;
+      const { s, r, t: text, n } = t.dataset;
+      if (s) this._set(s, t.value);
+      else if (r) this._set(r, Number(t.value));
+      else if (text) this._typed(text, t.value.trim(), this._checkText(text, t.value.trim()));
+      else if (n) this._typed(n, t.value.trim(), this._checkNumber(n, t.value.trim()));
+    });
   }
 
-  /** The number in a field: undefined when it is empty, false (and a message) when it is not valid. */
-  _number(input) {
-    const { min, max, int } = DYNAMIS_NUMBERS[input.dataset.n];
-    const text = input.value.trim().replace(",", ".");
-    const n = Number(text);
-    const ok = text === "" || (Number.isFinite(n) && n >= min && n <= max && (!int || Number.isInteger(n)));
-    const msg = this._e("ui", int ? "bad_int" : "bad_number");
-    this._flag(input, !ok, msg.replace("{min}", min).replace("{max}", max));
-    if (!ok) return false;
-    return text === "" ? undefined : n;
+  _search(text) {
+    this._find = text;
+    this._render();
   }
 
+  /** The value of a text, or a message when it is not allowed. */
+  _checkText(key, text) {
+    const bad = key === "entity_prefix" && text !== "" && !DYNAMIS_PREFIX.test(text);
+    return bad ? { text: this._e("ui", "bad_prefix") } : { value: text };
+  }
+
+  /** The value of a number, or a message when it is not allowed. An empty field is the default. */
+  _checkNumber(key, text) {
+    const { min, max, int } = DYNAMIS_NUMBERS[key];
+    const n = Number(text.replace(",", "."));
+    if (text === "") return { value: undefined };
+    if (Number.isFinite(n) && n >= min && n <= max && (!int || Number.isInteger(n))) return { value: n };
+    const say = this._e("ui", int ? "bad_int" : "bad_number");
+    return { text: say.replace("{min}", min).replace("{max}", max) };
+  }
+
+  /** Saves what the user typed. A value that is not allowed stays in its field with a message, and never reaches the card. */
+  _typed(key, typed, { value, text }) {
+    if (text) {
+      this._bad[key] = { typed, text };
+      this._render();
+      return;
+    }
+    delete this._bad[key];
+    this._set(key, value);
+  }
+
+  /** Saves an option. A default is not saved, so the config only has what the user changed. */
   _set(key, val) {
     const c = { ...this._config };
-    if (val === undefined || val === null || val === "") delete c[key];
+    if (val === undefined || val === "" || String(val) === String(DYNAMIS_DEFAULTS[key])) delete c[key];
     else c[key] = val;
-    this._config = c;
-    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: c }, bubbles: true, composed: true }));
-    this._sync();
+    this._save(c);
+  }
+
+  _save(config) {
+    this._config = config;
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
+    this._render();
   }
 
   /** The names that are on without a list in the config: all charts, and the holidays of the country. */
@@ -42,50 +97,51 @@ class DynamisCardEditorSync {
     return Array.isArray(v) ? v : this._ownList(key);
   }
 
-  /** Turns one name of a list on or off. The list goes away when it is the same as the automatic one. */
+  /** Turns one name of a list on or off. */
   _toggle(key, name) {
     const now = this._list(key);
-    const all = key === "traces" ? DYNAMIS_TRACES : DYNAMIS_HOLIDAYS;
-    const next = all.filter((d) => (d === name ? !now.includes(d) : now.includes(d)));
+    this._setList(key, DYNAMIS_ROWS[key].o.filter((d) => (d === name ? !now.includes(d) : now.includes(d)))); // prettier-ignore
+  }
+
+  /** Saves a list. It goes away when it is the same as the automatic one. */
+  _setList(key, next) {
     this._set(key, String(next) === String(this._ownList(key)) ? undefined : next);
   }
 
   /** Whether a row has no effect, because the option above it is off or has another value, or has no effect itself. */
-  _idle(row) {
-    const { dep, is } = row.dataset;
+  _idle({ dep, is }) {
     if (!dep) return false;
     const value = this._val(dep);
-    const on = is ? is.split(",").includes(String(value)) : !!value;
-    const above = this.shadowRoot.querySelector(`.er[data-row="${dep}"]`);
-    return !on || (!!above && this._idle(above));
+    return !(is ? is.includes(String(value)) : value) || this._idle(DYNAMIS_ROWS[dep]);
   }
 
-  /** Updates values in place so inputs keep focus while the user types. */
+  /** The text of a field: what the user typed when it is not allowed, and otherwise the value with a comma in Dutch. */
+  _shown(key) {
+    if (this._bad[key]) return this._bad[key].typed;
+    const v = String(this._val(key) ?? "");
+    return DYNAMIS_NUMBERS[key] && this._lang() === "nl" ? v.replace(".", ",") : v;
+  }
+
+  /** Puts the values in the controls. A field in which the user types stays as it is. */
   _sync() {
     const root = this.shadowRoot;
-    root.querySelectorAll(".seg").forEach((seg) => {
-      const btns = [...seg.querySelectorAll("button")];
-      const idx = btns.findIndex((b) => b.dataset.v === String(this._val(seg.dataset.g)));
-      btns.forEach((b, i) => b.setAttribute("aria-checked", String(i === idx)));
-      dynamisRadioTabs(btns, idx);
-      seg.style.setProperty("--i", Math.max(0, idx));
-      seg.classList.toggle("none", idx < 0);
+    const each = (sel, set) => root.querySelectorAll(sel).forEach(set);
+    each("[data-g]", (group) => {
+      const all = [...group.querySelectorAll("button")];
+      const idx = all.findIndex((b) => b.dataset.v === String(this._val(group.dataset.g)));
+      all.forEach((b, i) => b.setAttribute("aria-checked", String(i === idx)));
+      dynamisRadioTabs(all, idx);
+      group.style.setProperty("--i", Math.max(0, idx));
+      group.classList.toggle("none", idx < 0);
     });
-    root.querySelectorAll("[data-b]").forEach((b) => b.setAttribute("aria-checked", String(!!this._val(b.dataset.b))));
-    root
-      .querySelectorAll("[data-d]")
-      .forEach((b) => b.setAttribute("aria-pressed", String(this._list(b.dataset.d).includes(b.dataset.v))));
-    root.querySelectorAll("[data-s]").forEach((el) => (el.value = String(this._val(el.dataset.s))));
-    root.querySelectorAll("[data-t],[data-n]").forEach((el) => {
-      // A field with an invalid entry keeps what the user typed, so the message stays next to it.
-      if (el === root.activeElement || el.getAttribute("aria-invalid") === "true") return;
-      el.value = this._config[el.dataset.t || el.dataset.n] ?? "";
+    each("[data-b]", (b) => b.setAttribute("aria-checked", String(!!this._val(b.dataset.b))));
+    each("[data-d]", (b) => b.setAttribute("aria-checked", String(this._list(b.dataset.d).includes(b.dataset.v))));
+    each("[data-s]", (el) => (el.value = String(this._val(el.dataset.s))));
+    each("[data-r]", (el) => (el.value = String(this._val(el.dataset.r))));
+    each("[data-t],[data-n]", (el) => {
+      if (el !== root.activeElement) el.value = this._shown(el.dataset.t || el.dataset.n);
     });
-    // Rows that depend on another option are greyed out and inert while it is off.
-    root.querySelectorAll(".er[data-dep]").forEach((row) => {
-      const off = this._idle(row);
-      row.classList.toggle("off", off);
-      row.querySelectorAll("input,select,button").forEach((el) => (el.disabled = off));
-    });
+    const find = root.getElementById("find");
+    if (find && find !== root.activeElement) find.value = this._find;
   }
 }

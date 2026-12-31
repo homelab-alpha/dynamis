@@ -109,9 +109,10 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   dashboard. The card has no runtime dependencies.
 - The design follows `docs/design_guidelines.md`. Read it before every UI
   change.
-- A new option needs a default (`src/core/shared.js`), a row (`form.js`), a
-  label and a hint in English and Dutch, validation in `setConfig`, a line in
-  the header comment (`src/core/base.js`), a row in `README.md`, and a test.
+- A new option needs a default (`src/core/shared.js`), a row
+  (`src/editor/form.js`), a label and a hint in English and Dutch, validation in
+  `setConfig`, a line in the header comment (`src/core/base.js`), a row in
+  `README.md`, and a test.
 - On a `dev/v<major>.<minor>.<patch>/...` branch `DYNAMIS_VERSION`
   (`src/core/base.js`) has a fourth number that every update raises (`0.2.0.1`).
   `manifest.json` has the same version. Set the final version before the merge;

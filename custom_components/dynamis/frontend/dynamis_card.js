@@ -100,7 +100,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.9";
+const DYNAMIS_VERSION = "0.13.0.10";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -178,6 +178,8 @@ const DYNAMIS_HOLIDAYS = [
   "christmas",
 ];
 const DYNAMIS_HOLIDAYS_ABROAD = ["new_year", "easter", "christmas"];
+/** How the visual editor writes a day. */
+const DYNAMIS_DATE_LONG = { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" };
 const DYNAMIS_MOTION = ["animated", "still", "off"];
 const DYNAMIS_PACKS = ["auto", "0", "1", "2", "3", "4", "5"];
 /** The first part of a sensor entity id: `sensor.` and lowercase letters, digits, and underscores. */
@@ -2932,6 +2934,22 @@ button:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-v
   .seg .th{box-shadow:0 0 0 1.5px var(--label)}}
 `;
 
+// --- src/styles/home_css.js ---
+
+// Styles of a home (DYNAMIS_CSS_HOME), for the wall display and for its picture in the visual editor.
+
+const DYNAMIS_CSS_HOME = `
+.scene path{stroke-linejoin:round}
+.scene .b1{fill:var(--w-top)}.scene .b2{fill:var(--w-front)}.scene .b3{fill:var(--w-side)}
+.scene .edge{fill:none;stroke:var(--w-edge);stroke-width:1.2}
+.scene .pane{fill:var(--w-pane)}.scene .pane.on{fill:var(--w-lit)}
+.scene .rf{fill:var(--o-roof)}.scene .rs{fill:var(--o-roof-side)}
+.scene :is(.rail,.wave,.branch,.cable,.pole,.iron){fill:none;stroke-linecap:round}
+.scene .rail{stroke:var(--o-rail);stroke-width:1.2}.scene .wave{stroke:var(--o-wave);stroke-width:1.6;opacity:.8}
+.scene .pool{fill:var(--o-pool)}.scene .water{fill:var(--o-water)}
+.scene .shadow{fill:#000;opacity:.3}.scene .dim{fill:#000;fill-opacity:.2}
+`;
+
 // --- src/styles/card_css.js ---
 
 // CSS of the card (DYNAMIS_CSS).
@@ -3267,9 +3285,7 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 ha-card:has([data-mode="wall"]){border-radius:0;--ha-card-border-radius:0}
 .wall>*{transform:translate(var(--sx,0px),var(--sy,0px));transition:transform 1.2s ease}
 .scene{display:block;flex:1 1 0;min-height:0;width:100%}
-.scene path{stroke-linejoin:round}.scene .floor{fill:none;stroke:var(--w-floor)}
-.scene .b1{fill:var(--w-top)}.scene .b2{fill:var(--w-front)}.scene .b3{fill:var(--w-side)}
-.scene .edge{fill:none;stroke:var(--w-edge);stroke-width:1.2}
+${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .scene :is(.groove,.glow,.beam,.pulse,.track,.level,.led,.vent,.lattice,.leg,.cross,.mast,.lead,.key){fill:none}
 .scene .groove{stroke:var(--w-groove);stroke-width:3}
 .scene :is(.glow,.beam){stroke:var(--c)}.scene .glow{stroke-opacity:.2;stroke-linecap:round}.scene .beam{stroke-opacity:.75}
@@ -3277,21 +3293,16 @@ ha-card:has([data-mode="wall"]){border-radius:0;--ha-card-border-radius:0}
 .scene .back{animation-direction:reverse}@keyframes beam{to{stroke-dashoffset:-160}}
 .scene :is(.track,.level){stroke-width:4;stroke:var(--w-track)}.scene .level{stroke:var(--lamp)}
 .scene .led{stroke:var(--c);stroke-width:3}.scene .vent{stroke:var(--w-vent);stroke-width:1.5}
-.scene .pane{fill:var(--w-pane)}.scene .pane.on{fill:var(--w-lit)}
 .scene .glass{fill:var(--w-glass);stroke:var(--w-frame);stroke-width:2}.scene .glass.on{fill:var(--w-sun)}
 .scene .lattice{stroke:#fff;stroke-opacity:.28;stroke-width:1.2}.scene .leg{stroke:var(--w-leg);stroke-width:3}
 .scene .cross{stroke:#fff;stroke-opacity:.75;stroke-width:3;stroke-linecap:round}
 .scene .mast{stroke:var(--w-mast);stroke-width:2;stroke-linecap:round}
 .scene .base{fill:var(--w-groove);opacity:.6}.scene .base.on{fill:var(--grid);opacity:.45}
 .scene .plug{stroke:var(--label);stroke-width:3;stroke-linecap:round}
-.scene .rf{fill:var(--o-roof)}.scene .rs{fill:var(--o-roof-side)}
-.scene :is(.rail,.wave,.branch,.cable,.pole,.iron){fill:none;stroke-linecap:round}
-.scene .rail{stroke:var(--o-rail);stroke-width:1.2}.scene .wave{stroke:var(--o-wave);stroke-width:1.6;opacity:.8}
 .scene .branch{stroke:var(--o-branch);stroke-width:2.4}.scene .cable{stroke:var(--o-cable);stroke-width:2}
 .scene .pole{stroke:var(--o-pole);stroke-width:3}.scene .iron{stroke:var(--o-iron)}
-.scene .pool{fill:var(--o-pool)}.scene .water{fill:var(--o-water)}.scene .lamp{fill:var(--o-beam)}
+.scene .lamp{fill:var(--o-beam)}
 .scene .wheel{fill:var(--o-wheel);stroke:var(--o-hub);stroke-width:1.5}.scene .ready{fill:var(--lamp)}
-.scene .shadow{fill:#000;opacity:.3}.scene .dim{fill:#000;fill-opacity:.2}
 .leaf-spring{fill:var(--o-spring)}.leaf-summer{fill:var(--o-summer)}.leaf-autumn{fill:var(--o-autumn)}
 .scene [class^="lawn"]{opacity:.55}.lawn-winter{fill:var(--o-grass-winter)}.lawn-spring{fill:var(--o-grass-spring)}
 .lawn-summer{fill:var(--o-grass-summer)}.lawn-autumn{fill:var(--o-grass-autumn)}
@@ -5317,6 +5328,9 @@ class DynamisCardScene {
 // garden, and the car. Every home stands on the same place: its front is the line y = -288, and its door is where the light
 // of the power arrives (x = 30).
 
+/** The part of the picture with a home, for the visual editor. */
+const DYNAMIS_HOME_BOX = "750 14 412 372";
+
 /** A number from 0 to 1 that is always the same for the same `n`, so a picture does not change when it is drawn again. */
 function dynamisRandom(n) {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -5934,6 +5948,21 @@ function dynamisHolidays({ year, month, day, hour }, light) {
   ]
     .filter((row) => row[1])
     .map(([name, , picture]) => [name, picture]);
+}
+
+/** The next day of every holiday from today, as the start of that day in UTC. Good for a list, not for the hour. */
+function dynamisNextHolidays(now) {
+  const next = {};
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  // Every holiday comes back within 13 months. The hours are those at which one of them starts.
+  for (let n = 0; n < 400 && Object.keys(next).length < DYNAMIS_HOLIDAYS.length; n += 1) {
+    const date = new Date(today + n * DYNAMIS_DAY_MS);
+    const day = { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() };
+    for (const hour of [12, 18])
+      for (const light of [true, false])
+        for (const [name] of dynamisHolidays({ ...day, hour }, light)) next[name] = next[name] ?? date.getTime();
+  }
+  return next;
 }
 
 /** The holidays that show with `holiday_days: auto`: all of them in the Netherlands, and elsewhere those of most countries. */
@@ -9749,7 +9778,7 @@ dynamisMix(
 
 // --- src/i18n/en/editor.js ---
 
-// English texts of the visual editor: label and hint per option, opt per option value, section titles, and ui.
+// English texts of the visual editor: label and hint per option, opt per option value, page, group, and ui.
 
 const DYNAMIS_ED_EN = {
   label: {
@@ -9784,27 +9813,27 @@ const DYNAMIS_ED_EN = {
     show_average_line: "Average line",
     average_line_size: "Average line size",
     show_legend: "Legend",
-    show_controls: "Show controls",
-    show_view_button: "View buttons",
-    show_period_button: "Date buttons",
-    show_resolution_button: "Time step control",
-    show_chart_type_button: "Chart type control",
-    bar_opacity: "Bars",
-    line_opacity: "Line",
+    show_controls: "Show buttons",
+    show_view_button: "Views",
+    show_period_button: "Period and calendar",
+    show_resolution_button: "Time step",
+    show_chart_type_button: "Chart type",
+    bar_opacity: "Opacity of bars",
+    line_opacity: "Opacity below a line",
     limit_cell_spread: "Cell voltage, difference",
     limit_charge_spread: "Pack charge, difference",
     limit_health_low: "Health, below",
     limit_temperature_low: "Temperature, low",
     limit_temperature_high: "Temperature, high",
-    limit_electronics_high: "MOSFET, high",
+    limit_electronics_high: "MOS, high",
     time_format: "Time format",
     axis_am_pm: "AM/PM on the axis",
     axis_minutes: "Minutes on the axis",
     color_scheme: "Color scheme",
     display_mode_desktop: "Display mode on desktop / laptop",
     display_mode_touch: "Display mode on tablet / smartphone",
-    kiosk: "Wall display",
-    show_clock: "Clock",
+    kiosk: "Use as wall display",
+    show_clock: "Time",
     show_date: "Date",
     home_type: "Home",
     roof_panels: "Solar panels on the roof",
@@ -9962,8 +9991,46 @@ const DYNAMIS_ED_EN = {
     soh: "SoH",
     dod: "DoD",
   },
-  section: {},
+  /** The pages with their names, and what they are about. */
+  page: {
+    battery: ["Battery", "Sensors, packs, and solar panels"],
+    general: ["General", "Views, colors, time, and buttons"],
+    dashboard: ["Dashboard", "The street and the tiles"],
+    traces: ["Traces", "Periods, charts, and their look"],
+    limits: ["Warnings", "When a value turns orange"],
+    wall: ["Wall display", "The home, the lights, and the clock"],
+    holidays: ["Holidays", "Decorations on the wall display"],
+  },
+  group: {
+    sensors: "Sensors",
+    panels: "Solar panels",
+    views: "Views",
+    look: "Colors and size",
+    time: "Time",
+    header: "Header",
+    buttons: "Buttons",
+    street: "Street",
+    tiles: "Tiles at the bottom",
+    start: "At the start",
+    charts: "Charts that show",
+    style: "Look of the charts",
+    cells: "Cells, charge, and health",
+    heat: "Temperature",
+    screen: "Screen",
+    home: "Your home",
+    around: "Around the home",
+    lights: "Lights",
+    motion: "Decorations",
+    days: "Days",
+  },
   ui: {
+    find: "Search all settings",
+    none: "No setting found.",
+    back: "Back",
+    changed: "{n} changed",
+    reset: "Reset this page",
+    all_on: "All on",
+    all_off: "All off",
     bad_prefix: "Enter the start of a sensor ID, such as sensor.indevolt_api_",
     bad_number: "Enter a number from {min} to {max}.",
     bad_int: "Enter a whole number from {min} to {max}.",
@@ -9972,7 +10039,7 @@ const DYNAMIS_ED_EN = {
 
 // --- src/i18n/nl/editor.js ---
 
-// Dutch texts of the visual editor: label and hint per option, opt per option value, section titles, and ui.
+// Dutch texts of the visual editor: label and hint per option, opt per option value, page, group, and ui.
 
 const DYNAMIS_ED_NL = {
   label: {
@@ -10007,27 +10074,27 @@ const DYNAMIS_ED_NL = {
     show_average_line: "Gemiddelde lijn",
     average_line_size: "Dikte gemiddelde lijn",
     show_legend: "Legenda",
-    show_controls: "Bediening tonen",
-    show_view_button: "Weergaveknoppen",
-    show_period_button: "Datumknoppen",
-    show_resolution_button: "Tijdstapkeuze",
-    show_chart_type_button: "Grafiektypekeuze",
-    bar_opacity: "Balken",
-    line_opacity: "Lijn",
+    show_controls: "Knoppen tonen",
+    show_view_button: "Weergaven",
+    show_period_button: "Periode en kalender",
+    show_resolution_button: "Tijdstap",
+    show_chart_type_button: "Grafiektype",
+    bar_opacity: "Dekking van balken",
+    line_opacity: "Dekking onder een lijn",
     limit_cell_spread: "Celspanning, verschil",
     limit_charge_spread: "Lading van een pack, verschil",
     limit_health_low: "Gezondheid, onder",
     limit_temperature_low: "Temperatuur, laag",
     limit_temperature_high: "Temperatuur, hoog",
-    limit_electronics_high: "MOSFET, hoog",
+    limit_electronics_high: "MOS, hoog",
     time_format: "Tijdnotatie",
     axis_am_pm: "AM/PM op de as",
     axis_minutes: "Minuten op de as",
     color_scheme: "Kleurenschema",
     display_mode_desktop: "Weergavemodus op desktop / laptop",
     display_mode_touch: "Weergavemodus op tablet / smartphone",
-    kiosk: "Wandscherm",
-    show_clock: "Klok",
+    kiosk: "Gebruik als wandscherm",
+    show_clock: "Tijd",
     show_date: "Datum",
     home_type: "Woning",
     roof_panels: "Zonnepanelen op het dak",
@@ -10185,22 +10252,46 @@ const DYNAMIS_ED_NL = {
     soh: "SoH",
     dod: "DoD",
   },
-  section: {
-    Sensors: "Sensoren",
-    "Solar panels": "Zonnepanelen",
-    Header: "Kop",
-    View: "Weergave",
-    Elements: "Onderdelen",
-    Traces: "Verloop",
-    "Chart elements": "Grafiekelementen",
-    Controls: "Bediening",
-    Opacity: "Dekking",
-    "Values that stand out": "Waarden die opvallen",
-    Formatting: "Notatie",
-    Appearance: "Uiterlijk",
-    "Wall display": "Wandscherm",
+  /** The pages with their names, and what they are about. */
+  page: {
+    battery: ["Accu", "Sensoren, packs en zonnepanelen"],
+    general: ["Algemeen", "Weergaven, kleuren, tijd en knoppen"],
+    dashboard: ["Dashboard", "De straat en de tegels"],
+    traces: ["Verloop", "Periodes, grafieken en hun uiterlijk"],
+    limits: ["Waarschuwingen", "Wanneer een waarde oranje wordt"],
+    wall: ["Wandscherm", "De woning, de lampen en de klok"],
+    holidays: ["Feestdagen", "Versiering op het wandscherm"],
+  },
+  group: {
+    sensors: "Sensoren",
+    panels: "Zonnepanelen",
+    views: "Weergaven",
+    look: "Kleuren en formaat",
+    time: "Tijd",
+    header: "Kop",
+    buttons: "Knoppen",
+    street: "Straat",
+    tiles: "Tegels onderaan",
+    start: "Bij het openen",
+    charts: "Zichtbare grafieken",
+    style: "Uiterlijk van de grafieken",
+    cells: "Cellen, lading en gezondheid",
+    heat: "Temperatuur",
+    screen: "Scherm",
+    home: "Jouw woning",
+    around: "Rond de woning",
+    lights: "Lampen",
+    motion: "Versiering",
+    days: "Dagen",
   },
   ui: {
+    find: "Zoek in alle instellingen",
+    none: "Geen instelling gevonden.",
+    back: "Terug",
+    changed: "{n} gewijzigd",
+    reset: "Zet deze pagina terug",
+    all_on: "Alles aan",
+    all_off: "Alles uit",
     bad_prefix: "Vul het begin van een sensor-ID in, zoals sensor.indevolt_api_",
     bad_number: "Vul een getal in van {min} tot {max}.",
     bad_int: "Vul een geheel getal in van {min} tot {max}.",
@@ -10212,8 +10303,8 @@ const DYNAMIS_ED_NL = {
 // Texts of the visual editor per language (DYNAMIS_ED), from src/i18n/<language>/editor.js.
 
 /**
- * Text of the visual editor in English and Dutch: `label` and `hint` per option, `opt` per option value, `section`
- * per section title, and `ui` for messages. A missing Dutch text falls back to English.
+ * Text of the visual editor in English and Dutch: `label` and `hint` per option, `opt` per option value, `page` and
+ * `group` for the pages, and `ui` for the buttons and the messages. A missing Dutch text falls back to English.
  */
 const DYNAMIS_ED = {
   en: DYNAMIS_ED_EN,
@@ -10222,245 +10313,328 @@ const DYNAMIS_ED = {
 
 // --- src/editor/form.js ---
 
-// The form of the visual editor (DYNAMIS_FORM): sections and rows.
+// The form of the visual editor (DYNAMIS_PAGES): pages with groups of rows.
 
 /**
- * Visual editor rows, in the same order as the options in DYNAMIS_DEFAULTS. Row types: text, num, bool, select, seg, set (a
- * list of names). `dep` greys a row out while that option is off, or while it is not one of the values `is`.
+ * The pages in the order in which somebody sets up the card. A row has the name of its option `k` and a type `t`:
+ * - `bool` is a switch, `seg` a few choices next to each other, `select` a list, and `range` a slider for a percentage;
+ * - `text` and `num` are fields, `homes` is a list with pictures, and `set` is a switch for every name of a list.
+ *
+ * A row with `dep` only shows while that option is on, or while it has one of the values `is`. It stands a little to the
+ * right, below the option that it belongs to; with `apart` it is a row of its own.
  */
-const DYNAMIS_FORM = [
+const DYNAMIS_PAGES = [
   {
-    title: "Sensors",
-    rows: [
-      { k: "entity_prefix", t: "text" },
-      { k: "packs", t: "select", o: DYNAMIS_PACKS },
+    id: "battery",
+    groups: [
+      {
+        id: "sensors",
+        rows: [
+          { k: "entity_prefix", t: "text" },
+          { k: "packs", t: "seg", o: DYNAMIS_PACKS },
+        ],
+      },
+      {
+        id: "panels",
+        rows: [
+          { k: "panel_direction", t: "select", o: DYNAMIS_DIRECTIONS },
+          { k: "panel_azimuth", t: "num", u: "°", dep: "panel_direction", is: ["custom"] },
+        ],
+      },
     ],
   },
   {
-    title: "Solar panels",
-    rows: [
-      { k: "panel_direction", t: "select", o: DYNAMIS_DIRECTIONS },
-      { k: "panel_azimuth", t: "num", u: "°", dep: "panel_direction", is: ["custom"] },
+    id: "general",
+    groups: [
+      {
+        id: "views",
+        rows: [
+          { k: "view", t: "seg", o: DYNAMIS_START_VIEWS },
+          { k: "show_data", t: "bool" },
+          { k: "show_serials", t: "bool", dep: "show_data" },
+          { k: "show_api", t: "bool" },
+          { k: "show_help", t: "bool" },
+        ],
+      },
+      {
+        id: "look",
+        rows: [
+          { k: "color_scheme", t: "seg", o: ["auto", "light", "dark"] },
+          { k: "display_mode_desktop", t: "seg", o: DYNAMIS_DISPLAY },
+          { k: "display_mode_touch", t: "seg", o: DYNAMIS_DISPLAY },
+        ],
+      },
+      {
+        id: "time",
+        rows: [
+          { k: "time_format", t: "seg", o: ["auto", "12", "24"] },
+          { k: "axis_am_pm", t: "bool", dep: "time_format", is: ["auto", "12"] },
+          { k: "axis_minutes", t: "bool" },
+        ],
+      },
+      {
+        id: "header",
+        rows: [
+          { k: "show_header", t: "bool" },
+          { k: "title", t: "text", dep: "show_header" },
+        ],
+      },
+      {
+        id: "buttons",
+        rows: [
+          { k: "show_controls", t: "bool" },
+          { k: "show_view_button", t: "bool", dep: "show_controls" },
+          { k: "show_period_button", t: "bool", dep: "show_controls" },
+          { k: "show_resolution_button", t: "bool", dep: "show_controls" },
+          { k: "show_chart_type_button", t: "bool", dep: "show_controls" },
+        ],
+      },
     ],
   },
   {
-    title: "Header",
-    rows: [
-      { k: "show_header", t: "bool" },
-      { k: "title", t: "text", dep: "show_header" },
+    id: "dashboard",
+    groups: [
+      {
+        id: "street",
+        rows: [
+          { k: "show_summary", t: "bool" },
+          { k: "show_sun", t: "bool", dep: "show_summary" },
+          { k: "show_moon", t: "bool", dep: "show_summary" },
+          // Also for the line of yesterday on the wall display.
+          { k: "show_yesterday", t: "bool" },
+        ],
+      },
+      {
+        id: "tiles",
+        rows: [
+          { k: "show_stats", t: "bool" },
+          { k: "show_energy_chart", t: "bool", dep: "show_stats" },
+          { k: "show_panel_angle", t: "bool", dep: "show_stats" },
+        ],
+      },
     ],
   },
   {
-    title: "View",
-    rows: [
-      { k: "view", t: "seg", o: DYNAMIS_START_VIEWS },
-      { k: "show_data", t: "bool" },
-      { k: "show_serials", t: "bool", dep: "show_data" },
-      { k: "show_api", t: "bool" },
-      { k: "show_help", t: "bool" },
+    id: "traces",
+    groups: [
+      {
+        id: "start",
+        rows: [
+          { k: "period", t: "seg", o: DYNAMIS_PERIODS },
+          { k: "resolution_today", t: "seg", o: DYNAMIS_RESOLUTIONS },
+          { k: "resolution_other_days", t: "seg", o: DYNAMIS_RESOLUTIONS },
+          { k: "chart_style", t: "seg", o: DYNAMIS_CHART_STYLES },
+          { k: "calendar_value", t: "seg", o: Object.keys(DYNAMIS_CALENDAR) },
+        ],
+      },
+      {
+        id: "charts",
+        rows: [
+          { k: "traces", t: "set", o: DYNAMIS_TRACES },
+          { k: "show_mppt", t: "bool" },
+        ],
+      },
+      {
+        id: "style",
+        rows: [
+          { k: "show_legend", t: "bool" },
+          { k: "show_now_marker", t: "bool" },
+          { k: "show_hour_grid", t: "bool" },
+          { k: "show_extremes", t: "bool" },
+          { k: "show_average_line", t: "bool" },
+          { k: "average_line_size", t: "seg", o: DYNAMIS_LINE_SIZES, dep: "show_average_line" },
+          { k: "bar_opacity", t: "range" },
+          { k: "line_opacity", t: "range" },
+        ],
+      },
     ],
   },
   {
-    title: "Elements",
-    rows: [
-      { k: "show_summary", t: "bool" },
-      { k: "show_sun", t: "bool", dep: "show_summary" },
-      { k: "show_moon", t: "bool", dep: "show_summary" },
-      { k: "show_yesterday", t: "bool", dep: "show_summary" },
-      { k: "show_stats", t: "bool" },
-      { k: "show_energy_chart", t: "bool", dep: "show_stats" },
-      { k: "show_panel_angle", t: "bool", dep: "show_stats" },
+    id: "limits",
+    groups: [
+      {
+        id: "cells",
+        rows: [
+          { k: "limit_cell_spread", t: "num", u: "V" },
+          { k: "limit_charge_spread", t: "num", u: "%" },
+          { k: "limit_health_low", t: "num", u: "%" },
+        ],
+      },
+      {
+        id: "heat",
+        rows: [
+          { k: "limit_temperature_low", t: "num", u: "°C" },
+          { k: "limit_temperature_high", t: "num", u: "°C" },
+          { k: "limit_electronics_high", t: "num", u: "°C" },
+        ],
+      },
     ],
   },
   {
-    title: "Traces",
-    rows: [
-      { k: "traces", t: "set", o: DYNAMIS_TRACES },
-      { k: "period", t: "seg", o: DYNAMIS_PERIODS },
-      { k: "resolution_today", t: "seg", o: DYNAMIS_RESOLUTIONS },
-      { k: "resolution_other_days", t: "seg", o: DYNAMIS_RESOLUTIONS },
-      { k: "chart_style", t: "seg", o: DYNAMIS_CHART_STYLES },
-      { k: "calendar_value", t: "seg", o: Object.keys(DYNAMIS_CALENDAR) },
-      { k: "show_mppt", t: "bool" },
+    id: "wall",
+    groups: [
+      {
+        id: "screen",
+        rows: [
+          { k: "kiosk", t: "bool" },
+          { k: "show_clock", t: "bool" },
+          { k: "show_date", t: "bool" },
+          { k: "pixel_shift", t: "bool" },
+        ],
+      },
+      { id: "home", rows: [{ k: "home_type", t: "homes", o: Object.keys(DYNAMIS_HOMES) }] },
+      {
+        id: "around",
+        rows: [
+          { k: "roof_panels", t: "bool" },
+          { k: "show_garden", t: "bool" },
+          { k: "show_car", t: "bool" },
+        ],
+      },
+      {
+        id: "lights",
+        rows: [
+          { k: "light_at_night", t: "bool" },
+          // Only a building with more homes has neighbors.
+          { k: "show_neighbors", t: "bool", dep: "home_type", is: DYNAMIS_SHARED_HOMES, apart: true },
+        ],
+      },
     ],
   },
   {
-    title: "Chart elements",
-    rows: [
-      { k: "show_hour_grid", t: "bool" },
-      { k: "show_now_marker", t: "bool" },
-      { k: "show_extremes", t: "bool" },
-      { k: "show_average_line", t: "bool" },
-      { k: "average_line_size", t: "seg", o: DYNAMIS_LINE_SIZES, dep: "show_average_line" },
-      { k: "show_legend", t: "bool" },
-    ],
-  },
-  {
-    title: "Controls",
-    rows: [
-      { k: "show_controls", t: "bool" },
-      { k: "show_view_button", t: "bool", dep: "show_controls" },
-      { k: "show_period_button", t: "bool", dep: "show_controls" },
-      { k: "show_resolution_button", t: "bool", dep: "show_controls" },
-      { k: "show_chart_type_button", t: "bool", dep: "show_controls" },
-    ],
-  },
-  {
-    title: "Opacity",
-    rows: [
-      { k: "bar_opacity", t: "num", u: "%" },
-      { k: "line_opacity", t: "num", u: "%" },
-    ],
-  },
-  {
-    title: "Values that stand out",
-    rows: [
-      { k: "limit_cell_spread", t: "num", u: "V" },
-      { k: "limit_charge_spread", t: "num", u: "%" },
-      { k: "limit_health_low", t: "num", u: "%" },
-      { k: "limit_temperature_low", t: "num", u: "°C" },
-      { k: "limit_temperature_high", t: "num", u: "°C" },
-      { k: "limit_electronics_high", t: "num", u: "°C" },
-    ],
-  },
-  {
-    title: "Formatting",
-    rows: [
-      { k: "time_format", t: "seg", o: ["auto", "12", "24"] },
-      { k: "axis_am_pm", t: "bool" },
-      { k: "axis_minutes", t: "bool" },
-    ],
-  },
-  {
-    title: "Appearance",
-    rows: [
-      { k: "color_scheme", t: "seg", o: ["auto", "light", "dark"] },
-      { k: "display_mode_desktop", t: "select", o: DYNAMIS_DISPLAY },
-      { k: "display_mode_touch", t: "select", o: DYNAMIS_DISPLAY },
-    ],
-  },
-  {
-    title: "Wall display",
-    rows: [
-      { k: "kiosk", t: "bool" },
-      { k: "show_clock", t: "bool", dep: "kiosk" },
-      { k: "show_date", t: "bool", dep: "kiosk" },
-      { k: "home_type", t: "select", o: Object.keys(DYNAMIS_HOMES), dep: "kiosk" },
-      { k: "roof_panels", t: "bool", dep: "kiosk" },
-      { k: "show_garden", t: "bool", dep: "kiosk" },
-      { k: "show_car", t: "bool", dep: "kiosk" },
-      { k: "light_at_night", t: "bool", dep: "kiosk" },
-      // Only a building with more homes has neighbors.
-      { k: "show_neighbors", t: "bool", dep: "home_type", is: DYNAMIS_SHARED_HOMES },
-      { k: "holidays", t: "seg", o: DYNAMIS_MOTION, dep: "kiosk" },
-      { k: "holiday_days", t: "set", o: DYNAMIS_HOLIDAYS, dep: "holidays", is: ["animated", "still"] },
-      { k: "pixel_shift", t: "bool", dep: "kiosk" },
+    id: "holidays",
+    groups: [
+      { id: "motion", rows: [{ k: "holidays", t: "seg", o: DYNAMIS_MOTION }] },
+      {
+        id: "days",
+        rows: [
+          { k: "holiday_days", t: "set", o: DYNAMIS_HOLIDAYS, dep: "holidays", is: ["animated", "still"], apart: true },
+        ],
+      },
     ],
   },
 ];
+
+/** Every row of the form by its option. */
+const DYNAMIS_ROWS = Object.fromEntries(
+  DYNAMIS_PAGES.flatMap((page) => page.groups.flatMap((group) => group.rows.map((row) => [row.k, row]))),
+);
+
+/** The icons of the pages, in the style of DYNAMIS_ICONS. */
+const DYNAMIS_PAGE_ICONS = {
+  battery: '<rect x="2.5" y="6.5" width="16" height="11" rx="2.5"/><path d="M21.5 10.5v3M6.5 10v4M10.5 10v4"/>',
+  general: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+  dashboard: '<path d="M3 20.5h18M4.5 20.5V11h5v9.5M9.5 20.5V5H15v15.5M15 20.5V9h4.5v11.5"/>',
+  traces: '<path d="M3.5 4v16.5h17M6.5 15l4-5 3.5 3 5.5-7"/>',
+  limits: '<path d="M12 4 21 19.5H3ZM12 10v4.5M12 16.8v.2"/>',
+  wall: '<path d="M4 11.5 12 5l8 6.5M6 10v9.5h12V10M10 19.5V14h4v5.5"/>',
+  holidays:
+    '<rect x="3.5" y="9" width="17" height="4"/><path d="M5 13v7.5h14V13M12 9v11.5M12 9C8 9 6.5 4 9 4s3 5 3 5 .5-5 3-5 1 5-3 5"/>',
+};
 
 // --- src/styles/editor_css.js ---
 
 // CSS of the visual editor (DYNAMIS_EDITOR_CSS).
 
-const DYNAMIS_EDITOR_CSS = `
+const DYNAMIS_EDITOR_CSS = `${DYNAMIS_CSS_HOME}${DYNAMIS_CSS_CTL}
 :host{display:block}
 *,*::before,*::after{box-sizing:border-box}
-.ed{--ease:cubic-bezier(.22,1,.36,1);--t-foot:13px;--t-sub:15px;font-family:-apple-system,BlinkMacSystemFont,
-  "SF Pro Text",
-  system-ui,"Segoe UI",Roboto,sans-serif;color:var(--label);display:flex;flex-direction:column;gap:12px;
-    padding:4px 0 8px;
-  -webkit-text-size-adjust:100%}
-.sec .sh{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;width:100%;
-  min-height:44px;
-  padding:0 16px;cursor:pointer;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--label2);
-  -webkit-tap-highlight-color:transparent}
-.sec .sh:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:10px}
-.sec .sh .chev{width:18px;height:18px;transition:transform .25s var(--ease)}
-.sec[data-open="true"] .sh .chev{transform:rotate(90deg)}
-.body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
-.sec[data-open="true"] .body{grid-template-rows:1fr}
-.body>.list{min-height:0;overflow:hidden;visibility:hidden;transition:visibility 0s .3s}
-.sec[data-open="true"] .body>.list{visibility:visible;transition-delay:0s}
-.list{background:var(--group);border-radius:12px}
-.er{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 16px;
-  font-size:var(--t-sub);transition:opacity .2s}
-.er+.er{border-top:.5px solid var(--sep)}
-.er.stack{flex-direction:column;align-items:stretch;gap:8px;padding-block:10px}
-.er.off{opacity:.4}
-.lb{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-.lb .t{line-height:1.25}
-.lb .d{font-size:var(--t-foot);line-height:1.3;color:var(--label2)}
-.er.bad .lb .d{color:var(--red)}
-.er input,.er select{min-height:36px;padding:4px 12px;border:0;border-radius:10px;background:var(--fill);
-  color:var(--label);
-  font:inherit;font-size:var(--t-sub);outline:none;transition:box-shadow .15s}
-.er .abtn{flex:none;min-height:36px;padding:0 16px;border:0;border-radius:18px;background:var(--accent);color:var(--onaccent);
+.ed{--ease:cubic-bezier(.22,1,.36,1);--t-foot:.875rem;--t-sub:.9375rem;container-type:inline-size;padding:4px 0 8px;
+  color:var(--label);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;
+  font-size:var(--t-sub);line-height:1.35;-webkit-text-size-adjust:100%}
+.ed button{-webkit-tap-highlight-color:transparent}
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+h2{flex:1;margin:0;font-size:1.25rem;font-weight:600}h2[tabindex]:focus-visible{outline:none}
+.back{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;
+  background:var(--fill);color:var(--label);cursor:pointer}
+.back:dir(rtl) .ic,.link:dir(rtl)>.ic:last-child{transform:scaleX(-1)}
+.find{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:14px;padding:0 12px;border-radius:12px;
+  background:var(--fill);color:var(--label2)}
+.find input{flex:1;min-width:0;height:44px;padding:0;border:0;background:none;color:var(--label);font:inherit;font-size:1rem;outline:none}
+.find input::placeholder{color:var(--label2);opacity:1}.find:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+.group{margin-bottom:18px}.group h3{margin:0 4px 7px;font-size:var(--t-sub);font-weight:600}
+.list{padding:0 14px;border-radius:16px;background:var(--group)}.list.list>*+*{border-top:1px solid var(--sep)}
+.none{margin:8px 4px 20px;color:var(--label2)}
+.link{display:flex;align-items:center;gap:13px;width:100%;min-height:62px;padding:9px 0;border:0;background:none;color:inherit;
+  font:inherit;font-size:1rem;font-weight:600;text-align:start;cursor:pointer}
+.link>.ic{width:24px;height:24px;color:var(--label2)}.link>.ic:last-child{width:18px;height:18px}.link>span{flex:1;min-width:0}
+.link small{display:block;font-size:.8125rem;font-weight:400;color:var(--label2)}
+.link em{flex:none;padding:3px 9px;border-radius:9px;background:var(--fill);font-size:.8125rem;font-weight:500;font-style:normal}
+.er{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:9px 0}
+.er.wide{flex-direction:column;align-items:stretch;gap:8px;padding:10px 0 12px}.er.child{margin-inline-start:14px}
+.lb{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.lb .t{display:flex;justify-content:space-between;gap:12px;line-height:1.3}.lb b{font-weight:600;white-space:nowrap}
+.lb .d{font-size:.8125rem;line-height:1.35;color:var(--label2)}.lb .d:empty{display:none}.er.bad .d{color:var(--orange)}
+.er :is(input[type="text"],select){width:100%;min-height:44px;padding:0 12px;border:1px solid color-mix(in srgb,var(--label2) 45%,transparent);border-radius:12px;
+  background:none;color:var(--label);font:inherit;font-size:1rem}
+.er input[aria-invalid="true"]{border:2px solid var(--orange)}
+.er :is(input,select):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.nf{flex:none;display:flex;align-items:center;gap:6px}.er .nf input{width:88px;text-align:end;font-variant-numeric:tabular-nums}
+.nf .u{width:1.5em;color:var(--label2)}
+.sl{position:relative}.sl select{appearance:none;-webkit-appearance:none;padding-inline-end:34px;text-align:start;cursor:pointer}
+.sl .ic{position:absolute;inset-inline-end:11px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--label2);pointer-events:none}
+.er input[type="range"]{width:100%;height:36px;margin:0;accent-color:var(--accent);cursor:pointer}
+.ed .seg{width:100%;padding:3px;border-radius:12px}.ed .seg .th{inset-block:3px;inset-inline-start:3px;width:calc((100% - 6px) / var(--n));border-radius:9px}
+.ed .seg button{min-width:0;min-height:38px;padding:0 4px;font-size:var(--t-foot)}
+.seg.free{grid-auto-columns:auto}.seg.free .th{display:none}
+.ed .seg.free button{padding:0 8px}.seg.free button[aria-checked="true"]{background:var(--thumb);box-shadow:0 1px 3px rgba(0,0,0,.22)}
+.homes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.homes button{display:flex;flex-direction:column;gap:6px;padding:0;border:0;border-radius:12px;background:none;color:var(--label);
+  font:inherit;font-size:.8125rem;line-height:1.25;text-align:center;cursor:pointer}
+.homes .scene{display:block;width:100%;height:auto;border:2px solid transparent;border-radius:12px;
+  background:radial-gradient(120% 100% at 50% 40%,var(--w-pool),var(--w-rim))}
+.homes button>span{padding:0 2px 4px;hyphens:auto;overflow-wrap:anywhere}
+.homes button[aria-checked="true"]{font-weight:600}.homes button[aria-checked="true"] .scene{border-color:var(--accent)}
+.all{display:flex;gap:18px}.all button{min-height:44px;padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
+.big{width:100%;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--fill);color:var(--label);
   font:inherit;font-size:var(--t-foot);font-weight:600;cursor:pointer}
-.er .abtn:disabled{opacity:.5;cursor:default}
-.er .abtn[hidden]{display:none}
-.er .abtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.er input::placeholder{color:var(--label2);opacity:.8}
-.er input:focus-visible,.er select:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
-.er input[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--red)}
-.er input.wide{width:100%;text-align:start}
-.nf{display:flex;align-items:center;gap:8px;flex:none}
-.nf input{width:96px;text-align:end;font-variant-numeric:tabular-nums}
-.nf .u{flex:none;width:58px;font-size:var(--t-foot);color:var(--label2);white-space:nowrap}
-.sl{position:relative;flex:none;max-width:60%}
-.sl select{appearance:none;-webkit-appearance:none;width:100%;padding-inline-end:30px;text-align:start;cursor:pointer}
-.sl svg{position:absolute;inset-inline-end:10px;top:50%;width:14px;height:14px;margin-top:-7px;color:var(--label2);
-  pointer-events:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.set{display:flex;flex-wrap:wrap;gap:8px}
-.set button{min-height:36px;padding:0 13px;border:0;border-radius:18px;background:var(--fill);color:var(--label);font:inherit;
-  font-size:var(--t-foot);cursor:pointer}
-.set button[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);font-weight:600}
-.set button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.er.stack .seg{width:100%}
-.er:not(.stack) .seg{flex:none;min-width:150px}
-.er .sw{min-height:44px;flex:none}.er .sw .swl{display:none}
-.er:has(.sw) .lb{cursor:default}
-.foot{padding:4px 16px 0;text-align:center;font-size:12px;color:var(--label2)}
-@media (pointer:coarse){.set button{min-height:44px;border-radius:22px}.er input,.er select{font-size:16px;min-height:44px}}
-@media (prefers-reduced-motion:reduce){.body,.sec .sh .chev,.er{transition:none}}
-@media (prefers-contrast:more){.er+.er{border-top-color:var(--label2)}.list{box-shadow:inset 0 0 0 1px var(--label2)}}
-${DYNAMIS_CSS_CTL}
+.foot{padding:4px 16px 0;text-align:center;font-size:.75rem;color:var(--label2)}
+@container (min-width:560px){.homes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (pointer:coarse){.ed .seg button{min-height:44px}}
+@media (prefers-contrast:more){.list.list>*+*{border-top-color:var(--label2)}.list{box-shadow:inset 0 0 0 1px var(--label2)}}
+@media (forced-colors:active){.seg.free button[aria-checked="true"],.homes button[aria-checked="true"]{outline:2px solid Highlight}
+  .list,.back,.big,.find{border:1px solid CanvasText}}
 `;
 
 // --- src/editor/dynamis_card_editor.js ---
 
 // The class DynamisCardEditor.
 
-/** Visual editor: collapsible inset-grouped sections with iOS-style rows. */
+/** Visual editor: a menu with pages, a search field for every option, and small groups of rows on each page. */
 class DynamisCardEditor extends HTMLElement {
   constructor() {
     super();
     this._config = {};
     this._hass = null;
     this._built = false;
+    /** The page that is open, or an empty text for the menu. */
+    this._page = "";
+    this._find = "";
+    /** The fields with a value that is not allowed: what the user typed, and the message. */
+    this._bad = {};
     this.attachShadow({ mode: "open" });
   }
 
   setConfig(config) {
     this._config = { ...config };
     if (!this._built) this._build();
-    else this._sync();
+    else this._render();
   }
 
   set hass(hass) {
     this._hass = hass;
-    // The language is only known once Home Assistant passes `hass`: build the texts again when it differs.
-    if (this._built && this._builtLang !== this._lang()) this._build();
-    // The country decides which holidays are on by default.
-    else if (this._built && this._country !== (hass.config || {}).country) this._sync();
-    this._country = (hass.config || {}).country;
+    const { country } = hass.config || {};
+    // The language is only known once Home Assistant passes `hass`, and the country decides which holidays are on.
+    if (this._built && (this._builtLang !== this._lang() || this._country !== country)) this._render();
+    this._country = country;
     this._applyScheme();
   }
 
   _applyScheme() {
     const dark = !!(this._hass && this._hass.themes && this._hass.themes.darkMode);
     const tok = this.shadowRoot.getElementById("tok");
-    if (tok) tok.textContent = dynamisTokens(dark ? "dark" : "light", true);
+    const text = dynamisTokens(dark ? "dark" : "light", true);
+    if (tok && tok.textContent !== text) tok.textContent = text;
   }
 
   _lang() {
@@ -10472,7 +10646,7 @@ class DynamisCardEditor extends HTMLElement {
     return String(loc).toLowerCase().split("-")[0];
   }
 
-  /** Editor text of a group (label, hint, opt, section, ui) in the language of Home Assistant, else English. */
+  /** Editor text of a group (label, hint, opt, page, group, ui) in the language of Home Assistant, else English. */
   _e(group, key) {
     const d = DYNAMIS_ED[this._lang()] || DYNAMIS_ED.en;
     return (d[group] && d[group][key]) || DYNAMIS_ED.en[group][key];
@@ -10484,151 +10658,355 @@ class DynamisCardEditor extends HTMLElement {
   }
 }
 
-// --- src/editor/form_build.js ---
+// --- src/editor/pages.js ---
 
-// Builds the form of the editor from DYNAMIS_FORM and wires its controls.
-// Mixed into DynamisCardEditor (see editor/assemble.js).
+// The menu of the visual editor, its pages, and the search. Mixed into DynamisCardEditor (see editor/assemble.js).
 
-class DynamisCardEditorForm {
-  _rowHtml(r) {
-    const esc = dynamisEsc;
-    const label = esc(this._e("label", r.k));
-    const hint = esc(this._e("hint", r.k) || "");
-    const opt = (o) => esc(this._e("opt", o) || o);
-    const stack = ["text", "set"].includes(r.t) || (r.t === "seg" && r.o.length > 2);
-    let ctl;
-    if (r.t === "seg") {
-      ctl =
-        `<div class="seg" role="radiogroup" aria-label="${label}" data-g="${r.k}" style="--n:${r.o.length}">` +
-        `<span class="th"></span>` +
-        r.o
-          .map(
-            (o) =>
-              `<button type="button" role="radio" aria-checked="false" data-k="${r.k}" data-v="${o}">${opt(o)}</button>`,
-          )
-          .join("") +
-        `</div>`;
-    } else if (r.t === "bool") {
-      ctl =
-        `<button type="button" class="sw" role="switch" aria-checked="false" data-b="${r.k}" aria-label="${label}">` +
-        `<span class="swl">${label}</span><span class="track"><span class="mark"></span><span class="k"></span>` +
-        `</span></button>`;
-    } else if (r.t === "select") {
-      ctl =
-        `<div class="sl"><select data-s="${r.k}" aria-label="${label}">` +
-        r.o.map((o) => `<option value="${o}">${opt(o)}</option>`).join("") +
-        `</select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9.5 5-4.5 5 4.5M7 14.5l5 4.5 5-4.5"/></svg></div>`;
-    } else if (r.t === "set") {
-      const item = (o) => `<button type="button" aria-pressed="false" data-d="${r.k}" data-v="${o}">${opt(o)}</button>`;
-      ctl = `<div class="set" role="group" aria-label="${label}">${r.o.map(item).join("")}</div>`;
-    } else if (r.t === "num") {
-      // The decimal keyboard of a phone has no minus sign.
-      const mode = DYNAMIS_NUMBERS[r.k].min < 0 ? "text" : "decimal";
-      ctl =
-        `<div class="nf"><input type="text" inputmode="${mode}" data-n="${r.k}" aria-label="${label}" ` +
-        `aria-describedby="d-${r.k}" placeholder="${esc(DYNAMIS_DEFAULTS[r.k])}">` +
-        `<span class="u" aria-hidden="true">${esc(r.u || "")}</span></div>`;
-    } else {
-      ctl =
-        `<input type="text" class="wide" data-t="${r.k}" aria-label="${label}" aria-describedby="d-${r.k}" ` +
-        `autocapitalize="off" spellcheck="false" placeholder="${esc(DYNAMIS_DEFAULTS[r.k])}">`;
-    }
-    return (
-      `<div class="er${stack ? " stack" : ""}" data-row="${r.k}"${r.dep ? ` data-dep="${r.dep}"` : ""}${r.is ? ` data-is="${r.is}"` : ""}>` +
-      `<div class="lb"><span class="t">${label}</span><span class="d" id="d-${r.k}" data-hint="${hint}">${hint}</span>` +
-      `</div>${ctl}</div>`
-    );
-  }
-
+class DynamisCardEditorPages {
+  /** The frame, once. `_render` fills it and changes only what is different, so a field keeps its focus. */
   _build() {
     this._built = true;
-    this._builtLang = this._lang();
-    const chev =
-      `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ` +
-      `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>`;
+    // The pictures of the homes are always dark, as a wall display is.
+    const colors = { ...DYNAMIS_TOK_WALL.dark, ...DYNAMIS_TOK_OUTSIDE.dark };
+    const night = Object.entries(colors).map(([name, color]) => `--${name}:${color}`);
     this.shadowRoot.innerHTML =
-      `<style id="tok"></style><style>${DYNAMIS_EDITOR_CSS}</style><div class="ed">` +
-      DYNAMIS_FORM.map((sec, i) => {
-        const title = dynamisEsc(this._e("section", sec.title) || sec.title);
-        return (
-          `<div class="sec" data-sec="${i}" data-open="true">` +
-          `<button type="button" class="sh" aria-expanded="true" aria-controls="sec-${i}">` +
-          `<span>${title}</span>${chev}</button><div class="body"><div class="list" id="sec-${i}" role="group" ` +
-          `aria-label="${title}">${sec.rows.map((r) => this._rowHtml(r)).join("")}</div></div></div>`
-        );
-      }).join("") +
-      `<div class="foot">Dynamis · v${DYNAMIS_VERSION}</div></div>`;
+      `<style id="tok"></style><style>${DYNAMIS_EDITOR_CSS}.homes{${night.join(";")}}</style>` +
+      `<div class="ed" id="ed"></div>`;
     this._applyScheme();
-    if (!this._wired) this._wire(this.shadowRoot);
+    this._wire(this.shadowRoot);
+    this._render();
+  }
+
+  _render() {
+    this._builtLang = this._lang();
+    const el = this.shadowRoot.getElementById("ed");
+    const page = DYNAMIS_PAGES.find(({ id }) => id === this._page);
+    const html = page ? this._pageHtml(page) : this._menuHtml();
+    el.lang = this._builtLang;
+    // Another page gets elements of its own, so no field takes over the state of another one.
+    if (el.dataset.page !== this._page) {
+      el.dataset.page = this._page;
+      el.replaceChildren();
+    }
+    dynamisPatch(el, html);
     this._sync();
   }
 
-  /** Attaches the event handlers once; they work on the rows, which are built again for a new language. */
-  _wire(root) {
-    this._wired = true;
-    root.addEventListener("keydown", (e) => dynamisRadioKey(e));
-    root.addEventListener("click", (e) => {
-      const b = e.target.closest("button");
-      if (!b || b.disabled) return;
-      if (b.classList.contains("sh")) {
-        const sec = b.closest(".sec");
-        const open = sec.dataset.open !== "true";
-        sec.dataset.open = String(open);
-        b.setAttribute("aria-expanded", String(open));
-      } else if (b.dataset.k) this._set(b.dataset.k, b.dataset.v);
-      else if (b.dataset.d) this._toggle(b.dataset.d, b.dataset.v);
-      else if (b.dataset.b) this._set(b.dataset.b, b.getAttribute("aria-checked") !== "true");
+  _pageHtml(page) {
+    const back = this._e("ui", "back");
+    const groups = page.groups.map((g) =>
+      this._groupHtml(
+        this._e("group", g.id),
+        g.rows.map((r) => this._rowHtml(r)),
+      ),
+    );
+    const reset = this._changes(page)
+      ? `<button type="button" class="big" data-act="reset">${dynamisEsc(this._e("ui", "reset"))}</button>`
+      : "";
+    return (
+      `<header><button type="button" class="back" data-act="back" aria-label="${dynamisEsc(back)}">` +
+      `${dynamisIcon("left")}</button><h2 tabindex="-1">${dynamisEsc(this._e("page", page.id)[0])}</h2></header>` +
+      `${groups.join("")}<div>${reset}</div>`
+    );
+  }
+
+  _menuHtml() {
+    const hint = dynamisEsc(this._e("ui", "find"));
+    const list = this._find.trim()
+      ? this._foundHtml()
+      : this._groupHtml(
+          "",
+          DYNAMIS_PAGES.map((page) => this._linkHtml(page)),
+        );
+    return (
+      `<label class="find">${dynamisIcon("search")}<input type="search" id="find" autocomplete="off" ` +
+      `aria-label="${hint}" placeholder="${hint}"></label><div class="found">${list}</div>` +
+      `<div class="foot">Dynamis · v${DYNAMIS_VERSION}</div>`
+    );
+  }
+
+  /** A group of rows with its title. A group without rows stays away. */
+  _groupHtml(title, rows) {
+    const html = rows.join("");
+    if (!html) return "";
+    const name = title ? `<h3>${dynamisEsc(title)}</h3>` : "";
+    return `<section class="group">${name}<div class="list">${html}</div></section>`;
+  }
+
+  /** A button of the menu: the page, what it is about, and how many options of it are changed. */
+  _linkHtml(page) {
+    const [name, about] = this._e("page", page.id);
+    const n = this._changes(page);
+    const changed = n ? `<em>${dynamisEsc(this._e("ui", "changed").replace("{n}", n))}</em>` : "";
+    const icon = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${DYNAMIS_PAGE_ICONS[page.id]}</svg>`;
+    return (
+      `<button type="button" class="link" data-page="${page.id}">${icon}<span>${dynamisEsc(name)}` +
+      `<small>${dynamisEsc(about)}</small></span>${changed}${dynamisIcon("right")}</button>`
+    );
+  }
+
+  /** How many options of a page differ from their defaults. */
+  _changes(page) {
+    return page.groups.flatMap((g) => g.rows).filter(({ k }) => String(this._val(k)) !== String(DYNAMIS_DEFAULTS[k]))
+      .length;
+  }
+
+  /** True when the texts hold every word of the search. */
+  _fits(...texts) {
+    const all = texts.flat().join(" ").toLowerCase();
+    return this._find
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean)
+      .every((word) => all.includes(word));
+  }
+
+  /**
+   * The rows that fit the search, by their page. A row that needs another option gives way to that option while it is
+   * off. A list only shows the names that fit, and the pictures of the homes stay on their own page.
+   */
+  _foundHtml() {
+    const groups = DYNAMIS_PAGES.map((page) => {
+      const [title] = this._e("page", page.id);
+      const rows = new Map();
+      for (const group of page.groups)
+        for (const row of group.rows) {
+          const names = (row.o || []).map((o) => this._e("opt", o) || o);
+          const about = [this._e("label", row.k), this._e("hint", row.k) || "", title, this._e("group", group.id)];
+          if (!this._fits(...about, ...names)) continue;
+          if (row.t === "homes") rows.set(row.k, this._linkHtml(page));
+          else {
+            let show = row;
+            while (this._idle(show)) show = DYNAMIS_ROWS[show.dep];
+            if (show.t === "homes") rows.set(show.k, this._linkHtml(page));
+            else
+              rows.set(
+                show.k,
+                this._rowHtml(
+                  show,
+                  names.some((name) => this._fits(name)),
+                ),
+              );
+          }
+        }
+      return this._groupHtml(title, [...rows.values()]);
     });
-    root.addEventListener("change", (e) => {
-      const t = e.target;
-      if (t.dataset.s) this._set(t.dataset.s, t.value);
-      else if (t.dataset.t) {
-        const v = t.value.trim();
-        const bad = t.dataset.t === "entity_prefix" && v !== "" && !DYNAMIS_PREFIX.test(v);
-        this._flag(t, bad, this._e("ui", "bad_prefix"));
-        // An invalid value never reaches the card.
-        if (!bad) this._set(t.dataset.t, v);
-      } else if (t.dataset.n) {
-        const n = this._number(t);
-        if (n !== false) this._set(t.dataset.n, n);
+    return groups.join("") || `<p class="none" role="status">${dynamisEsc(this._e("ui", "none"))}</p>`;
+  }
+
+  /** Opens a page from its top, or the menu again with the focus on the page that was open. */
+  _open(page) {
+    const from = this._page;
+    this._page = page;
+    this._bad = {};
+    this._render();
+    const el =
+      this.shadowRoot.querySelector(page ? "h2" : `[data-page="${from}"]`) || this.shadowRoot.getElementById("find");
+    el.focus();
+  }
+
+  /** Sets every option of the open page back to its default. */
+  _reset() {
+    const page = DYNAMIS_PAGES.find(({ id }) => id === this._page);
+    const c = { ...this._config };
+    page.groups.flatMap((g) => g.rows).forEach(({ k }) => delete c[k]);
+    this._bad = {};
+    this._save(c);
+    this.shadowRoot.querySelector("h2").focus();
+  }
+}
+
+// --- src/editor/form_build.js ---
+
+// Builds the rows of the visual editor from DYNAMIS_PAGES. Mixed into DynamisCardEditor (see editor/assemble.js).
+
+class DynamisCardEditorForm {
+  /** A row: the name and the hint of an option, and its control. `some` shows only the names of a list that fit the search. */
+  _rowHtml(r, some = false) {
+    if (this._idle(r)) return "";
+    if (r.t === "set") return this._setHtml(r, some);
+    const label = dynamisEsc(this._e("label", r.k));
+    const bad = this._bad[r.k];
+    const hint = dynamisEsc(bad ? bad.text : this._e("hint", r.k) || "");
+    const wide = !["bool", "num"].includes(r.t);
+    const value = r.t === "range" ? `<b>${this._val(r.k)} %</b>` : "";
+    return (
+      `<div class="er${wide ? " wide" : ""}${r.dep && !r.apart ? " child" : ""}${bad ? " bad" : ""}" data-row="${r.k}">` +
+      `<div class="lb"><span class="t"><span>${label}</span>${value}</span>` +
+      `<span class="d" id="d-${r.k}"${bad ? ' role="alert"' : ""}>${hint}</span></div>${this._controlHtml(r, label, bad)}</div>`
+    );
+  }
+
+  _controlHtml(r, label, bad) {
+    const name = (o) => dynamisEsc(this._e("opt", o) || o);
+    const about = `aria-label="${label}" aria-describedby="d-${r.k}"`;
+    const wrong = bad ? ' aria-invalid="true"' : "";
+    const radio = (o, html) =>
+      `<button type="button" role="radio" aria-checked="false" data-k="${r.k}" data-v="${o}">${html}</button>`;
+    switch (r.t) {
+      case "bool":
+        return this._switchHtml(`data-b="${r.k}" ${about}`);
+      case "seg": {
+        // Many choices have a width of their own, so they fit next to each other.
+        const free = r.o.length > 4;
+        // The card can only start in a view that is there.
+        const list =
+          r.k === "view" ? r.o.filter((o) => o !== "data" || this._val("show_data") || this._val("view") === o) : r.o;
+        return (
+          `<div class="seg${free ? " free" : ""}" role="radiogroup" ${about} data-g="${r.k}" style="--n:${list.length}">` +
+          `<span class="th"></span>${list.map((o) => radio(o, name(o))).join("")}</div>`
+        );
       }
-    });
+      case "homes":
+        return (
+          `<div class="homes" role="radiogroup" ${about} data-g="${r.k}">` +
+          `${r.o.map((o) => radio(o, `${this._homeHtml(o)}<span>${name(o)}</span>`)).join("")}</div>`
+        );
+      case "select":
+        return (
+          `<div class="sl"><select data-s="${r.k}" ${about}>` +
+          `${r.o.map((o) => `<option value="${o}">${name(o)}</option>`).join("")}</select>${dynamisIcon("down")}</div>`
+        );
+      case "range":
+        return `<input type="range" min="0" max="100" step="${this._val(r.k) % 5 ? 1 : 5}" data-r="${r.k}" ${about}>`;
+      case "num": {
+        // The decimal keyboard of a phone has no minus sign.
+        const mode = DYNAMIS_NUMBERS[r.k].min < 0 ? "text" : "decimal";
+        return (
+          `<div class="nf"><input type="text" inputmode="${mode}" data-n="${r.k}" ${about}${wrong}>` +
+          `<span class="u" aria-hidden="true">${dynamisEsc(r.u)}</span></div>`
+        );
+      }
+      default:
+        return `<input type="text" data-t="${r.k}" ${about}${wrong} autocapitalize="off" spellcheck="false">`;
+    }
+  }
+
+  _switchHtml(attributes) {
+    return (
+      `<button type="button" class="sw" role="switch" aria-checked="false" ${attributes}>` +
+      `<span class="track"><span class="mark"></span><span class="k"></span></span></button>`
+    );
+  }
+
+  /** The picture of a home, drawn with the same code as on the wall display. */
+  _homeHtml(name) {
+    const home = DYNAMIS_HOMES[name];
+    return (
+      `<svg class="scene" viewBox="${DYNAMIS_HOME_BOX}" aria-hidden="true">` +
+      `${home.draw("pane on", () => "pane")}</svg>`
+    );
+  }
+
+  /** A switch for every name of a list. The holidays have their next date, with the first one on top. */
+  _setHtml(r, some) {
+    const days = r.k === "holiday_days" ? dynamisNextHolidays(new Date()) : null;
+    const format = days && new Intl.DateTimeFormat(this._lang(), DYNAMIS_DATE_LONG);
+    const list = days ? [...r.o].sort((a, b) => days[a] - days[b]) : r.o;
+    const rows = list
+      .map((o) => ({ o, name: this._e("opt", o) || o }))
+      .filter(({ name }) => !some || this._fits(name))
+      .map(({ o, name }) => {
+        const date = days ? `<span class="d">${dynamisEsc(format.format(days[o]))}</span>` : "";
+        return (
+          `<div class="er"><div class="lb"><span class="t"><span>${dynamisEsc(name)}</span></span>${date}</div>` +
+          `${this._switchHtml(`data-d="${r.k}" data-v="${o}" aria-label="${dynamisEsc(name)}"`)}</div>`
+        );
+      });
+    const all = (on) =>
+      `<button type="button" data-all="${on ? "on" : "off"}" data-of="${r.k}">${dynamisEsc(this._e("ui", on ? "all_on" : "all_off"))}</button>`;
+    return (days && !some ? `<div class="all">${all(true)}${all(false)}</div>` : "") + rows.join("");
   }
 }
 
 // --- src/editor/form_sync.js ---
 
-// Keeps the form and the config in step. Mixed into DynamisCardEditor (see editor/assemble.js).
+// Keeps the form and the config in step, and handles the input. Mixed into DynamisCardEditor (see editor/assemble.js).
 
 class DynamisCardEditorSync {
-  /** Marks a row invalid (red outline, message in place of the hint) or clears it. */
-  _flag(input, bad, msg) {
-    const row = input.closest(".er");
-    const d = row.querySelector(".d");
-    input.setAttribute("aria-invalid", String(bad));
-    row.classList.toggle("bad", bad);
-    d.textContent = bad ? msg : d.dataset.hint;
+  /** Attaches the event handlers once, on the root; the rows come and go. */
+  _wire(root) {
+    root.addEventListener("keydown", (e) => {
+      if (dynamisRadioKey(e)) return;
+      if (e.key !== "Escape" || !(this._page || this._find)) return;
+      // Escape goes back to the menu, and does not close the dialog of Home Assistant.
+      e.preventDefault();
+      e.stopPropagation();
+      if (this._page) this._open("");
+      else this._search("");
+    });
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const d = b.dataset;
+      if (d.page) this._open(d.page);
+      else if (d.act === "back") this._open("");
+      else if (d.act === "reset") this._reset();
+      else if (d.k) this._set(d.k, d.v);
+      else if (d.all) this._setList(d.of, d.all === "on" ? [...DYNAMIS_ROWS[d.of].o] : []);
+      else if (d.d) this._toggle(d.d, d.v);
+      else if (d.b) this._set(d.b, b.getAttribute("aria-checked") !== "true");
+    });
+    root.addEventListener("input", (e) => {
+      const t = e.target;
+      if (t.id === "find") this._search(t.value);
+      // The value moves along with the slider; the card gets it at the end.
+      else if (t.dataset.r) t.closest(".er").querySelector("b").textContent = `${t.value} %`;
+    });
+    root.addEventListener("change", (e) => {
+      const t = e.target;
+      const { s, r, t: text, n } = t.dataset;
+      if (s) this._set(s, t.value);
+      else if (r) this._set(r, Number(t.value));
+      else if (text) this._typed(text, t.value.trim(), this._checkText(text, t.value.trim()));
+      else if (n) this._typed(n, t.value.trim(), this._checkNumber(n, t.value.trim()));
+    });
   }
 
-  /** The number in a field: undefined when it is empty, false (and a message) when it is not valid. */
-  _number(input) {
-    const { min, max, int } = DYNAMIS_NUMBERS[input.dataset.n];
-    const text = input.value.trim().replace(",", ".");
-    const n = Number(text);
-    const ok = text === "" || (Number.isFinite(n) && n >= min && n <= max && (!int || Number.isInteger(n)));
-    const msg = this._e("ui", int ? "bad_int" : "bad_number");
-    this._flag(input, !ok, msg.replace("{min}", min).replace("{max}", max));
-    if (!ok) return false;
-    return text === "" ? undefined : n;
+  _search(text) {
+    this._find = text;
+    this._render();
   }
 
+  /** The value of a text, or a message when it is not allowed. */
+  _checkText(key, text) {
+    const bad = key === "entity_prefix" && text !== "" && !DYNAMIS_PREFIX.test(text);
+    return bad ? { text: this._e("ui", "bad_prefix") } : { value: text };
+  }
+
+  /** The value of a number, or a message when it is not allowed. An empty field is the default. */
+  _checkNumber(key, text) {
+    const { min, max, int } = DYNAMIS_NUMBERS[key];
+    const n = Number(text.replace(",", "."));
+    if (text === "") return { value: undefined };
+    if (Number.isFinite(n) && n >= min && n <= max && (!int || Number.isInteger(n))) return { value: n };
+    const say = this._e("ui", int ? "bad_int" : "bad_number");
+    return { text: say.replace("{min}", min).replace("{max}", max) };
+  }
+
+  /** Saves what the user typed. A value that is not allowed stays in its field with a message, and never reaches the card. */
+  _typed(key, typed, { value, text }) {
+    if (text) {
+      this._bad[key] = { typed, text };
+      this._render();
+      return;
+    }
+    delete this._bad[key];
+    this._set(key, value);
+  }
+
+  /** Saves an option. A default is not saved, so the config only has what the user changed. */
   _set(key, val) {
     const c = { ...this._config };
-    if (val === undefined || val === null || val === "") delete c[key];
+    if (val === undefined || val === "" || String(val) === String(DYNAMIS_DEFAULTS[key])) delete c[key];
     else c[key] = val;
-    this._config = c;
-    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: c }, bubbles: true, composed: true }));
-    this._sync();
+    this._save(c);
+  }
+
+  _save(config) {
+    this._config = config;
+    this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
+    this._render();
   }
 
   /** The names that are on without a list in the config: all charts, and the holidays of the country. */
@@ -10642,51 +11020,52 @@ class DynamisCardEditorSync {
     return Array.isArray(v) ? v : this._ownList(key);
   }
 
-  /** Turns one name of a list on or off. The list goes away when it is the same as the automatic one. */
+  /** Turns one name of a list on or off. */
   _toggle(key, name) {
     const now = this._list(key);
-    const all = key === "traces" ? DYNAMIS_TRACES : DYNAMIS_HOLIDAYS;
-    const next = all.filter((d) => (d === name ? !now.includes(d) : now.includes(d)));
+    this._setList(key, DYNAMIS_ROWS[key].o.filter((d) => (d === name ? !now.includes(d) : now.includes(d)))); // prettier-ignore
+  }
+
+  /** Saves a list. It goes away when it is the same as the automatic one. */
+  _setList(key, next) {
     this._set(key, String(next) === String(this._ownList(key)) ? undefined : next);
   }
 
   /** Whether a row has no effect, because the option above it is off or has another value, or has no effect itself. */
-  _idle(row) {
-    const { dep, is } = row.dataset;
+  _idle({ dep, is }) {
     if (!dep) return false;
     const value = this._val(dep);
-    const on = is ? is.split(",").includes(String(value)) : !!value;
-    const above = this.shadowRoot.querySelector(`.er[data-row="${dep}"]`);
-    return !on || (!!above && this._idle(above));
+    return !(is ? is.includes(String(value)) : value) || this._idle(DYNAMIS_ROWS[dep]);
   }
 
-  /** Updates values in place so inputs keep focus while the user types. */
+  /** The text of a field: what the user typed when it is not allowed, and otherwise the value with a comma in Dutch. */
+  _shown(key) {
+    if (this._bad[key]) return this._bad[key].typed;
+    const v = String(this._val(key) ?? "");
+    return DYNAMIS_NUMBERS[key] && this._lang() === "nl" ? v.replace(".", ",") : v;
+  }
+
+  /** Puts the values in the controls. A field in which the user types stays as it is. */
   _sync() {
     const root = this.shadowRoot;
-    root.querySelectorAll(".seg").forEach((seg) => {
-      const btns = [...seg.querySelectorAll("button")];
-      const idx = btns.findIndex((b) => b.dataset.v === String(this._val(seg.dataset.g)));
-      btns.forEach((b, i) => b.setAttribute("aria-checked", String(i === idx)));
-      dynamisRadioTabs(btns, idx);
-      seg.style.setProperty("--i", Math.max(0, idx));
-      seg.classList.toggle("none", idx < 0);
+    const each = (sel, set) => root.querySelectorAll(sel).forEach(set);
+    each("[data-g]", (group) => {
+      const all = [...group.querySelectorAll("button")];
+      const idx = all.findIndex((b) => b.dataset.v === String(this._val(group.dataset.g)));
+      all.forEach((b, i) => b.setAttribute("aria-checked", String(i === idx)));
+      dynamisRadioTabs(all, idx);
+      group.style.setProperty("--i", Math.max(0, idx));
+      group.classList.toggle("none", idx < 0);
     });
-    root.querySelectorAll("[data-b]").forEach((b) => b.setAttribute("aria-checked", String(!!this._val(b.dataset.b))));
-    root
-      .querySelectorAll("[data-d]")
-      .forEach((b) => b.setAttribute("aria-pressed", String(this._list(b.dataset.d).includes(b.dataset.v))));
-    root.querySelectorAll("[data-s]").forEach((el) => (el.value = String(this._val(el.dataset.s))));
-    root.querySelectorAll("[data-t],[data-n]").forEach((el) => {
-      // A field with an invalid entry keeps what the user typed, so the message stays next to it.
-      if (el === root.activeElement || el.getAttribute("aria-invalid") === "true") return;
-      el.value = this._config[el.dataset.t || el.dataset.n] ?? "";
+    each("[data-b]", (b) => b.setAttribute("aria-checked", String(!!this._val(b.dataset.b))));
+    each("[data-d]", (b) => b.setAttribute("aria-checked", String(this._list(b.dataset.d).includes(b.dataset.v))));
+    each("[data-s]", (el) => (el.value = String(this._val(el.dataset.s))));
+    each("[data-r]", (el) => (el.value = String(this._val(el.dataset.r))));
+    each("[data-t],[data-n]", (el) => {
+      if (el !== root.activeElement) el.value = this._shown(el.dataset.t || el.dataset.n);
     });
-    // Rows that depend on another option are greyed out and inert while it is off.
-    root.querySelectorAll(".er[data-dep]").forEach((row) => {
-      const off = this._idle(row);
-      row.classList.toggle("off", off);
-      row.querySelectorAll("input,select,button").forEach((el) => (el.disabled = off));
-    });
+    const find = root.getElementById("find");
+    if (find && find !== root.activeElement) find.value = this._find;
   }
 }
 
@@ -10694,7 +11073,7 @@ class DynamisCardEditorSync {
 
 // Adds the methods of the mixin classes in src/editor/ to DynamisCardEditor.
 
-dynamisMix(DynamisCardEditor, DynamisCardEditorForm, DynamisCardEditorSync);
+dynamisMix(DynamisCardEditor, DynamisCardEditorPages, DynamisCardEditorForm, DynamisCardEditorSync);
 
 // --- src/register.js ---
 

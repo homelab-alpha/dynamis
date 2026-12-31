@@ -2,6 +2,9 @@
 // garden, and the car. Every home stands on the same place: its front is the line y = -288, and its door is where the light
 // of the power arrives (x = 30).
 
+/** The part of the picture with a home, for the visual editor. */
+const DYNAMIS_HOME_BOX = "750 14 412 372";
+
 /** A number from 0 to 1 that is always the same for the same `n`, so a picture does not change when it is drawn again. */
 function dynamisRandom(n) {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;

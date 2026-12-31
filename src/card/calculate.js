@@ -33,6 +33,8 @@ class DynamisCardCalculate {
     const performance = this._val("solar_panels_performance");
     const days = this._val("battery_lifespan_remaining_days");
     return {
+      // The sensor of the battery always reports 0%.
+      depth_of_discharge: m.soc === null ? null : 100 - m.soc,
       battery_usable_energy_status: this._energyStatus(m),
       battery_time_remaining_historical_data: m.minutes,
       battery_completion_time: m.end === null ? "–" : this._moment(new Date(m.end)),

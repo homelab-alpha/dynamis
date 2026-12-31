@@ -1,4 +1,4 @@
-// The data view: every sensor in tables, with the API key and a filter. Mixed into DynamisCard (see
+// The view Data: every sensor in tables, with the API key and a filter. Mixed into DynamisCard (see
 // card/assemble.js).
 
 class DynamisCardTables {
@@ -77,21 +77,10 @@ class DynamisCardTables {
         const sensor = field === "power" ? this._sensorOr(name, this._packName(ids[k], "voltage")) : name;
         return this._cell(sensor, show, odd(field, v, vals, k) ? "odd" : "");
       });
-      let spread = "–";
-      const known = vals.filter((v) => v !== null);
-      if (field.endsWith("firmware_version")) {
-        const packs = vals.slice(1).filter((v) => v !== null);
-        if (packs.length > 1) spread = this._th(packs.every((v) => v === packs[0]) ? "same" : "differs");
-      } else if (!isText && !["power", "current", "electric_heating_power"].includes(field)) {
-        spread = this._num(Math.max(...known) - Math.min(...known), dec[field] || 0);
-      }
-      rows +=
-        `<tr><th scope="row">${this._th("p_" + field)}</th>${cells.join("")}` +
-        `${ids.length > 1 ? `<td class="dim">${spread}</td>` : ""}</tr>`;
+      rows += `<tr><th scope="row">${this._th("p_" + field)}</th>${cells.join("")}</tr>`;
     }
     if (!rows) return "";
-    const names = ids.map((i) => (i ? this._th("pack", { n: i }) : this._th("main_unit")));
-    const head = ["", ...names, ...(ids.length > 1 ? [this._th("spread")] : [])];
+    const head = ["", ...ids.map((i) => i || this._th("main"))];
     return this._section("t_packs", this._th("stands_out"), this._table("t_packs", head, rows), "packs");
   }
 
@@ -127,6 +116,8 @@ class DynamisCardTables {
     let rows = "";
     for (const [sensor, key, unit, dec, factor = 1] of DYNAMIS_TABLES[name]) {
       if (sensor === "device_serial_number" && !this._config.show_serials) continue;
+      // The battery always reports 0% here, so the card calculates it, see `_calculated`.
+      if (sensor === "master_battery_dod") continue;
       if (!this._match(this._t("r_" + sensor), sensor, key === null ? "" : String(key))) continue;
       const v = own ? own[sensor] : unit ? this._val(sensor) : this._txt(sensor);
       if (v === undefined) continue;

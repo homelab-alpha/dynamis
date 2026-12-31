@@ -1,7 +1,7 @@
 # Tests
 
 - **Policy ID:** ENG-TEST-001
-- **Version:** 1.6.6
+- **Version:** 1.6.7
 - **Status:** Active
 - **Effective Date:** 2026-12-31
 - **Owner:** Homelab-Alpha
@@ -340,3 +340,4 @@ For more details on the linting setup, see
 | 1.6.4   | 2026-12-31 | Homelab-Alpha | Add the wall display.                                                                 |
 | 1.6.5   | 2026-12-31 | Homelab-Alpha | Add the homes and the holidays.                                                       |
 | 1.6.6   | 2026-12-31 | Homelab-Alpha | Add the twelve charts of the traces.                                                  |
+| 1.6.7   | 2026-12-31 | Homelab-Alpha | Add the interfaces and the BK1600 of the view API.                                    |

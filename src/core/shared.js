@@ -206,6 +206,7 @@ const DYNAMIS_TABLES = {
     ["device_serial_number", 0],
   ],
   calculated: [
+    ["depth_of_discharge", null, "%", 2],
     ["battery_usable_energy_status", null],
     ["battery_time_remaining_historical_data", null, "min"],
     ["battery_completion_time", null],

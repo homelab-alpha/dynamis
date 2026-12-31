@@ -117,8 +117,8 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   `manifest.json` has the same version. Set the final version before the merge;
   the Release Manager sets it for a release.
 - `src/core/api_reference.js` holds the numbers in the documentation of Indevolt
-  (HTTP API, Modbus, and MQTT), only for the view API. Read the documentation
-  twice before you change a number. The tested keys come from
+  (HTTP API, Modbus, MQTT, and the BK1600), only for the view API. Read the
+  documentation twice before you change a number. The tested keys come from
   `src/core/shared.js`.
 - `src/core/help.js` holds the words of the view Help. A new word on the card
   that is not plain language needs a row there, and an explanation in English

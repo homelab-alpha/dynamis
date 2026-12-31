@@ -10,7 +10,8 @@ class DynamisCardControls {
         .map((o) => (Array.isArray(o) ? o : [o, this._th(o)]))
         .map(
           ([v, text, name]) =>
-            `<button type="button" role="radio" aria-checked="false" data-k="${key}" data-v="${v}"` +
+            `<button type="button" role="radio" aria-checked="false" data-k="${key}" data-v="${v}" ` +
+            `data-f="${key}:${v}"` +
             `${name ? ` aria-label="${name}" title="${name}"` : ""}>${text}</button>`,
         )
         .join("") +
@@ -39,17 +40,23 @@ class DynamisCardControls {
     const c = this._config;
     const view = this._view();
     const seg = (key, label, options) => this._seg(key, label, options);
-    const hint = view === "help" ? "filter_word" : "filter";
+    const words = {
+      help: "filter_word",
+      api: { modbus: "filter_register", mqtt: "filter_point" }[this._apiChoice().api_tab],
+    };
+    const hint = words[view] || "filter";
     const filter = DYNAMIS_EXTRA_VIEWS.includes(view)
       ? `<label class="flt">${dynamisIcon("search")}<input type="search" id="flt" autocomplete="off" ` +
         `aria-label="${this._th(hint)}" placeholder="${this._th(hint)}"></label>`
       : "";
     const traces = ok && view === "traces";
-    const html = traces ? this._traceControls(seg) : ok && c.show_controls ? filter : "";
+    const extra = view === "api" ? this._apiControls(filter) : filter;
+    const html = traces ? this._traceControls(seg) : ok && c.show_controls ? extra : "";
     if (this._put("ctl", html)) {
       const input = this.shadowRoot.getElementById("flt");
       if (input) input.value = this._filter;
     }
+    if (view === "api") this._syncSegs(this._el.ctl, this._apiChoice());
     if (traces) {
       this._syncSegs(this._el.ctl, {
         res: this._step(this._span()),

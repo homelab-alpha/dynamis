@@ -428,7 +428,8 @@ the temperature of every battery pack. See [Traces](#traces).
 **Data** shows the values of the sensors in tables, with their API keys. The
 filter finds a row by its name or its key. Cell voltages have two decimals, as
 many as the battery reports, and the battery life left is in years, months, and
-days.
+days. The card calculates the depth of discharge, because the sensor of the
+battery always reports 0%.
 
 **API** shows the numbers to read the battery yourself. See
 [API Reference](#api-reference).
@@ -445,32 +446,43 @@ Home Assistant. So does a value in a table.
 ### API Reference
 
 The view **API** shows the numbers to read the battery yourself, for example in
-your own sensor or script.
+your own sensor or script. Choose a battery, an interface, and a list:
 
-| Tab          | Shows                                                                          |
-| :----------- | :----------------------------------------------------------------------------- |
-| **HTTP API** | The keys of `Indevolt.GetData`, with a switch: **Tested** or **Indevolt docs** |
-| **Modbus**   | The registers for Modbus TCP and RTU: address, type, scale, and access         |
-| **MQTT**     | The topics and the points; the points have the same numbers as the HTTP API    |
+| Button             | Shows                                                                                                        |
+| :----------------- | :----------------------------------------------------------------------------------------------------------- |
+| **SolidFlex 2000** | The battery that Dynamis supports                                                                            |
+| **BK1600**         | The BK1600 and the BK1600 Ultra, for reference only                                                          |
+| **HTTP API**       | The keys of `Indevolt.GetData`                                                                               |
+| **Modbus**         | The registers for Modbus TCP and RTU                                                                         |
+| **MQTT**           | The points; they have the same numbers as the keys of the HTTP API                                           |
+| **Tested**         | The sensors of Dynamis with their numbers, compared with the documentation of Indevolt                       |
+| **Indevolt docs**  | Everything in the documentation: the numbers with their names, the four HTTP calls, and the messages of MQTT |
 
-- **Tested** holds the 177 keys of the sensors, and compares them with the
-  documentation of Indevolt. They are tested with a real battery, except those
-  of packs 3, 4, and 5.
-- **Indevolt docs**, **Modbus**, and **MQTT** hold everything in the
-  [documentation of Indevolt](https://docs.indevolt.com/nl/docs/hardware/open-data/http-api),
-  as it was on December 28, 2026. Dynamis does not use Modbus and MQTT, and
-  these lists are not tested.
+> [!IMPORTANT]
+>
+> Only the 177 keys of the HTTP API of the SolidFlex 2000 are tested with a real
+> battery, except those of packs 3, 4, and 5. Dynamis does not use Modbus and
+> MQTT, and it does not support the BK1600. Those numbers are not tested, and
+> their button **Tested** shows 0.
 
-In **Tested**, the documentation is leading. The color of a key tells how it
-compares, and the buttons above the tables show only the keys of one color:
+The numbers come from the
+[documentation of Indevolt](https://docs.indevolt.com/nl/docs/hardware/open-data/http-api),
+as it was on December 31, 2026.
 
-| Color  | Button                  | Keys | Meaning                                                     |
-| :----- | :---------------------- | ---: | :---------------------------------------------------------- |
-| None   | Correct                 |  172 | The documentation has the same key, or the key is confirmed |
-| Orange | Several keys            |    0 | The documentation has a second key for the same value       |
-| Red    | Different from the docs |    0 | The key means something else in the documentation           |
-| Purple | Not in the docs         |    5 | Only Dynamis has this key                                   |
-| Blue   | Only in the docs        |   36 | Dynamis has no sensor for this key                          |
+In **Tested**, the color of a number tells how it compares, and the buttons
+above the tables show only the numbers of one color. For the HTTP API of the
+SolidFlex 2000:
+
+| Color  | Button           | Keys | Meaning                                                     |
+| :----- | :--------------- | ---: | :---------------------------------------------------------- |
+| None   | Correct          |  172 | The documentation has the same key, or the key is confirmed |
+| Orange | Several keys     |    0 | The documentation has a second key for the same value       |
+| Purple | Not in the docs  |    5 | Only Dynamis has this key                                   |
+| Blue   | Only in the docs |   36 | Dynamis has no sensor for this key                          |
+
+For the others, purple is a sensor without a number, such as the voltage of a
+cell over Modbus. For the BK1600, orange is another key than for the
+SolidFlex 2000. Green is a number that was tested.
 
 Eleven keys are confirmed as correct, although the documentation has a second
 key for them or does not have them. **Help** lists them, and also the keys that

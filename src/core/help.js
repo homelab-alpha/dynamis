@@ -7,11 +7,19 @@
 const DYNAMIS_HELP = [
   [
     [
+      "dashboard",
+      [
+        ["x_n_street", "x_street"],
+        ["x_n_angle", "x_angle"],
+      ],
+    ],
+    [
       "t_packs",
       [
         ["main_unit", "x_main_unit"],
         ["r_battery_soc_total", "x_charge"],
         ["p_soh", "x_health"],
+        ["r_master_battery_dod", "x_dod"],
         ["ready", "x_ready"],
         ["p_current", "x_current"],
         ["x_n_cells", "x_cells"],
@@ -64,7 +72,7 @@ const DYNAMIS_HELP = [
       [
         ["t_bypass", "x_bypass"],
         ["r_backup_reserve_soc", "x_reserve"],
-        ["r_master_battery_dod", "x_dod"],
+        ["x_n_stop", "x_stop"],
       ],
     ],
     [
@@ -75,6 +83,9 @@ const DYNAMIS_HELP = [
         ["x_n_other", "x_other"],
         ["a_tested", "x_tested"],
         ["a_docs", "x_docs"],
+        ["a_register", "x_register"],
+        ["a_point", "x_point"],
+        ["a_bk", "x_bk"],
       ],
     ],
     [
@@ -82,9 +93,9 @@ const DYNAMIS_HELP = [
       [
         ["x_n_none", "x_same", "same"],
         ["x_n_orange", "x_several", "several"],
-        ["x_n_red", "x_wrong", "wrong"],
         ["x_n_purple", "x_absent", "absent"],
         ["x_n_blue", "x_extra", "extra"],
+        ["x_n_green", "x_green", "tested"],
       ],
     ],
     ["x_t_data", [["x_n_orange", "x_odd"]]],

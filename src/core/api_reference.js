@@ -1,10 +1,10 @@
 // The numbers in the documentation of Indevolt, for the tab API. The card itself uses only the keys
-// in core/shared.js. Checked with the documentation on December 28, 2026: https://docs.indevolt.com, "Open data".
+// in core/shared.js. All numbers were compared with the documentation by script on December 31, 2026: https://docs.indevolt.com, "Open data".
 
 /**
  * A row of `packs` (main unit and pack 1 to 5) and `inputs` (MPPT 1 to 4): the translation, the numbers, the name at
- * Indevolt or the type, and the unit. A row of `lists`: the translation, the numbers as text, the name at Indevolt or
- * the type, the unit, and for Modbus the access: `R` to read, `RW` to read and write. `write` only changes the battery.
+ * Indevolt with the type for Modbus, and the unit. A row of `lists`: the translation, the numbers as text, the name, the
+ * unit, and for Modbus the access: `R` to read, `RW` to read and write. `write` only changes the battery.
  */
 const DYNAMIS_API = {
   // The HTTP API. MQTT has the same numbers.
@@ -155,128 +155,194 @@ const DYNAMIS_API = {
   },
   modbus: {
     packs: [
-      ["p_soc", [7593, 7594, 7595, 7596, 7597, 7598], "uint16 · × 0.1"],
-      ["p_soh", [6007, 6119, 6231, 6343, 6455, 6730], "uint16"],
-      ["p_voltage", [6010, 6122, 6234, 6346, 6458, 6733], "uint16 · × 0.01"],
-      ["p_current", [6108, 6220, 6332, 6444, 6556, 6831], "int16 · × 0.01"],
-      ["a_coldest_cell", [6018, 6130, 6242, 6354, 6466, 6741], "int16", "°C"],
-      ["r_battery_operating_state", [6588, 6620, 6652, 6684, 6716, 6860], "uint16"],
-      ["p_electric_heating_state", [6593, 6625, 6657, 6689, 6721, 6865], "enum16"],
-      ["p_electric_heating_temperature", [6594, 6626, 6658, 6690, 6722, 6866], "int16"],
-      ["p_electric_heating_power", [6595, 6627, 6659, 6691, 6723, 6867], "uint16"],
-      ["p_charge_cycle", [6008, 6120, 6232, 6344, 6456, 6731], "uint32"],
-      ["p_bms_firmware_version", [71, 93, 95, 97, 99, 10001], "uint16"],
-      ["p_dc_dc_firmware_version", [73, 92, 94, 96, 98, 10000], "uint16"],
-      ["r_device_serial_number", [6022, 6134, 6246, 6358, 6470, 6745], "string"],
+      ["p_soc", [7593, 7594, 7595, 7596, 7597, 7598], "Pack SOC, uint16, × 0.1"],
+      ["p_soh", [6007, 6119, 6231, 6343, 6455, 6730], "SoH, uint16"],
+      ["p_voltage", [6010, 6122, 6234, 6346, 6458, 6733], "V, uint16, × 0.01"],
+      ["p_current", [6108, 6220, 6332, 6444, 6556, 6831], "A, int16, × 0.01"],
+      ["a_coldest_cell", [6018, 6130, 6242, 6354, 6466, 6741], "CellTmpMin, int16", "°C"],
+      ["r_battery_operating_state", [6588, 6620, 6652, 6684, 6716, 6860], "DC/DC state, uint16"],
+      ["p_electric_heating_state", [6593, 6625, 6657, 6689, 6721, 6865], "electric heating state, enum16"],
+      ["p_electric_heating_temperature", [6594, 6626, 6658, 6690, 6722, 6866], "electric heating temperature, int16"],
+      ["p_electric_heating_power", [6595, 6627, 6659, 6691, 6723, 6867], "electric heating power, uint16"],
+      ["p_charge_cycle", [6008, 6120, 6232, 6344, 6456, 6731], "NCyc, uint32"],
+      ["p_bms_firmware_version", [71, 93, 95, 97, 99, 10001], "BMS version, uint16"],
+      ["p_dc_dc_firmware_version", [73, 92, 94, 96, 98, 10000], "MPPT / DCDC version, uint16"],
+      ["r_device_serial_number", [6022, 6134, 6246, 6358, 6470, 6745], "SN, string"],
     ],
     inputs: [
-      ["p_voltage", [2220, 2240, 2261, 2281], "uint16 · × 0.1"],
-      ["p_current", [2219, 2239, 2260, 2280], "uint16 · × 0.01"],
-      ["p_power", [2221, 2241, 2262, 2282], "uint16"],
-      ["r_battery_operating_state", [null, 2247, 2268, 2288], "enum16"],
-      ["h_event", [2228, 2248, 2269, 2289], "bitfield32"],
+      ["p_voltage", [2220, 2240, 2261, 2281], "DCV, uint16, × 0.1"],
+      ["p_current", [2219, 2239, 2260, 2280], "DCA, uint16, × 0.01"],
+      ["p_power", [2221, 2241, 2262, 2282], "DCW, uint16"],
+      ["r_battery_operating_state", [null, 2247, 2268, 2288], "DCSt, enum16"],
+      ["h_event", [2228, 2248, 2269, 2289], "DCEvt, bitfield32"],
     ],
     lists: {
       t_battery: [
-        ["r_battery_operating_state", "6563", "enum16", "", "R"],
-        ["r_battery_power", "6564", "int16", "W", "R"],
-        ["r_battery_soc_high_precision", "7599", "uint16 · × 0.1", "%", "R"],
-        ["r_battery_capacity", "89", "uint16", "Wh", "R"],
-        ["a_charging_time", "1282", "uint16", "min", "R"],
-        ["a_discharging_time", "1283", "uint16", "min", "R"],
-        ["a_highest_charging_power", "90", "uint16", "W", "R"],
-        ["a_highest_discharging_power", "91", "uint16", "W", "R"],
-        ["a_highest_number_of_strings", "80", "uint16", "", "R"],
-        ["a_time_since_full", "7600", "uint16", "h", "R"],
+        ["r_battery_operating_state", "6563", "BatteryState, enum16", "", "R"],
+        ["r_battery_power", "6564", "BatteryPower, int16", "W", "R"],
+        ["r_battery_soc_high_precision", "7599", "Total SOC, uint16, × 0.1", "%", "R"],
+        ["r_battery_capacity", "89", "Rated Capacity, uint16", "Wh", "R"],
+        ["a_charging_time", "1282", "ChargeLeftTime, uint16", "min", "R"],
+        ["a_discharging_time", "1283", "DischargeLeftTime, uint16", "min", "R"],
+        ["a_highest_charging_power", "90", "Maximum charge power, uint16", "W", "R"],
+        ["a_highest_discharging_power", "91", "Maximum discharge power, uint16", "W", "R"],
+        ["a_highest_number_of_strings", "80", "Maximum number of strings, uint16", "", "R"],
+        ["a_time_since_full", "7600", "no fully charge time, uint16", "h", "R"],
       ],
       t_energy: [
-        ["r_battery_charging_daily_kwh", "7519", "uint32", "Wh", "R"],
-        ["r_battery_discharging_daily_kwh", "7521", "uint32", "Wh", "R"],
-        ["r_pv_generation_daily_kwh", "124", "acc32", "Wh", "R"],
-        ["r_battery_charging_total_kwh", "1269", "uint32", "Wh", "R"],
-        ["r_battery_discharging_total_kwh", "1271", "uint32", "Wh", "R"],
-        ["r_pv_generation_total_kwh", "7512", "acc32", "Wh", "R"],
-        ["r_ac_input_total_kwh", "7510", "acc32", "Wh", "R"],
-        ["a_ac_input_energy", "170", "acc32", "Wh", "R"],
-        ["a_on_grid_output_today", "7549", "uint32", "Wh", "R"],
-        ["a_off_grid_output_today", "7551", "uint32", "Wh", "R"],
+        ["r_battery_charging_daily_kwh", "7519", "Day_B Charge Energy, uint32", "Wh", "R"],
+        ["r_battery_discharging_daily_kwh", "7521", "Day_B disCharge Energy, uint32", "Wh", "R"],
+        ["r_pv_generation_daily_kwh", "124", "WH, acc32", "Wh", "R"],
+        ["r_battery_charging_total_kwh", "1269", "B Charge Energy, uint32", "Wh", "R"],
+        ["r_battery_discharging_total_kwh", "1271", "B disCharge Energy, uint32", "Wh", "R"],
+        ["r_pv_generation_total_kwh", "7512", "PVtWh, acc32", "Wh", "R"],
+        ["r_ac_input_total_kwh", "7510", "ActInWh, acc32", "Wh", "R"],
+        ["a_ac_input_energy", "170", "AC_WH_input, acc32", "Wh", "R"],
+        ["a_on_grid_output_today", "7549", "Day On_Grid output energy, uint32", "Wh", "R"],
+        ["a_off_grid_output_today", "7551", "Day Off_Grid output energy, uint32", "Wh", "R"],
       ],
       a_t_solar: [
-        ["r_battery_power", "2250", "uint16", "W", "R"],
-        ["a_number_of_inputs", "78", "uint16", "", "R"],
-        ["a_rated_power", "7540", "uint16", "W", "R"],
+        ["r_battery_power", "2250", "PV total power, uint16", "W", "R"],
+        ["a_number_of_inputs", "78", "Maximum MPPT Channels, uint16", "", "R"],
+        ["a_rated_power", "7540", "MPPT rated power, uint16", "W", "R"],
       ],
       t_grid: [
-        ["r_grid_voltage", "7591", "uint16 · × 0.1", "V", "R"],
-        ["r_grid_frequency", "7592", "uint16 · × 0.01", "Hz", "R"],
-        ["r_ac_output", "1284", "uint16", "W", "R"],
-        ["a_home_use", "154", "int16", "W", "R"],
-        ["r_inverter_power", "174", "int16", "W", "R"],
-        ["a_inverter_current", "103", "uint16 · × 0.1", "A", "R"],
-        ["a_inverter_voltage", "110", "uint16 · × 0.1", "V", "R"],
-        ["r_inverter_frequency", "116", "uint16 · × 0.01", "Hz", "R"],
-        ["r_inverter_apparant_power", "118", "int16", "VA", "R"],
-        ["r_inverter_reactive_power", "120", "int16", "var", "R"],
-        ["r_inverter_power_factor", "122", "int16 · × 0.001", "", "R"],
-        ["r_inverter_event", "140", "bitfield32", "", "R"],
-        ["r_p1_meter_connection_status", "1246", "uint16", "", "RW"],
-        ["r_p1_meter_power", "1247", "int32", "W", "RW"],
-        ["a_rated_output", "81", "uint16", "W", "R"],
-        ["a_highest_active_power", "83", "uint16", "W", "R"],
-        ["a_on_grid_rated_power", "7541", "uint16", "W", "R"],
-        ["a_off_grid_rated_voltage", "7537", "uint16", "V", "R"],
-        ["a_off_grid_rated_frequency", "7538", "uint16", "Hz", "R"],
-        ["a_off_grid_rated_power", "7539", "uint16", "W", "R"],
-        ["a_grid_standard", "7240", "uint16", "", "RW"],
+        ["r_grid_voltage", "7591", "Grid voltage, uint16, × 0.1", "V", "R"],
+        ["r_grid_frequency", "7592", "Grid voltage, uint16, × 0.01", "Hz", "R"],
+        ["r_ac_output", "1284", "ACOutW, uint16", "W", "R"],
+        ["a_home_use", "154", "HomeUseW, int16", "W", "R"],
+        ["r_inverter_power", "174", "INV input power, int16", "W", "R"],
+        ["a_inverter_current", "103", "AphA, uint16, × 0.1", "A", "R"],
+        ["a_inverter_voltage", "110", "PhVphA, uint16, × 0.1", "V", "R"],
+        ["r_inverter_frequency", "116", "Hz, uint16, × 0.01", "Hz", "R"],
+        ["r_inverter_apparant_power", "118", "VA, int16", "VA", "R"],
+        ["r_inverter_reactive_power", "120", "VAr, int16", "var", "R"],
+        ["r_inverter_power_factor", "122", "PF, int16, × 0.001", "", "R"],
+        ["r_inverter_event", "140", "Evt1, bitfield32", "", "R"],
+        ["r_p1_meter_connection_status", "1246", "MeterState, uint16", "", "RW"],
+        ["r_p1_meter_power", "1247", "MeterPu, int32", "W", "RW"],
+        ["a_rated_output", "81", "Rated output power, uint16", "W", "R"],
+        ["a_highest_active_power", "83", "Maximum active power, uint16", "W", "R"],
+        ["a_on_grid_rated_power", "7541", "On Grid rated power, uint16", "W", "R"],
+        ["a_off_grid_rated_voltage", "7537", "Off Grid rated voltage, uint16", "V", "R"],
+        ["a_off_grid_rated_frequency", "7538", "Off Grid rated frequency, uint16", "Hz", "R"],
+        ["a_off_grid_rated_power", "7539", "Off Grid rated power, uint16", "W", "R"],
+        ["a_grid_standard", "7240", "Grid standard code, uint16", "", "RW"],
       ],
-      a_t_bypass: [
-        ["r_bypass_status", "7266", "uint16", "", "RW"],
-        ["a_key_load", "7267", "uint16", "", "RW"],
-        ["r_bypass_operating_mode", "7554", "uint16", "", "R"],
-        ["r_bypass_power", "7553", "int16", "W", "R"],
-        ["r_bypass_output_daily_wh", "198", "uint32", "Wh", "R"],
-        ["r_bypass_output_total_wh", "196", "uint32", "Wh", "R"],
-        ["r_master_battery_bypass_input_daily_wh", "7547", "uint32", "Wh", "R"],
-        ["r_master_battery_bypass_input_total_wh", "7545", "uint32", "Wh", "R"],
-        ["a_smart_socket", "7238", "uint16", "", "RW"],
-        ["a_smart_socket_power", "7239", "uint16", "W", "RW"],
+      t_bypass: [
+        ["r_bypass_status", "7266", "Bypass enable, uint16", "", "RW"],
+        ["a_key_load", "7267", "key load enable, uint16", "", "RW"],
+        ["r_bypass_operating_mode", "7554", "Bypass mode, uint16", "", "R"],
+        ["r_bypass_power", "7553", "Bypass power, int16", "W", "R"],
+        ["r_bypass_output_daily_wh", "198", "Day - AC OUT discharge energy, uint32", "Wh", "R"],
+        ["r_bypass_output_total_wh", "196", "AC OUT discharge energy, uint32", "Wh", "R"],
+        ["r_master_battery_bypass_input_daily_wh", "7547", "Day Microinverter generation energy, uint32", "Wh", "R"],
+        ["r_master_battery_bypass_input_total_wh", "7545", "Microinverter generation energy, uint32", "Wh", "R"],
+        ["a_smart_socket", "7238", "SmartSocketState, uint16", "", "RW"],
+        ["a_smart_socket_power", "7239", "SmartSocketP, uint16", "W", "RW"],
       ],
       t_limits: [
-        ["r_backup_reserve_soc", "1142", "uint16", "%", "RW"],
-        ["a_off_grid_reserve", "1154", "uint16", "%", "RW"],
-        ["r_maximum_ac_output_limit", "1147", "uint16", "W", "RW"],
-        ["r_grid_feed_in_power_limit", "1146", "uint16", "W", "RW"],
-        ["r_inverter_input_power_limit", "1138", "uint16", "W", "RW"],
-        ["r_grid_charging_status", "1143", "enum16", "", "RW"],
-        ["r_light_status_indicator", "7265", "uint16", "", "RW"],
-        ["r_battery_calibration_interval", "7268", "uint16", "", "RW"],
-        ["r_battery_calibration_start_time", "7269", "uint16", "", "RW"],
-        ["a_calibration_power", "7270", "uint16", "", "RW"],
-        ["a_full_charge_calibration", "7271", "uint16", "", "RW"],
-        ["a_counter_current_charging", "7272", "uint16", "", "RW"],
-        ["a_standby_timeout", "1140", "uint16", "h", "RW"],
-        ["a_deep_sleep_start", "1155", "uint16", "", "RW"],
-        ["a_deep_sleep_end", "1156", "uint16", "", "RW"],
+        ["r_backup_reserve_soc", "1142", "BackUpSoc, uint16", "%", "RW"],
+        ["a_off_grid_reserve", "1154", "OffGrid BackUpSoc, uint16", "%", "RW"],
+        ["r_maximum_ac_output_limit", "1147", "AC max discharge power, uint16", "W", "RW"],
+        ["r_grid_feed_in_power_limit", "1146", "FeedBack Power, uint16", "W", "RW"],
+        ["r_inverter_input_power_limit", "1138", "ACchargeSpeed, uint16", "W", "RW"],
+        ["r_grid_charging_status", "1143", "GridChargeEnable, enum16", "", "RW"],
+        ["r_light_status_indicator", "7265", "LED light strip enable, uint16", "", "RW"],
+        ["r_battery_calibration_interval", "7268", "Force Full Charge Interval, uint16", "", "RW"],
+        ["r_battery_calibration_start_time", "7269", "Force Full Charge Start Time, uint16", "", "RW"],
+        ["a_calibration_power", "7270", "Forced AC charge power, uint16", "", "RW"],
+        ["a_full_charge_calibration", "7271", "Full charge calibration, uint16", "", "RW"],
+        ["a_counter_current_charging", "7272", "CounterCurrentCharge, uint16", "", "RW"],
+        ["a_standby_timeout", "1140", "Standby timeout, uint16", "h", "RW"],
+        ["a_deep_sleep_start", "1155", "Deep Sleep start Time, uint16", "", "RW"],
+        ["a_deep_sleep_end", "1156", "Deep Sleep stop Time, uint16", "", "RW"],
       ],
       t_system: [
-        ["r_operating_mode", "1144", "enum16", "", "RW"],
-        ["a_system_state", "138", "enum16", "", "R"],
-        ["a_cloud_connection", "7075", "enum16", "", "RW"],
-        ["a_cluster_mode", "7241", "uint16", "", "RW"],
-        ["r_cluster_type", "7242", "uint16", "", "RW"],
-        ["a_real_time_command", "1150", "enum16", "", "RW"],
-        ["a_real_time_power", "1151", "uint16", "W", "RW"],
-        ["a_real_time_end_charge", "1152", "uint16", "%", "RW"],
-        ["a_load_points_1_to_48", "7080–7127", "uint16", "W", "RW"],
-        ["a_own_periods_1_to_24", "7300–7419", "5 per period", "", "RW"],
-        ["a_clock", "1132–1134", "uint16", "", "RW"],
-        ["r_master_battery_ems_firmware_version", "70", "uint16", "", "R"],
-        ["r_master_battery_pcs_firmware_version", "72", "uint16", "", "R"],
-        ["a_firmware_modbus", "7534", "uint16", "", "R"],
-        ["a_module_reset", "7560", "uint16", "", "R"],
-        ["a_shutdowns", "7586", "uint16", "", "R"],
+        ["r_operating_mode", "1144", "SystemMode, enum16", "", "RW"],
+        ["a_system_state", "138", "St, enum16", "", "R"],
+        ["a_cloud_connection", "7075", "Platform connection state, enum16", "", "RW"],
+        ["a_cluster_mode", "7241", "system Parallel mode, uint16", "", "RW"],
+        ["r_cluster_type", "7242", "system Parallel Type, uint16", "", "RW"],
+        ["a_real_time_command", "1150", "Realtime Control Order, enum16", "", "RW"],
+        ["a_real_time_power", "1151", "Realtime Control Power, uint16", "W", "RW"],
+        ["a_real_time_end_charge", "1152", "Realtime Control end SOC, uint16", "%", "RW"],
+        ["a_load_points_1_to_48", "7080–7127", "Load point 1 to 48, uint16", "W", "RW"],
+        ["a_own_periods_1_to_24", "7300–7419", "User-defined Period 1 to 24, 5 registers per period", "", "RW"],
+        ["a_clock", "1132–1134", "Time, uint16", "", "RW"],
+        ["r_master_battery_ems_firmware_version", "70", "EMS Version, uint16", "", "R"],
+        ["r_master_battery_pcs_firmware_version", "72", "Inverter Version, uint16", "", "R"],
+        ["a_firmware_modbus", "7534", "Modbus Version, uint16", "", "R"],
+        ["a_module_reset", "7560", "CMS module reset req, uint16", "", "R"],
+        ["a_shutdowns", "7586", "System shutdown count, uint16", "", "R"],
       ],
     },
+  },
+  // The HTTP API of the BK1600 and the BK1600 Ultra, for reference only: Dynamis does not support them.
+  bk: {
+    packs: [],
+    inputs: [
+      ["p_voltage", [1600, 1601, null, null], "DC input voltage"],
+      ["p_current", [1632, 1633, null, null], "DC input current"],
+      ["p_power", [1664, 1665, null, null], "DC input power"],
+      ["r_battery_operating_state", [26910, 26911, 26912, 26913], "PV operating status"],
+    ],
+    lists: {
+      t_battery: [
+        ["r_battery_operating_state", "6001", "Charging or discharging state", ""],
+        ["r_battery_power", "6000", "Battery power", "W"],
+        ["r_battery_soc_total", "6002", "Total battery SoC", "%"],
+        ["r_battery_capacity", "142", "Rated capacity", "kWh"],
+        ["p_temperature", "7620", "Battery temperature", ""],
+      ],
+      a_t_cells: [
+        ["p_cell_1_voltage", "10112", "Cell voltage 1", ""],
+        ["p_cell_2_voltage", "10113", "Cell voltage 2", ""],
+        ["a_cells_3_to_11", "10114–10122", "Cell voltage 3 to 11", "V"],
+      ],
+      t_energy: [
+        ["r_battery_charging_daily_kwh", "6004", "Daily charge energy", "kWh"],
+        ["r_battery_discharging_daily_kwh", "6005", "Daily discharge energy", "kWh"],
+        ["r_pv_generation_daily_kwh", "1502", "Daily production", "kWh"],
+        ["r_battery_charging_total_kwh", "6006", "Total charge energy", "kWh"],
+        ["r_battery_discharging_total_kwh", "6007", "Total discharge energy", "kWh"],
+        ["r_pv_generation_total_kwh", "1505", "Cumulative production", "Wh"],
+        ["r_ac_input_total_kwh", "2107", "Total AC input energy", "kWh"],
+      ],
+      a_t_solar: [["r_battery_power", "1501", "Total DC output power", "W"]],
+      t_grid: [
+        ["r_ac_input", "2101", "Total AC input power", "W"],
+        ["r_ac_output", "2108", "Total AC output power", "W"],
+        ["r_p1_meter_connection_status", "7120", "Meter connection status", ""],
+        ["r_p1_meter_power", "21028", "Meter power", "W"],
+      ],
+      t_bypass: [
+        ["r_bypass_status", "680", "Bypass", ""],
+        ["r_bypass_operating_mode", "7170", "Bypass mode", ""],
+        ["r_bypass_power", "667", "Bypass power, not on the BK1600", "W"],
+      ],
+      t_limits: [
+        ["r_backup_reserve_soc", "6105", "Backup SoC", "%"],
+        ["r_maximum_ac_output_limit", "4", "Maximum AC output power", "W"],
+        ["r_grid_feed_in_power_limit", "2617", "Feed-in power limit", "W"],
+        ["r_inverter_input_power_limit", "2619", "Maximum AC input power", "W"],
+        ["r_grid_charging_status", "2618", "Grid charging", ""],
+      ],
+      t_system: [
+        ["r_operating_mode", "7101", "Operating mode", ""],
+        ["r_master_battery_ems_firmware_version", "1118", "BK1600Series EMS", ""],
+        ["r_master_battery_pcs_firmware_version", "1119", "BK1600Series PCS", ""],
+        ["p_bms_firmware_version", "1107", "BK1600Series BMS", ""],
+        ["a_firmware_mppt", "311", "BK1600Series MPPT", ""],
+        ["r_device_serial_number", "0", "Device SN", ""],
+      ],
+    },
+    write: [
+      ["r_operating_mode", "47005", "Mode setting", ""],
+      ["a_real_time_command", "47015", "State setting", ""],
+      ["a_real_time_power", "47016", "Power setting, 50–1200", "W"],
+      ["a_real_time_end_charge", "47017", "SoC setting, 5–100", "%"],
+    ],
   },
   // The topics of MQTT: the translation, the topic, and the direction.
   topics: [
@@ -312,8 +378,117 @@ const DYNAMIS_API_CODES = [
   ["x_n_input_state", "26910–26913", "1000–1011", { 1: "Powered Off", 4: "Running", 7: "Standby", 8: "Fault" }],
 ];
 
-/** Tested keys that mean something else in the documentation. None was found on December 28, 2026. */
-const DYNAMIS_API_WRONG = [];
+/**
+ * How a sensor of Dynamis compares with the documentation, for each interface in the order of the buttons. `same`,
+ * `several`, and `absent` are tested keys: in the documentation, with a second key there, or not there. `other` is
+ * another key than that of the SolidFlex 2000, and `extra` has no sensor in Dynamis.
+ */
+const DYNAMIS_API_STATES = {
+  http: ["same", "several", "absent", "extra"],
+  modbus: ["tested", "untested", "absent", "extra"],
+  mqtt: ["tested", "over_http", "absent", "extra"],
+  bk: ["tested", "untested", "other", "absent", "extra"],
+};
 
-/** How a key compares with the documentation, in the order of the buttons. `extra` has no sensor in Dynamis. */
-const DYNAMIS_API_STATES = ["same", "several", "wrong", "absent", "extra"];
+/** The states with a color of their own. */
+const DYNAMIS_API_COLORS = ["several", "other", "absent", "extra", "tested"];
+
+/** Numbers that were tested with a real battery over Modbus or MQTT, or with a BK1600. Add a number after a test. */
+const DYNAMIS_API_TESTED = { modbus: [], mqtt: [], bk: [] };
+
+/** A sensor that has no number in an interface. */
+const DYNAMIS_API_NONE = "none";
+
+/** Sensors with another translation in the lists of Modbus or the BK1600. */
+const DYNAMIS_API_ALIAS = {
+  modbus: {
+    p_state: "r_battery_operating_state",
+    p_serial_number: "r_device_serial_number",
+    r_system_event: "a_system_state",
+    r_battery_calibration_ac_charging_power_limit: "a_calibration_power",
+    r_off_grid_bypass_output_daily_wh: "a_off_grid_output_today",
+  },
+  bk: { p_dc_dc_firmware_version: "a_firmware_mppt" },
+};
+
+/**
+ * The calls of the HTTP API and the messages of MQTT: the title, and rows with a word and its explanation. A text that
+ * starts with `a_` is a translation. The calls are the same for the BK1600.
+ */
+const DYNAMIS_API_CALLS = [
+  [
+    "Indevolt.GetData",
+    [
+      ["a_use", "a_c_get"],
+      ["a_request", 'POST /rpc/Indevolt.GetData?config={"t":[1664,1665]}'],
+      ["t", "a_c_get_t"],
+      ["a_answer", '{"1664":100,"1665":251}'],
+    ],
+  ],
+  [
+    "Indevolt.SetData",
+    [
+      ["a_use", "a_c_set"],
+      ["a_request", 'POST /rpc/Indevolt.SetData?config={"f":16,"t":47005,"v":[4]}'],
+      ["f", "a_c_set_f"],
+      ["t", "a_c_set_t"],
+      ["v", "a_c_set_v"],
+      ["a_answer", '{"result":true}'],
+    ],
+  ],
+  [
+    "Sys.GetConfig",
+    [
+      ["a_use", "a_c_config"],
+      ["a_request", "GET /rpc/Sys.GetConfig"],
+      ["hostname", "a_c_config_name"],
+      ["type", "a_c_config_type"],
+      ["sn, mac", "a_c_config_sn"],
+      ["fw, f_ver, p_ver", "a_c_config_fw"],
+      ["timezone, time, time_stamp", "a_c_config_time"],
+      ["run_time", "a_c_config_run"],
+    ],
+  ],
+  [
+    "WiFi.GetStatus",
+    [
+      ["a_use", "a_c_wifi"],
+      ["a_request", "GET /rpc/WiFi.GetStatus"],
+      ["src", "a_c_wifi_src"],
+      ["sta_ip", "a_c_wifi_ip"],
+      ["ssid", "a_c_wifi_ssid"],
+      ["rssi", "a_c_wifi_rssi"],
+    ],
+  ],
+];
+const DYNAMIS_API_MESSAGES = [
+  [
+    "a_topic_data",
+    [
+      ["gateway_data", "a_m_gateway"],
+      ["battery_data", "a_m_battery"],
+      ["inv_data", "a_m_inverter"],
+      ["subdevice_info", "a_m_devices"],
+      ["subdevice_data", "a_m_device_data"],
+    ],
+  ],
+  [
+    "a_topic_control",
+    [
+      ["GW_SN", "a_m_gateway_sn"],
+      ["dataType", "a_m_type"],
+      ["SN1", "a_m_sn"],
+      ["groupNum", "a_m_count"],
+      ["groupID", "a_m_id"],
+      ["commandString", "a_m_command"],
+    ],
+  ],
+  [
+    "a_topic_ack",
+    [
+      ["groupID", "a_m_id"],
+      ["result", "a_m_result"],
+      ["commandResponse", "a_m_response"],
+    ],
+  ],
+];

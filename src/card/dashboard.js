@@ -101,6 +101,8 @@ class DynamisCardDashboard {
       const name = this._th("cell", { n: n + 1 });
       const why = this._oddReason(`cell_${n + 1}`, v, middle);
       const level = Math.max(0, Math.min(100, p.soc || 0));
+      // At a low charge the value stands above the green line, otherwise that line would run through it.
+      const above = level < 34 ? ` style="bottom:calc(${level}% + 5px)"` : "";
       return this._press(
         "cell",
         `c${n + 1}:${p.i}`,
@@ -108,7 +110,7 @@ class DynamisCardDashboard {
         // Orange is hard to read on the green of a cell, so a value that stands out is below it.
         why
           ? `<span class="can"><span style="height:${level}%"></span></span><b>${this._flag(why, value(v, "V", 2))}</b>${name}`
-          : `<span class="can"><span style="height:${level}%"></span><b>${value(v, "V", 2)}</b></span>${name}`,
+          : `<span class="can"><span style="height:${level}%"></span><b${above}>${value(v, "V", 2)}</b></span>${name}`,
       );
     });
     const temperatures = [

@@ -144,11 +144,12 @@ class DynamisCardStreet {
       `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" class="${name}">${dynamisEsc(text)}</text>`;
     const out = [];
     const last = list.reduce((k, h, i) => (h.v === null ? k : i), 0);
-    const spot = Math.round(count * 0.83);
+    // In the evening the houses of today come near, so the name moves along until there is no room.
+    const spot = Math.max(Math.round(count * 0.83), last + 3);
     const near = yesterday.slice(spot - 1, spot + 2);
-    if (last < spot - 2 && near.every((v) => v !== null)) {
-      const [x, y] = at(spot + 0.5, 0, Math.max(...near) * scale);
-      out.push(label(x, y - 10, this._t("yesterday")));
+    const [mid, top] = at(spot + 0.5, 0, Math.max(0, ...near) * scale);
+    if (spot < count && mid < W - 36 && near.every((v) => v !== null)) {
+      out.push(label(mid, top - 10, this._t("yesterday")));
     }
     const now = list.findIndex((h) => h.kind === "now");
     const [x, y] = at(now + 0.5, 2.35, (list[now].v || 0) * scale);

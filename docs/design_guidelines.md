@@ -267,7 +267,8 @@ The street shows the charge of today, with a house for each hour.
   the bars of several packs would be too thin. They can have an average line,
   and labels at the highest and the lowest value.
 - The charts of the SoC and the DoD have two dotted lines: the reserve, and the
-  charge at which the battery stops.
+  charge at which the battery stops. Both are gray, because the line of a pack
+  can be orange and dotted.
 - An axis has a few round values, and never more decimals than the values of its
   chart.
 - A line stops where there is no data. It never bridges a gap.

@@ -4,22 +4,18 @@ const DYNAMIS_DEFAULTS = {
   // Sensors
   entity_prefix: "sensor.indevolt_api_",
   packs: "auto",
-  // Installation
-  battery_cycles: 8000,
-  solar_power_1: 0,
-  solar_power_2: 0,
-  solar_power_3: 0,
-  solar_power_4: 0,
   // Header
   show_header: true,
   title: "Dynamis",
   // View
-  mode: "standard",
-  view: "schematic",
+  view: "dashboard",
+  show_data: false,
+  show_serials: false,
+  show_api: false,
+  show_help: false,
   // Elements
   show_summary: true,
   show_stats: true,
-  show_serials: false,
   // Traces
   period: "day",
   resolution_today: "1min",
@@ -36,7 +32,6 @@ const DYNAMIS_DEFAULTS = {
   show_legend: true,
   // Controls
   show_controls: true,
-  show_mode_button: true,
   show_view_button: true,
   show_period_button: true,
   show_resolution_button: true,
@@ -60,9 +55,7 @@ const DYNAMIS_DEFAULTS = {
   display_mode_desktop: "auto",
   display_mode_touch: "auto",
   kiosk: false,
-  display_mode_kiosk: "auto",
   pixel_shift: false,
-  editor_expand_sections: true,
 };
 
 /** Text for a low charge: the highest charge in % and the translation. The first match counts. */

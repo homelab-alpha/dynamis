@@ -2,8 +2,8 @@
  * Dynamis
  *
  * Home Assistant custom card (Lovelace) for an Indevolt home battery. It reads the sensors of the integration
- * in this repository and shows them in two modes: Standard for daily use and Advanced with a schematic, tables, traces, the
- * API keys, and help.
+ * in this repository and shows them in views: the Dashboard with the present values, and the traces with the past. Tables
+ * with every sensor, the API keys, and help are extra views, which are off by default.
  *
  * Rendering: HTML and hand-written SVG inside a Shadow DOM. No runtime dependencies, no web fonts.
  * `.github/scripts/build.py` joins the files of `src/` into `custom_components/dynamis/frontend/dynamis_card.js`.
@@ -14,18 +14,18 @@
  *     entity_prefix            First part of the entity ids, `sensor.indevolt_api_` by default.
  *     packs                    auto (default: the packs that report values) | 0 to 5: battery packs next to the main
  *                              unit.
- *   Installation
- *     battery_cycles           Charge cycles in the life of the battery (default 8000), one cycle a day.
- *     solar_power_1 to _4      Installed solar power of each MPPT in W (default 0), for the panel performance.
  *   Header
- *     show_header, title       The logo, the title (default `Dynamis`), and the date.
+ *     show_header, title       The logo and the title (default `Dynamis`).
  *   View
- *     mode                     standard (default) | advanced: the mode in which the card starts.
- *     view                     schematic (default) | data | traces: the view of the advanced mode in which the card starts.
+ *     view                     dashboard (default) | traces | data: the view in which the card starts.
+ *     show_data                The view with a table of every sensor (false by default).
+ *     show_serials             Serial numbers in that view (false by default).
+ *     show_api                 The view with the API keys, to look something up (false by default).
+ *     show_help                The view that explains the words of the card (false by default).
  *   Elements
- *     show_summary             Charge, state, and the time that remains.
- *     show_stats               The tiles with the totals of today and the efficiency. Only in Standard and the schematic.
- *     show_serials             Serial numbers in the data view (false by default).
+ *     show_summary             Charge, state, and the time that remains, on the Dashboard. When it is off, the header has
+ *                              the charge and the state.
+ *     show_stats               The tiles with the totals of today and the efficiency. Only on the Dashboard.
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
  *     resolution_today         1min (default) | 5min | 15min: the steps in which today starts.
@@ -43,8 +43,7 @@
  *     show_legend              The names and values above each chart (true by default).
  *   Controls
  *     show_controls            All buttons of the card (true by default). The options below hide one group.
- *     show_mode_button         The Standard and Advanced buttons.
- *     show_view_button         The Schematic, Data, Traces, API, and Help buttons.
+ *     show_view_button         The Dashboard and Traces buttons, and those of the extra views.
  *     show_period_button       The arrows and the calendar.
  *     show_resolution_button   The steps: from 1 minute to a month, whatever fits the period.
  *     show_chart_type_button   Bars or a line (false by default).
@@ -67,28 +66,30 @@
  *     display_mode_desktop     Display mode on desktop and laptop: auto | compact | regular. Auto is compact below
  *                              720 px card width and regular above.
  *     display_mode_touch       Display mode on tablet and smartphone (touch screens), same values as above.
- *     kiosk                    This card is on a kiosk or wall display (false by default). It then uses
- *                              display_mode_kiosk instead of the two options above, whatever the pointer.
- *     display_mode_kiosk       Display mode on a kiosk: auto | compact | regular | large | kiosk. Auto picks by the
- *                              card width: compact below 720 px, regular to 1024, large to 1600, kiosk above.
+ *     kiosk                    This card is on a kiosk or wall display (false by default). It then follows the width of
+ *                              the card, whatever the two options above say: larger from 1024 px, and largest from
+ *                              1600 px.
  *     pixel_shift              Moves the card slightly in the large and kiosk modes, against burn-in.
- *     editor_expand_sections   Every section of the visual editor starts open (true by default).
+ *
+ * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.1";
-const DYNAMIS_MODES = ["standard", "advanced"];
-/** The views of the advanced mode in which the card can start. */
-const DYNAMIS_START_VIEWS = ["schematic", "data", "traces"];
-/** The buttons of the views. API and Help are there to look something up, so the card does not start in them. */
-const DYNAMIS_VIEWS = [...DYNAMIS_START_VIEWS, "api", "help"];
+const DYNAMIS_VERSION = "0.13.0.2";
+/** The views that the card always has. */
+const DYNAMIS_VIEWS = ["dashboard", "traces"];
+/** The extra views; each one has an option, such as `show_data`. */
+const DYNAMIS_EXTRA_VIEWS = ["data", "api", "help"];
+/** The views in which the card can start. API and Help are only there to look something up. */
+const DYNAMIS_START_VIEWS = [...DYNAMIS_VIEWS, "data"];
+/** A view of an older version. A dashboard that still has it starts in the Dashboard. */
+const DYNAMIS_OLD_VIEW = "schematic";
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
 /** The steps in which a day can start; a longer period has its own steps. */
 const DYNAMIS_RESOLUTIONS = ["1min", "5min", "15min"];
 const DYNAMIS_CHART_STYLES = ["bars", "line"];
 const DYNAMIS_LINE_SIZES = ["small", "medium", "large"];
-const DYNAMIS_DISPLAY = ["auto", "compact", "regular", "large", "kiosk"];
-/** Modes for desktop, laptop, tablet, and smartphone; large and kiosk are only for a kiosk. */
-const DYNAMIS_DISPLAY_SMALL = ["auto", "compact", "regular"];
+/** Display modes for desktop, laptop, tablet, and smartphone. A kiosk also has large and kiosk, from its width. */
+const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
 /** Per display mode: the scale of the text and the padding in px, the same as `--s` and `--pad` in the CSS. */
 const DYNAMIS_SCALE = { compact: [1, 16], regular: [1, 20], large: [1.25, 28], kiosk: [1.5, 32] };
 const DYNAMIS_PACKS = ["auto", "0", "1", "2", "3", "4", "5"];
@@ -124,11 +125,6 @@ const DYNAMIS_DRAG_PX = 8;
 const DYNAMIS_ZOOM_PX = 72;
 /** Options with a number: lowest and highest value, and whether it must be a whole number. */
 const DYNAMIS_NUMBERS = {
-  battery_cycles: { min: 1, max: 100000, int: true },
-  solar_power_1: { min: 0, max: 10000, int: false },
-  solar_power_2: { min: 0, max: 10000, int: false },
-  solar_power_3: { min: 0, max: 10000, int: false },
-  solar_power_4: { min: 0, max: 10000, int: false },
   bar_opacity: { min: 0, max: 100, int: true },
   line_opacity: { min: 0, max: 100, int: true },
   limit_cell_spread: { min: 0.001, max: 1, int: false },

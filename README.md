@@ -47,17 +47,16 @@ A Home Assistant integration and dashboard card for Indevolt home batteries (gen
       3. [Reload the Browser](#reload-the-browser)
       4. [Upgrade from v0.7.1 or Earlier](#upgrade-from-v071-or-earlier)
       5. [Take Over the Template Sensors](#take-over-the-template-sensors)
-      6. [Adjust the Card to Your System](#adjust-the-card-to-your-system)
+      6. [Adjust Dynamis to Your System](#adjust-dynamis-to-your-system)
       7. [Remove Dynamis](#remove-dynamis)
    5. [Card](#card)
-      1. [Standard](#standard)
-      2. [Advanced](#advanced)
-      3. [API Reference](#api-reference)
-      4. [Traces](#traces)
-      5. [Wall Display](#wall-display)
-      6. [Options](#options)
-      7. [Calculated Values](#calculated-values)
-      8. [Values That Stand Out](#values-that-stand-out)
+      1. [Views](#views)
+      2. [API Reference](#api-reference)
+      3. [Traces](#traces)
+      4. [Wall Display](#wall-display)
+      5. [Options](#options)
+      6. [Calculated Values](#calculated-values)
+      7. [Values That Stand Out](#values-that-stand-out)
    6. [Sensors](#sensors)
       1. [Time Schedule](#time-schedule)
       2. [Values to Know](#values-to-know)
@@ -98,9 +97,8 @@ integration with two parts:
   schedule, so the battery is not overloaded, and 20 sensors for values that the
   battery does not report, such as the time that remains and the efficiency.
 - **Card** — one clear card on the dashboard with the charge, the power, the
-  time that remains, the battery packs, and the solar inputs. It has a standard
-  mode for daily use and an advanced mode with a schematic, every value, and
-  charts of the past.
+  time that remains, the battery packs, and the solar inputs. It has a dashboard
+  for daily use, charts of the past, and extra views with every value.
 
 You can also use the sensors without the card, for example:
 
@@ -374,19 +372,18 @@ The template sensors with a total or an average, such as `Battery Packs Current`
 and `MPPT Temperature Average`, have no replacement. Dynamis does not take them
 over, so remove them yourself, or keep them.
 
-### Adjust the Card to Your System
+### Adjust Dynamis to Your System
 
-Open the visual editor of the card, section **Installation**, and fill in what
-fits your system:
+Open the settings of the integration (the gear icon), select **Calculated
+values**, and fill in what fits your system:
 
 - **Solar power on MPPT 1 to 4:** the installed power of the panels in watts.
-  Without it, the card does not show the performance of the panels.
-- **Battery life in charge cycles:** for the life that the battery has left. The
-  default is 8000, with one cycle a day.
+  Without it, the performance of the panels is unknown.
+- **Battery life:** the charge cycles in the life of the battery. The default is
+  8000, with one cycle a day.
 
-The card finds the battery packs by itself. The
-[calculated sensors](#calculated-sensors) have these settings too, in the
-integration.
+The card reads these values from the [calculated sensors](#calculated-sensors),
+and it finds the battery packs by itself.
 
 ### Remove Dynamis
 
@@ -404,24 +401,22 @@ Assistant keeps the long-term statistics of the sensors until you delete them.
 
 See [Screenshots](#screenshots) for a picture of each view.
 
-### Standard
+### Views
 
-One screen for daily use: the charge, what goes in and out, the conversion loss,
-and the totals of today.
+The header has a button for each view. **Dashboard** and **Traces** are always
+there. Turn on **Data**, **API**, and **Help** in the visual editor, or with
+`show_data`, `show_api`, and `show_help`.
 
-### Advanced
+**Dashboard** is one screen for daily use: the charge, what goes in and out, the
+conversion loss, and the totals of today.
 
-**Schematic** shows the way of the power: the solar inputs, the inverter, the
-battery with each pack, the grid, the AC output, and the bypass socket. A dashed
-line means that there is no power.
+**Traces** shows the past in charts below each other: power, solar, charge, cell
+voltages, and temperatures. See [Traces](#traces).
 
 **Data** shows the values of the sensors in tables, with their API keys. The
 filter finds a row by its name or its key. Cell voltages have two decimals, as
 many as the battery reports, and the battery life left is in years, months, and
 days.
-
-**Traces** shows the past in charts below each other: power, solar, charge, cell
-voltages, and temperatures. See [Traces](#traces).
 
 **API** shows the numbers to read the battery yourself. See
 [API Reference](#api-reference).
@@ -429,9 +424,11 @@ voltages, and temperatures. See [Traces](#traces).
 **Help** explains the words and the colors of the card in plain language, such
 as MOSFET, MPPT, and reserve. The filter finds a word, also in its explanation.
 
-Select a tile, a part of the schematic, or a value to open the history of its
-sensor in Home Assistant. A calculated value has one too, when its
-[calculated sensor](#calculated-sensors) is there.
+A warning, such as an event of the inverter, shows in the header of every view.
+
+Select a tile or a value to open the history of its sensor in Home Assistant. A
+calculated value has one too, when its [calculated sensor](#calculated-sensors)
+is there.
 
 ### API Reference
 
@@ -470,9 +467,8 @@ state of the solar inputs (26910 to 26913). A range, such as 26000–26047, coun
 as one key. Keys that only write are not in **Tested**.
 
 The filter finds a name or a number. A number also finds the range that holds
-it, such as 26010 in 26000–26047. A wall display in the mode `kiosk` has no
-buttons, so it has no **API** and no **Help**. The card cannot start in these
-two views.
+it, such as 26010 in 26000–26047. A wall display above 1600 px has no buttons,
+so it has no **API** and no **Help**. The card cannot start in these two views.
 
 > [!CAUTION]
 >
@@ -564,13 +560,11 @@ card divides the energy of the sun over the inputs by their average power.
 ### Wall Display
 
 Turn on **Kiosk / wall display** in the visual editor for a card on a wall
-display. The card then shows larger text, with the summary and the tiles next to
-the diagram. Above 1024 px card width it uses the mode `large`, and above 1600
-px the mode `kiosk`.
-
-The mode `kiosk` has no buttons. Choose the mode, the view, and the period that
-it shows with `mode`, `view`, and `period`. **Pixel shift** moves the card a few
-pixels every five minutes in the modes `large` and `kiosk`, against burn-in.
+display. From 1024 px card width, the card then shows larger text, with the
+summary and the tiles next to the diagram. Above 1600 px, the text is largest,
+and the card has no buttons. Choose the view and the period that it shows with
+`view` and `period`. **Pixel shift** moves the card a few pixels every five
+minutes on such a wide screen, against burn-in.
 
 ### Options
 
@@ -581,55 +575,57 @@ without any option:
 type: custom:dynamis-card
 ```
 
-| Option                   | Default                | What it does                                                                           |
-| :----------------------- | :--------------------- | :------------------------------------------------------------------------------------- |
-| `entity_prefix`          | `sensor.indevolt_api_` | The first part of the entity IDs of the sensors                                        |
-| `packs`                  | `auto`                 | `auto` shows the packs that report values; `0` to `5` sets the number                  |
-| `battery_cycles`         | `8000`                 | Charge cycles in the life of the battery                                               |
-| `solar_power_1` to `_4`  | `0`                    | Installed solar power of each MPPT in W                                                |
-| `show_header`            | `true`                 | The logo, the title, and the date                                                      |
-| `title`                  | `Dynamis`              | The title of the card                                                                  |
-| `mode`                   | `standard`             | The mode in which the card starts: `standard` or `advanced`                            |
-| `view`                   | `schematic`            | The view in which the advanced mode starts: `schematic`, `data`, or `traces`           |
-| `show_summary`           | `true`                 | The charge, the state, and the time that remains                                       |
-| `show_stats`             | `true`                 | The tiles below the diagram, in the standard mode and the schematic                    |
-| `show_serials`           | `false`                | The serial numbers in the data view                                                    |
-| `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                |
-| `resolution_today`       | `1min`                 | The step in which today starts: `1min`, `5min`, or `15min`                             |
-| `resolution_other_days`  | `5min`                 | The step in which another day starts: `1min`, `5min`, or `15min`                       |
-| `chart_style`            | `bars`                 | `bars`, or `line` for lines in all charts                                              |
-| `calendar_value`         | `discharged`           | The energy of each day in the calendar: `discharged`, `charged`, or `solar`            |
-| `show_mppt`              | `false`                | Every solar input (MPPT) that gave power, next to the total                            |
-| `show_hour_grid`         | `false`                | Vertical lines at the hours or days in the charts                                      |
-| `show_now_marker`        | `true`                 | The line at the present moment, with its label                                         |
-| `show_extremes`          | `false`                | Labels at the highest and the lowest cell voltage and temperature                      |
-| `show_average_line`      | `false`                | The average cell voltage and temperature of the part that shows, with its value        |
-| `average_line_size`      | `medium`               | The thickness of that line: `small`, `medium`, or `large`                              |
-| `show_legend`            | `true`                 | The names and values above each chart                                                  |
-| `show_controls`          | `true`                 | All buttons of the card; the next five options hide one group                          |
-| `show_mode_button`       | `true`                 | The buttons Standard and Advanced                                                      |
-| `show_view_button`       | `true`                 | The buttons Schematic, Data, Traces, API, and Help                                     |
-| `show_period_button`     | `true`                 | The arrows and the calendar of the traces                                              |
-| `show_resolution_button` | `true`                 | The buttons for the step of the traces                                                 |
-| `show_chart_type_button` | `false`                | The buttons for bars or a line                                                         |
-| `bar_opacity`            | `100`                  | The opacity of the bars in %; `0` shows only their outline                             |
-| `line_opacity`           | `60`                   | The opacity of the area below a line in %; `0` shows only the line                     |
-| `limit_cell_spread`      | `0.03`                 | Orange: a cell this many volts or more from the median of all cells                    |
-| `limit_charge_spread`    | `5`                    | Orange: a pack this many % or more from the median charge of all packs                 |
-| `limit_health_low`       | `80`                   | Orange: a pack with a health below this %                                              |
-| `limit_temperature_low`  | `5`                    | Orange: a pack at this temperature in °C or colder                                     |
-| `limit_temperature_high` | `45`                   | Orange: a pack at this temperature in °C or warmer                                     |
-| `limit_electronics_high` | `60`                   | Orange: the MOSFETs of a pack at this temperature in °C or warmer                      |
-| `time_format`            | `auto`                 | `auto` follows your Home Assistant profile; or `12` or `24`                            |
-| `axis_am_pm`             | `false`                | AM and PM below the charts, with a 12-hour clock                                       |
-| `axis_minutes`           | `false`                | `00:00` in place of `00` below the charts                                              |
-| `color_scheme`           | `auto`                 | `auto` follows the Home Assistant theme; or `light` or `dark`                          |
-| `display_mode_desktop`   | `auto`                 | `auto`, `compact`, or `regular` on desktop and laptop. Auto is compact below 720 px    |
-| `display_mode_touch`     | `auto`                 | The same values, on tablet and smartphone                                              |
-| `kiosk`                  | `false`                | The card is on a kiosk or wall display. It then uses `display_mode_kiosk`              |
-| `display_mode_kiosk`     | `auto`                 | `auto`, `compact`, `regular`, `large`, or `kiosk`. Auto picks by the width of the card |
-| `pixel_shift`            | `false`                | Moves the card slightly to prevent burn-in on wall displays                            |
-| `editor_expand_sections` | `true`                 | Every section of the visual editor starts open                                         |
+| Option                   | Default                | What it does                                                                                                  |
+| :----------------------- | :--------------------- | :------------------------------------------------------------------------------------------------------------ |
+| `entity_prefix`          | `sensor.indevolt_api_` | The first part of the entity IDs of the sensors                                                               |
+| `packs`                  | `auto`                 | `auto` shows the packs that report values; `0` to `5` sets the number                                         |
+| `show_header`            | `true`                 | The logo and the title                                                                                        |
+| `title`                  | `Dynamis`              | The title of the card                                                                                         |
+| `view`                   | `dashboard`            | The view in which the card starts: `dashboard`, `traces`, or `data`                                           |
+| `show_data`              | `false`                | The view **Data**, with a table of every sensor                                                               |
+| `show_serials`           | `false`                | The serial numbers in that view                                                                               |
+| `show_api`               | `false`                | The view **API**, with the numbers of the interfaces                                                          |
+| `show_help`              | `false`                | The view **Help**, with the words of the card                                                                 |
+| `show_summary`           | `true`                 | The charge, the state, and the time that remains, on the Dashboard. When it is off, the header has the charge |
+| `show_stats`             | `true`                 | The tiles below the diagram, on the Dashboard                                                                 |
+| `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                                       |
+| `resolution_today`       | `1min`                 | The step in which today starts: `1min`, `5min`, or `15min`                                                    |
+| `resolution_other_days`  | `5min`                 | The step in which another day starts: `1min`, `5min`, or `15min`                                              |
+| `chart_style`            | `bars`                 | `bars`, or `line` for lines in all charts                                                                     |
+| `calendar_value`         | `discharged`           | The energy of each day in the calendar: `discharged`, `charged`, or `solar`                                   |
+| `show_mppt`              | `false`                | Every solar input (MPPT) that gave power, next to the total                                                   |
+| `show_hour_grid`         | `false`                | Vertical lines at the hours or days in the charts                                                             |
+| `show_now_marker`        | `true`                 | The line at the present moment, with its label                                                                |
+| `show_extremes`          | `false`                | Labels at the highest and the lowest cell voltage and temperature                                             |
+| `show_average_line`      | `false`                | The average cell voltage and temperature of the part that shows, with its value                               |
+| `average_line_size`      | `medium`               | The thickness of that line: `small`, `medium`, or `large`                                                     |
+| `show_legend`            | `true`                 | The names and values above each chart                                                                         |
+| `show_controls`          | `true`                 | All buttons of the card; the next four options hide one group                                                 |
+| `show_view_button`       | `true`                 | The buttons Dashboard and Traces, and those of the extra views                                                |
+| `show_period_button`     | `true`                 | The arrows and the calendar of the traces                                                                     |
+| `show_resolution_button` | `true`                 | The buttons for the step of the traces                                                                        |
+| `show_chart_type_button` | `false`                | The buttons for bars or a line                                                                                |
+| `bar_opacity`            | `100`                  | The opacity of the bars in %; `0` shows only their outline                                                    |
+| `line_opacity`           | `60`                   | The opacity of the area below a line in %; `0` shows only the line                                            |
+| `limit_cell_spread`      | `0.03`                 | Orange: a cell this many volts or more from the median of all cells                                           |
+| `limit_charge_spread`    | `5`                    | Orange: a pack this many % or more from the median charge of all packs                                        |
+| `limit_health_low`       | `80`                   | Orange: a pack with a health below this %                                                                     |
+| `limit_temperature_low`  | `5`                    | Orange: a pack at this temperature in °C or colder                                                            |
+| `limit_temperature_high` | `45`                   | Orange: a pack at this temperature in °C or warmer                                                            |
+| `limit_electronics_high` | `60`                   | Orange: the MOSFETs of a pack at this temperature in °C or warmer                                             |
+| `time_format`            | `auto`                 | `auto` follows your Home Assistant profile; or `12` or `24`                                                   |
+| `axis_am_pm`             | `false`                | AM and PM below the charts, with a 12-hour clock                                                              |
+| `axis_minutes`           | `false`                | `00:00` in place of `00` below the charts                                                                     |
+| `color_scheme`           | `auto`                 | `auto` follows the Home Assistant theme; or `light` or `dark`                                                 |
+| `display_mode_desktop`   | `auto`                 | `auto`, `compact`, or `regular` on desktop and laptop. Auto is compact below 720 px                           |
+| `display_mode_touch`     | `auto`                 | The same values, on tablet and smartphone                                                                     |
+| `kiosk`                  | `false`                | The card is on a kiosk or wall display. It is then larger on a wide screen                                    |
+| `pixel_shift`            | `false`                | Moves the card slightly to prevent burn-in on wall displays                                                   |
+
+The options of older versions that are gone have no effect any more. You can
+remove them: `mode`, `show_mode_button`, `display_mode_kiosk`,
+`editor_expand_sections`, `battery_cycles`, and `solar_power_1` to
+`solar_power_4`. A card with `view: schematic` starts in the Dashboard.
 
 When a sensor misses one request, the card keeps its last value for one minute.
 
@@ -645,8 +641,8 @@ sensors, with the packs that are installed:
 | System efficiency              | Charging: battery ÷ (solar + AC input); discharging: AC output ÷ what goes in |
 | Conversion loss                | Solar + AC input + battery − AC output                                        |
 | Round trip DC, round trip AC   | Total discharged ÷ total charged; total AC output ÷ total AC input            |
-| Solar panel performance        | Power of the solar inputs with panels ÷ their installed power                 |
-| Battery life left, end of life | `battery_cycles` − charge cycles of the main unit, with one cycle a day       |
+| Solar panel performance        | From its [calculated sensor](#calculated-sensors), with your installed power  |
+| Battery life left, end of life | From its [calculated sensor](#calculated-sensors), with one cycle a day       |
 
 The power for the time that remains is measured at the battery, so the loss of
 the inverter is already in it. The card uses the average power of the last five
@@ -679,9 +675,8 @@ editor, section **Values that stand out**:
 | Firmware of a pack                     | Differs between the packs; the main unit has its own | —                                                 |
 | Event of a solar input or the inverter | Every event, except a solar input without a panel    | —                                                 |
 
-The summary has an orange badge for every event of the inverter, and for four
-events of the system: an inverter fault, current limiting, shutting down, and
-powered off.
+The header has a warning for every event of the inverter, and for four events of
+the system: an inverter fault, current limiting, shutting down, and powered off.
 
 ## Sensors
 

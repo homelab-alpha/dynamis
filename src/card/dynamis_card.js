@@ -71,8 +71,7 @@ class DynamisCard extends HTMLElement {
         throw new Error(`${key} must be one of: ${values.join(", ")}`);
       }
     };
-    oneOf("mode", DYNAMIS_MODES);
-    oneOf("view", DYNAMIS_START_VIEWS);
+    if (config.view !== DYNAMIS_OLD_VIEW) oneOf("view", DYNAMIS_START_VIEWS);
     oneOf("period", DYNAMIS_PERIODS);
     oneOf("resolution_today", DYNAMIS_RESOLUTIONS);
     oneOf("resolution_other_days", DYNAMIS_RESOLUTIONS);
@@ -82,9 +81,8 @@ class DynamisCard extends HTMLElement {
     oneOf("packs", DYNAMIS_PACKS);
     oneOf("time_format", ["auto", "12", "24"]);
     oneOf("color_scheme", ["auto", "light", "dark"]);
-    oneOf("display_mode_desktop", DYNAMIS_DISPLAY_SMALL);
-    oneOf("display_mode_touch", DYNAMIS_DISPLAY_SMALL);
-    oneOf("display_mode_kiosk", DYNAMIS_DISPLAY);
+    oneOf("display_mode_desktop", DYNAMIS_DISPLAY);
+    oneOf("display_mode_touch", DYNAMIS_DISPLAY);
     for (const [key, r] of Object.entries(DYNAMIS_NUMBERS)) {
       const v = config[key];
       if (v === undefined) continue;
@@ -103,7 +101,7 @@ class DynamisCard extends HTMLElement {
     if (!this._config.entity_prefix) this._config.entity_prefix = DYNAMIS_DEFAULTS.entity_prefix;
     if (
       !old ||
-      ["mode", "view", "period", "resolution_today", "resolution_other_days", "chart_style"].some(
+      ["view", "period", "resolution_today", "resolution_other_days", "chart_style"].some(
         (k) => old[k] !== this._config[k],
       )
     )
@@ -136,6 +134,11 @@ class DynamisCard extends HTMLElement {
       (a.config && a.config.time_zone) === (b.config && b.config.time_zone) &&
       (a.themes && a.themes.darkMode) === (b.themes && b.themes.darkMode)
     );
+  }
+
+  /** Home Assistant sets this in a dialog and while a dashboard is edited. There the header does not stay on top. */
+  set preview(on) {
+    this._el.root.dataset.preview = String(!!on);
   }
 
   connectedCallback() {
@@ -178,7 +181,7 @@ class DynamisCard extends HTMLElement {
   }
 
   getCardSize() {
-    return this._mode() === "advanced" ? 14 : 9;
+    return this._view() === "dashboard" ? 9 : 14;
   }
 
   getGridOptions() {
@@ -212,13 +215,15 @@ class DynamisCard extends HTMLElement {
     }, 300000);
   }
 
-  /** The mode and the view that show now: the buttons override the configured start values. */
-  _mode() {
-    return this._ui.mode || (this._config && this._config.mode) || "standard";
+  /** The views that the card has now, in the order of their buttons. */
+  _views() {
+    return [...DYNAMIS_VIEWS, ...DYNAMIS_EXTRA_VIEWS.filter((v) => this._config && this._config[`show_${v}`])];
   }
 
+  /** The view that shows now: a button overrides the start view. A view that is off or gone becomes the Dashboard. */
   _view() {
-    return this._ui.view || (this._config && this._config.view) || "schematic";
+    const views = this._views();
+    return [this._ui.view, this._config && this._config.view].find((v) => views.includes(v)) || "dashboard";
   }
 
   /* ------------------------------------------------------------------ shell and environment */
@@ -250,10 +255,10 @@ class DynamisCard extends HTMLElement {
     return !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
   }
 
-  /** The display mode, from the option for this kind of device; `auto` follows the width `w` of the card. */
+  /** The display mode, from the option for this kind of device; `auto` and a kiosk follow the width `w` of the card. */
   _displayMode(w) {
     const cfg = this._config;
-    const own = cfg[`display_mode_${cfg.kiosk ? "kiosk" : this._coarse() ? "touch" : "desktop"}`];
+    const own = cfg.kiosk ? "auto" : cfg[`display_mode_${this._coarse() ? "touch" : "desktop"}`];
     if (own !== "auto") return own;
     if (w && w < 720) return "compact";
     if (!cfg.kiosk || w <= 1024) return "regular";
@@ -270,23 +275,17 @@ class DynamisCard extends HTMLElement {
     const mode = this._displayMode(w);
     const root = this._el.root;
     root.dataset.mode = mode;
-    // On a narrow smartphone, the five buttons of the views are as wide as their text.
-    root.dataset.narrow = String(w > 0 && w < 390);
     this._big = mode === "large" || mode === "kiosk";
     const rem = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
     const [scale, pad] = DYNAMIS_SCALE[mode];
-    const advanced = this._mode() === "advanced";
     const inner = w - 2 * pad;
-    // The schematic has five columns and needs more room than the three columns of the standard mode.
-    const traces = advanced && this._view() === "traces";
-    const need = (advanced ? (this._big ? 780 : 860) : this._big ? 620 : 680) * rem * scale;
-    const diagram = !advanced || this._view() === "schematic";
+    // The tables need more room than the three columns of the diagram.
+    const diagram = this._view() === "dashboard";
+    const need = (diagram ? (this._big ? 620 : 680) : this._big ? 780 : 860) * rem * scale;
     const side = this._big && diagram && (cfg.show_summary || cfg.show_stats) && ((inner - 32) * 13) / 18 >= need;
     this._wide = mode !== "compact" && (!w || side || inner >= need);
     root.dataset.flow = this._wide ? "wide" : "tall";
     root.dataset.side = String(side);
-    // The traces have no tiles, so there the charts get the full width and the summary stands next to the title.
-    root.dataset.band = String(this._big && traces);
     // The room for the charts, and the scale of their text.
     this._room = (side ? ((inner - 32) * 13) / 18 : inner) || 600;
     this._k = rem * scale;

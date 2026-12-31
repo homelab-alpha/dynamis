@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * Browser smoke test: the card renders in both modes, reads the sensors correctly, and the editor behaves.
+ * Browser smoke test: the card renders its views, reads the sensors correctly, and the editor behaves.
  * Run with `npm run test:smoke` (needs Chromium: `npx playwright-core install chromium`).
  */
 
@@ -10,11 +10,11 @@ const path = require("node:path");
 const { launch, installMock, installEditor, setStates, battery, pack } = require("./helpers/mock_hass.cjs");
 
 const NOW = "2026-12-27T10:45:00+01:00";
-const ADVANCED = { mode: "advanced" };
-const DATA = { mode: "advanced", view: "data" };
+/** All extra views, which are off by default. */
+const EXTRA = { show_data: true, show_api: true, show_help: true };
+const DATA = { view: "data", show_data: true };
 // Steps of 15 minutes, so the tests have few bars. "steps of a day" tests the defaults.
 const TRACES = {
-  mode: "advanced",
   view: "traces",
   resolution_today: "15min",
   resolution_other_days: "15min",
@@ -35,8 +35,8 @@ function text(page, sel = "#root") {
   }, sel);
 }
 
-/** Text of a tile, a part of the schematic, or a value, by its sensor. */
-function part(page, sensor, kind = "n") {
+/** Text of a tile, or with "d" of a value in a table, by its sensor. */
+function part(page, sensor, kind = "t") {
   return text(page, `[data-f="${kind}:${sensor}"]`);
 }
 
@@ -58,19 +58,124 @@ async function withCard(name, config, options, viewport, fn) {
   await browser.close();
 }
 
-async function testStandard() {
-  await withCard("standard", {}, {}, 1100, async (page) => {
+/** The words on the buttons of the views, with the present view between brackets. */
+function tabs(page) {
+  return page.evaluate(() =>
+    [...window.card.shadowRoot.querySelectorAll('[data-k="view"]')]
+      .map((b) => (b.getAttribute("aria-current") === "page" ? `[${b.textContent}]` : b.textContent))
+      .join(),
+  );
+}
+
+/** Opens a view with its button. */
+async function open(page, view) {
+  await page.evaluate((v) => window.card.shadowRoot.querySelector(`[data-k="view"][data-v="${v}"]`).click(), view);
+  await page.waitForTimeout(60);
+}
+
+async function testDashboard() {
+  await withCard("dashboard", {}, {}, 1100, async (page) => {
     const sum = await text(page, "#sum");
     check("summary shows charge, energy, state, and time", sum.includes("55.4 % · 2.98 of 5.38 kWh"), sum);
     check("summary shows the charging power and the end", /Charging 800 W Full at 13:45, in 3 h 0 min/.test(sum), sum);
     const flow = await links(page);
     const want = ["r Solar 400 W", "l From the grid 500 W", "r To the AC side 20 W"];
-    check("standard mode draws the flow of a charging battery", flow.join() === want.join(), flow.join());
+    check("the dashboard draws the flow of a charging battery", flow.join() === want.join(), flow.join());
     const main = await text(page, "#main");
     check("battery part shows the energy above the reserve", main.includes("Ready to use 2.44 kWh"), main);
     check("battery part shows the conversion loss", main.includes("Conversion loss 80 W"), main);
     check("round trip uses the totals of the battery", (await text(page, "#stats")).includes("90.0"));
-    check("no view buttons in the standard mode", (await text(page, "#ctl")) === "Standard Advanced");
+    check("the dashboard has six tiles", (await page.evaluate(() => window.card._el.stats.querySelectorAll("button").length)) === 6); // prettier-ignore
+    check("the card starts in the dashboard, with two views", (await tabs(page)) === "[Dashboard],Traces");
+    check("the header does not repeat the charge", (await text(page, "#head")) === "Dynamis Dashboard Traces");
+  });
+}
+
+async function testHeader() {
+  await withCard("header", EXTRA, {}, 1100, async (page) => {
+    check("every extra view has a button", (await tabs(page)) === "[Dashboard],Traces,Data,API,Help", await tabs(page));
+    for (const [view, name, sel] of [
+      ["data", "Data", ".tables"],
+      ["traces", "Traces", ".traces"],
+      ["api", "API", "#api"],
+      ["help", "Help", "#help"],
+    ]) {
+      await open(page, view);
+      const there = await page.evaluate((x) => !!window.card.shadowRoot.querySelector(x), sel);
+      check(`the button opens ${name}`, there && (await tabs(page)).includes(`[${name}]`), await tabs(page));
+      check(`${name} has no summary and no tiles`, (await text(page, "#sum")) + (await text(page, "#stats")) === "");
+    }
+    await open(page, "dashboard");
+    check("the dashboard is back", (await text(page, "#sum")).includes("55.4"));
+    await page.evaluate(() => window.card.shadowRoot.querySelector('[data-v="traces"]').focus());
+    await page.keyboard.press("Enter");
+    await setStates(page, { battery_power: -790 });
+    const at = await page.evaluate(() => {
+      const a = window.card.shadowRoot.activeElement;
+      return `${a.dataset.v} ${a.getAttribute("aria-current")}`;
+    });
+    check("a key opens a view, and its button keeps the focus", at === "traces page", at);
+    await setStates(page, { inverter_event: "Ground Fault" });
+    check("every view shows a warning in the header", (await text(page, "#head")).endsWith("Ground Fault"));
+    const role = await page.evaluate(() => window.card.shadowRoot.querySelector(".hw").getAttribute("role"));
+    check("a screen reader reads the warning", role === "status", String(role));
+  });
+  for (const [name, config, want] of [
+    ["a view that is off", { view: "data" }, "[Dashboard],Traces"],
+    ["a view that is gone", { view: "schematic" }, "[Dashboard],Traces"],
+    ["the data view", DATA, "Dashboard,Traces,[Data]"],
+    ["the traces", { view: "traces" }, "Dashboard,[Traces]"],
+  ]) {
+    await withCard(name, config, {}, 1100, async (page) =>
+      check(`${name}: the card starts in the right view`, (await tabs(page)) === want, await tabs(page)),
+    );
+  }
+  await withCard("a view goes off", { ...EXTRA }, {}, 1100, async (page) => {
+    await open(page, "help");
+    await page.evaluate(() => window.card.setConfig({ type: "custom:dynamis-card" }));
+    check("the dashboard replaces a view that goes off", (await tabs(page)) === "[Dashboard],Traces");
+  });
+  await withCard("no summary", { show_summary: false }, {}, 1100, async (page) => {
+    const head = await text(page, "#head");
+    check("without the summary, the header has the charge", head.endsWith("Charging 800 W 55.4 %"), head);
+    await open(page, "traces");
+    check("but only on the dashboard", (await text(page, "#head")) === "Dynamis Dashboard Traces");
+  });
+  const none = { show_header: false, show_view_button: false };
+  await withCard("no header", { ...none, show_stats: false }, {}, 1100, async (page) => {
+    const empty = await page.evaluate(() =>
+      ["head", "ctl", "stats"].every((p) => window.card.shadowRoot.getElementById(p).innerHTML === ""),
+    );
+    check("every part can be hidden", empty);
+    await setStates(page, { inverter_event: "Ground Fault" });
+    check("a warning shows without the header too", (await text(page, "#head")) === "Ground Fault");
+  });
+  // The header stays on top, below the bar of Home Assistant, but not in the preview of a dialog.
+  await withCard("sticky header", DATA, {}, 760, async (page) => {
+    const top = () => page.evaluate(() => Math.round(window.card._el.head.getBoundingClientRect().top));
+    await page.evaluate(() => document.documentElement.style.setProperty("--header-height", "56px"));
+    await page.mouse.wheel(0, 700);
+    await page.waitForTimeout(150);
+    check("the header stays below the bar of Home Assistant", (await top()) === 56, String(await top()));
+    await page.evaluate(() => (window.card.preview = true));
+    check("the header moves along in a preview", (await top()) < 0, String(await top()));
+  });
+  await withCard("views on a smartphone", { ...DATA, ...EXTRA }, { language: "nl" }, 320, async (page) => {
+    const seen = () =>
+      page.evaluate(() => {
+        const button = window.card.shadowRoot.querySelector("[aria-current]").getBoundingClientRect();
+        return button.left >= 0 && button.right <= window.innerWidth;
+      });
+    check("the button of the start view is in sight", await seen());
+    await open(page, "help");
+    check("the button of another view too", await seen());
+  });
+  const off = Object.fromEntries(Object.keys(battery()).map((k) => [k, "unavailable"]));
+  await withCard("no answer", EXTRA, { states: off }, 1100, async (page) => {
+    await open(page, "help");
+    check("Help does not need the battery", (await text(page, "#main")).includes("MOSFET"));
+    await open(page, "data");
+    check("Data does", (await text(page, "#main")).startsWith("The battery does not answer"));
   });
 }
 
@@ -86,7 +191,7 @@ async function testDischarging() {
     ac_output: 640,
     inverter_power: -640,
   });
-  await withCard("discharging", ADVANCED, { states }, 1100, async (page) => {
+  await withCard("discharging", EXTRA, { states }, 1100, async (page) => {
     const sum = await text(page, "#sum");
     check(
       "summary shows discharging and the reserve",
@@ -94,35 +199,33 @@ async function testDischarging() {
       sum,
     );
     const flow = await links(page);
-    check("power goes from the battery to the DC bus", flow.includes("l From the battery 700 W"), flow.join());
-    check("power goes through the inverter to the AC bus", flow.includes("r To the AC side 640 W"), flow.join());
-    check("an idle solar input has no arrow", flow[0] === "- No power", flow.join());
-    const inverter = await part(page, "inverter_power");
-    check("the schematic shows the inverter power without a sign", inverter.startsWith("Inverter 640 W"), inverter);
-    check("a power factor of 1 is a ratio", inverter.endsWith("Power factor 1.00"), inverter);
+    check("an idle part has no arrow", flow.join() === "- No power,- No power,r To the AC side 640 W", flow.join());
+    check("loss is what does not come out", (await text(page, "#main")).includes("Conversion loss 60 W"));
+    await open(page, "data");
+    const factor = () => part(page, "inverter_power_factor", "d");
+    check("a power factor of 1 is a ratio", (await factor()) === "1.00", await factor());
     await setStates(page, { inverter_power_factor: 98 });
-    check("a power factor above 1 is a percentage", (await part(page, "inverter_power")).endsWith("Power factor 98 %"));
-    await setStates(page, { inverter_power_factor: 0 });
-    check("a power factor of 0 is shown as no value", (await part(page, "inverter_power")).endsWith("Power factor –"));
-    check("loss is what does not come out", (await part(page, "inverter_power")).includes("Conversion loss 60 W"));
+    check("a power factor above 1 is a percentage", (await factor()) === "98 %", await factor());
   });
 }
 
 async function testStandby() {
   const states = battery({ battery_operating_state: "Standby", battery_power: 0 });
-  await withCard("standby", ADVANCED, { states }, 1100, async (page) => {
+  await withCard("standby", EXTRA, { states }, 1100, async (page) => {
     const sum = await text(page, "#sum");
     check(
       "the footer shows the last change, not the last request",
       (await text(page, "#foot")).startsWith("Last change"),
     );
     check("standby shows no power and no end time", /Standby$/.test(sum), sum);
-    const inv = await part(page, "inverter_power");
-    check("standby has no efficiency", inv.includes("System efficiency –"), inv);
+    await open(page, "data");
+    const efficiency = (await calculated(page))["System efficiency"];
+    check("standby has no efficiency", efficiency === "–", efficiency);
+    await open(page, "dashboard");
     await setStates(page, { battery_power: -26, pv_output: 59, ac_input: 0, ac_output: 0 });
     const low = await text(page, "#sum");
     check("a battery that charges a little is not on standby", /Charging 26 W Full in more than 24 h$/.test(low), low);
-    check("the arrow agrees with the state", (await links(page)).includes("r To the battery 26 W"));
+    check("the battery part agrees with the state", (await text(page, "#main")).includes("26W charging"));
     await setStates(page, { battery_operating_state: "Charging", battery_power: -3 });
     check("no power is standby, whatever the battery reports", /Standby$/.test(await text(page, "#sum")));
     await setStates(page, { battery_power: 30, ac_output: 20 });
@@ -135,52 +238,24 @@ async function testStandby() {
   });
 }
 
-async function testSchematic() {
-  await withCard("schematic", ADVANCED, {}, 1100, async (page) => {
-    const flow = await links(page);
-    const want = [
-      "r Solar 200 W",
-      "- No power",
-      "r Solar 100 W",
-      "r Solar 100 W",
-      "l From the inverter 400 W",
-      "l From the grid 480 W",
-      "r To the battery 800 W",
-      "l From the grid 500 W",
-      "r To the AC side 20 W",
-      "- No power",
-    ];
-    check("schematic draws every line with its direction", flow.join() === want.join(), flow.join());
-    const bat = await part(page, "battery_power");
-    check(
-      "battery part lists the main unit and two packs",
-      /Main.*Pack 1.*Pack 2/.test(bat) && !/Pack 3/.test(bat),
-      bat,
-    );
-    check("pack power is voltage times current", bat.includes("380 W") && bat.includes("210 W"), bat);
-    check("cells and cycles show their range", bat.includes("Cells 3.33 to 3.34 V") && bat.includes("118–120"), bat);
-    const mppt = await part(page, "mppt_2_power");
-    check("an input without a panel shows its event", mppt === "MPPT 2 Disconnected 31 °C", mppt);
-  });
-}
-
 async function testPacks() {
+  const packs = (page) => text(page, ".o-t_packs thead");
   const three = battery(pack("battery_pack_3", { soc: 48 }));
-  await withCard("three packs", ADVANCED, { states: three }, 1100, async (page) => {
-    check("a third pack shows by itself", /Pack 3/.test(await part(page, "battery_power")));
+  await withCard("three packs", DATA, { states: three }, 1100, async (page) => {
+    check("a third pack shows by itself", /Pack 3/.test(await packs(page)));
   });
   const zeros = battery({ ...pack("battery_pack_3", { soc: 0, voltage: 0 }), battery_pack_2_soc: "unavailable" });
-  await withCard("missing packs", ADVANCED, { states: zeros }, 1100, async (page) => {
-    const bat = await part(page, "battery_power");
+  await withCard("missing packs", DATA, { states: zeros }, 1100, async (page) => {
+    const got = await packs(page);
     check(
       "a pack with only zeros and an unavailable pack are hidden",
-      !/Pack [23]/.test(bat) && /Pack 1/.test(bat),
-      bat,
+      !/Pack [23]/.test(got) && /Pack 1/.test(got),
+      got,
     );
   });
-  await withCard("packs option", { ...ADVANCED, packs: 0 }, {}, 1100, async (page) => {
-    const bat = await part(page, "battery_power");
-    check("packs: 0 shows the main unit only", /Main/.test(bat) && !/Pack 1/.test(bat), bat);
+  await withCard("packs option", { ...DATA, packs: 0 }, {}, 1100, async (page) => {
+    const got = await packs(page);
+    check("packs: 0 shows the main unit only", /Main unit/.test(got) && !/Pack 1/.test(got), got);
   });
 }
 
@@ -199,6 +274,14 @@ async function testData() {
     );
     const solar = await part(page, "pv_generation_total_kwh", "d");
     check("the solar total is converted from Wh to kWh", solar === "171.85 kWh", solar);
+    const power = await page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".o-t_packs tbody tr")]
+        .find((row) => row.textContent.startsWith("Power, W"))
+        .innerText.replace(/\s+/g, " "),
+    );
+    check("pack power is voltage times current", power.startsWith("Power, W -380 -210 -210"), power);
+    const none = await part(page, "mppt_2_event", "d");
+    check("an input without a panel shows its event", none === "Disconnected", none);
     check("serial numbers are hidden by default", !all.includes("TEST-") && !all.includes("Serial"), "found a serial");
     const odd = () => page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".odd")].map((e) => e.dataset.f));
     check("nothing stands out for a healthy battery", (await odd()).length === 0, String(await odd()));
@@ -247,8 +330,8 @@ async function testSensors() {
   const keys = new Map([...read("sensors"), ...read("calculated")].map((s) => [id(s), String(s.key)]));
   const states = Object.fromEntries([...keys.keys()].map((k) => [k.slice("sensor.indevolt_api_".length), 20]));
   const all = { states };
-  for (const config of [{}, ADVANCED, { ...DATA, show_serials: true, solar_power_1: 400 }]) {
-    await withCard(`sensors of ${config.view || config.mode || "standard"}`, config, all, 1100, async (page) => {
+  for (const config of [{}, { ...DATA, show_serials: true }]) {
+    await withCard(`sensors of ${config.view || "dashboard"}`, config, all, 1100, async (page) => {
       const opens = await page.evaluate(() =>
         [...window.card.shadowRoot.querySelectorAll("[data-e]")].map((b) => b.dataset.e),
       );
@@ -281,10 +364,10 @@ async function testReference() {
       ),
     );
   const views = (page) =>
-    root(page, (r) => [...r.querySelectorAll('[data-g="view"] button')].map((b) => b.textContent).join());
+    root(page, (r) => [...r.querySelectorAll('[data-k="view"]')].map((b) => b.textContent).join());
   const API = '[data-k="view"][data-v="api"]';
-  await withCard("API reference", DATA, {}, 1100, async (page) => {
-    check("there are five views", (await views(page)) === "Schematic,Data,Traces,API,Help", await views(page));
+  await withCard("API reference", { ...DATA, ...EXTRA }, {}, 1100, async (page) => {
+    check("there are five views", (await views(page)) === "Dashboard,Traces,Data,API,Help", await views(page));
     check("the data view has no reference", !(await root(page, (r) => !!r.querySelector("#api,.foot button"))));
     await act(page, API);
     check("API has no tiles and no last change", (await text(page, "#stats")) + (await text(page, "#foot")) === "");
@@ -373,14 +456,14 @@ async function testReference() {
     check("API keeps its choice", (await numbers(page)).includes("7593"));
   });
   for (const [name, config, width] of [
-    ["a kiosk", { ...DATA, kiosk: true }, 1920],
-    ["a card without controls", { ...DATA, show_controls: false }, 1100],
+    ["a kiosk", { ...EXTRA, kiosk: true }, 1920],
+    ["a card without controls", { ...EXTRA, show_controls: false }, 1100],
   ]) {
     await withCard(name, config, {}, width, async (page) =>
       check(`${name} has no buttons for API and Help`, (await views(page)) === "", await views(page)),
     );
   }
-  await withCard("reference on a smartphone", DATA, {}, 390, async (page) => {
+  await withCard("reference on a smartphone", EXTRA, {}, 390, async (page) => {
     await act(page, API);
     for (const [tab, keys] of [["http", "tested"], ["http", "docs"], ["modbus"], ["mqtt"]]) {
       await act(page, `[data-k="api_tab"][data-v="${tab}"]`);
@@ -396,10 +479,6 @@ async function testReference() {
 
 async function testHelp() {
   const root = async (page, fn, arg) => (await page.evaluateHandle(() => window.card.shadowRoot)).evaluate(fn, arg);
-  const open = async (page) => {
-    await root(page, (r) => r.querySelector('[data-k="view"][data-v="help"]').click());
-    await page.waitForTimeout(60);
-  };
   const words = (page) => root(page, (r) => [...r.querySelectorAll("#help th")].map((t) => t.textContent));
   const find = async (page, word) => {
     await root(
@@ -413,8 +492,8 @@ async function testHelp() {
     );
     return (await words(page)).join();
   };
-  await withCard("Help", ADVANCED, {}, 1100, async (page) => {
-    await open(page);
+  await withCard("Help", EXTRA, {}, 1100, async (page) => {
+    await open(page, "help");
     const all = await words(page);
     check("Help explains 49 words", all.length === 49 && all.includes("MOSFET"), String(all.length));
     check("a word has no unit", !all.some((w) => /, (%|°C|A|V)$/.test(w)), all.join());
@@ -443,10 +522,10 @@ async function testHelp() {
     check("no word says so", (await text(page, "#help")).endsWith("Nothing matches this filter."));
   });
   for (const language of ["en", "nl"]) {
-    await withCard(`Help in ${language}`, ADVANCED, { language }, 320, async (page) => {
-      await open(page);
+    await withCard(`Help in ${language}`, EXTRA, { language }, 320, async (page) => {
+      await open(page, "help");
       const wide = await root(page, (r) =>
-        [...r.querySelectorAll('#help .tw,[data-g="view"] button')]
+        [...r.querySelectorAll("#help .tw")]
           .filter((e) => e.scrollWidth > e.clientWidth + 1)
           .map((e) => e.textContent.slice(0, 20))
           .join(),
@@ -493,7 +572,7 @@ async function testLimits() {
     const packs = await page.evaluate(() => window.card.shadowRoot.querySelectorAll(".odd").length);
     check("different firmware stands out on the packs, not on the main unit", packs === 2, String(packs));
     await setStates(page, { inverter_event: "Ground Fault" });
-    check("an inverter event shows in the summary", (await text(page, "#sum")).includes("Ground Fault"));
+    check("an inverter event shows in the header", (await text(page, "#head")).includes("Ground Fault"));
   });
   // Every limit, with a value that only stands out with the own limit, and one that only does with the default.
   const own = {
@@ -531,9 +610,9 @@ async function testLimits() {
 }
 
 async function testUnavailable() {
-  await withCard("one request missed", ADVANCED, { now: undefined }, 1100, async (page) => {
+  await withCard("one request missed", {}, { now: undefined }, 1100, async (page) => {
     await setStates(page, { ac_input: "unavailable" });
-    check("a value stays when one request is missed", (await part(page, "ac_input")).includes("500 W"));
+    check("a value stays when one request is missed", (await part(page, "ac_input")).includes("500W"));
     await page.evaluate(() => {
       const real = Date.now;
       Date.now = () => real() + 61000;
@@ -541,7 +620,7 @@ async function testUnavailable() {
     });
     check(
       "the value is gone after a minute",
-      (await part(page, "ac_input")).startsWith("Grid –"),
+      (await part(page, "ac_input")).startsWith("From grid –"),
       await part(page, "ac_input"),
     );
   });
@@ -568,13 +647,12 @@ async function testUnavailable() {
     { states: battery({ battery_soc_high_precision: "unknown", battery_capacity: null }) },
     1100,
     async (page) => {
+      const bad = /NaN|null|undefined|Infinity/;
+      check("no NaN, null, or undefined in the tables", !bad.test(await text(page)), await text(page));
+      await open(page, "dashboard");
       const sum = await text(page, "#sum");
       check("the summary falls back to the rounded charge", sum.includes("55 % Charging"), sum);
-      check(
-        "no NaN, null, or undefined in the text",
-        !/NaN|null|undefined|Infinity/.test(await text(page)),
-        await text(page),
-      );
+      check("no NaN, null, or undefined in the text", !bad.test(await text(page)), await text(page));
     },
   );
 }
@@ -595,7 +673,11 @@ async function testCalculated() {
     const bad = Object.entries(want).filter(([k, v]) => got[k] !== v);
     check(name, bad.length === 0, JSON.stringify(bad.map(([k, v]) => [k, v, got[k]])));
   };
-  await withCard("calculated", { ...DATA, solar_power_1: 350, solar_power_3: 450 }, {}, 1100, async (page) => {
+  const opens = (page, sel) =>
+    page.evaluate((x) => [...window.card.shadowRoot.querySelectorAll(x)].map((b) => b.dataset.f), sel);
+  // The integration knows the installed power of the panels and the charge cycles, so these two are its sensors.
+  const known = battery({ solar_panels_performance: 37.5, battery_lifespan_remaining_days: 7880 });
+  await withCard("calculated", DATA, { states: known }, 1100, async (page) => {
     same("the card calculates every value", await calculated(page), {
       "Usable energy": "2.44 kWh",
       "Time remaining": "3 h 0 min",
@@ -608,8 +690,9 @@ async function testCalculated() {
       "Battery life left": "21 y 6 mo 27 d",
       "Estimated end of life": "Jul 24, 2048",
     });
-    const buttons = await page.evaluate(() => window.card.shadowRoot.querySelectorAll(".o-t_calculated button").length);
-    check("a calculated value without a sensor is not a button", buttons === 0, String(buttons));
+    const buttons = (await opens(page, ".o-t_calculated button")).join();
+    const two = "d:solar_panels_performance,d:battery_lifespan_remaining_days";
+    check("a calculated value without a sensor is not a button", buttons === two, buttons);
     await setStates(page, { conversion_loss: 80, ac_output: 21 });
     check(
       "a calculated value with a sensor of its own opens a history",
@@ -627,9 +710,7 @@ async function testCalculated() {
     master_battery_power: -380,
     battery_pack_1_power: -210,
   };
-  const opens = (page, sel) =>
-    page.evaluate((x) => [...window.card.shadowRoot.querySelectorAll(x)].map((b) => b.dataset.f), sel);
-  await withCard("calculated sensors", ADVANCED, { states: own }, 1100, async (page) => {
+  await withCard("calculated sensors", {}, { states: own }, 1100, async (page) => {
     const tiles = (await opens(page, "#stats button")).filter((f) => f.includes("round_trip")).join();
     check(
       "a round trip opens its own sensor",
@@ -660,11 +741,17 @@ async function testCalculated() {
       cells.join(),
     );
   });
-  const less = battery({ ...pack("battery_pack_2", { soc: 0, voltage: 0 }), battery_capacity: null });
-  await withCard("calculated, one pack", { ...DATA, battery_cycles: 100 }, { states: less }, 1100, async (page) => {
+  const less = battery({
+    ...pack("battery_pack_2", { soc: 0, voltage: 0 }),
+    battery_capacity: null,
+    battery_lifespan_remaining_days: 0,
+    solar_panels_performance: "unavailable",
+  });
+  await withCard("calculated, one pack", DATA, { states: less }, 1100, async (page) => {
     const got = await calculated(page);
     check("an old battery has no life left", got["Battery life left"] === "0 d");
-    check("no panel performance without the installed power", got["Solar panel performance"] === undefined);
+    check("no panel performance without a value of its sensor", got["Solar panel performance"] === undefined);
+    await open(page, "dashboard");
     check("without the capacity there is no end time", (await text(page, "#sum")).endsWith("Charging 800 W"));
     await setStates(page, { battery_power: 700 });
     check("also while the battery discharges", (await text(page, "#sum")).endsWith("Discharging 700 W"));
@@ -674,10 +761,10 @@ async function testCalculated() {
 async function testAverage() {
   const at = async (page, time, changes = {}) => {
     await page.clock.setFixedTime(new Date(`2026-12-27T${time}+01:00`));
-    await setStates(page, { transformer_temperature: Math.random(), ...changes });
+    await setStates(page, { battery_charging_daily_kwh: Math.random(), ...changes });
     return text(page, "#sum");
   };
-  await withCard("average", ADVANCED, {}, 1100, async (page) => {
+  await withCard("average", {}, {}, 1100, async (page) => {
     const first = await at(page, "10:45:30", { battery_power: -200 });
     check(
       "the end time stays when the power changes",
@@ -705,7 +792,7 @@ async function testAverage() {
     [400, -100],
     [200, -700],
   ];
-  await withCard("average from the history", ADVANCED, { history }, 1100, async (page) => {
+  await withCard("average from the history", {}, { history }, 1100, async (page) => {
     const sum = await text(page, "#sum");
     check("the history gives the average at once", sum.endsWith("Full at 15:33, in 4 h 48 min"), sum);
     const asked = await page.evaluate(() => `${window.asked.type} ${window.asked.entity_ids}`);
@@ -1114,7 +1201,7 @@ async function testCharts() {
     await page.evaluate((x) => window.card.shadowRoot.querySelector(x).click(), sel);
     await page.waitForTimeout(80);
   };
-  await withCard("steps of a day", { mode: "advanced", view: "traces" }, time, 1100, async (page) => {
+  await withCard("steps of a day", { view: "traces" }, time, 1100, async (page) => {
     const step = () => page.evaluate(() => `${window.card._drawn.res} ${window.card._drawn.count}`);
     check("today opens with steps of 1 minute", (await step()) === "1min 1440", await step());
     await act(page, '[data-act="back"]');
@@ -1125,7 +1212,7 @@ async function testCharts() {
     await act(page, '[data-act="back"]');
     check("a chosen step stays for another day", (await step()) === "15min 96", await step());
   });
-  const own = { mode: "advanced", view: "traces", resolution_today: "5min", resolution_other_days: "1min" };
+  const own = { view: "traces", resolution_today: "5min", resolution_other_days: "1min" };
   await withCard("own steps of a day", own, time, 1100, async (page) => {
     const step = () => page.evaluate(() => window.card._drawn.res);
     check("the option for today applies", (await step()) === "5min", await step());
@@ -1283,21 +1370,15 @@ async function testCharts() {
     const got = await sizes(page);
     check("all charts are equally high on a kiosk", got.charts.length === 1, JSON.stringify(got));
     check("a kiosk has the label of now once", (await count(page, ".nowpill")) === 1);
-    const place = await page.evaluate(() => {
-      const box = (id) => window.card.shadowRoot.getElementById(id).getBoundingClientRect();
-      const [head, sum, main] = [box("head"), box("sum"), box("main")];
-      return [sum.left >= head.right, sum.bottom <= main.top, Math.round(main.left - head.left), main.width > 1800];
-    });
-    check("a kiosk has the summary next to the title", place.join() === "true,true,0,true", place.join());
+    const wide = await page.evaluate(() => window.card._el.main.getBoundingClientRect().width);
+    check("the charts of a kiosk have the full width", wide > 1800, String(wide));
   });
   await withCard("no tiles", TRACES, time, 1100, async (page) => {
     const tiles = () => page.evaluate(() => window.card.shadowRoot.getElementById("stats").innerHTML !== "");
-    const view = (v) =>
-      page.evaluate((v) => window.card.shadowRoot.querySelector(`[data-k="view"][data-v="${v}"]`).click(), v);
     check("the traces have no tiles", !(await tiles()));
-    await view("schematic");
-    check("the schematic has the tiles", await tiles());
-    await view("traces");
+    await open(page, "dashboard");
+    check("the dashboard has the tiles", await tiles());
+    await open(page, "traces");
     check("the tiles go away in the traces", !(await tiles()));
   });
   const off = {
@@ -1465,8 +1546,7 @@ async function testTouch() {
  */
 async function testPatch() {
   for (const [name, config] of [
-    ["standard", {}],
-    ["schematic", ADVANCED],
+    ["dashboard", {}],
     ["data", DATA],
   ]) {
     await withCard(`patch ${name}`, config, {}, 402, async (page) => {
@@ -1513,38 +1593,15 @@ async function testPatch() {
 
 async function testControls() {
   await withCard("controls", {}, {}, 1100, async (page) => {
-    const click = (v) => page.evaluate((x) => window.card.shadowRoot.querySelector(`[data-v="${x}"]`).click(), v);
-    await click("advanced");
-    check(
-      "the button opens the advanced mode",
-      !!(await page.evaluate(() => window.card.shadowRoot.querySelector(".sch"))),
-    );
-    await click("data");
-    check(
-      "the button opens the data view",
-      !!(await page.evaluate(() => window.card.shadowRoot.querySelector(".tables"))),
-    );
-    await page.evaluate(() => window.card.shadowRoot.querySelector('[data-v="data"]').focus());
-    await page.keyboard.press("ArrowLeft");
-    const now = await page.evaluate(() => {
-      const a = window.card.shadowRoot.activeElement;
-      return `${a.dataset.v} ${a.getAttribute("aria-checked")}`;
-    });
-    check("the arrow keys change the view and keep the focus", now === "schematic true", now);
-    await page.evaluate(() => window.card.shadowRoot.querySelector('[data-f="n:inverter_power"]').click());
+    const click = (sensor) =>
+      page.evaluate((x) => window.card.shadowRoot.querySelector(`[data-f="t:${x}"]`).click(), sensor);
+    await click("pv_output");
     const info = await page.evaluate(() => window.moreInfo.join());
-    check("a part opens the history of its sensor", info === "sensor.indevolt_api_inverter_power", info);
-    await page.evaluate(() => window.card.shadowRoot.querySelector('[data-f="n:inverter_power"]').focus());
-    await setStates(page, { inverter_power: 470 });
+    check("a part opens the history of its sensor", info === "sensor.indevolt_api_pv_output", info);
+    await page.evaluate(() => window.card.shadowRoot.querySelector('[data-f="t:pv_output"]').focus());
+    await setStates(page, { pv_output: 470 });
     const focus = await page.evaluate(() => (window.card.shadowRoot.activeElement || { dataset: {} }).dataset.f);
-    check("a part keeps the focus when its value changes", focus === "n:inverter_power", String(focus));
-  });
-  const off = { show_header: false, show_summary: false, show_stats: false, show_mode_button: false };
-  await withCard("hidden parts", off, {}, 1100, async (page) => {
-    const empty = await page.evaluate(() =>
-      ["head", "sum", "ctl", "stats"].every((p) => window.card.shadowRoot.getElementById(p).innerHTML === ""),
-    );
-    check("every part can be hidden", empty);
+    check("a part keeps the focus when its value changes", focus === "t:pv_output", String(focus));
   });
 }
 
@@ -1576,10 +1633,9 @@ async function testDisplayMode() {
     ["kiosk auto at 900 px is regular", 900, false, { kiosk: true }, "regular"],
     ["kiosk auto at 1200 px is large", 1200, false, { kiosk: true }, "large"],
     ["kiosk auto at 1800 px is kiosk", 1800, false, { kiosk: true }, "kiosk"],
-    ["kiosk option applies", 600, false, { kiosk: true, display_mode_kiosk: "large" }, "large"],
+    ["the old kiosk option has no effect", 600, false, { kiosk: true, display_mode_kiosk: "large" }, "compact"],
     ["kiosk wins over the desktop option", 1200, false, { kiosk: true, display_mode_desktop: "compact" }, "large"],
     ["kiosk wins on a touch screen", 1200, true, { kiosk: true, display_mode_touch: "compact" }, "large"],
-    ["kiosk option is ignored without the kiosk switch", 1200, false, { display_mode_kiosk: "kiosk" }, "regular"],
   ];
   for (const [name, width, touch, config, want] of cases) {
     const { browser, page, errors } = await launch({ width, height: 800 }, touch ? { hasTouch: true } : {});
@@ -1595,7 +1651,7 @@ async function testDisplayMode() {
       return { side: box("main").left > box("stats").right, ctl: root.getElementById("ctl").innerHTML };
     });
     check("the tiles stand next to the diagram", got.side);
-    check("a kiosk has no buttons", got.ctl === "");
+    check("a kiosk has no buttons", got.ctl === "" && (await tabs(page)) === "");
   });
   for (const [name, config, moves] of [
     ["pixel_shift moves the card on a kiosk", { kiosk: true, pixel_shift: true }, true],
@@ -1616,27 +1672,26 @@ async function testDisplayMode() {
 async function testLayout() {
   const cases = [
     [402, {}, "compact", "tall"],
-    [500, ADVANCED, "compact", "tall"],
+    [500, EXTRA, "compact", "tall"],
     [760, {}, "regular", "wide"],
-    [760, ADVANCED, "regular", "tall"],
-    [1100, ADVANCED, "regular", "wide"],
-    [1100, { ...ADVANCED, display_mode_desktop: "compact" }, "compact", "tall"],
+    [760, DATA, "regular", "tall"],
+    [1100, EXTRA, "regular", "wide"],
+    [1100, { ...DATA, display_mode_desktop: "compact" }, "compact", "tall"],
     [402, DATA, "compact", "tall"],
     [320, TRACES, "compact", "tall"],
     [760, TRACES, "regular", "tall"],
     [1276, { ...TRACES, kiosk: true }, "large", "wide"],
-    [320, ADVANCED, "compact", "tall"],
+    [320, EXTRA, "compact", "tall"],
+    [320, { ...EXTRA, show_summary: false }, "compact", "tall"],
     [1100, { kiosk: true }, "large", "wide"],
-    [1276, { ...ADVANCED, kiosk: true }, "large", "wide"],
-    [1500, { ...ADVANCED, kiosk: true }, "large", "wide"],
-    [1700, { ...ADVANCED, kiosk: true }, "kiosk", "wide"],
+    [1276, { ...DATA, kiosk: true }, "large", "wide"],
+    [1500, { ...EXTRA, kiosk: true }, "large", "wide"],
+    [1700, { kiosk: true }, "kiosk", "wide"],
     [1920, { ...DATA, kiosk: true }, "kiosk", "wide"],
-    [500, { ...ADVANCED, kiosk: true, display_mode_kiosk: "kiosk" }, "kiosk", "tall"],
   ];
   for (const language of ["en", "nl"]) {
     for (const [width, config, mode, flow] of cases) {
-      const name =
-        `${width} px ${language} ${config.view || config.mode || "standard"} ${config.display_mode_desktop || config.display_mode_kiosk || ""}`.trim();
+      const name = `${width} px ${language} ${config.view || "dashboard"} ${config.display_mode_desktop || ""}`.trim();
       await withCard(name, config, { language, statistics: STATISTICS }, width, async (page) => {
         const got = await page.evaluate(() => {
           const root = window.card.shadowRoot.getElementById("root");
@@ -1644,10 +1699,14 @@ async function testLayout() {
             mode: root.dataset.mode,
             flow: root.dataset.flow,
             over: document.body.scrollWidth - window.innerWidth,
+            names: [...window.card.shadowRoot.querySelectorAll(".stat .sl,.brand,.hs")].filter(
+              (e) => e.scrollWidth > e.clientWidth + 1,
+            ).length,
           };
         });
         check(`${name}: layout`, got.mode === mode && got.flow === flow, JSON.stringify(got));
         check(`${name}: nothing is wider than the card`, got.over <= 0, String(got.over));
+        check(`${name}: every name fits in its tile`, got.names === 0, String(got.names));
       });
     }
   }
@@ -1688,21 +1747,17 @@ async function testConfig() {
   await installMock(page);
   const bad = await page.evaluate(() => {
     const list = [
-      { mode: "expert" },
       { view: "graph" },
+      { view: "api" },
       { packs: 6 },
       { time_format: "13" },
       { color_scheme: "blue" },
       { display_mode_desktop: "kiosk" },
       { display_mode_touch: "large" },
-      { display_mode_kiosk: "wall" },
       { entity_prefix: "light.x_" },
       { entity_prefix: 'sensor."><img>' },
       { title: 5 },
-      { battery_cycles: 0 },
-      { solar_power_2: "350" },
-      { battery_cycles: 10.5 },
-      { solar_power_1: -1 },
+      { limit_charge_spread: "5" },
       { limit_cell_spread: 0 },
       { period: "decade" },
       { calendar_value: "grid" },
@@ -1725,6 +1780,27 @@ async function testConfig() {
     });
   });
   check("invalid options are rejected", bad.length === 0, JSON.stringify(bad));
+  // A dashboard of v0.12.0 with every option that is gone, also with a value that was never allowed.
+  const old = await page.evaluate(() => {
+    const options = {
+      type: "custom:dynamis-card",
+      mode: "advanced",
+      view: "schematic",
+      show_mode_button: false,
+      battery_cycles: 6000,
+      solar_power_1: 350,
+      solar_power_4: "none",
+      display_mode_kiosk: "large",
+      editor_expand_sections: false,
+    };
+    try {
+      window.card.setConfig(options);
+      return window.card.shadowRoot.querySelector("[aria-current]").dataset.v;
+    } catch (err) {
+      return String(err);
+    }
+  });
+  check("a dashboard with the options of v0.12.0 keeps working", old === "dashboard", old);
   await page.evaluate(() => window.card.setConfig({ title: "<img src=x onerror=alert(1)>" }));
   const img = await page.evaluate(() => window.card.shadowRoot.querySelectorAll("img").length);
   check("a title is shown as text", img === 0 && (await text(page, "#head")).startsWith("<img"));
@@ -1741,8 +1817,14 @@ async function testEditor() {
   await installEditor(page);
   const act = (sel) => page.evaluate((s) => window.ed.shadowRoot.querySelector(s).click(), sel);
   const last = () => page.evaluate(() => window.changes[window.changes.length - 1]);
-  await act('[data-k="mode"][data-v="advanced"]');
-  check("the editor sets the start mode", (await last()).mode === "advanced");
+  await act('[data-k="view"][data-v="traces"]');
+  check("the editor sets the start view", (await last()).view === "traces");
+  const serials = () => page.evaluate(() => window.ed.shadowRoot.querySelector('[data-b="show_serials"]').disabled);
+  const without = await serials();
+  await act('[data-b="show_data"]');
+  check("the serial numbers belong to the view Data", without && !(await serials()) && (await last()).show_data);
+  const shut = await page.evaluate(() => window.ed.shadowRoot.querySelectorAll('.sec:not([data-open="true"])').length);
+  check("every section of the editor starts open", shut === 0, String(shut));
   await act('[data-b="show_header"]');
   const off = await page.evaluate(() => window.ed.shadowRoot.querySelector('[data-t="title"]').disabled);
   check("the title is off while the header is off", off && (await last()).show_header === false);
@@ -1757,11 +1839,6 @@ async function testEditor() {
   const wrong = await type("Sensor.My Battery");
   check("an invalid prefix is flagged and not saved", wrong[0] === "true" && wrong[1] === before, String(wrong));
   await type("sensor.battery_");
-  const kioskOff = () =>
-    page.evaluate(() => window.ed.shadowRoot.querySelector('[data-s="display_mode_kiosk"]').disabled);
-  const before2 = await kioskOff();
-  await act('[data-b="kiosk"]');
-  check("the kiosk display mode is only on with the kiosk switch", before2 && !(await kioskOff()));
   const number = (key, value) =>
     page.evaluate(
       ([k, v]) => {
@@ -1774,15 +1851,15 @@ async function testEditor() {
     );
   await number("limit_temperature_low", "-5");
   check("a limit below zero is saved", (await last()).limit_temperature_low === -5);
-  await number("solar_power_1", "350,5");
-  check("a number with a decimal comma is saved", (await last()).solar_power_1 === 350.5);
+  await number("limit_cell_spread", "0,05");
+  check("a number with a decimal comma is saved", (await last()).limit_cell_spread === 0.05);
   await number("bar_opacity", "40");
   check("the opacity of the bars is saved", (await last()).bar_opacity === 40);
-  const cycles = await number("battery_cycles", "10.5");
+  const whole = await number("line_opacity", "10.5");
   check(
     "an invalid number is flagged and not saved",
-    cycles === "true Enter a whole number from 1 to 100000." && (await last()).battery_cycles === undefined,
-    cycles,
+    whole === "true Enter a whole number from 0 to 100." && (await last()).line_opacity === undefined,
+    whole,
   );
   check("a valid prefix is saved", (await last()).entity_prefix === "sensor.battery_");
   const valid = await page.evaluate(
@@ -1803,10 +1880,10 @@ async function testEditor() {
 
 (async () => {
   const tests = [
-    testStandard,
+    testDashboard,
+    testHeader,
     testDischarging,
     testStandby,
-    testSchematic,
     testPacks,
     testData,
     testSensors,

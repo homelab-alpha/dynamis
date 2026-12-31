@@ -1,35 +1,40 @@
 // The class DynamisCardEditor.
 
-/** Visual editor: collapsible inset-grouped sections with iOS-style rows. */
+/** Visual editor: a menu with pages, a search field for every option, and small groups of rows on each page. */
 class DynamisCardEditor extends HTMLElement {
   constructor() {
     super();
     this._config = {};
     this._hass = null;
     this._built = false;
+    /** The page that is open, or an empty text for the menu. */
+    this._page = "";
+    this._find = "";
+    /** The fields with a value that is not allowed: what the user typed, and the message. */
+    this._bad = {};
     this.attachShadow({ mode: "open" });
   }
 
   setConfig(config) {
     this._config = { ...config };
     if (!this._built) this._build();
-    else this._sync();
+    else this._render();
   }
 
   set hass(hass) {
     this._hass = hass;
-    // The language is only known once Home Assistant passes `hass`: build the texts again when it differs.
-    if (this._built && this._builtLang !== this._lang()) this._build();
-    // The country decides which holidays are on by default.
-    else if (this._built && this._country !== (hass.config || {}).country) this._sync();
-    this._country = (hass.config || {}).country;
+    const { country } = hass.config || {};
+    // The language is only known once Home Assistant passes `hass`, and the country decides which holidays are on.
+    if (this._built && (this._builtLang !== this._lang() || this._country !== country)) this._render();
+    this._country = country;
     this._applyScheme();
   }
 
   _applyScheme() {
     const dark = !!(this._hass && this._hass.themes && this._hass.themes.darkMode);
     const tok = this.shadowRoot.getElementById("tok");
-    if (tok) tok.textContent = dynamisTokens(dark ? "dark" : "light", true);
+    const text = dynamisTokens(dark ? "dark" : "light", true);
+    if (tok && tok.textContent !== text) tok.textContent = text;
   }
 
   _lang() {
@@ -41,7 +46,7 @@ class DynamisCardEditor extends HTMLElement {
     return String(loc).toLowerCase().split("-")[0];
   }
 
-  /** Editor text of a group (label, hint, opt, section, ui) in the language of Home Assistant, else English. */
+  /** Editor text of a group (label, hint, opt, page, group, ui) in the language of Home Assistant, else English. */
   _e(group, key) {
     const d = DYNAMIS_ED[this._lang()] || DYNAMIS_ED.en;
     return (d[group] && d[group][key]) || DYNAMIS_ED.en[group][key];

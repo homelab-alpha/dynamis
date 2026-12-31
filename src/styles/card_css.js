@@ -331,9 +331,7 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 ha-card:has([data-mode="wall"]){border-radius:0;--ha-card-border-radius:0}
 .wall>*{transform:translate(var(--sx,0px),var(--sy,0px));transition:transform 1.2s ease}
 .scene{display:block;flex:1 1 0;min-height:0;width:100%}
-.scene path{stroke-linejoin:round}.scene .floor{fill:none;stroke:var(--w-floor)}
-.scene .b1{fill:var(--w-top)}.scene .b2{fill:var(--w-front)}.scene .b3{fill:var(--w-side)}
-.scene .edge{fill:none;stroke:var(--w-edge);stroke-width:1.2}
+${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .scene :is(.groove,.glow,.beam,.pulse,.track,.level,.led,.vent,.lattice,.leg,.cross,.mast,.lead,.key){fill:none}
 .scene .groove{stroke:var(--w-groove);stroke-width:3}
 .scene :is(.glow,.beam){stroke:var(--c)}.scene .glow{stroke-opacity:.2;stroke-linecap:round}.scene .beam{stroke-opacity:.75}
@@ -341,21 +339,16 @@ ha-card:has([data-mode="wall"]){border-radius:0;--ha-card-border-radius:0}
 .scene .back{animation-direction:reverse}@keyframes beam{to{stroke-dashoffset:-160}}
 .scene :is(.track,.level){stroke-width:4;stroke:var(--w-track)}.scene .level{stroke:var(--lamp)}
 .scene .led{stroke:var(--c);stroke-width:3}.scene .vent{stroke:var(--w-vent);stroke-width:1.5}
-.scene .pane{fill:var(--w-pane)}.scene .pane.on{fill:var(--w-lit)}
 .scene .glass{fill:var(--w-glass);stroke:var(--w-frame);stroke-width:2}.scene .glass.on{fill:var(--w-sun)}
 .scene .lattice{stroke:#fff;stroke-opacity:.28;stroke-width:1.2}.scene .leg{stroke:var(--w-leg);stroke-width:3}
 .scene .cross{stroke:#fff;stroke-opacity:.75;stroke-width:3;stroke-linecap:round}
 .scene .mast{stroke:var(--w-mast);stroke-width:2;stroke-linecap:round}
 .scene .base{fill:var(--w-groove);opacity:.6}.scene .base.on{fill:var(--grid);opacity:.45}
 .scene .plug{stroke:var(--label);stroke-width:3;stroke-linecap:round}
-.scene .rf{fill:var(--o-roof)}.scene .rs{fill:var(--o-roof-side)}
-.scene :is(.rail,.wave,.branch,.cable,.pole,.iron){fill:none;stroke-linecap:round}
-.scene .rail{stroke:var(--o-rail);stroke-width:1.2}.scene .wave{stroke:var(--o-wave);stroke-width:1.6;opacity:.8}
 .scene .branch{stroke:var(--o-branch);stroke-width:2.4}.scene .cable{stroke:var(--o-cable);stroke-width:2}
 .scene .pole{stroke:var(--o-pole);stroke-width:3}.scene .iron{stroke:var(--o-iron)}
-.scene .pool{fill:var(--o-pool)}.scene .water{fill:var(--o-water)}.scene .lamp{fill:var(--o-beam)}
+.scene .lamp{fill:var(--o-beam)}
 .scene .wheel{fill:var(--o-wheel);stroke:var(--o-hub);stroke-width:1.5}.scene .ready{fill:var(--lamp)}
-.scene .shadow{fill:#000;opacity:.3}.scene .dim{fill:#000;fill-opacity:.2}
 .leaf-spring{fill:var(--o-spring)}.leaf-summer{fill:var(--o-summer)}.leaf-autumn{fill:var(--o-autumn)}
 .scene [class^="lawn"]{opacity:.55}.lawn-winter{fill:var(--o-grass-winter)}.lawn-spring{fill:var(--o-grass-spring)}
 .lawn-summer{fill:var(--o-grass-summer)}.lawn-autumn{fill:var(--o-grass-autumn)}

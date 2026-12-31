@@ -1,109 +1,100 @@
-// Builds the form of the editor from DYNAMIS_FORM and wires its controls.
-// Mixed into DynamisCardEditor (see editor/assemble.js).
+// Builds the rows of the visual editor from DYNAMIS_PAGES. Mixed into DynamisCardEditor (see editor/assemble.js).
 
 class DynamisCardEditorForm {
-  _rowHtml(r) {
-    const esc = dynamisEsc;
-    const label = esc(this._e("label", r.k));
-    const hint = esc(this._e("hint", r.k) || "");
-    const opt = (o) => esc(this._e("opt", o) || o);
-    const stack = ["text", "set"].includes(r.t) || (r.t === "seg" && r.o.length > 2);
-    let ctl;
-    if (r.t === "seg") {
-      ctl =
-        `<div class="seg" role="radiogroup" aria-label="${label}" data-g="${r.k}" style="--n:${r.o.length}">` +
-        `<span class="th"></span>` +
-        r.o
-          .map(
-            (o) =>
-              `<button type="button" role="radio" aria-checked="false" data-k="${r.k}" data-v="${o}">${opt(o)}</button>`,
-          )
-          .join("") +
-        `</div>`;
-    } else if (r.t === "bool") {
-      ctl =
-        `<button type="button" class="sw" role="switch" aria-checked="false" data-b="${r.k}" aria-label="${label}">` +
-        `<span class="swl">${label}</span><span class="track"><span class="mark"></span><span class="k"></span>` +
-        `</span></button>`;
-    } else if (r.t === "select") {
-      ctl =
-        `<div class="sl"><select data-s="${r.k}" aria-label="${label}">` +
-        r.o.map((o) => `<option value="${o}">${opt(o)}</option>`).join("") +
-        `</select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9.5 5-4.5 5 4.5M7 14.5l5 4.5 5-4.5"/></svg></div>`;
-    } else if (r.t === "set") {
-      const item = (o) => `<button type="button" aria-pressed="false" data-d="${r.k}" data-v="${o}">${opt(o)}</button>`;
-      ctl = `<div class="set" role="group" aria-label="${label}">${r.o.map(item).join("")}</div>`;
-    } else if (r.t === "num") {
-      // The decimal keyboard of a phone has no minus sign.
-      const mode = DYNAMIS_NUMBERS[r.k].min < 0 ? "text" : "decimal";
-      ctl =
-        `<div class="nf"><input type="text" inputmode="${mode}" data-n="${r.k}" aria-label="${label}" ` +
-        `aria-describedby="d-${r.k}" placeholder="${esc(DYNAMIS_DEFAULTS[r.k])}">` +
-        `<span class="u" aria-hidden="true">${esc(r.u || "")}</span></div>`;
-    } else {
-      ctl =
-        `<input type="text" class="wide" data-t="${r.k}" aria-label="${label}" aria-describedby="d-${r.k}" ` +
-        `autocapitalize="off" spellcheck="false" placeholder="${esc(DYNAMIS_DEFAULTS[r.k])}">`;
-    }
+  /** A row: the name and the hint of an option, and its control. `some` shows only the names of a list that fit the search. */
+  _rowHtml(r, some = false) {
+    if (this._idle(r)) return "";
+    if (r.t === "set") return this._setHtml(r, some);
+    const label = dynamisEsc(this._e("label", r.k));
+    const bad = this._bad[r.k];
+    const hint = dynamisEsc(bad ? bad.text : this._e("hint", r.k) || "");
+    const wide = !["bool", "num"].includes(r.t);
+    const value = r.t === "range" ? `<b>${this._val(r.k)} %</b>` : "";
     return (
-      `<div class="er${stack ? " stack" : ""}" data-row="${r.k}"${r.dep ? ` data-dep="${r.dep}"` : ""}${r.is ? ` data-is="${r.is}"` : ""}>` +
-      `<div class="lb"><span class="t">${label}</span><span class="d" id="d-${r.k}" data-hint="${hint}">${hint}</span>` +
-      `</div>${ctl}</div>`
+      `<div class="er${wide ? " wide" : ""}${r.dep && !r.apart ? " child" : ""}${bad ? " bad" : ""}" data-row="${r.k}">` +
+      `<div class="lb"><span class="t"><span>${label}</span>${value}</span>` +
+      `<span class="d" id="d-${r.k}"${bad ? ' role="alert"' : ""}>${hint}</span></div>${this._controlHtml(r, label, bad)}</div>`
     );
   }
 
-  _build() {
-    this._built = true;
-    this._builtLang = this._lang();
-    const chev =
-      `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ` +
-      `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>`;
-    this.shadowRoot.innerHTML =
-      `<style id="tok"></style><style>${DYNAMIS_EDITOR_CSS}</style><div class="ed">` +
-      DYNAMIS_FORM.map((sec, i) => {
-        const title = dynamisEsc(this._e("section", sec.title) || sec.title);
+  _controlHtml(r, label, bad) {
+    const name = (o) => dynamisEsc(this._e("opt", o) || o);
+    const about = `aria-label="${label}" aria-describedby="d-${r.k}"`;
+    const wrong = bad ? ' aria-invalid="true"' : "";
+    const radio = (o, html) =>
+      `<button type="button" role="radio" aria-checked="false" data-k="${r.k}" data-v="${o}">${html}</button>`;
+    switch (r.t) {
+      case "bool":
+        return this._switchHtml(`data-b="${r.k}" ${about}`);
+      case "seg": {
+        // Many choices have a width of their own, so they fit next to each other.
+        const free = r.o.length > 4;
+        // The card can only start in a view that is there.
+        const list =
+          r.k === "view" ? r.o.filter((o) => o !== "data" || this._val("show_data") || this._val("view") === o) : r.o;
         return (
-          `<div class="sec" data-sec="${i}" data-open="true">` +
-          `<button type="button" class="sh" aria-expanded="true" aria-controls="sec-${i}">` +
-          `<span>${title}</span>${chev}</button><div class="body"><div class="list" id="sec-${i}" role="group" ` +
-          `aria-label="${title}">${sec.rows.map((r) => this._rowHtml(r)).join("")}</div></div></div>`
+          `<div class="seg${free ? " free" : ""}" role="radiogroup" ${about} data-g="${r.k}" style="--n:${list.length}">` +
+          `<span class="th"></span>${list.map((o) => radio(o, name(o))).join("")}</div>`
         );
-      }).join("") +
-      `<div class="foot">Dynamis · v${DYNAMIS_VERSION}</div></div>`;
-    this._applyScheme();
-    if (!this._wired) this._wire(this.shadowRoot);
-    this._sync();
+      }
+      case "homes":
+        return (
+          `<div class="homes" role="radiogroup" ${about} data-g="${r.k}">` +
+          `${r.o.map((o) => radio(o, `${this._homeHtml(o)}<span>${name(o)}</span>`)).join("")}</div>`
+        );
+      case "select":
+        return (
+          `<div class="sl"><select data-s="${r.k}" ${about}>` +
+          `${r.o.map((o) => `<option value="${o}">${name(o)}</option>`).join("")}</select>${dynamisIcon("down")}</div>`
+        );
+      case "range":
+        return `<input type="range" min="0" max="100" step="${this._val(r.k) % 5 ? 1 : 5}" data-r="${r.k}" ${about}>`;
+      case "num": {
+        // The decimal keyboard of a phone has no minus sign.
+        const mode = DYNAMIS_NUMBERS[r.k].min < 0 ? "text" : "decimal";
+        return (
+          `<div class="nf"><input type="text" inputmode="${mode}" data-n="${r.k}" ${about}${wrong}>` +
+          `<span class="u" aria-hidden="true">${dynamisEsc(r.u)}</span></div>`
+        );
+      }
+      default:
+        return `<input type="text" data-t="${r.k}" ${about}${wrong} autocapitalize="off" spellcheck="false">`;
+    }
   }
 
-  /** Attaches the event handlers once; they work on the rows, which are built again for a new language. */
-  _wire(root) {
-    this._wired = true;
-    root.addEventListener("keydown", (e) => dynamisRadioKey(e));
-    root.addEventListener("click", (e) => {
-      const b = e.target.closest("button");
-      if (!b || b.disabled) return;
-      if (b.classList.contains("sh")) {
-        const sec = b.closest(".sec");
-        const open = sec.dataset.open !== "true";
-        sec.dataset.open = String(open);
-        b.setAttribute("aria-expanded", String(open));
-      } else if (b.dataset.k) this._set(b.dataset.k, b.dataset.v);
-      else if (b.dataset.d) this._toggle(b.dataset.d, b.dataset.v);
-      else if (b.dataset.b) this._set(b.dataset.b, b.getAttribute("aria-checked") !== "true");
-    });
-    root.addEventListener("change", (e) => {
-      const t = e.target;
-      if (t.dataset.s) this._set(t.dataset.s, t.value);
-      else if (t.dataset.t) {
-        const v = t.value.trim();
-        const bad = t.dataset.t === "entity_prefix" && v !== "" && !DYNAMIS_PREFIX.test(v);
-        this._flag(t, bad, this._e("ui", "bad_prefix"));
-        // An invalid value never reaches the card.
-        if (!bad) this._set(t.dataset.t, v);
-      } else if (t.dataset.n) {
-        const n = this._number(t);
-        if (n !== false) this._set(t.dataset.n, n);
-      }
-    });
+  _switchHtml(attributes) {
+    return (
+      `<button type="button" class="sw" role="switch" aria-checked="false" ${attributes}>` +
+      `<span class="track"><span class="mark"></span><span class="k"></span></span></button>`
+    );
+  }
+
+  /** The picture of a home, drawn with the same code as on the wall display. */
+  _homeHtml(name) {
+    const home = DYNAMIS_HOMES[name];
+    return (
+      `<svg class="scene" viewBox="${DYNAMIS_HOME_BOX}" aria-hidden="true">` +
+      `${home.draw("pane on", () => "pane")}</svg>`
+    );
+  }
+
+  /** A switch for every name of a list. The holidays have their next date, with the first one on top. */
+  _setHtml(r, some) {
+    const days = r.k === "holiday_days" ? dynamisNextHolidays(new Date()) : null;
+    const format = days && new Intl.DateTimeFormat(this._lang(), DYNAMIS_DATE_LONG);
+    const list = days ? [...r.o].sort((a, b) => days[a] - days[b]) : r.o;
+    const rows = list
+      .map((o) => ({ o, name: this._e("opt", o) || o }))
+      .filter(({ name }) => !some || this._fits(name))
+      .map(({ o, name }) => {
+        const date = days ? `<span class="d">${dynamisEsc(format.format(days[o]))}</span>` : "";
+        return (
+          `<div class="er"><div class="lb"><span class="t"><span>${dynamisEsc(name)}</span></span>${date}</div>` +
+          `${this._switchHtml(`data-d="${r.k}" data-v="${o}" aria-label="${dynamisEsc(name)}"`)}</div>`
+        );
+      });
+    const all = (on) =>
+      `<button type="button" data-all="${on ? "on" : "off"}" data-of="${r.k}">${dynamisEsc(this._e("ui", on ? "all_on" : "all_off"))}</button>`;
+    return (days && !some ? `<div class="all">${all(true)}${all(false)}</div>` : "") + rows.join("");
   }
 }

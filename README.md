@@ -608,8 +608,8 @@ card divides the energy of the sun over the inputs by their average power.
 
 ### Wall Display
 
-Turn on **Wall display** in the visual editor, or set `kiosk: true`. In place of
-the views, the card then shows the battery in three dimensions:
+Turn on **Use as wall display** in the visual editor, or set `kiosk: true`. In
+place of the views, the card then shows the battery in three dimensions:
 
 - the main unit and the packs as a tower with their charge, and around it the
   solar panels, the home, the grid, and the bypass, each with its values;
@@ -710,12 +710,28 @@ When two days fall together, one of them shows.
 
 ### Options
 
-Every option is in the visual editor, in English and Dutch. The card works
-without any option:
+The card works without any option:
 
 ```yaml
 type: custom:dynamis-card
 ```
+
+Every option is in the visual editor, in English and Dutch. It has seven pages,
+in the order in which you set up the card:
+
+| Page             | Has                                                                       |
+| :--------------- | :------------------------------------------------------------------------ |
+| **Battery**      | The sensors, the battery packs, and the direction of the solar panels     |
+| **General**      | The views, the colors and the size, the time, the header, and the buttons |
+| **Dashboard**    | The street with the sun and the moon, and the tiles at the bottom         |
+| **Traces**       | The first period, the charts that show, and their look                    |
+| **Warnings**     | The limits at which a value turns orange                                  |
+| **Wall display** | The screen, your home with a picture of each kind, and the lights         |
+| **Holidays**     | The decorations, and every holiday with its next date                     |
+
+Search for an option at the top of the menu, by its name or by what it does. An
+option that needs another one only shows while that one is on. The menu shows
+how many options of a page you changed, and **Reset this page** sets them back.
 
 | Option                   | Default                | What it does                                                                                               |
 | :----------------------- | :--------------------- | :--------------------------------------------------------------------------------------------------------- |
@@ -856,8 +872,8 @@ know the shade on your roof or the weather in a season.
 A value outside a limit is orange with a sign, on the Dashboard, in the view
 Data, and above the charts. The list **What stands out** on top of the Dashboard
 says why. Select a row to open its chart. The limits are a hint to look closer,
-not limits of the manufacturer. Change them in the visual editor, section
-**Values that stand out**:
+not limits of the manufacturer. Change them in the visual editor, page
+**Warnings**:
 
 | Value                                  | Stands out                                        | Option                                            |
 | :------------------------------------- | :------------------------------------------------ | :------------------------------------------------ |

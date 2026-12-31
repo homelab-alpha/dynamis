@@ -15,6 +15,7 @@ i18n/nl/card.js
 i18n/card.js
 assets/icons.js
 styles/control_css.js
+styles/home_css.js
 styles/card_css.js
 card/dynamis_card.js
 card/format.js
@@ -54,6 +55,7 @@ i18n/editor.js
 editor/form.js
 styles/editor_css.js
 editor/dynamis_card_editor.js
+editor/pages.js
 editor/form_build.js
 editor/form_sync.js
 editor/assemble.js

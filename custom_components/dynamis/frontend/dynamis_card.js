@@ -100,7 +100,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.14";
+const DYNAMIS_VERSION = "0.13.0.15";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -5069,11 +5069,12 @@ class DynamisCardStreet {
       `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" class="${name}">${dynamisEsc(text)}</text>`;
     const out = [];
     const last = list.reduce((k, h, i) => (h.v === null ? k : i), 0);
-    const spot = Math.round(count * 0.83);
+    // In the evening the houses of today come near, so the name moves along until there is no room.
+    const spot = Math.max(Math.round(count * 0.83), last + 3);
     const near = yesterday.slice(spot - 1, spot + 2);
-    if (last < spot - 2 && near.every((v) => v !== null)) {
-      const [x, y] = at(spot + 0.5, 0, Math.max(...near) * scale);
-      out.push(label(x, y - 10, this._t("yesterday")));
+    const [mid, top] = at(spot + 0.5, 0, Math.max(0, ...near) * scale);
+    if (spot < count && mid < W - 36 && near.every((v) => v !== null)) {
+      out.push(label(mid, top - 10, this._t("yesterday")));
     }
     const now = list.findIndex((h) => h.kind === "now");
     const [x, y] = at(now + 0.5, 2.35, (list[now].v || 0) * scale);
@@ -6782,6 +6783,8 @@ class DynamisCardDashboard {
       const name = this._th("cell", { n: n + 1 });
       const why = this._oddReason(`cell_${n + 1}`, v, middle);
       const level = Math.max(0, Math.min(100, p.soc || 0));
+      // At a low charge the value stands above the green line, otherwise that line would run through it.
+      const above = level < 34 ? ` style="bottom:calc(${level}% + 5px)"` : "";
       return this._press(
         "cell",
         `c${n + 1}:${p.i}`,
@@ -6789,7 +6792,7 @@ class DynamisCardDashboard {
         // Orange is hard to read on the green of a cell, so a value that stands out is below it.
         why
           ? `<span class="can"><span style="height:${level}%"></span></span><b>${this._flag(why, value(v, "V", 2))}</b>${name}`
-          : `<span class="can"><span style="height:${level}%"></span><b>${value(v, "V", 2)}</b></span>${name}`,
+          : `<span class="can"><span style="height:${level}%"></span><b${above}>${value(v, "V", 2)}</b></span>${name}`,
       );
     });
     const temperatures = [
@@ -8500,7 +8503,7 @@ class DynamisCardCharts {
       about: reserve === null ? about : `${about}, ${limits}`,
       rules: [
         { v: d.s.reserve.map(turn), c: "label2" },
-        { v: d.s.reserve.map(() => turn(DYNAMIS_STOP)), c: "orange", all: true },
+        { v: d.s.reserve.map(() => turn(DYNAMIS_STOP)), c: "label2", all: true },
       ],
     };
   }

@@ -122,6 +122,23 @@ async function testDashboard() {
 }
 
 async function testTiles() {
+  // The green line on top of the charge never runs through the voltage.
+  const crossed = [];
+  for (const soc of [0, 5, 10, 18, 25, 33, 34, 60, 100]) {
+    await withCard(`cells at ${soc}%`, {}, { states: battery({ master_battery_soc: soc }) }, 402, async (page) => {
+      const bad = await page.evaluate(() => {
+        const can = window.card.shadowRoot.querySelector(".can");
+        const [line, box] = [can.querySelector("span"), can.querySelector("b")].map((e) => e.getBoundingClientRect());
+        const [outer, half] = [can.getBoundingClientRect(), 6];
+        // The digits are lower than the box of the text.
+        const middle = (box.top + box.bottom) / 2;
+        const inside = box.top >= outer.top && box.bottom <= outer.bottom;
+        return !inside || (line.top < middle + half && line.top + 3 > middle - half);
+      });
+      if (bad) crossed.push(soc);
+    });
+  }
+  check("the line of the charge does not cross the voltage of a cell", !crossed.length, crossed.join());
   const count = (page, sel) => page.evaluate((x) => window.card.shadowRoot.querySelectorAll(x).length, sel);
   // The width of the tiles of each number of packs: no row has a hole.
   const more = battery({ ...pack("battery_pack_3", {}), ...pack("battery_pack_4", {}), ...pack("battery_pack_5", {}) });
@@ -306,6 +323,32 @@ async function testStreet() {
     );
     check("every name stays inside a narrow street", got.inside);
   });
+  for (const [time, width, there] of [
+    ["19:17", 1564, true],
+    ["20:50", 1100, true],
+    ["21:30", 1100, false],
+    ["19:17", 402, false],
+  ]) {
+    const options = { ...at(time), states: battery({ battery_power: 0 }) };
+    await withCard(`street at ${time}, ${width} px`, {}, options, width, async (page) => {
+      const got = await page.evaluate(() => {
+        const names = [...window.card.shadowRoot.querySelectorAll(".street text")];
+        const box = (t) => t.getBoundingClientRect();
+        const svg = box(window.card.shadowRoot.querySelector(".street svg"));
+        const touch = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        return {
+          there: names.some((t) => t.textContent === "Yesterday"),
+          out: names.some((t) => box(t).right > svg.right),
+          touch: names.some((a, i) => names.slice(i + 1).some((b) => touch(box(a), box(b)))),
+        };
+      });
+      check(
+        `at ${time} the street ${there ? "still names" : "has no room for"} yesterday`,
+        got.there === there && !got.touch && !got.out,
+        JSON.stringify(got),
+      );
+    });
+  }
   await withCard("street without yesterday", { show_yesterday: false }, at("11:45"), 1100, async (page) => {
     const got = await street(page);
     check(
@@ -1893,6 +1936,13 @@ async function testTraces() {
     const want =
       "state of charge, reserve 10 %, stops at 5 %: 10,5 | depth of discharge, reserve 90 %, stops at 95 %: 90,95";
     check("the SoC and the DoD have a line at the reserve and at the stop", got === want, got);
+    // The line of pack 2 is orange and dotted.
+    const same = await page.evaluate(() => {
+      const color = (el) => getComputedStyle(el).stroke;
+      const packs = [...window.card.shadowRoot.querySelectorAll(".tc .li")].map(color);
+      return [...window.card.shadowRoot.querySelectorAll(".ru")].filter((el) => packs.includes(color(el))).length;
+    });
+    check("those lines do not look like a pack", same === 0, String(same));
   });
   await withCard("a full battery in the traces", { ...TRACES, traces: ["soc"] }, time, 1100, async (page) => {
     const got = await page.evaluate(() =>

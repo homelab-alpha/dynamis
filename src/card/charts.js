@@ -149,7 +149,7 @@ class DynamisCardCharts {
       about: reserve === null ? about : `${about}, ${limits}`,
       rules: [
         { v: d.s.reserve.map(turn), c: "label2" },
-        { v: d.s.reserve.map(() => turn(DYNAMIS_STOP)), c: "orange", all: true },
+        { v: d.s.reserve.map(() => turn(DYNAMIS_STOP)), c: "label2", all: true },
       ],
     };
   }

@@ -76,8 +76,7 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
   `find_battery.py` in a real Home Assistant, and `check_coverage.py` fails when
   a module has 95% or less, or the config flow less than 100%. Run
   `home_assistant.py` without `--quick` by hand after a change of the setup, the
-  sensors, or the takeover. A pull request into `dev/**` skips the job with Home
-  Assistant, so run it by hand there after a change of the integration.
+  sensors, or the takeover.
 - Home Assistant 2026.12 uses `probatio` for schemas, not `voluptuous`.
 - The API of the battery accepts at most 60 keys in one request. The integration
   sends one request at a time, with at most 30 keys (`schedule.py`).

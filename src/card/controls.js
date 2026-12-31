@@ -42,8 +42,7 @@ class DynamisCardControls {
       ? `<label class="flt">${dynamisIcon("search")}<input type="search" id="flt" autocomplete="off" ` +
         `aria-label="${this._th(hint)}" placeholder="${this._th(hint)}"></label>`
       : "";
-    // The largest wall display shows one view without controls.
-    const show = ok && c.show_controls && this._el.root.dataset.mode !== "kiosk";
+    const show = ok && c.show_controls;
     const traces = show && view === "traces";
     const html = !show ? "" : traces ? this._traceControls(seg) : filter;
     if (this._put("ctl", html)) {

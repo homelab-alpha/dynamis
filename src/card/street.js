@@ -9,8 +9,8 @@ class DynamisCardStreet {
     return v >= 100 ? this._num(100) : this._num(Math.min(v, 100 - 10 ** -dec), dec);
   }
 
-  /** What the battery does, in words: a title, and the parts of the line below it. */
-  _headline(m) {
+  /** What the battery does, in words: a title, and the parts of the line below it. A wall display has a `short` title. */
+  _headline(m, short) {
     const w = this._num(m.power);
     const full = m.soc !== null && m.soc >= 100;
     if (m.state === "standby")
@@ -21,7 +21,7 @@ class DynamisCardStreet {
     if (m.end === null) return [this._t(m.state), [m.power === null ? "" : `${w} W`]];
     if (m.minutes > DYNAMIS_LONG_MIN) return [this._t(`${goal}_later`), [word]];
     return [
-      this._t(`${goal}_at`, { t: this._moment(new Date(m.end)) }),
+      this._t(short && goal === "reserve" ? "reserve_short" : `${goal}_at`, { t: this._moment(new Date(m.end)) }),
       [word, this._t("to_go", { d: this._dur(m.minutes) })],
     ];
   }

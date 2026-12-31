@@ -112,8 +112,15 @@ const DYNAMIS_FORM = [
       { k: "color_scheme", t: "seg", o: ["auto", "light", "dark"] },
       { k: "display_mode_desktop", t: "select", o: DYNAMIS_DISPLAY },
       { k: "display_mode_touch", t: "select", o: DYNAMIS_DISPLAY },
+    ],
+  },
+  {
+    title: "Wall display",
+    rows: [
       { k: "kiosk", t: "bool" },
-      { k: "pixel_shift", t: "bool" },
+      { k: "show_clock", t: "bool", dep: "kiosk" },
+      { k: "show_date", t: "bool", dep: "kiosk" },
+      { k: "pixel_shift", t: "bool", dep: "kiosk" },
     ],
   },
 ];

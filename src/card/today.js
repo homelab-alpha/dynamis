@@ -1,6 +1,6 @@
 // Today and yesterday from the statistics of Home Assistant: the charge of each hour for the street, the energy of each
-// hour, the highest power of a solar input, and the performance of the panels. Mixed into DynamisCard (see
-// card/assemble.js).
+// hour, the highest power of a solar input, the performance of the panels, and the lines of the wall display. Mixed into
+// DynamisCard (see card/assemble.js).
 
 class DynamisCardToday {
   /**
@@ -11,7 +11,8 @@ class DynamisCardToday {
     const now = this._ymd(new Date());
     const [before, start, end] = [-1, 0, 1].map((n) => this._midnight(this._addDays(now, n)));
     // Home Assistant makes the statistics just after every step.
-    const key = [start, Math.floor((Date.now() - 10000) / DYNAMIS_STEP_MS), this._config.entity_prefix].join("|");
+    const wall = this._isWall();
+    const key = [start, Math.floor((Date.now() - 10000) / DYNAMIS_STEP_MS), this._config.entity_prefix, wall].join("|");
     if (this._now24 && this._now24.start !== start) this._now24 = null;
     if (this._askedToday === key) return;
     this._askedToday = key;
@@ -21,6 +22,15 @@ class DynamisCardToday {
       soc: "battery_soc_high_precision",
       whole: "battery_soc_total",
       sun: "solar_panels_performance",
+      // The lines of the wall display.
+      ...(wall && {
+        power: "battery_power",
+        pv: "pv_output",
+        acIn: "ac_input",
+        acOut: "ac_output",
+        volt: this._packName(0, "voltage"),
+        heat: "transformer_temperature",
+      }),
     };
     const inputs = [1, 2, 3, 4].map((n) => this._id(`mppt_${n}_power`));
     const ids = [...Object.values(names).map((n) => this._id(n)), ...inputs];
@@ -36,7 +46,9 @@ class DynamisCardToday {
 
   _todayData(rows, names, inputs, { before, start, end }) {
     const of = (name) =>
-      (rows[this._id(names[name])] || []).map((row) => ({ ...row, t: dynamisMs(row.start) })).sort((a, b) => a.t - b.t);
+      ((names[name] && rows[this._id(names[name])]) || [])
+        .map((row) => ({ ...row, t: dynamisMs(row.start) }))
+        .sort((a, b) => a.t - b.t);
     // A day can have 23 or 25 hours.
     const count = Math.round((end - start) / DYNAMIS_HOUR_MS);
     const energy = (name) => {
@@ -68,8 +80,32 @@ class DynamisCardToday {
     const best = inputs.flatMap((id) =>
       (rows[id] || []).filter((row) => dynamisMs(row.start) >= start).map((row) => row.max || 0),
     );
+    /** The averages of a day as points: the part of the day that is over, from 0 to 1, and the value. */
+    const line = (list, from = start, to = end) =>
+      list
+        .filter((row) => row.t >= from && row.t < to)
+        .map(({ t, mean }) => [(t + DYNAMIS_STEP_MS / 2 - from) / (to - from), mean]);
+    const [power, ...others] = ["power", "pv", "acIn", "acOut"].map((name) => known(of(name)));
+    const maps = others.map((list) => new Map(list.map((row) => [row.t, row.mean])));
+    // The conversion loss is what goes in and does not come out. Its own sensor is off by default.
+    const loss = power
+      .filter(({ t }) => maps.every((map) => map.has(t)))
+      .map(({ t, mean }) => {
+        const [pv, acIn, acOut] = maps.map((map) => map.get(t));
+        return { t, mean: Math.max(0, pv + acIn + mean - acOut) };
+      });
     return {
       start,
+      lines: {
+        soc: line(charge),
+        old: line(charge, before, start),
+        power: line(power).map(([t, v]) => [t, Math.abs(v)]),
+        volt: line(known(of("volt"))),
+        loss: line(loss),
+        heat: line(known(of("heat"))),
+      },
+      /** Whether a solar input gave power since yesterday. */
+      gave: inputs.map((id) => (rows[id] || []).some((row) => row.max >= DYNAMIS_IDLE_W)),
       into: energy("into"),
       out: energy("out"),
       soc: hours(start, end),

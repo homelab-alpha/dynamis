@@ -104,6 +104,8 @@ It covers, among others:
   data view shows its key.
 - The traces: the periods, the steps, the calendar, and zooming with the mouse,
   the keyboard, and touch.
+- The wall display: its values, the light, the clock, and screens from small to
+  large with 0 to 5 packs. A smartphone shows the views.
 - The display modes, and the layout on several widths, in English and Dutch.
 - The validation of the options, the options of older versions, and the visual
   editor.
@@ -332,3 +334,4 @@ For more details on the linting setup, see
 | 1.6.1   | 2026-12-31 | Homelab-Alpha | Add the header with the views, and the options of older versions.                     |
 | 1.6.2   | 2026-12-31 | Homelab-Alpha | Add the tiles of the Dashboard.                                                       |
 | 1.6.3   | 2026-12-31 | Homelab-Alpha | Add the street, the sun and the moon, and how to run a part of the smoke test.        |
+| 1.6.4   | 2026-12-31 | Homelab-Alpha | Add the wall display.                                                                 |

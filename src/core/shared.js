@@ -62,7 +62,10 @@ const DYNAMIS_DEFAULTS = {
   color_scheme: "auto",
   display_mode_desktop: "auto",
   display_mode_touch: "auto",
+  // Wall display
   kiosk: false,
+  show_clock: true,
+  show_date: true,
   pixel_shift: false,
 };
 
@@ -337,9 +340,55 @@ const DYNAMIS_HA_VARS = {
   surface: "--card-background-color",
 };
 
+/** The colors of the wall display: its blocks, the ground, the windows, the solar panels, and the mast. */
+const DYNAMIS_TOK_WALL = {
+  light: {
+    "w-pool": "#ffffff",
+    "w-rim": "#eceef3",
+    "w-floor": "#c9ccd5",
+    "w-top": "#ffffff",
+    "w-front": "#dfe1e7",
+    "w-side": "#c3c6cf",
+    "w-edge": "#ffffff",
+    "w-groove": "#cfd1d9",
+    "w-track": "#b9bcc6",
+    "w-vent": "#d5d7de",
+    "w-pane": "#aeb3bf",
+    "w-lit": "#ffd873",
+    "w-glass": "#3d5f94",
+    "w-sun": "#2f6cc4",
+    "w-frame": "#f5f6f9",
+    "w-leg": "#9a9eaa",
+    "w-mast": "#7c808c",
+  },
+  dark: {
+    "w-pool": "#2b2d32",
+    "w-rim": "#17181b",
+    "w-floor": "#3b3d43",
+    "w-top": "#4a4c52",
+    "w-front": "#2c2e33",
+    "w-side": "#1e2024",
+    "w-edge": "#7d8088",
+    "w-groove": "#3c3e44",
+    "w-track": "#4c4f56",
+    "w-vent": "#5c5f66",
+    "w-pane": "#15161a",
+    "w-lit": "#ffd98a",
+    "w-glass": "#1b2c49",
+    "w-sun": "#2459a8",
+    "w-frame": "#8d929c",
+    "w-leg": "#6a6d75",
+    "w-mast": "#a6a9b1",
+  },
+};
+
 /** Token stylesheet; Home Assistant theme variables override text and surface colors in `auto` mode. */
 function dynamisTokens(scheme, auto) {
-  const t = { ...(DYNAMIS_TOK[scheme] || DYNAMIS_TOK.light), ...DYNAMIS_TOK_STREET[scheme] };
+  const t = {
+    ...(DYNAMIS_TOK[scheme] || DYNAMIS_TOK.light),
+    ...DYNAMIS_TOK_STREET[scheme],
+    ...DYNAMIS_TOK_WALL[scheme],
+  };
   const val = (k) => (auto && DYNAMIS_HA_VARS[k] ? `var(${DYNAMIS_HA_VARS[k]},${t[k]})` : t[k]);
   return `.dynamis,.ed{${Object.keys(t)
     .map((k) => `--${k}:${val(k)}`)

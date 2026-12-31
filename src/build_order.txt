@@ -27,6 +27,8 @@ card/render.js
 card/today.js
 card/sky.js
 card/street.js
+card/scene.js
+card/wall.js
 card/dashboard.js
 card/tables.js
 card/reference.js

@@ -51,6 +51,7 @@ class DynamisCard extends HTMLElement {
         this._update();
       });
     };
+    this._onWindow = () => this._isWall() && this._onResize();
     this.attachShadow({ mode: "open" });
     this._buildShell();
   }
@@ -147,6 +148,7 @@ class DynamisCard extends HTMLElement {
   /** Home Assistant sets this in a dialog and while a dashboard is edited. There the header does not stay on top. */
   set preview(on) {
     this._el.root.dataset.preview = String(!!on);
+    if (this._isWall()) this._onResize();
   }
 
   connectedCallback() {
@@ -160,6 +162,8 @@ class DynamisCard extends HTMLElement {
         this._onResize();
       });
       this._ro.observe(this);
+      // A wall display also fills the height of the window.
+      window.addEventListener("resize", this._onWindow);
     } else {
       window.addEventListener("resize", this._onResize);
     }
@@ -176,6 +180,7 @@ class DynamisCard extends HTMLElement {
     if (this._ro) this._ro.disconnect();
     this._ro = null;
     window.removeEventListener("resize", this._onResize);
+    window.removeEventListener("resize", this._onWindow);
     if (this._mql && this._mql.removeEventListener) this._mql.removeEventListener("change", this._onScheme);
     this._mql = null;
     clearTimeout(this._hold);
@@ -189,7 +194,7 @@ class DynamisCard extends HTMLElement {
   }
 
   getCardSize() {
-    return this._view() === "dashboard" ? 9 : 14;
+    return { dashboard: 9, wall: 12 }[this._view()] || 14;
   }
 
   getGridOptions() {
@@ -209,13 +214,13 @@ class DynamisCard extends HTMLElement {
   }
 
   /**
-   * Burn-in protection for wall displays: every five minutes the content moves by up to 4 px in each direction. It only
-   * moves with `pixel_shift` in the large and kiosk display modes; otherwise it returns to its place.
+   * Burn-in protection for a wall display with `pixel_shift`: every five minutes the content moves by up to 4 px in each
+   * direction.
    */
   _scheduleShift() {
     clearTimeout(this._shift);
     this._shift = setTimeout(() => {
-      const on = this._config && this._config.pixel_shift && this._big;
+      const on = this._config && this._config.pixel_shift && this._isWall();
       const px = () => `${on ? Math.round((Math.random() * 2 - 1) * 4) : 0}px`;
       this._el.root.style.setProperty("--sx", px());
       this._el.root.style.setProperty("--sy", px());
@@ -230,6 +235,7 @@ class DynamisCard extends HTMLElement {
 
   /** The view that shows now: a button overrides the start view. A view that is off or gone becomes the Dashboard. */
   _view() {
+    if (this._isWall()) return "wall";
     const views = this._views();
     return [this._ui.view, this._config && this._config.view].find((v) => views.includes(v)) || "dashboard";
   }
@@ -263,14 +269,12 @@ class DynamisCard extends HTMLElement {
     return !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
   }
 
-  /** The display mode, from the option for this kind of device; `auto` and a kiosk follow the width `w` of the card. */
+  /** The display mode, from the option for this kind of device; `auto` follows the width `w` of the card. */
   _displayMode(w) {
-    const cfg = this._config;
-    const own = cfg.kiosk ? "auto" : cfg[`display_mode_${this._coarse() ? "touch" : "desktop"}`];
+    if (this._isWall()) return "wall";
+    const own = this._config[`display_mode_${this._coarse() ? "touch" : "desktop"}`];
     if (own !== "auto") return own;
-    if (w && w < 720) return "compact";
-    if (!cfg.kiosk || w <= 1024) return "regular";
-    return w > 1600 ? "kiosk" : "large";
+    return w && w < 720 ? "compact" : "regular";
   }
 
   /** Resolves the color scheme, the display mode, and whether two tables fit next to each other. */
@@ -280,19 +284,18 @@ class DynamisCard extends HTMLElement {
     const mode = this._displayMode(w);
     const root = this._el.root;
     root.dataset.mode = mode;
-    this._big = mode === "large" || mode === "kiosk";
     const rem = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
-    const [scale, pad] = DYNAMIS_SCALE[mode];
-    const inner = w - 2 * pad;
+    const inner = w - 2 * DYNAMIS_PAD[mode];
     // Two tables next to each other need this much room.
-    const need = (this._big ? 780 : 860) * rem * scale;
-    this._wide = mode !== "compact" && (!w || inner >= need);
+    this._wide = mode !== "compact" && (!w || inner >= 860 * rem);
     root.dataset.flow = this._wide ? "wide" : "tall";
     // The room for the charts, and the scale of their text.
     this._room = inner || 600;
-    this._k = rem * scale;
+    this._k = rem;
 
-    let scheme = cfg.color_scheme;
+    // A wall display is on all night, so it is dark unless the user chooses light.
+    const wall = mode === "wall";
+    let scheme = wall && cfg.color_scheme !== "light" ? "dark" : cfg.color_scheme;
     if (scheme !== "light" && scheme !== "dark") {
       const dm = this._hass && this._hass.themes && this._hass.themes.darkMode;
       const dark =
@@ -301,7 +304,7 @@ class DynamisCard extends HTMLElement {
           : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
       scheme = dark ? "dark" : "light";
     }
-    const auto = cfg.color_scheme === "auto";
+    const auto = cfg.color_scheme === "auto" && !wall;
     const key = scheme + "|" + auto;
     if (key !== this._tokKey) {
       this._tokKey = key;

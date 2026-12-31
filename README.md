@@ -479,8 +479,7 @@ state of the solar inputs (26910 to 26913). A range, such as 26000–26047, coun
 as one key. Keys that only write are not in **Tested**.
 
 The filter finds a name or a number. A number also finds the range that holds
-it, such as 26010 in 26000–26047. A wall display above 1600 px has no buttons,
-so it has no **API** and no **Help**. The card cannot start in these two views.
+it, such as 26010 in 26000–26047. The card cannot start in **API** or **Help**.
 
 > [!CAUTION]
 >
@@ -504,9 +503,7 @@ that you choose. After zooming in, they are those of the last step that shows.
 A blue line with the label **Now** marks the present moment. In steps of a day
 or longer, it stands in the middle of the bar of now.
 
-All charts have the same height, and they grow with the width of the card. With
-the option `kiosk` the height is fixed, because a wall display does not scroll.
-There the charts have the full width, and the summary stands next to the title.
+All charts have the same height, and they grow with the width of the card.
 
 **Bars and lines.** Power, solar, and charge are bars: a higher bar has more
 color. A bar fills its whole step, such as a day or an hour. The cells and the
@@ -571,11 +568,32 @@ card divides the energy of the sun over the inputs by their average power.
 
 ### Wall Display
 
-Turn on **Kiosk / wall display** in the visual editor for a card on a wall
-display. From 1024 px card width, the card then shows larger text. Above 1600
-px, the text is largest, and the card has no buttons. Choose the view and the
-period that it shows with `view` and `period`. **Pixel shift** moves the card a
-few pixels every five minutes on such a wide screen, against burn-in.
+Turn on **Wall display** in the visual editor, or set `kiosk: true`. In place of
+the views, the card then shows the battery in three dimensions:
+
+- the main unit and the packs as a tower with their charge, and around it the
+  solar panels, the home, the grid, and the bypass, each with its values;
+- light that runs over the floor in the direction of the power. The line is
+  thicker with more power, and gray without power;
+- the charge, the time at which the battery is full or at its reserve, and the
+  warnings of the battery;
+- five values with their line of today, and the clock with the date. The gray
+  line behind the charge is yesterday.
+
+Good to know:
+
+- It has no buttons. For the views on another device, use a second dashboard
+  without this option.
+- It needs a screen of about 8 inches or larger, of which the shortest side is
+  600 px or more. A smartphone shows the views.
+- It fills the window in a dashboard of the type **Panel (single card)**. On a
+  small or a high screen, the values stand below the picture.
+- It is dark, unless `color_scheme` is `light`.
+- A solar input that gave no power since yesterday and reports no panel has a
+  cross.
+- **Pixel shift** moves the picture a few pixels every five minutes, against
+  burn-in.
+- With less motion on the device, the light stands still.
 
 ### Options
 
@@ -600,7 +618,7 @@ type: custom:dynamis-card
 | `show_summary`           | `true`                 | The charge and the street of today, at the top of the Dashboard. When it is off, the header has the charge |
 | `show_sun`               | `true`                 | The sun by day, next to the charge. The clouds follow the solar power                                      |
 | `show_moon`              | `true`                 | The moon at night, with its real phase                                                                     |
-| `show_yesterday`         | `true`                 | The street of yesterday, behind the street of today                                                        |
+| `show_yesterday`         | `true`                 | The street of yesterday, behind the street of today, and its line on the wall display                      |
 | `show_stats`             | `true`                 | The three tiles at the bottom of the Dashboard: solar inputs, energy, and life                             |
 | `show_energy_chart`      | `true`                 | The bars above the energy of today                                                                         |
 | `show_panel_angle`       | `false`                | The best angle of the solar panels in each season, below the solar inputs                                  |
@@ -637,8 +655,10 @@ type: custom:dynamis-card
 | `color_scheme`           | `auto`                 | `auto` follows the Home Assistant theme; or `light` or `dark`                                              |
 | `display_mode_desktop`   | `auto`                 | `auto`, `compact`, or `regular` on desktop and laptop. Auto is compact below 720 px                        |
 | `display_mode_touch`     | `auto`                 | The same values, on tablet and smartphone                                                                  |
-| `kiosk`                  | `false`                | The card is on a kiosk or wall display. It is then larger on a wide screen                                 |
-| `pixel_shift`            | `false`                | Moves the card slightly to prevent burn-in on wall displays                                                |
+| `kiosk`                  | `false`                | The [wall display](#wall-display) in place of the views, on a screen of about 8 inches or larger           |
+| `show_clock`             | `true`                 | The time on the wall display                                                                               |
+| `show_date`              | `true`                 | The date on the wall display                                                                               |
+| `pixel_shift`            | `false`                | Moves the picture of the wall display slightly every five minutes, against burn-in                         |
 
 The options of older versions that are gone have no effect any more. You can
 remove them: `mode`, `show_mode_button`, `display_mode_kiosk`,

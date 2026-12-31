@@ -1209,7 +1209,7 @@ automatically on push, pull request, and scheduled triggers.
 | `dependency_review.yml`              | PR, manual                             | Reviews dependency changes for known vulnerabilities                       |
 | `hacs_validation.yml`                | Push, PR, daily, manual                | Checks the HACS and Home Assistant Marketplace requirements                |
 | `issues.yml`                         | Issue events, manual                   | Automates issue labeling and triage                                        |
-| `lint_pull_request.yml`              | PR, manual                             | Runs `npm run lint` on the changed files, `npm audit`, and the build check |
+| `lint_pull_request.yml`              | PR, weekly, manual                     | Runs `npm run lint` on the changed files, `npm audit`, and the build check |
 | `lint_repository.yml`                | Push to `main`, manual                 | Runs Super Linter across the codebase                                      |
 | `manage_workflows.yml`               | Manual                                 | Switches the other workflows on or off, one checkbox each                  |
 | `merge_conflicts.yml`                | Push, PR                               | Detects merge conflicts in open pull requests                              |
@@ -1302,7 +1302,8 @@ prioritization and a dependency dashboard. Updates are grouped by kind, and all
 non-major npm updates arrive in one pull request. Nothing is automerged; a
 maintainer reviews every update. Pull Request Automation does not put the pull
 requests of Renovate back to draft. Pull requests are not limited to a schedule;
-the time zone is Europe/Amsterdam.
+the time zone is Europe/Amsterdam. The one exception is the weekly refresh of
+the lockfile, on Monday morning, which also updates the indirect dependencies.
 
 ## Policies and Standards
 

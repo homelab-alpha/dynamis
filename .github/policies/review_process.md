@@ -1,7 +1,7 @@
 # Review Process
 
 - **Policy ID:** ENG-REVIEW-001
-- **Version:** 1.4.1
+- **Version:** 1.5.0
 - **Status:** Active
 - **Effective Date:** 2026-12-27
 - **Owner:** Homelab-Alpha
@@ -246,7 +246,10 @@ review process:
 - **No draft**: Pull Request Automation (`pull_request.yml`) puts the pull
   requests of people back to draft when they are opened or reopened, but not the
   pull requests of Renovate.
-- Renovate is not limited to a schedule.
+- **Lockfile refresh**: every Monday, one pull request updates the indirect
+  dependencies in the lockfile. Other updates are not limited to a schedule.
+- **Current `main`**: Renovate rebases its open pull requests when `main`
+  changes. Merge only when the checks of the last commit are green.
 
 Automated pull requests are labeled with the update type and the dependency
 name, making them easy to filter in the pull request list.
@@ -276,3 +279,4 @@ For the full conflict resolution process, see
 | 1.3.0   | 2026-12-27 | Homelab-Alpha | Remove the checks that this repository does not have.                                                        |
 | 1.4.0   | 2026-12-27 | Homelab-Alpha | Add the smoke test and the HACS validation to the automated checks.                                          |
 | 1.4.1   | 2026-12-28 | Homelab-Alpha | Add the build check, and complete the list of workflows that cancel duplicate runs.                          |
+| 1.5.0   | 2026-12-31 | Homelab-Alpha | Add the weekly lockfile refresh and the rebase of Renovate pull requests.                                    |

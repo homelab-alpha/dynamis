@@ -158,7 +158,7 @@ button.street{cursor:pointer;-webkit-tap-highlight-color:transparent}button.stre
 .can span{position:absolute;inset:auto 0 0;border-top:3px solid var(--green);border-radius:3px 3px 9px 9px;
   background:var(--charge);transition:height .4s var(--ease)}
 .can b{position:absolute;inset:auto 0 9px;font-size:var(--t-sub);font-weight:600;text-align:center;white-space:nowrap}
-.temps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:12px;
+.temps{display:grid;grid-template-columns:repeat(3,minmax(min-content,1fr));gap:8px;margin-top:14px;padding-top:12px;
   border-top:1px solid var(--sep)}
 .dash .temp{display:flex;flex-direction:column;min-height:44px;padding:0;font-size:var(--t-label);line-height:1.25}
 .hours{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px;
@@ -407,8 +407,9 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .w-soc small{margin-inline-start:.08em;font-size:.45em;font-weight:500;letter-spacing:0}
 .w-when{font-size:calc(1.45 * var(--u));font-weight:600;line-height:1.3;letter-spacing:-.015em}
 .w-more{display:flex;flex-direction:column;color:var(--label2)}.w-more .hw{white-space:nowrap}
-.lives{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
-.live{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:1px;padding:0 calc(.95 * var(--u));
+/* A long name takes room from the others when it does not fit, as in a wide font. */
+.lives{display:grid;grid-template-columns:repeat(5,minmax(min-content,1fr))}
+.live{display:grid;grid-template-columns:minmax(min-content,1fr);align-content:center;gap:1px;padding:0 calc(.95 * var(--u));
   font-size:calc(1.05 * var(--u));white-space:nowrap;border-inline-start:1px solid var(--sep)}
 .live b{font-size:calc(1.5 * var(--u));font-weight:600;letter-spacing:-.02em}
 .live svg{display:block;width:100%;height:calc(2.7 * var(--u));margin-top:calc(.35 * var(--u))}

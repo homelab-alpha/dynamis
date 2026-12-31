@@ -100,7 +100,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.11";
+const DYNAMIS_VERSION = "0.13.0.12";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -3112,7 +3112,7 @@ button.street{cursor:pointer;-webkit-tap-highlight-color:transparent}button.stre
 .can span{position:absolute;inset:auto 0 0;border-top:3px solid var(--green);border-radius:3px 3px 9px 9px;
   background:var(--charge);transition:height .4s var(--ease)}
 .can b{position:absolute;inset:auto 0 9px;font-size:var(--t-sub);font-weight:600;text-align:center;white-space:nowrap}
-.temps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:12px;
+.temps{display:grid;grid-template-columns:repeat(3,minmax(min-content,1fr));gap:8px;margin-top:14px;padding-top:12px;
   border-top:1px solid var(--sep)}
 .dash .temp{display:flex;flex-direction:column;min-height:44px;padding:0;font-size:var(--t-label);line-height:1.25}
 .hours{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px;
@@ -3361,8 +3361,9 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .w-soc small{margin-inline-start:.08em;font-size:.45em;font-weight:500;letter-spacing:0}
 .w-when{font-size:calc(1.45 * var(--u));font-weight:600;line-height:1.3;letter-spacing:-.015em}
 .w-more{display:flex;flex-direction:column;color:var(--label2)}.w-more .hw{white-space:nowrap}
-.lives{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
-.live{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:1px;padding:0 calc(.95 * var(--u));
+/* A long name takes room from the others when it does not fit, as in a wide font. */
+.lives{display:grid;grid-template-columns:repeat(5,minmax(min-content,1fr))}
+.live{display:grid;grid-template-columns:minmax(min-content,1fr);align-content:center;gap:1px;padding:0 calc(.95 * var(--u));
   font-size:calc(1.05 * var(--u));white-space:nowrap;border-inline-start:1px solid var(--sep)}
 .live b{font-size:calc(1.5 * var(--u));font-weight:600;letter-spacing:-.02em}
 .live svg{display:block;width:100%;height:calc(2.7 * var(--u));margin-top:calc(.35 * var(--u))}
@@ -4501,7 +4502,8 @@ class DynamisCardRender {
       (status === "off" && view === "traces");
     const m = status === "ok" ? this._model() : null;
     this._el.root.dataset.view = view;
-    if (this._put("head", wall ? "" : this._headHtml(m, status))) this._showTab();
+    this._put("head", wall ? "" : this._headHtml(m, status));
+    this._showTab();
     this._renderControls(ready);
     if (!ready) {
       this._put("att", "");
@@ -4577,12 +4579,17 @@ class DynamisCardRender {
     );
   }
 
-  /** Scrolls the button of the present view into sight, for a narrow card with every view. */
+  /**
+   * Scrolls the button of the present view into sight, for a narrow card with every view. Only after a change of the view
+   * or the width, so the row stays where the user scrolls it. Before the card is on the page it has no width.
+   */
   _showTab() {
     const button = this._el.head.querySelector("[aria-current]");
-    if (!button || this._tab === button.dataset.v) return;
-    this._tab = button.dataset.v;
-    const nav = button.parentElement;
+    const nav = button && button.parentElement;
+    if (!nav || !nav.clientWidth) return;
+    const place = `${button.dataset.v} ${nav.clientWidth}`;
+    if (this._tab === place) return;
+    this._tab = place;
     nav.scrollLeft = button.offsetLeft - nav.offsetLeft - (nav.clientWidth - button.offsetWidth) / 2;
   }
 
@@ -10576,7 +10583,7 @@ h2{flex:1;margin:0;font-size:1.25rem;font-weight:600}h2[tabindex]:focus-visible{
 .sl .ic{position:absolute;inset-inline-end:11px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--label2);pointer-events:none}
 .er input[type="range"]{width:100%;height:36px;margin:0;accent-color:var(--accent);cursor:pointer}
 .ed .seg{width:100%;padding:3px;border-radius:12px}.ed .seg .th{inset-block:3px;inset-inline-start:3px;width:calc((100% - 6px) / var(--n));border-radius:9px}
-.ed .seg button{min-width:0;min-height:38px;padding:0 4px;font-size:var(--t-foot)}
+.ed .seg button{min-width:0;min-height:38px;padding:0 4px;font-size:var(--t-foot);line-height:1.2;white-space:normal}
 .seg.free{grid-auto-columns:auto}.seg.free .th{display:none}
 .ed .seg.free button{padding:0 8px}.seg.free button[aria-checked="true"]{background:var(--thumb);box-shadow:0 1px 3px rgba(0,0,0,.22)}
 .homes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -10590,6 +10597,7 @@ h2{flex:1;margin:0;font-size:1.25rem;font-weight:600}h2[tabindex]:focus-visible{
 .big{width:100%;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--fill);color:var(--label);
   font:inherit;font-size:var(--t-foot);font-weight:600;cursor:pointer}
 .foot{padding:4px 16px 0;text-align:center;font-size:.75rem;color:var(--label2)}
+@container (max-width:340px){.ed .seg button{padding:0 1px;font-size:.75rem}}
 @container (min-width:560px){.homes{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (pointer:coarse){.ed .seg button{min-height:44px}}
 @media (prefers-contrast:more){.list.list>*+*{border-top-color:var(--label2)}.list{box-shadow:inset 0 0 0 1px var(--label2)}}

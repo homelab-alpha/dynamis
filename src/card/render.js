@@ -33,7 +33,8 @@ class DynamisCardRender {
       (status === "off" && view === "traces");
     const m = status === "ok" ? this._model() : null;
     this._el.root.dataset.view = view;
-    if (this._put("head", wall ? "" : this._headHtml(m, status))) this._showTab();
+    this._put("head", wall ? "" : this._headHtml(m, status));
+    this._showTab();
     this._renderControls(ready);
     if (!ready) {
       this._put("att", "");
@@ -109,12 +110,17 @@ class DynamisCardRender {
     );
   }
 
-  /** Scrolls the button of the present view into sight, for a narrow card with every view. */
+  /**
+   * Scrolls the button of the present view into sight, for a narrow card with every view. Only after a change of the view
+   * or the width, so the row stays where the user scrolls it. Before the card is on the page it has no width.
+   */
   _showTab() {
     const button = this._el.head.querySelector("[aria-current]");
-    if (!button || this._tab === button.dataset.v) return;
-    this._tab = button.dataset.v;
-    const nav = button.parentElement;
+    const nav = button && button.parentElement;
+    if (!nav || !nav.clientWidth) return;
+    const place = `${button.dataset.v} ${nav.clientWidth}`;
+    if (this._tab === place) return;
+    this._tab = place;
     nav.scrollLeft = button.offsetLeft - nav.offsetLeft - (nav.clientWidth - button.offsetWidth) / 2;
   }
 

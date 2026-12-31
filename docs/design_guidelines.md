@@ -128,9 +128,9 @@ Each source has one fixed color, in every view:
 ### Interfaces
 
 The view API marks a key with a color of its own: `several` (`#7b5100`,
-`#ffb340`), `wrong` (`#6e0726`, `#ff6a78`), `absent` (`#5d10a6`, `#b487ff`), and
-`extra` (`#045e92`, `#7bd0f9`), in light and in dark. They were tested for color
-blindness; keep them.
+`#ffb340`), `absent` (`#5d10a6`, `#b487ff`), and `extra` (`#045e92`, `#7bd0f9`),
+in light and in dark. They were tested for color blindness; keep them. A number
+that was tested is `green`.
 
 ### Contrast
 
@@ -288,10 +288,12 @@ The street shows the charge of today, with a house for each hour.
   months, and days.
 - The unit is in the name of the row when a table has more than one column with
   values, and next to the value otherwise.
-- In the view API, a key stands in a small capsule in the color of its state. A
+- In the view API, a number stands in a small frame in the color of its state. A
   key that is the same, or that is confirmed (`DYNAMIS_API_CONFIRMED`), has no
-  capsule. Every state also has a button with its name, and a text for screen
+  frame. Every state also has a button with its name, and a text for screen
   readers.
+- The name at Indevolt, the type, and the access stand in small text below the
+  name of the row, so a table keeps two columns on every screen.
 - The view Help has a word and its explanation in each row. A word is the same
   translation that the other views show. Explain a new word in one or two short
   sentences.

@@ -100,7 +100,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.7";
+const DYNAMIS_VERSION = "0.13.0.8";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -433,6 +433,7 @@ const DYNAMIS_TABLES = {
     ["device_serial_number", 0],
   ],
   calculated: [
+    ["depth_of_discharge", null, "%", 2],
     ["battery_usable_energy_status", null],
     ["battery_time_remaining_historical_data", null, "min"],
     ["battery_completion_time", null],
@@ -482,7 +483,6 @@ const DYNAMIS_TOK = {
     m3: "#8a6cf0",
     m4: "#7a4a12",
     several: "#7b5100",
-    wrong: "#6e0726",
     absent: "#5d10a6",
     extra: "#045e92",
   },
@@ -516,7 +516,6 @@ const DYNAMIS_TOK = {
     m3: "#7a5cf0",
     m4: "#a8713a",
     several: "#ffb340",
-    wrong: "#ff6a78",
     absent: "#b487ff",
     extra: "#7bd0f9",
   },
@@ -705,12 +704,12 @@ function dynamisTokens(scheme, auto) {
 // --- src/core/api_reference.js ---
 
 // The numbers in the documentation of Indevolt, for the tab API. The card itself uses only the keys
-// in core/shared.js. Checked with the documentation on December 28, 2026: https://docs.indevolt.com, "Open data".
+// in core/shared.js. All numbers were compared with the documentation by script on December 31, 2026: https://docs.indevolt.com, "Open data".
 
 /**
  * A row of `packs` (main unit and pack 1 to 5) and `inputs` (MPPT 1 to 4): the translation, the numbers, the name at
- * Indevolt or the type, and the unit. A row of `lists`: the translation, the numbers as text, the name at Indevolt or
- * the type, the unit, and for Modbus the access: `R` to read, `RW` to read and write. `write` only changes the battery.
+ * Indevolt with the type for Modbus, and the unit. A row of `lists`: the translation, the numbers as text, the name, the
+ * unit, and for Modbus the access: `R` to read, `RW` to read and write. `write` only changes the battery.
  */
 const DYNAMIS_API = {
   // The HTTP API. MQTT has the same numbers.
@@ -861,128 +860,194 @@ const DYNAMIS_API = {
   },
   modbus: {
     packs: [
-      ["p_soc", [7593, 7594, 7595, 7596, 7597, 7598], "uint16 · × 0.1"],
-      ["p_soh", [6007, 6119, 6231, 6343, 6455, 6730], "uint16"],
-      ["p_voltage", [6010, 6122, 6234, 6346, 6458, 6733], "uint16 · × 0.01"],
-      ["p_current", [6108, 6220, 6332, 6444, 6556, 6831], "int16 · × 0.01"],
-      ["a_coldest_cell", [6018, 6130, 6242, 6354, 6466, 6741], "int16", "°C"],
-      ["r_battery_operating_state", [6588, 6620, 6652, 6684, 6716, 6860], "uint16"],
-      ["p_electric_heating_state", [6593, 6625, 6657, 6689, 6721, 6865], "enum16"],
-      ["p_electric_heating_temperature", [6594, 6626, 6658, 6690, 6722, 6866], "int16"],
-      ["p_electric_heating_power", [6595, 6627, 6659, 6691, 6723, 6867], "uint16"],
-      ["p_charge_cycle", [6008, 6120, 6232, 6344, 6456, 6731], "uint32"],
-      ["p_bms_firmware_version", [71, 93, 95, 97, 99, 10001], "uint16"],
-      ["p_dc_dc_firmware_version", [73, 92, 94, 96, 98, 10000], "uint16"],
-      ["r_device_serial_number", [6022, 6134, 6246, 6358, 6470, 6745], "string"],
+      ["p_soc", [7593, 7594, 7595, 7596, 7597, 7598], "Pack SOC, uint16, × 0.1"],
+      ["p_soh", [6007, 6119, 6231, 6343, 6455, 6730], "SoH, uint16"],
+      ["p_voltage", [6010, 6122, 6234, 6346, 6458, 6733], "V, uint16, × 0.01"],
+      ["p_current", [6108, 6220, 6332, 6444, 6556, 6831], "A, int16, × 0.01"],
+      ["a_coldest_cell", [6018, 6130, 6242, 6354, 6466, 6741], "CellTmpMin, int16", "°C"],
+      ["r_battery_operating_state", [6588, 6620, 6652, 6684, 6716, 6860], "DC/DC state, uint16"],
+      ["p_electric_heating_state", [6593, 6625, 6657, 6689, 6721, 6865], "electric heating state, enum16"],
+      ["p_electric_heating_temperature", [6594, 6626, 6658, 6690, 6722, 6866], "electric heating temperature, int16"],
+      ["p_electric_heating_power", [6595, 6627, 6659, 6691, 6723, 6867], "electric heating power, uint16"],
+      ["p_charge_cycle", [6008, 6120, 6232, 6344, 6456, 6731], "NCyc, uint32"],
+      ["p_bms_firmware_version", [71, 93, 95, 97, 99, 10001], "BMS version, uint16"],
+      ["p_dc_dc_firmware_version", [73, 92, 94, 96, 98, 10000], "MPPT / DCDC version, uint16"],
+      ["r_device_serial_number", [6022, 6134, 6246, 6358, 6470, 6745], "SN, string"],
     ],
     inputs: [
-      ["p_voltage", [2220, 2240, 2261, 2281], "uint16 · × 0.1"],
-      ["p_current", [2219, 2239, 2260, 2280], "uint16 · × 0.01"],
-      ["p_power", [2221, 2241, 2262, 2282], "uint16"],
-      ["r_battery_operating_state", [null, 2247, 2268, 2288], "enum16"],
-      ["h_event", [2228, 2248, 2269, 2289], "bitfield32"],
+      ["p_voltage", [2220, 2240, 2261, 2281], "DCV, uint16, × 0.1"],
+      ["p_current", [2219, 2239, 2260, 2280], "DCA, uint16, × 0.01"],
+      ["p_power", [2221, 2241, 2262, 2282], "DCW, uint16"],
+      ["r_battery_operating_state", [null, 2247, 2268, 2288], "DCSt, enum16"],
+      ["h_event", [2228, 2248, 2269, 2289], "DCEvt, bitfield32"],
     ],
     lists: {
       t_battery: [
-        ["r_battery_operating_state", "6563", "enum16", "", "R"],
-        ["r_battery_power", "6564", "int16", "W", "R"],
-        ["r_battery_soc_high_precision", "7599", "uint16 · × 0.1", "%", "R"],
-        ["r_battery_capacity", "89", "uint16", "Wh", "R"],
-        ["a_charging_time", "1282", "uint16", "min", "R"],
-        ["a_discharging_time", "1283", "uint16", "min", "R"],
-        ["a_highest_charging_power", "90", "uint16", "W", "R"],
-        ["a_highest_discharging_power", "91", "uint16", "W", "R"],
-        ["a_highest_number_of_strings", "80", "uint16", "", "R"],
-        ["a_time_since_full", "7600", "uint16", "h", "R"],
+        ["r_battery_operating_state", "6563", "BatteryState, enum16", "", "R"],
+        ["r_battery_power", "6564", "BatteryPower, int16", "W", "R"],
+        ["r_battery_soc_high_precision", "7599", "Total SOC, uint16, × 0.1", "%", "R"],
+        ["r_battery_capacity", "89", "Rated Capacity, uint16", "Wh", "R"],
+        ["a_charging_time", "1282", "ChargeLeftTime, uint16", "min", "R"],
+        ["a_discharging_time", "1283", "DischargeLeftTime, uint16", "min", "R"],
+        ["a_highest_charging_power", "90", "Maximum charge power, uint16", "W", "R"],
+        ["a_highest_discharging_power", "91", "Maximum discharge power, uint16", "W", "R"],
+        ["a_highest_number_of_strings", "80", "Maximum number of strings, uint16", "", "R"],
+        ["a_time_since_full", "7600", "no fully charge time, uint16", "h", "R"],
       ],
       t_energy: [
-        ["r_battery_charging_daily_kwh", "7519", "uint32", "Wh", "R"],
-        ["r_battery_discharging_daily_kwh", "7521", "uint32", "Wh", "R"],
-        ["r_pv_generation_daily_kwh", "124", "acc32", "Wh", "R"],
-        ["r_battery_charging_total_kwh", "1269", "uint32", "Wh", "R"],
-        ["r_battery_discharging_total_kwh", "1271", "uint32", "Wh", "R"],
-        ["r_pv_generation_total_kwh", "7512", "acc32", "Wh", "R"],
-        ["r_ac_input_total_kwh", "7510", "acc32", "Wh", "R"],
-        ["a_ac_input_energy", "170", "acc32", "Wh", "R"],
-        ["a_on_grid_output_today", "7549", "uint32", "Wh", "R"],
-        ["a_off_grid_output_today", "7551", "uint32", "Wh", "R"],
+        ["r_battery_charging_daily_kwh", "7519", "Day_B Charge Energy, uint32", "Wh", "R"],
+        ["r_battery_discharging_daily_kwh", "7521", "Day_B disCharge Energy, uint32", "Wh", "R"],
+        ["r_pv_generation_daily_kwh", "124", "WH, acc32", "Wh", "R"],
+        ["r_battery_charging_total_kwh", "1269", "B Charge Energy, uint32", "Wh", "R"],
+        ["r_battery_discharging_total_kwh", "1271", "B disCharge Energy, uint32", "Wh", "R"],
+        ["r_pv_generation_total_kwh", "7512", "PVtWh, acc32", "Wh", "R"],
+        ["r_ac_input_total_kwh", "7510", "ActInWh, acc32", "Wh", "R"],
+        ["a_ac_input_energy", "170", "AC_WH_input, acc32", "Wh", "R"],
+        ["a_on_grid_output_today", "7549", "Day On_Grid output energy, uint32", "Wh", "R"],
+        ["a_off_grid_output_today", "7551", "Day Off_Grid output energy, uint32", "Wh", "R"],
       ],
       a_t_solar: [
-        ["r_battery_power", "2250", "uint16", "W", "R"],
-        ["a_number_of_inputs", "78", "uint16", "", "R"],
-        ["a_rated_power", "7540", "uint16", "W", "R"],
+        ["r_battery_power", "2250", "PV total power, uint16", "W", "R"],
+        ["a_number_of_inputs", "78", "Maximum MPPT Channels, uint16", "", "R"],
+        ["a_rated_power", "7540", "MPPT rated power, uint16", "W", "R"],
       ],
       t_grid: [
-        ["r_grid_voltage", "7591", "uint16 · × 0.1", "V", "R"],
-        ["r_grid_frequency", "7592", "uint16 · × 0.01", "Hz", "R"],
-        ["r_ac_output", "1284", "uint16", "W", "R"],
-        ["a_home_use", "154", "int16", "W", "R"],
-        ["r_inverter_power", "174", "int16", "W", "R"],
-        ["a_inverter_current", "103", "uint16 · × 0.1", "A", "R"],
-        ["a_inverter_voltage", "110", "uint16 · × 0.1", "V", "R"],
-        ["r_inverter_frequency", "116", "uint16 · × 0.01", "Hz", "R"],
-        ["r_inverter_apparant_power", "118", "int16", "VA", "R"],
-        ["r_inverter_reactive_power", "120", "int16", "var", "R"],
-        ["r_inverter_power_factor", "122", "int16 · × 0.001", "", "R"],
-        ["r_inverter_event", "140", "bitfield32", "", "R"],
-        ["r_p1_meter_connection_status", "1246", "uint16", "", "RW"],
-        ["r_p1_meter_power", "1247", "int32", "W", "RW"],
-        ["a_rated_output", "81", "uint16", "W", "R"],
-        ["a_highest_active_power", "83", "uint16", "W", "R"],
-        ["a_on_grid_rated_power", "7541", "uint16", "W", "R"],
-        ["a_off_grid_rated_voltage", "7537", "uint16", "V", "R"],
-        ["a_off_grid_rated_frequency", "7538", "uint16", "Hz", "R"],
-        ["a_off_grid_rated_power", "7539", "uint16", "W", "R"],
-        ["a_grid_standard", "7240", "uint16", "", "RW"],
+        ["r_grid_voltage", "7591", "Grid voltage, uint16, × 0.1", "V", "R"],
+        ["r_grid_frequency", "7592", "Grid voltage, uint16, × 0.01", "Hz", "R"],
+        ["r_ac_output", "1284", "ACOutW, uint16", "W", "R"],
+        ["a_home_use", "154", "HomeUseW, int16", "W", "R"],
+        ["r_inverter_power", "174", "INV input power, int16", "W", "R"],
+        ["a_inverter_current", "103", "AphA, uint16, × 0.1", "A", "R"],
+        ["a_inverter_voltage", "110", "PhVphA, uint16, × 0.1", "V", "R"],
+        ["r_inverter_frequency", "116", "Hz, uint16, × 0.01", "Hz", "R"],
+        ["r_inverter_apparant_power", "118", "VA, int16", "VA", "R"],
+        ["r_inverter_reactive_power", "120", "VAr, int16", "var", "R"],
+        ["r_inverter_power_factor", "122", "PF, int16, × 0.001", "", "R"],
+        ["r_inverter_event", "140", "Evt1, bitfield32", "", "R"],
+        ["r_p1_meter_connection_status", "1246", "MeterState, uint16", "", "RW"],
+        ["r_p1_meter_power", "1247", "MeterPu, int32", "W", "RW"],
+        ["a_rated_output", "81", "Rated output power, uint16", "W", "R"],
+        ["a_highest_active_power", "83", "Maximum active power, uint16", "W", "R"],
+        ["a_on_grid_rated_power", "7541", "On Grid rated power, uint16", "W", "R"],
+        ["a_off_grid_rated_voltage", "7537", "Off Grid rated voltage, uint16", "V", "R"],
+        ["a_off_grid_rated_frequency", "7538", "Off Grid rated frequency, uint16", "Hz", "R"],
+        ["a_off_grid_rated_power", "7539", "Off Grid rated power, uint16", "W", "R"],
+        ["a_grid_standard", "7240", "Grid standard code, uint16", "", "RW"],
       ],
-      a_t_bypass: [
-        ["r_bypass_status", "7266", "uint16", "", "RW"],
-        ["a_key_load", "7267", "uint16", "", "RW"],
-        ["r_bypass_operating_mode", "7554", "uint16", "", "R"],
-        ["r_bypass_power", "7553", "int16", "W", "R"],
-        ["r_bypass_output_daily_wh", "198", "uint32", "Wh", "R"],
-        ["r_bypass_output_total_wh", "196", "uint32", "Wh", "R"],
-        ["r_master_battery_bypass_input_daily_wh", "7547", "uint32", "Wh", "R"],
-        ["r_master_battery_bypass_input_total_wh", "7545", "uint32", "Wh", "R"],
-        ["a_smart_socket", "7238", "uint16", "", "RW"],
-        ["a_smart_socket_power", "7239", "uint16", "W", "RW"],
+      t_bypass: [
+        ["r_bypass_status", "7266", "Bypass enable, uint16", "", "RW"],
+        ["a_key_load", "7267", "key load enable, uint16", "", "RW"],
+        ["r_bypass_operating_mode", "7554", "Bypass mode, uint16", "", "R"],
+        ["r_bypass_power", "7553", "Bypass power, int16", "W", "R"],
+        ["r_bypass_output_daily_wh", "198", "Day - AC OUT discharge energy, uint32", "Wh", "R"],
+        ["r_bypass_output_total_wh", "196", "AC OUT discharge energy, uint32", "Wh", "R"],
+        ["r_master_battery_bypass_input_daily_wh", "7547", "Day Microinverter generation energy, uint32", "Wh", "R"],
+        ["r_master_battery_bypass_input_total_wh", "7545", "Microinverter generation energy, uint32", "Wh", "R"],
+        ["a_smart_socket", "7238", "SmartSocketState, uint16", "", "RW"],
+        ["a_smart_socket_power", "7239", "SmartSocketP, uint16", "W", "RW"],
       ],
       t_limits: [
-        ["r_backup_reserve_soc", "1142", "uint16", "%", "RW"],
-        ["a_off_grid_reserve", "1154", "uint16", "%", "RW"],
-        ["r_maximum_ac_output_limit", "1147", "uint16", "W", "RW"],
-        ["r_grid_feed_in_power_limit", "1146", "uint16", "W", "RW"],
-        ["r_inverter_input_power_limit", "1138", "uint16", "W", "RW"],
-        ["r_grid_charging_status", "1143", "enum16", "", "RW"],
-        ["r_light_status_indicator", "7265", "uint16", "", "RW"],
-        ["r_battery_calibration_interval", "7268", "uint16", "", "RW"],
-        ["r_battery_calibration_start_time", "7269", "uint16", "", "RW"],
-        ["a_calibration_power", "7270", "uint16", "", "RW"],
-        ["a_full_charge_calibration", "7271", "uint16", "", "RW"],
-        ["a_counter_current_charging", "7272", "uint16", "", "RW"],
-        ["a_standby_timeout", "1140", "uint16", "h", "RW"],
-        ["a_deep_sleep_start", "1155", "uint16", "", "RW"],
-        ["a_deep_sleep_end", "1156", "uint16", "", "RW"],
+        ["r_backup_reserve_soc", "1142", "BackUpSoc, uint16", "%", "RW"],
+        ["a_off_grid_reserve", "1154", "OffGrid BackUpSoc, uint16", "%", "RW"],
+        ["r_maximum_ac_output_limit", "1147", "AC max discharge power, uint16", "W", "RW"],
+        ["r_grid_feed_in_power_limit", "1146", "FeedBack Power, uint16", "W", "RW"],
+        ["r_inverter_input_power_limit", "1138", "ACchargeSpeed, uint16", "W", "RW"],
+        ["r_grid_charging_status", "1143", "GridChargeEnable, enum16", "", "RW"],
+        ["r_light_status_indicator", "7265", "LED light strip enable, uint16", "", "RW"],
+        ["r_battery_calibration_interval", "7268", "Force Full Charge Interval, uint16", "", "RW"],
+        ["r_battery_calibration_start_time", "7269", "Force Full Charge Start Time, uint16", "", "RW"],
+        ["a_calibration_power", "7270", "Forced AC charge power, uint16", "", "RW"],
+        ["a_full_charge_calibration", "7271", "Full charge calibration, uint16", "", "RW"],
+        ["a_counter_current_charging", "7272", "CounterCurrentCharge, uint16", "", "RW"],
+        ["a_standby_timeout", "1140", "Standby timeout, uint16", "h", "RW"],
+        ["a_deep_sleep_start", "1155", "Deep Sleep start Time, uint16", "", "RW"],
+        ["a_deep_sleep_end", "1156", "Deep Sleep stop Time, uint16", "", "RW"],
       ],
       t_system: [
-        ["r_operating_mode", "1144", "enum16", "", "RW"],
-        ["a_system_state", "138", "enum16", "", "R"],
-        ["a_cloud_connection", "7075", "enum16", "", "RW"],
-        ["a_cluster_mode", "7241", "uint16", "", "RW"],
-        ["r_cluster_type", "7242", "uint16", "", "RW"],
-        ["a_real_time_command", "1150", "enum16", "", "RW"],
-        ["a_real_time_power", "1151", "uint16", "W", "RW"],
-        ["a_real_time_end_charge", "1152", "uint16", "%", "RW"],
-        ["a_load_points_1_to_48", "7080–7127", "uint16", "W", "RW"],
-        ["a_own_periods_1_to_24", "7300–7419", "5 per period", "", "RW"],
-        ["a_clock", "1132–1134", "uint16", "", "RW"],
-        ["r_master_battery_ems_firmware_version", "70", "uint16", "", "R"],
-        ["r_master_battery_pcs_firmware_version", "72", "uint16", "", "R"],
-        ["a_firmware_modbus", "7534", "uint16", "", "R"],
-        ["a_module_reset", "7560", "uint16", "", "R"],
-        ["a_shutdowns", "7586", "uint16", "", "R"],
+        ["r_operating_mode", "1144", "SystemMode, enum16", "", "RW"],
+        ["a_system_state", "138", "St, enum16", "", "R"],
+        ["a_cloud_connection", "7075", "Platform connection state, enum16", "", "RW"],
+        ["a_cluster_mode", "7241", "system Parallel mode, uint16", "", "RW"],
+        ["r_cluster_type", "7242", "system Parallel Type, uint16", "", "RW"],
+        ["a_real_time_command", "1150", "Realtime Control Order, enum16", "", "RW"],
+        ["a_real_time_power", "1151", "Realtime Control Power, uint16", "W", "RW"],
+        ["a_real_time_end_charge", "1152", "Realtime Control end SOC, uint16", "%", "RW"],
+        ["a_load_points_1_to_48", "7080–7127", "Load point 1 to 48, uint16", "W", "RW"],
+        ["a_own_periods_1_to_24", "7300–7419", "User-defined Period 1 to 24, 5 registers per period", "", "RW"],
+        ["a_clock", "1132–1134", "Time, uint16", "", "RW"],
+        ["r_master_battery_ems_firmware_version", "70", "EMS Version, uint16", "", "R"],
+        ["r_master_battery_pcs_firmware_version", "72", "Inverter Version, uint16", "", "R"],
+        ["a_firmware_modbus", "7534", "Modbus Version, uint16", "", "R"],
+        ["a_module_reset", "7560", "CMS module reset req, uint16", "", "R"],
+        ["a_shutdowns", "7586", "System shutdown count, uint16", "", "R"],
       ],
     },
+  },
+  // The HTTP API of the BK1600 and the BK1600 Ultra, for reference only: Dynamis does not support them.
+  bk: {
+    packs: [],
+    inputs: [
+      ["p_voltage", [1600, 1601, null, null], "DC input voltage"],
+      ["p_current", [1632, 1633, null, null], "DC input current"],
+      ["p_power", [1664, 1665, null, null], "DC input power"],
+      ["r_battery_operating_state", [26910, 26911, 26912, 26913], "PV operating status"],
+    ],
+    lists: {
+      t_battery: [
+        ["r_battery_operating_state", "6001", "Charging or discharging state", ""],
+        ["r_battery_power", "6000", "Battery power", "W"],
+        ["r_battery_soc_total", "6002", "Total battery SoC", "%"],
+        ["r_battery_capacity", "142", "Rated capacity", "kWh"],
+        ["p_temperature", "7620", "Battery temperature", ""],
+      ],
+      a_t_cells: [
+        ["p_cell_1_voltage", "10112", "Cell voltage 1", ""],
+        ["p_cell_2_voltage", "10113", "Cell voltage 2", ""],
+        ["a_cells_3_to_11", "10114–10122", "Cell voltage 3 to 11", "V"],
+      ],
+      t_energy: [
+        ["r_battery_charging_daily_kwh", "6004", "Daily charge energy", "kWh"],
+        ["r_battery_discharging_daily_kwh", "6005", "Daily discharge energy", "kWh"],
+        ["r_pv_generation_daily_kwh", "1502", "Daily production", "kWh"],
+        ["r_battery_charging_total_kwh", "6006", "Total charge energy", "kWh"],
+        ["r_battery_discharging_total_kwh", "6007", "Total discharge energy", "kWh"],
+        ["r_pv_generation_total_kwh", "1505", "Cumulative production", "Wh"],
+        ["r_ac_input_total_kwh", "2107", "Total AC input energy", "kWh"],
+      ],
+      a_t_solar: [["r_battery_power", "1501", "Total DC output power", "W"]],
+      t_grid: [
+        ["r_ac_input", "2101", "Total AC input power", "W"],
+        ["r_ac_output", "2108", "Total AC output power", "W"],
+        ["r_p1_meter_connection_status", "7120", "Meter connection status", ""],
+        ["r_p1_meter_power", "21028", "Meter power", "W"],
+      ],
+      t_bypass: [
+        ["r_bypass_status", "680", "Bypass", ""],
+        ["r_bypass_operating_mode", "7170", "Bypass mode", ""],
+        ["r_bypass_power", "667", "Bypass power, not on the BK1600", "W"],
+      ],
+      t_limits: [
+        ["r_backup_reserve_soc", "6105", "Backup SoC", "%"],
+        ["r_maximum_ac_output_limit", "4", "Maximum AC output power", "W"],
+        ["r_grid_feed_in_power_limit", "2617", "Feed-in power limit", "W"],
+        ["r_inverter_input_power_limit", "2619", "Maximum AC input power", "W"],
+        ["r_grid_charging_status", "2618", "Grid charging", ""],
+      ],
+      t_system: [
+        ["r_operating_mode", "7101", "Operating mode", ""],
+        ["r_master_battery_ems_firmware_version", "1118", "BK1600Series EMS", ""],
+        ["r_master_battery_pcs_firmware_version", "1119", "BK1600Series PCS", ""],
+        ["p_bms_firmware_version", "1107", "BK1600Series BMS", ""],
+        ["a_firmware_mppt", "311", "BK1600Series MPPT", ""],
+        ["r_device_serial_number", "0", "Device SN", ""],
+      ],
+    },
+    write: [
+      ["r_operating_mode", "47005", "Mode setting", ""],
+      ["a_real_time_command", "47015", "State setting", ""],
+      ["a_real_time_power", "47016", "Power setting, 50–1200", "W"],
+      ["a_real_time_end_charge", "47017", "SoC setting, 5–100", "%"],
+    ],
   },
   // The topics of MQTT: the translation, the topic, and the direction.
   topics: [
@@ -1018,11 +1083,120 @@ const DYNAMIS_API_CODES = [
   ["x_n_input_state", "26910–26913", "1000–1011", { 1: "Powered Off", 4: "Running", 7: "Standby", 8: "Fault" }],
 ];
 
-/** Tested keys that mean something else in the documentation. None was found on December 28, 2026. */
-const DYNAMIS_API_WRONG = [];
+/**
+ * How a sensor of Dynamis compares with the documentation, for each interface in the order of the buttons. `same`,
+ * `several`, and `absent` are tested keys: in the documentation, with a second key there, or not there. `other` is
+ * another key than that of the SolidFlex 2000, and `extra` has no sensor in Dynamis.
+ */
+const DYNAMIS_API_STATES = {
+  http: ["same", "several", "absent", "extra"],
+  modbus: ["tested", "untested", "absent", "extra"],
+  mqtt: ["tested", "over_http", "absent", "extra"],
+  bk: ["tested", "untested", "other", "absent", "extra"],
+};
 
-/** How a key compares with the documentation, in the order of the buttons. `extra` has no sensor in Dynamis. */
-const DYNAMIS_API_STATES = ["same", "several", "wrong", "absent", "extra"];
+/** The states with a color of their own. */
+const DYNAMIS_API_COLORS = ["several", "other", "absent", "extra", "tested"];
+
+/** Numbers that were tested with a real battery over Modbus or MQTT, or with a BK1600. Add a number after a test. */
+const DYNAMIS_API_TESTED = { modbus: [], mqtt: [], bk: [] };
+
+/** A sensor that has no number in an interface. */
+const DYNAMIS_API_NONE = "none";
+
+/** Sensors with another translation in the lists of Modbus or the BK1600. */
+const DYNAMIS_API_ALIAS = {
+  modbus: {
+    p_state: "r_battery_operating_state",
+    p_serial_number: "r_device_serial_number",
+    r_system_event: "a_system_state",
+    r_battery_calibration_ac_charging_power_limit: "a_calibration_power",
+    r_off_grid_bypass_output_daily_wh: "a_off_grid_output_today",
+  },
+  bk: { p_dc_dc_firmware_version: "a_firmware_mppt" },
+};
+
+/**
+ * The calls of the HTTP API and the messages of MQTT: the title, and rows with a word and its explanation. A text that
+ * starts with `a_` is a translation. The calls are the same for the BK1600.
+ */
+const DYNAMIS_API_CALLS = [
+  [
+    "Indevolt.GetData",
+    [
+      ["a_use", "a_c_get"],
+      ["a_request", 'POST /rpc/Indevolt.GetData?config={"t":[1664,1665]}'],
+      ["t", "a_c_get_t"],
+      ["a_answer", '{"1664":100,"1665":251}'],
+    ],
+  ],
+  [
+    "Indevolt.SetData",
+    [
+      ["a_use", "a_c_set"],
+      ["a_request", 'POST /rpc/Indevolt.SetData?config={"f":16,"t":47005,"v":[4]}'],
+      ["f", "a_c_set_f"],
+      ["t", "a_c_set_t"],
+      ["v", "a_c_set_v"],
+      ["a_answer", '{"result":true}'],
+    ],
+  ],
+  [
+    "Sys.GetConfig",
+    [
+      ["a_use", "a_c_config"],
+      ["a_request", "GET /rpc/Sys.GetConfig"],
+      ["hostname", "a_c_config_name"],
+      ["type", "a_c_config_type"],
+      ["sn, mac", "a_c_config_sn"],
+      ["fw, f_ver, p_ver", "a_c_config_fw"],
+      ["timezone, time, time_stamp", "a_c_config_time"],
+      ["run_time", "a_c_config_run"],
+    ],
+  ],
+  [
+    "WiFi.GetStatus",
+    [
+      ["a_use", "a_c_wifi"],
+      ["a_request", "GET /rpc/WiFi.GetStatus"],
+      ["src", "a_c_wifi_src"],
+      ["sta_ip", "a_c_wifi_ip"],
+      ["ssid", "a_c_wifi_ssid"],
+      ["rssi", "a_c_wifi_rssi"],
+    ],
+  ],
+];
+const DYNAMIS_API_MESSAGES = [
+  [
+    "a_topic_data",
+    [
+      ["gateway_data", "a_m_gateway"],
+      ["battery_data", "a_m_battery"],
+      ["inv_data", "a_m_inverter"],
+      ["subdevice_info", "a_m_devices"],
+      ["subdevice_data", "a_m_device_data"],
+    ],
+  ],
+  [
+    "a_topic_control",
+    [
+      ["GW_SN", "a_m_gateway_sn"],
+      ["dataType", "a_m_type"],
+      ["SN1", "a_m_sn"],
+      ["groupNum", "a_m_count"],
+      ["groupID", "a_m_id"],
+      ["commandString", "a_m_command"],
+    ],
+  ],
+  [
+    "a_topic_ack",
+    [
+      ["groupID", "a_m_id"],
+      ["result", "a_m_result"],
+      ["commandResponse", "a_m_response"],
+    ],
+  ],
+];
 
 // --- src/core/help.js ---
 
@@ -1035,11 +1209,19 @@ const DYNAMIS_API_STATES = ["same", "several", "wrong", "absent", "extra"];
 const DYNAMIS_HELP = [
   [
     [
+      "dashboard",
+      [
+        ["x_n_street", "x_street"],
+        ["x_n_angle", "x_angle"],
+      ],
+    ],
+    [
       "t_packs",
       [
         ["main_unit", "x_main_unit"],
         ["r_battery_soc_total", "x_charge"],
         ["p_soh", "x_health"],
+        ["r_master_battery_dod", "x_dod"],
         ["ready", "x_ready"],
         ["p_current", "x_current"],
         ["x_n_cells", "x_cells"],
@@ -1092,7 +1274,7 @@ const DYNAMIS_HELP = [
       [
         ["t_bypass", "x_bypass"],
         ["r_backup_reserve_soc", "x_reserve"],
-        ["r_master_battery_dod", "x_dod"],
+        ["x_n_stop", "x_stop"],
       ],
     ],
     [
@@ -1103,6 +1285,9 @@ const DYNAMIS_HELP = [
         ["x_n_other", "x_other"],
         ["a_tested", "x_tested"],
         ["a_docs", "x_docs"],
+        ["a_register", "x_register"],
+        ["a_point", "x_point"],
+        ["a_bk", "x_bk"],
       ],
     ],
     [
@@ -1110,9 +1295,9 @@ const DYNAMIS_HELP = [
       [
         ["x_n_none", "x_same", "same"],
         ["x_n_orange", "x_several", "several"],
-        ["x_n_red", "x_wrong", "wrong"],
         ["x_n_purple", "x_absent", "absent"],
         ["x_n_blue", "x_extra", "extra"],
+        ["x_n_green", "x_green", "tested"],
       ],
     ],
     ["x_t_data", [["x_n_orange", "x_odd"]]],
@@ -1655,6 +1840,8 @@ const DYNAMIS_I18N_EN = {
   pack: "Pack {n}",
   filter: "Filter by name or key",
   filter_word: "Filter by word",
+  filter_register: "Filter by name or register",
+  filter_point: "Filter by name or point",
   no_match: "Nothing matches this filter.",
   t_packs: "Battery packs",
   t_mppt: "Solar inputs",
@@ -1668,11 +1855,8 @@ const DYNAMIS_I18N_EN = {
   stands_out: "Orange stands out",
   total_w: "Total {w} W",
   read_only: "Read only",
-  spread: "Spread",
   value: "Value",
   key: "Key",
-  same: "same",
-  differs: "differs",
   h_voltage: "Voltage",
   h_current: "Current",
   h_power: "Power",
@@ -1701,6 +1885,7 @@ const DYNAMIS_I18N_EN = {
   r_battery_soc_high_precision: "State of charge, precise",
   r_battery_capacity: "Capacity",
   r_master_battery_dod: "Depth of discharge",
+  r_depth_of_discharge: "Depth of discharge",
   r_battery_charging_daily_kwh: "Charged today",
   r_battery_discharging_daily_kwh: "Discharged today",
   r_pv_generation_daily_kwh: "Solar today",
@@ -1780,45 +1965,98 @@ const DYNAMIS_I18N_EN = {
   s_microinverter_mode: "Microinverter",
   g_api: "Interface",
   g_keys: "Keys",
+  g_model: "Battery",
   g_compare: "Compared with the docs",
   a_k_all: "All",
   a_k_same: "Correct",
   a_k_several: "Several keys",
-  a_k_wrong: "Different from the docs",
   a_k_absent: "Not in the docs",
   a_k_extra: "Only in the docs",
+  a_k_tested: "Tested",
+  a_k_untested: "Not tested yet",
+  a_k_over_http: "Tested over HTTP only",
+  a_k_same_key: "Same key, not tested",
+  a_k_other: "Other key, not tested",
+  a_k_no_register: "No register",
+  a_k_no_key: "No key",
+  a_none: "none",
+  a_sf: "SolidFlex 2000",
+  a_bk: "BK1600",
+  a_http_key: "HTTP key {n}",
+  a_sf_key: "SolidFlex 2000: {n}",
+  a_dod_note: "always reports 0 %, not used",
   a_also: "The docs also have {n}",
   a_http: "HTTP API",
   a_modbus: "Modbus",
   a_mqtt: "MQTT",
   a_tested: "Tested",
   a_docs: "Indevolt docs",
-  a_note_tested:
+  a_note_http_tested:
     "The keys of the Dynamis sensors, compared with the documentation of Indevolt. Keys that are only in the docs have no sensor. Those keys and packs 3 to 5 are not tested with a real battery.",
-  a_note_docs:
+  a_note_http_docs:
     "All keys in the documentation of Indevolt. The card uses a part of them, see Tested. The others are not tested.",
-  a_note_modbus:
-    "All registers for Modbus TCP and RTU in the documentation of Indevolt. This card does not use Modbus, and the addresses are not tested. A writable value (RW) changes the battery.",
-  a_note_mqtt:
+  a_note_modbus_tested:
+    "The Dynamis sensors with their Modbus registers, compared with the documentation of Indevolt. No register is tested with a battery yet. A sensor without a register cannot be read over Modbus, as far as the docs tell.",
+  a_note_modbus_docs:
+    "All registers for Modbus TCP and RTU in the documentation of Indevolt. This card does not use Modbus, and the registers are not tested. A writable register changes the battery.",
+  a_note_mqtt_tested:
+    "The Dynamis sensors as MQTT points, compared with the documentation of Indevolt. The points have the same numbers as the keys of the HTTP API. Those keys are tested over HTTP; nothing is tested over MQTT yet.",
+  a_note_mqtt_docs:
     "The topics and points for MQTT in the documentation of Indevolt. The points have the same numbers as the keys of the HTTP API. This card does not use MQTT, and nothing here is tested.",
-  a_address: "Address",
-  a_type: "Type",
-  a_access: "Access",
+  a_note_bk_tested:
+    "The Dynamis sensors with the keys of the BK1600 and the BK1600 Ultra. Dynamis does not support these batteries, and nothing is tested with one. The small text shows the key of the SolidFlex 2000 when it differs.",
+  a_note_bk_docs:
+    "All keys of the HTTP API for the BK1600 and the BK1600 Ultra in the documentation of Indevolt. Nothing here is tested. Do not use the keys of the SolidFlex 2000 for these batteries: some have another number.",
+  a_note_bk_none:
+    "The pages of Indevolt about Modbus and MQTT do not mention the BK1600, so there is no list. Choose HTTP API to see its keys.",
   a_point: "Point",
-  a_name: "Name at Indevolt",
+  a_register: "Register",
   a_topic: "Topic",
-  a_direction: "Direction",
   a_writable: "writable",
   a_t_solar: "Solar, total",
-  a_t_bypass: "Bypass and socket",
   a_t_write: "Written, not read",
   a_t_topics: "Topics",
+  a_t_main: "Main unit",
+  a_t_cells: "Cell voltage",
   a_write_note: "Changes the battery",
   a_topics_note: "Defaults, can be changed",
-  a_mppt_note: "MPPT 1 to 4",
   a_topic_data: "Data",
   a_topic_control: "Commands",
   a_topic_ack: "Answers",
+  a_use: "Use",
+  a_request: "Request",
+  a_answer: "Answer",
+  a_c_get: "Reads values. Dynamis uses this call for the sensors.",
+  a_c_get_t: "List of the keys to read",
+  a_c_set: "Writes a setting or a command. This changes the battery. Dynamis does not use it.",
+  a_c_set_f: "Function code, always 16",
+  a_c_set_t: "The key to write",
+  a_c_set_v: "List of the values to write",
+  a_c_config: "Reads what the device is. Dynamis uses this call too.",
+  a_c_config_name: "Name of the device",
+  a_c_config_type: "Model, such as CMS-SF2000",
+  a_c_config_sn: "Serial number and MAC address",
+  a_c_config_fw: "Firmware, CMS version, and P file version",
+  a_c_config_time: "Time zone, system time, and the time in seconds",
+  a_c_config_run: "Seconds since the start",
+  a_c_wifi: "Reads the Wi-Fi connection. Dynamis does not use it.",
+  a_c_wifi_src: "Serial number of the device",
+  a_c_wifi_ip: "IP address of the device",
+  a_c_wifi_ssid: "Name of the Wi-Fi network",
+  a_c_wifi_rssi: "Signal from 0 to 100, higher is better",
+  a_m_gateway: "Data of the gateway",
+  a_m_battery: "Data of the battery",
+  a_m_inverter: "Data of the inverter",
+  a_m_devices: "Which other devices there are",
+  a_m_device_data: "Data of the other devices",
+  a_m_gateway_sn: "Serial number of the gateway",
+  a_m_type: "Always modbusString",
+  a_m_sn: "Serial number of the battery that gets the command",
+  a_m_count: "How many commands follow",
+  a_m_id: "Number of the command, from 0",
+  a_m_command: "A complete Modbus message in hex, with its checksum",
+  a_m_result: "success when it worked",
+  a_m_response: "The Modbus answer in hex",
   a_from_battery: "from the battery",
   a_to_battery: "to the battery",
   a_ac_input_energy: "AC input energy",
@@ -1838,6 +2076,8 @@ const DYNAMIS_I18N_EN = {
   a_deep_sleep_start_and_end: "Deep sleep, start and end",
   a_discharging_time: "Discharging time",
   a_firmware_modbus: "Firmware Modbus",
+  a_firmware_mppt: "Firmware MPPT",
+  a_cells_3_to_11: "Cells 3 to 11",
   a_full_charge_calibration: "Full charge calibration",
   a_grid_standard: "Grid standard",
   a_highest_active_power: "Highest active power",
@@ -1875,7 +2115,7 @@ const DYNAMIS_I18N_EN = {
   a_state_old_key: "State, old key",
   a_system_state: "System state",
   a_time_since_full: "Time since full",
-  // The tab Help: `x_t_` is a title, `x_n_` a word, and the others explain a word.
+  // The view Help: `x_t_` is a title, `x_n_` a word, and the others explain a word.
   x_t_firmware: "Firmware",
   x_t_bypass: "Bypass and limits",
   x_t_keys: "Keys",
@@ -1896,13 +2136,16 @@ const DYNAMIS_I18N_EN = {
   x_n_other: "Modbus, MQTT",
   x_n_none: "No color",
   x_n_orange: "Orange",
-  x_n_red: "Red",
   x_n_purple: "Purple",
   x_n_blue: "Blue",
+  x_n_green: "Green",
+  x_n_street: "Street",
+  x_n_angle: "Panel angle",
+  x_n_stop: "Stop",
   x_note: "The words and the colors in this card, in plain language.",
   x_main_unit: "The battery with the inverter. A pack is an extra battery below it.",
-  x_charge: "How full the battery is.",
-  x_health: "How much of the capacity of a new battery is left.",
+  x_charge: "SoC, state of charge: how full the battery is.",
+  x_health: "SoH, state of health: how much of the capacity of a new battery is left.",
   x_ready: "The energy in the battery above the reserve.",
   x_current: "Below zero while the battery charges, above zero while it discharges.",
   x_cells: "The voltage of a cell. A cell that differs much from the others stands out in orange.",
@@ -1928,17 +2171,24 @@ const DYNAMIS_I18N_EN = {
   x_p1: "The reader of the smart meter.",
   x_bypass: "The socket on the battery, for a device or a microinverter.",
   x_reserve: "The charge that the battery keeps, for example for a power cut.",
-  x_dod: "The part of the capacity that can be used.",
+  x_dod: "DoD: how much of the battery is empty, so 100 % minus the charge.",
   x_key: "The number with which a sensor asks the battery for a value.",
   x_http: "The way in which the sensors of this card read the battery.",
   x_other: "Other ways to read the battery. The sensors do not use them.",
   x_tested: "The keys that the sensors use.",
   x_docs: "The keys in the documentation of Indevolt.",
   x_same: "The key is the same in the docs, or it is confirmed. See Confirmed keys below.",
-  x_several: "The docs have a second key for the same value.",
-  x_wrong: "The key means something else in the docs.",
+  x_several: "The docs have a second key for the same value. For the BK1600: another key than for the SolidFlex 2000.",
   x_absent: "The sensors use the key, but the docs do not have it.",
   x_extra: "The key has no sensor and is not tested.",
+  x_green: "The number was read from a real battery over Modbus or MQTT, or from a BK1600.",
+  x_street:
+    "A house for every hour of today, as high as the charge of that hour. The dark street behind it is yesterday.",
+  x_angle: "How steep the panels must stand to get the most sun. 0° is flat, 90° is upright.",
+  x_stop: "The charge at which the battery always stops, whatever the reserve is: 5 %.",
+  x_register: "The number of a value in Modbus.",
+  x_point: "The number of a value in MQTT, the same as the key.",
+  x_bk: "Another battery of Indevolt. Its keys are only for reference: Dynamis does not support it.",
   x_confirmed: "These keys are correct, although the docs differ. That is why they have no color.",
   x_wrong_codes: "The docs have other codes for these keys than the battery. The sensors use the codes of the battery.",
   x_codes: "Docs: {docs}. Battery: {own}.",
@@ -2139,6 +2389,8 @@ const DYNAMIS_I18N_NL = {
   pack: "Pack {n}",
   filter: "Filter op naam of sleutel",
   filter_word: "Filter op woord",
+  filter_register: "Filter op naam of register",
+  filter_point: "Filter op naam of meetpunt",
   no_match: "Niets past bij dit filter.",
   t_packs: "Accupacks",
   t_mppt: "Zonne-ingangen",
@@ -2152,11 +2404,8 @@ const DYNAMIS_I18N_NL = {
   stands_out: "Oranje valt op",
   total_w: "Totaal {w} W",
   read_only: "Alleen lezen",
-  spread: "Verschil",
   value: "Waarde",
   key: "Sleutel",
-  same: "gelijk",
-  differs: "verschilt",
   h_voltage: "Spanning",
   h_current: "Stroom",
   h_power: "Vermogen",
@@ -2185,6 +2434,7 @@ const DYNAMIS_I18N_NL = {
   r_battery_soc_high_precision: "Lading, precies",
   r_battery_capacity: "Capaciteit",
   r_master_battery_dod: "Ontlaaddiepte",
+  r_depth_of_discharge: "Ontlaaddiepte",
   r_battery_charging_daily_kwh: "Geladen vandaag",
   r_battery_discharging_daily_kwh: "Ontladen vandaag",
   r_pv_generation_daily_kwh: "Zon vandaag",
@@ -2297,45 +2547,98 @@ const DYNAMIS_I18N_NL = {
   s_grid_discharging: "Ontladen naar het net",
   g_api: "Koppeling",
   g_keys: "Sleutels",
+  g_model: "Accu",
   g_compare: "Vergeleken met de docs",
   a_k_all: "Alles",
   a_k_same: "Correct",
   a_k_several: "Meerdere sleutels",
-  a_k_wrong: "Anders dan de docs",
   a_k_absent: "Niet in de docs",
   a_k_extra: "Alleen in de docs",
+  a_k_tested: "Getest",
+  a_k_untested: "Nog niet getest",
+  a_k_over_http: "Alleen getest via HTTP",
+  a_k_same_key: "Zelfde sleutel, niet getest",
+  a_k_other: "Andere sleutel, niet getest",
+  a_k_no_register: "Geen register",
+  a_k_no_key: "Geen sleutel",
+  a_none: "geen",
+  a_sf: "SolidFlex 2000",
+  a_bk: "BK1600",
+  a_http_key: "HTTP-sleutel {n}",
+  a_sf_key: "SolidFlex 2000: {n}",
+  a_dod_note: "geeft altijd 0 %, niet gebruikt",
   a_also: "De docs hebben ook {n}",
   a_http: "HTTP API",
   a_modbus: "Modbus",
   a_mqtt: "MQTT",
   a_tested: "Getest",
   a_docs: "Indevolt-docs",
-  a_note_tested:
+  a_note_http_tested:
     "De sleutels van de sensoren van Dynamis, vergeleken met de documentatie van Indevolt. Sleutels die alleen in de docs staan, hebben geen sensor. Die sleutels en pack 3 tot en met 5 zijn niet getest met een echte accu.",
-  a_note_docs:
+  a_note_http_docs:
     "Alle sleutels in de documentatie van Indevolt. De kaart gebruikt een deel ervan, zie Getest. De andere zijn niet getest.",
-  a_note_modbus:
-    "Alle registers voor Modbus TCP en RTU in de documentatie van Indevolt. Deze kaart gebruikt Modbus niet en de adressen zijn niet getest. Een schrijfbare waarde (RW) verandert de accu.",
-  a_note_mqtt:
+  a_note_modbus_tested:
+    "De sensoren van Dynamis met hun Modbus-registers, vergeleken met de documentatie van Indevolt. Er is nog geen register getest met een accu. Een sensor zonder register is volgens de docs niet via Modbus te lezen.",
+  a_note_modbus_docs:
+    "Alle registers voor Modbus TCP en RTU in de documentatie van Indevolt. Deze kaart gebruikt Modbus niet en de registers zijn niet getest. Een schrijfbaar register verandert de accu.",
+  a_note_mqtt_tested:
+    "De sensoren van Dynamis als MQTT-meetpunten, vergeleken met de documentatie van Indevolt. De meetpunten hebben dezelfde nummers als de sleutels van de HTTP API. Die sleutels zijn getest via HTTP; via MQTT is nog niets getest.",
+  a_note_mqtt_docs:
     "De topics en meetpunten voor MQTT in de documentatie van Indevolt. De meetpunten hebben dezelfde nummers als de sleutels van de HTTP API. Deze kaart gebruikt MQTT niet en niets hiervan is getest.",
-  a_address: "Adres",
-  a_type: "Type",
-  a_access: "Toegang",
+  a_note_bk_tested:
+    "De sensoren van Dynamis met de sleutels van de BK1600 en de BK1600 Ultra. Dynamis ondersteunt deze accu's niet en niets is ermee getest. De kleine tekst toont de sleutel van de SolidFlex 2000 als die anders is.",
+  a_note_bk_docs:
+    "Alle sleutels van de HTTP API voor de BK1600 en de BK1600 Ultra in de documentatie van Indevolt. Niets hiervan is getest. Gebruik de sleutels van de SolidFlex 2000 niet voor deze accu's: sommige hebben een ander nummer.",
+  a_note_bk_none:
+    "De pagina's van Indevolt over Modbus en MQTT noemen de BK1600 niet, dus er is geen lijst. Kies HTTP API om de sleutels te zien.",
   a_point: "Meetpunt",
-  a_name: "Naam bij Indevolt",
+  a_register: "Register",
   a_topic: "Topic",
-  a_direction: "Richting",
   a_writable: "schrijfbaar",
   a_t_solar: "Zon, totaal",
-  a_t_bypass: "Bypass en stekker",
   a_t_write: "Schrijven, niet lezen",
   a_t_topics: "Topics",
+  a_t_main: "Hoofdunit",
+  a_t_cells: "Celspanning",
   a_write_note: "Verandert de accu",
   a_topics_note: "Standaard, aan te passen",
-  a_mppt_note: "MPPT 1 tot 4",
   a_topic_data: "Gegevens",
   a_topic_control: "Opdrachten",
   a_topic_ack: "Antwoorden",
+  a_use: "Gebruik",
+  a_request: "Vraag",
+  a_answer: "Antwoord",
+  a_c_get: "Leest waarden. Dynamis gebruikt deze aanroep voor de sensoren.",
+  a_c_get_t: "Lijst met de sleutels om te lezen",
+  a_c_set: "Schrijft een instelling of een opdracht. Dit verandert de accu. Dynamis gebruikt het niet.",
+  a_c_set_f: "Functiecode, altijd 16",
+  a_c_set_t: "De sleutel om te schrijven",
+  a_c_set_v: "Lijst met de waarden om te schrijven",
+  a_c_config: "Leest wat het apparaat is. Dynamis gebruikt ook deze aanroep.",
+  a_c_config_name: "Naam van het apparaat",
+  a_c_config_type: "Model, zoals CMS-SF2000",
+  a_c_config_sn: "Serienummer en MAC-adres",
+  a_c_config_fw: "Firmware, CMS-versie en P-bestandsversie",
+  a_c_config_time: "Tijdzone, systeemtijd en de tijd in seconden",
+  a_c_config_run: "Seconden sinds de start",
+  a_c_wifi: "Leest de wifiverbinding. Dynamis gebruikt het niet.",
+  a_c_wifi_src: "Serienummer van het apparaat",
+  a_c_wifi_ip: "IP-adres van het apparaat",
+  a_c_wifi_ssid: "Naam van het wifinetwerk",
+  a_c_wifi_rssi: "Signaal van 0 tot 100, hoger is beter",
+  a_m_gateway: "Gegevens van de gateway",
+  a_m_battery: "Gegevens van de accu",
+  a_m_inverter: "Gegevens van de omvormer",
+  a_m_devices: "Welke andere apparaten er zijn",
+  a_m_device_data: "Gegevens van de andere apparaten",
+  a_m_gateway_sn: "Serienummer van de gateway",
+  a_m_type: "Altijd modbusString",
+  a_m_sn: "Serienummer van de accu die de opdracht krijgt",
+  a_m_count: "Hoeveel opdrachten er volgen",
+  a_m_id: "Nummer van de opdracht, vanaf 0",
+  a_m_command: "Een volledig Modbus-bericht in hex, met controlegetal",
+  a_m_result: "success als het is gelukt",
+  a_m_response: "Het Modbus-antwoord in hex",
   a_from_battery: "van de accu",
   a_to_battery: "naar de accu",
   a_ac_input_energy: "Energie AC-ingang",
@@ -2355,6 +2658,8 @@ const DYNAMIS_I18N_NL = {
   a_deep_sleep_start_and_end: "Diepe slaap, begin en einde",
   a_discharging_time: "Ontlaadtijd",
   a_firmware_modbus: "Firmware Modbus",
+  a_firmware_mppt: "Firmware MPPT",
+  a_cells_3_to_11: "Cellen 3 tot en met 11",
   a_full_charge_calibration: "Kalibratie bij volle lading",
   a_grid_standard: "Netnorm",
   a_highest_active_power: "Hoogste werkelijk vermogen",
@@ -2392,7 +2697,7 @@ const DYNAMIS_I18N_NL = {
   a_state_old_key: "Status, oude sleutel",
   a_system_state: "Status systeem",
   a_time_since_full: "Tijd sinds vol",
-  // The tab Help: `x_t_` is a title, `x_n_` a word, and the others explain a word.
+  // The view Help: `x_t_` is a title, `x_n_` a word, and the others explain a word.
   x_t_firmware: "Firmware",
   x_t_bypass: "Bypass en limieten",
   x_t_keys: "Sleutels",
@@ -2413,13 +2718,16 @@ const DYNAMIS_I18N_NL = {
   x_n_other: "Modbus, MQTT",
   x_n_none: "Geen kleur",
   x_n_orange: "Oranje",
-  x_n_red: "Rood",
   x_n_purple: "Paars",
   x_n_blue: "Blauw",
+  x_n_green: "Groen",
+  x_n_street: "Straat",
+  x_n_angle: "Paneelhoek",
+  x_n_stop: "Stop",
   x_note: "De woorden en de kleuren in deze kaart, in gewone taal.",
   x_main_unit: "De accu met de omvormer. Een pack is een extra accu eronder.",
-  x_charge: "Hoe vol de accu is.",
-  x_health: "Hoeveel er nog over is van de capaciteit van een nieuwe accu.",
+  x_charge: "SoC, state of charge: hoe vol de accu is.",
+  x_health: "SoH, state of health: hoeveel er nog over is van de capaciteit van een nieuwe accu.",
   x_ready: "De energie in de accu boven de reserve.",
   x_current: "Onder nul als de accu laadt, boven nul als de accu ontlaadt.",
   x_cells: "De spanning van een cel. Een cel die veel afwijkt van de andere, valt op in oranje.",
@@ -2446,17 +2754,25 @@ const DYNAMIS_I18N_NL = {
   x_p1: "De lezer van de slimme meter.",
   x_bypass: "Het stopcontact op de accu, voor een apparaat of een micro-omvormer.",
   x_reserve: "De lading die de accu bewaart, bijvoorbeeld voor een stroomstoring.",
-  x_dod: "Het deel van de capaciteit dat je kunt gebruiken.",
+  x_dod: "DoD: hoeveel van de accu leeg is, dus 100 % min de lading.",
   x_key: "Het nummer waarmee een sensor de accu om een waarde vraagt.",
   x_http: "De manier waarop de sensoren van deze kaart de accu uitlezen.",
   x_other: "Andere manieren om de accu uit te lezen. De sensoren gebruiken ze niet.",
   x_tested: "De sleutels die de sensoren gebruiken.",
   x_docs: "De sleutels in de documentatie van Indevolt.",
   x_same: "De sleutel is gelijk in de docs, of hij is bevestigd. Zie Bevestigde sleutels hieronder.",
-  x_several: "De docs hebben een tweede sleutel voor dezelfde waarde.",
-  x_wrong: "De sleutel betekent iets anders in de docs.",
+  x_several:
+    "De docs hebben een tweede sleutel voor dezelfde waarde. Bij de BK1600: een andere sleutel dan bij de SolidFlex 2000.",
   x_absent: "De sensoren gebruiken de sleutel, maar de docs hebben hem niet.",
   x_extra: "De sleutel heeft geen sensor en is niet getest.",
+  x_green: "Het nummer is uitgelezen bij een echte accu via Modbus of MQTT, of bij een BK1600.",
+  x_street:
+    "Een huis voor elk uur van vandaag, zo hoog als de lading van dat uur. De donkere straat erachter is gisteren.",
+  x_angle: "Hoe steil de panelen moeten staan voor de meeste zon. 0° is plat, 90° is rechtop.",
+  x_stop: "De lading waarbij de accu altijd stopt, wat de reserve ook is: 5 %.",
+  x_register: "Het nummer van een waarde in Modbus.",
+  x_point: "Het nummer van een waarde in MQTT, gelijk aan de sleutel.",
+  x_bk: "Een andere accu van Indevolt. De sleutels zijn alleen ter naslag: Dynamis ondersteunt hem niet.",
   x_confirmed: "Deze sleutels zijn correct, ook al wijken de docs af. Daarom hebben ze geen kleur.",
   x_wrong_codes:
     "De docs hebben voor deze sleutels andere codes dan de accu. De sensoren gebruiken de codes van de accu.",
@@ -3008,39 +3324,35 @@ ha-card:has([data-mode="wall"]){border-radius:0;--ha-card-border-radius:0}
   .vals.packs .val{align-items:center;padding:10px 6px}.packs .meter{width:100%}
   .small .live{padding:11px 12px}.small .live b,.packs b{font-size:var(--t-value)}}
 
-/* The tab API, and the tab Help */
+/* The views API and Help */
 .mx th,.mx td{padding-inline:5px}
-.ah{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px}
-[data-mode="compact"] .ah{flex-direction:column;align-items:stretch}[data-mode="compact"] .ah .seg{display:grid}
+[data-view="api"] .ctl{justify-content:flex-start}
+[data-mode="compact"][data-view="api"] .ctl .seg{display:grid}
 .an{max-width:80em;margin:12px 4px 16px;font-size:var(--t-c1);line-height:1.45;color:var(--label2)}
 .cps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
-.cps button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 13px;border:0;border-radius:22px;
-  background:var(--fill);color:var(--label);font:inherit;font-size:var(--t-foot);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.cps button[aria-checked="true"]{background:var(--fill2);box-shadow:inset 0 0 0 1.5px var(--label2)}
-.cps button:disabled{opacity:.5;cursor:default}
+.cps button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border:1px solid var(--sep);
+  border-radius:12px;background:none;color:var(--label);font:inherit;font-size:var(--t-label);font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cps button[aria-checked="true"]{background:var(--fill);border-color:var(--label)}
+.cps button:disabled{opacity:.4;cursor:default}
 .mk{position:relative;font-weight:600;font-variant-numeric:tabular-nums}
-.mk:not(.k-all,.k-same){display:inline-block;margin:-3px -7px;padding:2px 7px;border-radius:6px;color:var(--c);
-  background:color-mix(in srgb,var(--c) 17%,transparent)}
-[data-scheme="dark"] .mk:not(.k-all,.k-same){background:color-mix(in srgb,var(--c) 28%,#000);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
-.cps .mk:not(.k-all,.k-same){margin:0 -5px 0 0;padding:1px 6px}
-.k-several{--c:var(--several)}.k-wrong{--c:var(--wrong)}.k-absent{--c:var(--absent)}.k-extra{--c:var(--extra)}
+.mk.col{display:inline-block;margin:-3px -7px;padding:1px 6px;border:1px solid;border-radius:6px;color:var(--c)}
+.cps .mk.col{margin:0 -4px 0 0}
+.k-several,.k-other{--c:var(--several)}.k-absent{--c:var(--absent)}.k-extra{--c:var(--extra)}.k-tested{--c:var(--green)}
 [data-mode="compact"] .mx .mk{margin:-2px -4px;padding:1px 4px}
-.o-a_t_topics{margin-bottom:20px}.o-a_t_solar{order:4}.o-a_t_bypass{order:7}.o-a_t_write{order:10}
+.o-a_t_main{order:1}.o-a_t_cells{order:3}.o-a_t_solar{order:4}.o-a_t_write{order:10}
 .nums small{display:block;margin-top:1px;font-size:var(--t-c2,11px);font-weight:400;color:var(--label2);white-space:normal}
 .nums .ky{padding-block:7px;color:var(--label);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.nums td.dim{white-space:normal}.nums .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--t-c1)}.nums .mono small{font-family:var(--font,inherit)}
+.nums td{vertical-align:top}.nums td.dim{padding-block:7px}
 [data-mode="compact"] .mx table{font-size:11px}[data-mode="compact"] .mx th,[data-mode="compact"] .mx td{padding-inline:3px}
 [data-mode="compact"] .mx tbody th{min-width:0}[data-mode="compact"] .mx tr>:first-child{padding-inline-start:10px}
 [data-mode="compact"] .mx tr>:last-child{padding-inline-end:10px}
-.help .an{margin-top:0}.help .tbl .an{margin-bottom:8px}
+.words .an{margin:0 4px 8px}
+.words tbody tr:first-child>*{border-top:0}
+.words.tbl th{width:33%;min-width:0;padding-block:8px;color:var(--label);font-weight:600;vertical-align:top;white-space:normal}
+[data-mode="compact"] .words.tbl th{width:39%}
+.words.tbl td{padding-block:8px;color:var(--label2);font-weight:400;text-align:start;vertical-align:top;overflow-wrap:anywhere}
+.words td .mk{display:table;margin:0 0 5px;color:var(--label)}.words td .mk.col{margin:-1px 0 5px;color:var(--c)}
 .help .tbl.tbl{order:0}
-.help tbody tr:first-child>*{border-top:0}
-.help .tbl th{width:33%;min-width:0;padding-block:8px;color:var(--label);font-weight:600;vertical-align:top;
-  white-space:normal}
-[data-mode="compact"] .help .tbl th{width:39%}
-.help .tbl td{padding-block:8px;color:var(--label2);font-weight:400;text-align:start;vertical-align:top}
-.help td .mk{display:table;margin:0 0 5px;color:var(--label)}.help td .mk:not(.k-same){margin:-1px 0 5px;color:var(--c)}
 .status{display:flex;flex-direction:column;align-items:center;gap:6px;padding:32px 16px;text-align:center}
 .status .ic{width:34px;height:34px;margin-bottom:6px;color:var(--label2)}
 .status .st{font-size:var(--t-head);font-weight:600}
@@ -3053,7 +3365,7 @@ ${DYNAMIS_CSS_CTL}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.tile,.tw
   {box-shadow:inset 0 0 0 1px var(--label2)}}
-@media (forced-colors:active){.tabs button[aria-current]{border:2px solid Highlight}.tile,.tw,.meter,.can{border:1px solid CanvasText}.mk:not(.k-all,.k-same){outline:1px solid CanvasText}
+@media (forced-colors:active){.tabs button[aria-current]{border:2px solid Highlight}.tile,.tw,.meter,.can{border:1px solid CanvasText}.mk.col{outline:1px solid CanvasText}
   .cps button{border:1px solid ButtonText}.cps button[aria-checked="true"]{border:2px solid Highlight}.meter span,.can span,.hours b,.dot,.street,.sky,.angles,svg.c,.lk-i
   {forced-color-adjust:none}}
 `;
@@ -3953,6 +4265,8 @@ class DynamisCardCalculate {
     const performance = this._val("solar_panels_performance");
     const days = this._val("battery_lifespan_remaining_days");
     return {
+      // The sensor of the battery always reports 0%.
+      depth_of_discharge: m.soc === null ? null : 100 - m.soc,
       battery_usable_energy_status: this._energyStatus(m),
       battery_time_remaining_historical_data: m.minutes,
       battery_completion_time: m.end === null ? "–" : this._moment(new Date(m.end)),
@@ -3983,7 +4297,8 @@ class DynamisCardControls {
         .map((o) => (Array.isArray(o) ? o : [o, this._th(o)]))
         .map(
           ([v, text, name]) =>
-            `<button type="button" role="radio" aria-checked="false" data-k="${key}" data-v="${v}"` +
+            `<button type="button" role="radio" aria-checked="false" data-k="${key}" data-v="${v}" ` +
+            `data-f="${key}:${v}"` +
             `${name ? ` aria-label="${name}" title="${name}"` : ""}>${text}</button>`,
         )
         .join("") +
@@ -4012,17 +4327,23 @@ class DynamisCardControls {
     const c = this._config;
     const view = this._view();
     const seg = (key, label, options) => this._seg(key, label, options);
-    const hint = view === "help" ? "filter_word" : "filter";
+    const words = {
+      help: "filter_word",
+      api: { modbus: "filter_register", mqtt: "filter_point" }[this._apiChoice().api_tab],
+    };
+    const hint = words[view] || "filter";
     const filter = DYNAMIS_EXTRA_VIEWS.includes(view)
       ? `<label class="flt">${dynamisIcon("search")}<input type="search" id="flt" autocomplete="off" ` +
         `aria-label="${this._th(hint)}" placeholder="${this._th(hint)}"></label>`
       : "";
     const traces = ok && view === "traces";
-    const html = traces ? this._traceControls(seg) : ok && c.show_controls ? filter : "";
+    const extra = view === "api" ? this._apiControls(filter) : filter;
+    const html = traces ? this._traceControls(seg) : ok && c.show_controls ? extra : "";
     if (this._put("ctl", html)) {
       const input = this.shadowRoot.getElementById("flt");
       if (input) input.value = this._filter;
     }
+    if (view === "api") this._syncSegs(this._el.ctl, this._apiChoice());
     if (traces) {
       this._syncSegs(this._el.ctl, {
         res: this._step(this._span()),
@@ -6500,7 +6821,7 @@ class DynamisCardDashboard {
 
 // --- src/card/tables.js ---
 
-// The data view: every sensor in tables, with the API key and a filter. Mixed into DynamisCard (see
+// The view Data: every sensor in tables, with the API key and a filter. Mixed into DynamisCard (see
 // card/assemble.js).
 
 class DynamisCardTables {
@@ -6579,21 +6900,10 @@ class DynamisCardTables {
         const sensor = field === "power" ? this._sensorOr(name, this._packName(ids[k], "voltage")) : name;
         return this._cell(sensor, show, odd(field, v, vals, k) ? "odd" : "");
       });
-      let spread = "–";
-      const known = vals.filter((v) => v !== null);
-      if (field.endsWith("firmware_version")) {
-        const packs = vals.slice(1).filter((v) => v !== null);
-        if (packs.length > 1) spread = this._th(packs.every((v) => v === packs[0]) ? "same" : "differs");
-      } else if (!isText && !["power", "current", "electric_heating_power"].includes(field)) {
-        spread = this._num(Math.max(...known) - Math.min(...known), dec[field] || 0);
-      }
-      rows +=
-        `<tr><th scope="row">${this._th("p_" + field)}</th>${cells.join("")}` +
-        `${ids.length > 1 ? `<td class="dim">${spread}</td>` : ""}</tr>`;
+      rows += `<tr><th scope="row">${this._th("p_" + field)}</th>${cells.join("")}</tr>`;
     }
     if (!rows) return "";
-    const names = ids.map((i) => (i ? this._th("pack", { n: i }) : this._th("main_unit")));
-    const head = ["", ...names, ...(ids.length > 1 ? [this._th("spread")] : [])];
+    const head = ["", ...ids.map((i) => i || this._th("main"))];
     return this._section("t_packs", this._th("stands_out"), this._table("t_packs", head, rows), "packs");
   }
 
@@ -6629,6 +6939,8 @@ class DynamisCardTables {
     let rows = "";
     for (const [sensor, key, unit, dec, factor = 1] of DYNAMIS_TABLES[name]) {
       if (sensor === "device_serial_number" && !this._config.show_serials) continue;
+      // The battery always reports 0% here, so the card calculates it, see `_calculated`.
+      if (sensor === "master_battery_dod") continue;
       if (!this._match(this._t("r_" + sensor), sensor, key === null ? "" : String(key))) continue;
       const v = own ? own[sensor] : unit ? this._val(sensor) : this._txt(sensor);
       if (v === undefined) continue;
@@ -6677,23 +6989,42 @@ class DynamisCardTables {
 
 // --- src/card/reference.js ---
 
-// The tab API: the keys that the card uses, and the numbers in the documentation of Indevolt
-// for the HTTP API, Modbus, and MQTT. Mixed into DynamisCard (see card/assemble.js).
+// The view API: the numbers of the sensors, and those in the documentation of Indevolt, for the HTTP API, Modbus, and
+// MQTT, and for the BK1600. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardReference {
-  /** The interface, the list, and the color that show now. */
+  /** The battery, the interface, the list, and the state that show now. */
   _apiChoice() {
     return {
+      api_model: this._ui.api_model || "sf",
       api_tab: this._ui.api_tab || "http",
       api_keys: this._ui.api_keys || "tested",
       api_show: this._ui.api_show || "all",
     };
   }
 
-  /** The tab API. The lists never change, so they are built only for another choice. */
+  /** The lists of an interface: `http`, `modbus`, `mqtt`, or `bk`. Empty when Indevolt has none. */
+  _apiName({ api_model: model, api_tab: tab }) {
+    if (model !== "bk") return tab;
+    return tab === "http" ? "bk" : "";
+  }
+
+  /** The buttons above the lists, and the filter. */
+  _apiControls(filter) {
+    const cur = this._apiChoice();
+    const seg = (key, label, list) => this._seg(key, label, list.map((v) => [v, this._th(`a_${v}`)])); // prettier-ignore
+    const empty = !this._apiName(cur);
+    return (
+      seg("api_model", "g_model", ["sf", "bk"]) +
+      seg("api_tab", "g_api", ["http", "modbus", "mqtt"]) +
+      (empty ? "" : seg("api_keys", "g_keys", ["tested", "docs"]) + filter)
+    );
+  }
+
+  /** The view API. The lists never change, so they are built only for another choice. */
   _apiHtml() {
     const cur = this._apiChoice();
-    const key = [...Object.values(cur), this._filter, this._lang(), this._el.root.dataset.mode].join("|");
+    const key = [...Object.values(cur), this._filter, this._lang()].join("|");
     if (this._apiKey !== key) {
       this._apiKey = key;
       this._apiText = this._apiLists(cur);
@@ -6701,20 +7032,18 @@ class DynamisCardReference {
     return this._apiText;
   }
 
-  _apiLists({ api_tab: tab, api_keys: keys, api_show: show }) {
-    const option = (list) => list.map((v) => [v, this._th(`a_${v}`)]);
-    const tested = tab === "http" && keys === "tested";
-    const note = tab === "http" ? keys : tab;
-    // Only the tested keys have colors; the other lists show every row.
-    this._apiShow = tested ? show : null;
-    const parts = tested ? this._apiTested() : this._apiDocs(tab);
+  _apiLists(cur) {
+    const name = this._apiName(cur);
+    const tested = cur.api_keys === "tested";
+    // Only the tested keys have colors; the lists of the documentation show every row.
+    this._apiShow = tested && name ? { name, state: cur.api_show } : null;
+    const note = `<p class="an">${this._th(name ? `a_note_${name}_${cur.api_keys}` : "a_note_bk_none")}</p>`;
+    if (!name) return `<div class="api" id="api">${note}</div>`;
+    const parts = tested ? this._apiTested(name) : this._apiDocs(name);
     return (
-      `<div class="api" id="api"><div class="ah">` +
-      `${this._seg("api_tab", "g_api", option(["http", "modbus", "mqtt"]))}` +
-      `${tab === "http" ? this._seg("api_keys", "g_keys", option(["tested", "docs"])) : ""}</div>` +
-      `<p class="an">${this._th(`a_note_${note}`)}</p>` +
+      `<div class="api" id="api">${note}` +
       // A part that is always there: then the tables below it keep their elements, see `dynamisPatch`.
-      `<div>${tested ? this._apiButtons() : tab === "mqtt" ? this._apiTopics() : ""}</div>` +
+      `<div>${tested ? this._apiButtons(name) : ""}</div>` +
       `${this._columns(parts.map((c) => c.filter(Boolean).join("")))}</div>`
     );
   }
@@ -6732,105 +7061,201 @@ class DynamisCardReference {
     return { packs, inputs, lists };
   }
 
+  /** The same rows with the numbers of another interface, found by their translation. */
+  _apiTranslated(name) {
+    const { packs, inputs, lists } = this._apiOwn();
+    const docs = DYNAMIS_API[name];
+    const alias = DYNAMIS_API_ALIAS[name];
+    const find = (rows, key) => (rows || []).find(([k]) => k === (alias[key] || key));
+    const matrix = (rows, from) =>
+      rows
+        .filter(([key]) => key !== "a_state_old_key")
+        .map(([key, numbers]) => {
+          const row = find(from, key);
+          return [key, numbers.map((_, i) => (row && row[1][i] !== null ? row[1][i] : DYNAMIS_API_NONE))];
+        });
+    // The power of the sun has the name of another value, so it is only in its own list.
+    const sun = "a_t_solar";
+    const others = Object.keys(docs.lists).filter((list) => list !== sun);
+    const list = (title, key, number) => {
+      const places = title === sun ? [sun] : [title, ...others];
+      const row = places.map((place) => find(docs.lists[place], key)).find(Boolean);
+      const own = row ? row[1] : DYNAMIS_API_NONE;
+      return [key, own, own === number ? "" : this._t(name === "bk" ? "a_sf_key" : "a_http_key", { n: number })];
+    };
+    const own = Object.fromEntries(
+      Object.entries(lists).map(([title, rows]) => [title, rows.map(([key, number]) => list(title, key, number))]),
+    );
+    if (docs.packs.length) return { packs: matrix(packs, docs.packs), inputs: matrix(inputs, docs.inputs), lists: own };
+    // The BK1600 has one battery, so the main unit is a list.
+    const main = packs.map(([key, [number]]) => list("t_battery", key, String(number)));
+    main.splice(
+      main.findIndex(([key]) => key === "p_serial_number"),
+      1,
+    );
+    return { packs: [], inputs: matrix(inputs, docs.inputs), lists: { a_t_main: main, ...own } };
+  }
+
   /** Every number in `packs`, `inputs`, and `lists`, as text. */
   _apiNumbers({ packs, inputs, lists }) {
     const matrix = [...packs, ...inputs].flatMap(([, numbers]) => numbers.filter((n) => n !== null));
     return [...matrix, ...Object.values(lists).flatMap((rows) => rows.map(([, n]) => n))].map(String);
   }
 
-  /** The tested keys, the keys in the documentation, and how many keys have each state. They never change. */
-  _apiCompare() {
-    if (!this._apiSets) {
-      const own = new Set(this._apiNumbers(this._apiOwn()));
-      const docs = new Set(this._apiNumbers(DYNAMIS_API.http));
-      this._apiSets = { own, docs, count: { all: 0 } };
-      DYNAMIS_API_STATES.forEach((state) => (this._apiSets.count[state] = 0));
-      for (const n of new Set([...own, ...docs])) {
-        this._apiSets.count.all += 1;
-        this._apiSets.count[this._apiState(n)] += 1;
-      }
+  /**
+   * The rows of the sensors, followed in every table by the keys that are only in the documentation, and how many keys
+   * have each state. The texts below a name depend on the language.
+   */
+  _apiCompare(name) {
+    const key = `${name}|${this._lang()}`;
+    this._apiSets = this._apiSets || {};
+    if (this._apiSets[key]) return this._apiSets[key];
+    // The points of MQTT are the keys of the HTTP API.
+    const http = name === "http" || name === "mqtt";
+    const own = http ? this._apiOwn() : this._apiTranslated(name);
+    const docs = DYNAMIS_API[http ? "http" : name];
+    const known = new Set(this._apiNumbers(own));
+    const listed = new Set(this._apiNumbers(docs));
+    const matrix = (mine, rows) => [
+      ...mine,
+      ...rows
+        .map(([row, numbers, , unit]) => [row, numbers.map((n) => (known.has(String(n)) ? null : n)), "", unit])
+        .filter(([, numbers]) => numbers.some((n) => n !== null)),
+    ];
+    const lists = {};
+    for (const title of new Set([...Object.keys(own.lists), ...Object.keys(docs.lists)])) {
+      const more = (docs.lists[title] || []).filter(([, n]) => !known.has(n)).map(([row, n]) => [row, n]);
+      lists[title] = [...(own.lists[title] || []), ...more];
     }
-    return this._apiSets;
+    const dod = lists.t_battery.find(([row]) => row === "r_master_battery_dod");
+    if (http) dod[2] = this._t("a_dod_note");
+    const set = { known, listed, packs: matrix(own.packs, docs.packs), inputs: matrix(own.inputs, docs.inputs), lists };
+    set.other = new Set(Object.values(own.lists).flatMap((rows) => rows.filter((r) => r[2]).map((r) => r[1])));
+    this._apiSets[key] = set;
+    set.count = { all: 0 };
+    DYNAMIS_API_STATES[name].forEach((state) => (set.count[state] = 0));
+    // Every number counts once. A sensor without a number counts every time.
+    const numbers = this._apiNumbers(set);
+    const none = numbers.filter((n) => n === DYNAMIS_API_NONE);
+    for (const n of [...new Set(numbers.filter((n) => n !== DYNAMIS_API_NONE)), ...none]) {
+      set.count.all += 1;
+      set.count[this._apiState(name, n)] += 1;
+    }
+    return set;
   }
 
-  /** How a key compares with the documentation, which is leading; see `DYNAMIS_API_STATES`. */
-  _apiState(number) {
-    const { own, docs } = this._apiSets || this._apiCompare();
+  /** How a number compares with the documentation, see `DYNAMIS_API_STATES`. */
+  _apiState(name, number) {
+    const { known, listed, other } = this._apiCompare(name);
     const n = String(number);
-    if (!own.has(n)) return "extra";
-    if (DYNAMIS_API_CONFIRMED.some(([, keys]) => keys.includes(Number(n)))) return "same";
-    if (!docs.has(n)) return "absent";
-    if (DYNAMIS_API_WRONG.includes(Number(n))) return "wrong";
-    return DYNAMIS_API_SECOND[n] ? "several" : "same";
+    if (n === DYNAMIS_API_NONE) return "absent";
+    if (!known.has(n)) return "extra";
+    if (name === "http" || name === "mqtt") {
+      const confirmed = DYNAMIS_API_CONFIRMED.some(([, keys]) => keys.includes(Number(n)));
+      if (!listed.has(n) && !confirmed) return "absent";
+      if (name === "http") return DYNAMIS_API_SECOND[n] && !confirmed ? "several" : "same";
+      return DYNAMIS_API_TESTED.mqtt.includes(Number(n)) ? "tested" : "over_http";
+    }
+    if (DYNAMIS_API_TESTED[name].includes(Number(n))) return "tested";
+    return name === "bk" && other.has(n) ? "other" : "untested";
+  }
+
+  /** The words of a state. "Untested" of a BK1600 says that the key is the same as that of the SolidFlex 2000. */
+  _apiWord(name, state) {
+    const own = { modbus_absent: "a_k_no_register", bk_absent: "a_k_no_key", bk_untested: "a_k_same_key" };
+    return own[`${name}_${state}`] || `a_k_${state}`;
+  }
+
+  /** The class of a number, with the color of its state. */
+  _apiColor(state) {
+    return `mk${DYNAMIS_API_COLORS.includes(state) ? ` col k-${state}` : ""}`;
   }
 
   /** A button for every state, with its color and the number of keys. It shows only those keys. */
-  _apiButtons() {
-    const { count } = this._apiCompare();
-    const buttons = ["all", ...DYNAMIS_API_STATES].map(
+  _apiButtons(name) {
+    const { count } = this._apiCompare(name);
+    const buttons = ["all", ...DYNAMIS_API_STATES[name]].map(
       (state) =>
         `<button type="button" role="radio" aria-checked="false" data-k="api_show" data-v="${state}"` +
-        `${count[state] ? "" : " disabled"}>${this._th(`a_k_${state}`)}<b class="mk k-${state}">${count[state]}</b></button>`,
+        `${count[state] ? "" : " disabled"}>${this._th(this._apiWord(name, state))}` +
+        `<b class="${this._apiColor(state)}">${count[state]}</b></button>`,
     );
     return `<div class="cps" role="radiogroup" aria-label="${this._th("g_compare")}" data-g="api_show">${buttons.join("")}</div>`;
   }
 
   /** A number, in the color of its state. The words are for a screen reader, and for the mouse. */
   _apiMark(number) {
-    const state = this._apiShow ? this._apiState(number) : "same";
-    if (state === "same") return dynamisEsc(number);
-    const text = state === "several" ? this._th("a_also", { n: DYNAMIS_API_SECOND[number] }) : this._th(`a_k_${state}`);
-    return `<span class="mk k-${state}" title="${text}">${dynamisEsc(number)}<span class="sr">, ${text}</span></span>`;
+    const shown = number === DYNAMIS_API_NONE ? this._t("a_none") : number;
+    if (!this._apiShow) return dynamisEsc(shown);
+    const { name } = this._apiShow;
+    const state = this._apiState(name, number);
+    if (!DYNAMIS_API_COLORS.includes(state)) return dynamisEsc(shown);
+    const word = this._th(this._apiWord(name, state));
+    const text = state === "several" ? this._th("a_also", { n: DYNAMIS_API_SECOND[number] }) : word;
+    return `<span class="${this._apiColor(state)}" title="${text}">${dynamisEsc(shown)}<span class="sr">, ${text}</span></span>`;
   }
 
   /** True when a row has a key with the chosen state. */
   _apiShown(numbers) {
-    if (!this._apiShow || this._apiShow === "all") return true;
-    return [numbers].flat().some((n) => n !== null && this._apiState(n) === this._apiShow);
+    if (!this._apiShow || this._apiShow.state === "all") return true;
+    const { name, state } = this._apiShow;
+    return [numbers].flat().some((n) => n !== null && this._apiState(name, n) === state);
   }
 
-  /** The tested keys, followed in every table by the keys that are only in the documentation. */
-  _apiTested() {
-    const own = this._apiOwn();
-    const docs = DYNAMIS_API.http;
-    const known = this._apiCompare().own;
-    const extra = (rows) =>
-      rows
-        .map(([key, numbers, , unit]) => [key, numbers.map((n) => (known.has(String(n)) ? null : n)), "", unit])
-        .filter(([, numbers]) => numbers.some((n) => n !== null));
-    const list = (name) => {
-      const more = docs.lists[name].filter(([, n]) => !known.has(n)).map(([key, n]) => [key, n]);
-      return this._apiList(name, [...own.lists[name], ...more], ["key"]);
-    };
+  /** The sensors with their numbers, and the numbers that are only in the documentation. */
+  _apiTested(name) {
+    const { packs, inputs, lists } = this._apiCompare(name);
+    const list = (title) => this._apiList(title, lists[title] || [], this._apiHead());
     return [
       [
-        this._apiPacks([...own.packs, ...extra(docs.packs)]),
-        this._apiInputs([...own.inputs, ...extra(docs.inputs)]),
+        this._apiPacks(packs),
+        list("a_t_main"),
+        this._apiInputs(inputs),
         ...["a_t_solar", "t_bypass", "t_system"].map(list),
       ],
-      ["t_battery", "t_energy", "t_grid", "t_limits"].map(list),
+      ["t_battery", "a_t_cells", "t_energy", "t_grid", "t_limits"].map(list),
     ];
   }
 
   /** Everything in the documentation of Indevolt. The points of MQTT are the keys of the HTTP API. */
-  _apiDocs(tab) {
-    const modbus = tab === "modbus";
-    const { packs, inputs, lists, write } = modbus ? DYNAMIS_API.modbus : DYNAMIS_API.http;
-    const head = modbus ? ["a_address", "a_type", "a_access"] : [tab === "mqtt" ? "a_point" : "key", "a_name"];
-    const list = (name) => (lists[name] ? this._apiList(name, lists[name], head) : "");
+  _apiDocs(name) {
+    const mqtt = name === "mqtt";
+    const { packs, inputs, lists, write } = DYNAMIS_API[mqtt ? "http" : name];
+    const list = (title) => this._apiList(title, lists[title] || [], this._apiHead());
+    const words = { http: DYNAMIS_API_CALLS, bk: DYNAMIS_API_CALLS, mqtt: DYNAMIS_API_MESSAGES }[name] || [];
     return [
       [
+        mqtt ? this._apiTopics() : "",
+        ...words.map(([title, rows]) => this._apiMessage(title, rows)),
         this._apiPacks(packs),
         this._apiInputs(inputs),
-        ...["t_bypass", "a_t_bypass", "t_system"].map(list),
-        write ? this._apiList("a_t_write", write, head, "a_write_note") : "",
+        ...["t_bypass", "t_system"].map(list),
       ],
-      ["t_battery", "t_energy", "a_t_solar", "t_grid", "t_limits"].map(list),
+      [
+        ...["t_battery", "a_t_cells", "t_energy", "a_t_solar", "t_grid", "t_limits"].map(list),
+        write ? this._apiList("a_t_write", write, this._apiHead(), "a_write_note") : "",
+      ],
     ];
   }
 
+  /** The name of a number: a key, a register, or a point. */
+  _apiHead() {
+    return { modbus: "a_register", mqtt: "a_point" }[this._apiName(this._apiChoice())] || "key";
+  }
+
   _apiTopics() {
-    return this._apiList("a_t_topics", DYNAMIS_API.topics, ["a_topic", "a_direction"], "a_topics_note");
+    const rows = DYNAMIS_API.topics.map(([key, topic, way]) => [key, topic, this._t(way)]);
+    return this._apiList("a_t_topics", rows, "a_topic", "a_topics_note");
+  }
+
+  /** The words of a call or a message, each with its explanation. */
+  _apiMessage(title, words) {
+    const say = (text) => (text.startsWith("a_") ? this._t(text) : text);
+    const rows = words
+      .filter(([word, text]) => this._match(this._t(title), say(word), say(text)))
+      .map(([word, text]) => `<tr><th scope="row">${dynamisEsc(say(word))}</th><td>${dynamisEsc(say(text))}</td></tr>`)
+      .join("");
+    return this._wordTable(title, rows);
   }
 
   /** True when a row fits the filter. A number also finds the range that holds it, such as 26010 in 26000–26047. */
@@ -6844,20 +7269,13 @@ class DynamisCardReference {
       .every((w) => text.includes(w) || (/^\d+$/.test(w) && ranges.some(([a, b]) => w >= a && w <= b)));
   }
 
-  _apiSection(title, note, table, cls) {
-    return (
-      `<section class="tbl nums o-${title} ${cls}"><header><h3 class="tt">${this._th(title)}</h3>` +
-      `<span class="ts">${note ? this._th(note) : ""}</span></header>${table}</section>`
-    );
-  }
-
   /** The label of a row, with its unit and a second line. */
   _apiLabel(name, small) {
     return `<th scope="row">${dynamisEsc(name)}${small ? `<small>${dynamisEsc(small)}</small>` : ""}</th>`;
   }
 
   /** A table with a column for every pack or input. */
-  _apiMatrix(title, note, names, rows) {
+  _apiMatrix(title, names, rows) {
     const html = rows
       .map(([key, numbers, small = "", unit = ""]) => {
         const name = this._t(key) + (unit ? `, ${unit}` : "");
@@ -6868,44 +7286,35 @@ class DynamisCardReference {
         return `<tr>${this._apiLabel(name, small)}${cells.join("")}</tr>`;
       })
       .join("");
-    return html ? this._apiSection(title, note, this._table(title, ["", ...names], html), "mx") : "";
+    return html ? this._section(title, "", this._table(title, ["", ...names], html), "nums mx") : "";
   }
 
   _apiPacks(rows) {
-    return this._apiMatrix("t_packs", "", [this._th("main"), 1, 2, 3, 4, 5], rows);
+    return this._apiMatrix("t_packs", [this._th("main"), 1, 2, 3, 4, 5], rows);
   }
 
   _apiInputs(rows) {
-    return this._apiMatrix("t_mppt", "a_mppt_note", [1, 2, 3, 4], rows);
+    return this._apiMatrix("t_mppt", [1, 2, 3, 4], rows);
   }
 
-  /** A table with one number in a row. On a smartphone, everything after the number stands below it. */
+  /** A table with one number in a row. The name at Indevolt and the type stand below the name. */
   _apiList(title, rows, head, note) {
-    const small = this._el.root.dataset.mode === "compact";
     const html = rows
-      .map(([key, number, second, unit, access]) => {
-        const topic = title === "a_t_topics";
-        const name = this._t(key) + (unit && !topic ? `, ${unit}` : "");
-        const more = topic ? this._t(second) : second;
-        if (!this._apiShown(number) || !this._apiMatch(name, more || "", number)) return "";
-        const below = small && more ? more + (access === "RW" ? ` · ${this._t("a_writable")}` : "") : "";
-        const rest = small ? [] : [more, access].slice(0, head.length - 1);
-        return (
-          `<tr>${this._apiLabel(name)}<td class="ky${topic ? " mono" : ""}">${this._apiMark(number)}` +
-          `${below ? `<small>${dynamisEsc(below)}</small>` : ""}</td>` +
-          `${rest.map((v) => `<td class="dim">${dynamisEsc(v)}</td>`).join("")}</tr>`
-        );
+      .map(([key, number, small = "", unit = "", access = ""]) => {
+        const name = this._t(key) + (unit ? `, ${unit}` : "");
+        const more = [small, access === "RW" ? this._t("a_writable") : ""].filter(Boolean).join(", ");
+        if (!this._apiShown(number) || !this._apiMatch(name, more, number)) return "";
+        return `<tr>${this._apiLabel(name, more)}<td class="ky">${this._apiMark(number)}</td></tr>`;
       })
       .join("");
     if (!html) return "";
-    const names = (small ? head.slice(0, 1) : head).map((k) => this._th(k));
-    return this._apiSection(title, note, this._table(title, ["", ...names], html), "");
+    return this._section(title, note ? this._th(note) : "", this._table(title, ["", this._th(head)], html), "nums");
   }
 }
 
 // --- src/card/help.js ---
 
-// The tab Help: the words and the colors of the card in plain language. Mixed into DynamisCard (see card/assemble.js).
+// The view Help: the words and the colors of the card in plain language. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardHelp {
   /** The tables of the tab, or the text that nothing matches the filter. */
@@ -6922,7 +7331,7 @@ class DynamisCardHelp {
       const text = second.length ? this._t("a_also", { n: second.join(", ") }) : this._t("a_k_absent");
       return this._helpRow(this._helpWord(word), `${text}.`, keys.join(", "));
     }).join("");
-    return this._helpSection("x_t_confirmed", rows, this._th("x_confirmed"));
+    return this._wordTable("x_t_confirmed", rows, this._th("x_confirmed"));
   }
 
   /** The keys whose codes are wrong in the documentation. */
@@ -6932,7 +7341,7 @@ class DynamisCardHelp {
       const own = Object.entries(codes).map(([code, state]) => `${code}\u00a0=\u00a0${this._state(state)}`);
       return this._helpRow(this._t(word), this._t("x_codes", { docs, own: own.join(", ") }), String(key));
     }).join("");
-    return this._helpSection("x_t_codes", rows, this._th("x_wrong_codes"));
+    return this._wordTable("x_t_codes", rows, this._th("x_wrong_codes"));
   }
 
   /** A word without its unit; the unit belongs to the tables, not to an explanation. */
@@ -6941,24 +7350,24 @@ class DynamisCardHelp {
   }
 
   /** A row, or nothing when it does not match the filter. `label` stands above the text, in the color of `state`. */
-  _helpRow(name, text, label = "", state = "same") {
+  _helpRow(name, text, label = "", state = "") {
     if (!this._match(name, text, label)) return "";
-    const mark = label ? `<span class="mk k-${state}">${dynamisEsc(label)}</span>` : "";
+    const mark = label ? `<span class="${this._apiColor(state)}">${dynamisEsc(label)}</span>` : "";
     return `<tr><th scope="row">${dynamisEsc(name)}</th><td>${mark}<span>${dynamisEsc(text)}</span></td></tr>`;
   }
 
-  _helpSection(title, rows, note = "") {
+  /** A table without a head: the word is the first column, and its explanation the second. */
+  _wordTable(title, rows, note = "") {
     if (!rows) return "";
     const table = `<div class="tw"><table aria-label="${this._th(title)}"><tbody>${rows}</tbody></table></div>`;
-    return this._section(title, "", `${note ? `<p class="an">${note}</p>` : ""}${table}`);
+    return this._section(title, "", `${note ? `<p class="an">${note}</p>` : ""}${table}`, "words");
   }
 
-  /** A table without a head: the word is the first column, and its explanation the second. */
   _helpTable(title, rows) {
     const html = rows.map(([word, text, state]) =>
       this._helpRow(this._helpWord(word), this._t(text), state ? this._t(`a_k_${state}`) : "", state),
     );
-    return this._helpSection(title, html.join(""));
+    return this._wordTable(title, html.join(""));
   }
 }
 
@@ -8986,6 +9395,8 @@ class DynamisCardInput {
     else if (b.dataset.pack) this._togglePack(Number(b.dataset.pack));
     else if (b.dataset.k) {
       this._ui[b.dataset.k] = b.dataset.v;
+      // Another list has other states.
+      if (["api_model", "api_tab", "api_keys"].includes(b.dataset.k)) this._ui.api_show = "all";
       this._update();
     } else if (b.dataset.act) {
       this._act(b.dataset.act);

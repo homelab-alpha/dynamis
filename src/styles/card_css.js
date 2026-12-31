@@ -438,39 +438,35 @@ ha-card:has([data-mode="wall"]){border-radius:0;--ha-card-border-radius:0}
   .vals.packs .val{align-items:center;padding:10px 6px}.packs .meter{width:100%}
   .small .live{padding:11px 12px}.small .live b,.packs b{font-size:var(--t-value)}}
 
-/* The tab API, and the tab Help */
+/* The views API and Help */
 .mx th,.mx td{padding-inline:5px}
-.ah{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px}
-[data-mode="compact"] .ah{flex-direction:column;align-items:stretch}[data-mode="compact"] .ah .seg{display:grid}
+[data-view="api"] .ctl{justify-content:flex-start}
+[data-mode="compact"][data-view="api"] .ctl .seg{display:grid}
 .an{max-width:80em;margin:12px 4px 16px;font-size:var(--t-c1);line-height:1.45;color:var(--label2)}
 .cps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
-.cps button{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 13px;border:0;border-radius:22px;
-  background:var(--fill);color:var(--label);font:inherit;font-size:var(--t-foot);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.cps button[aria-checked="true"]{background:var(--fill2);box-shadow:inset 0 0 0 1.5px var(--label2)}
-.cps button:disabled{opacity:.5;cursor:default}
+.cps button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border:1px solid var(--sep);
+  border-radius:12px;background:none;color:var(--label);font:inherit;font-size:var(--t-label);font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cps button[aria-checked="true"]{background:var(--fill);border-color:var(--label)}
+.cps button:disabled{opacity:.4;cursor:default}
 .mk{position:relative;font-weight:600;font-variant-numeric:tabular-nums}
-.mk:not(.k-all,.k-same){display:inline-block;margin:-3px -7px;padding:2px 7px;border-radius:6px;color:var(--c);
-  background:color-mix(in srgb,var(--c) 17%,transparent)}
-[data-scheme="dark"] .mk:not(.k-all,.k-same){background:color-mix(in srgb,var(--c) 28%,#000);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
-.cps .mk:not(.k-all,.k-same){margin:0 -5px 0 0;padding:1px 6px}
-.k-several{--c:var(--several)}.k-wrong{--c:var(--wrong)}.k-absent{--c:var(--absent)}.k-extra{--c:var(--extra)}
+.mk.col{display:inline-block;margin:-3px -7px;padding:1px 6px;border:1px solid;border-radius:6px;color:var(--c)}
+.cps .mk.col{margin:0 -4px 0 0}
+.k-several,.k-other{--c:var(--several)}.k-absent{--c:var(--absent)}.k-extra{--c:var(--extra)}.k-tested{--c:var(--green)}
 [data-mode="compact"] .mx .mk{margin:-2px -4px;padding:1px 4px}
-.o-a_t_topics{margin-bottom:20px}.o-a_t_solar{order:4}.o-a_t_bypass{order:7}.o-a_t_write{order:10}
+.o-a_t_main{order:1}.o-a_t_cells{order:3}.o-a_t_solar{order:4}.o-a_t_write{order:10}
 .nums small{display:block;margin-top:1px;font-size:var(--t-c2,11px);font-weight:400;color:var(--label2);white-space:normal}
 .nums .ky{padding-block:7px;color:var(--label);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.nums td.dim{white-space:normal}.nums .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--t-c1)}.nums .mono small{font-family:var(--font,inherit)}
+.nums td{vertical-align:top}.nums td.dim{padding-block:7px}
 [data-mode="compact"] .mx table{font-size:11px}[data-mode="compact"] .mx th,[data-mode="compact"] .mx td{padding-inline:3px}
 [data-mode="compact"] .mx tbody th{min-width:0}[data-mode="compact"] .mx tr>:first-child{padding-inline-start:10px}
 [data-mode="compact"] .mx tr>:last-child{padding-inline-end:10px}
-.help .an{margin-top:0}.help .tbl .an{margin-bottom:8px}
+.words .an{margin:0 4px 8px}
+.words tbody tr:first-child>*{border-top:0}
+.words.tbl th{width:33%;min-width:0;padding-block:8px;color:var(--label);font-weight:600;vertical-align:top;white-space:normal}
+[data-mode="compact"] .words.tbl th{width:39%}
+.words.tbl td{padding-block:8px;color:var(--label2);font-weight:400;text-align:start;vertical-align:top;overflow-wrap:anywhere}
+.words td .mk{display:table;margin:0 0 5px;color:var(--label)}.words td .mk.col{margin:-1px 0 5px;color:var(--c)}
 .help .tbl.tbl{order:0}
-.help tbody tr:first-child>*{border-top:0}
-.help .tbl th{width:33%;min-width:0;padding-block:8px;color:var(--label);font-weight:600;vertical-align:top;
-  white-space:normal}
-[data-mode="compact"] .help .tbl th{width:39%}
-.help .tbl td{padding-block:8px;color:var(--label2);font-weight:400;text-align:start;vertical-align:top}
-.help td .mk{display:table;margin:0 0 5px;color:var(--label)}.help td .mk:not(.k-same){margin:-1px 0 5px;color:var(--c)}
 .status{display:flex;flex-direction:column;align-items:center;gap:6px;padding:32px 16px;text-align:center}
 .status .ic{width:34px;height:34px;margin-bottom:6px;color:var(--label2)}
 .status .st{font-size:var(--t-head);font-weight:600}
@@ -483,7 +479,7 @@ ${DYNAMIS_CSS_CTL}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.tile,.tw
   {box-shadow:inset 0 0 0 1px var(--label2)}}
-@media (forced-colors:active){.tabs button[aria-current]{border:2px solid Highlight}.tile,.tw,.meter,.can{border:1px solid CanvasText}.mk:not(.k-all,.k-same){outline:1px solid CanvasText}
+@media (forced-colors:active){.tabs button[aria-current]{border:2px solid Highlight}.tile,.tw,.meter,.can{border:1px solid CanvasText}.mk.col{outline:1px solid CanvasText}
   .cps button{border:1px solid ButtonText}.cps button[aria-checked="true"]{border:2px solid Highlight}.meter span,.can span,.hours b,.dot,.street,.sky,.angles,svg.c,.lk-i
   {forced-color-adjust:none}}
 `;

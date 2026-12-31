@@ -675,20 +675,16 @@ async function testPacks() {
   const packs = (page) => text(page, ".o-t_packs thead");
   const three = battery(pack("battery_pack_3", { soc: 48 }));
   await withCard("three packs", DATA, { states: three }, 1100, async (page) => {
-    check("a third pack shows by itself", /Pack 3/.test(await packs(page)));
+    check("a third pack shows by itself", (await packs(page)) === "Main 1 2 3", await packs(page));
   });
   const zeros = battery({ ...pack("battery_pack_3", { soc: 0, voltage: 0 }), battery_pack_2_soc: "unavailable" });
   await withCard("missing packs", DATA, { states: zeros }, 1100, async (page) => {
     const got = await packs(page);
-    check(
-      "a pack with only zeros and an unavailable pack are hidden",
-      !/Pack [23]/.test(got) && /Pack 1/.test(got),
-      got,
-    );
+    check("a pack with only zeros and an unavailable pack are hidden", got === "Main 1", got);
   });
   await withCard("packs option", { ...DATA, packs: 0 }, {}, 1100, async (page) => {
     const got = await packs(page);
-    check("packs: 0 shows the main unit only", /Main unit/.test(got) && !/Pack 1/.test(got), got);
+    check("packs: 0 shows the main unit only", got === "Main", got);
   });
 }
 
@@ -713,6 +709,13 @@ async function testData() {
         .innerText.replace(/\s+/g, " "),
     );
     check("pack power is voltage times current", power.startsWith("Power, W -380 -210 -210"), power);
+    const dod = await page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll("#main tbody tr")]
+        .map((row) => row.innerText.replace(/\s+/g, " ").trim())
+        .filter((row) => row.startsWith("Depth of discharge"))
+        .join(),
+    );
+    check("the card calculates the depth of discharge", dod === "Depth of discharge 44.60 %", dod);
     const none = await part(page, "mppt_2_event", "d");
     check("an input without a panel shows its event", none === "Disconnected", none);
     check("serial numbers are hidden by default", !all.includes("TEST-") && !all.includes("Serial"), "found a serial");
@@ -811,9 +814,9 @@ async function testReference() {
         [...r.querySelectorAll(".cps button")].map((b) => `${b.dataset.v} ${b.lastChild.textContent}`).join(),
       );
     const counts = await buttons();
-    check("the buttons count the keys", counts === "all 213,same 172,several 0,wrong 0,absent 5,extra 36", counts);
+    check("the buttons count the keys", counts === "all 213,same 172,several 0,absent 5,extra 36", counts);
     const off = await root(page, (r) => [...r.querySelectorAll(".cps button:disabled")].map((b) => b.dataset.v).join());
-    check("a state without keys has no active button", off === "several,wrong", off);
+    check("a state without keys has no active button", off === "several", off);
     const marks = (state) =>
       root(page, (r, s) => [...r.querySelectorAll(`#api td .k-${s}`)].map((m) => m.firstChild.nodeValue), state);
     const extra = new Set(await marks("extra"));
@@ -845,20 +848,93 @@ async function testReference() {
     check("the list of the docs has no colors", (await root(page, (r) => r.querySelectorAll("#api .mk").length)) === 0);
     check("the docs have 200 keys and one range to read", new Set(read).size === 201, String(new Set(read).size));
     check("and keys that only write", docs.includes("47005") && docs.includes("12197–12244"));
+    const calls = await text(page, "#api");
+    check(
+      "the docs have the four calls of the HTTP API",
+      ["Indevolt.GetData", "Indevolt.SetData", "Sys.GetConfig", "WiFi.GetStatus"].every((c) => calls.includes(c)) &&
+        calls.includes('Request POST /rpc/Indevolt.GetData?config={"t":[1664,1665]}'),
+      calls.slice(0, 300),
+    );
     await act(page, '[data-k="api_tab"][data-v="modbus"]');
     const modbus = await numbers(page);
-    check("Modbus has its own addresses", modbus.includes("7593") && !modbus.includes("9016"), String(modbus.length));
-    check("Modbus has no choice of keys", !(await root(page, (r) => !!r.querySelector('[data-g="api_keys"]'))));
-    const row = await root(page, (r) =>
-      [...r.querySelectorAll("#api tr")]
-        .map((t) => [...t.children].map((c) => c.textContent).join("|"))
-        .filter((t) => t.startsWith("Reserve"))
-        .join(),
+    check("Modbus has its own registers", modbus.includes("7593") && !modbus.includes("9016"), String(modbus.length));
+    check("another interface keeps the list of the docs", await root(page, (r) => !r.querySelector("#api .cps")));
+    const row = (start) =>
+      root(
+        page,
+        (r, w) =>
+          [...r.querySelectorAll("#api tr")]
+            .map((t) =>
+              [...t.querySelectorAll("th,td")].map((c) => [...c.childNodes].map((n) => n.textContent).join("; ")),
+            )
+            .map((cells) => cells.join(" | "))
+            .filter((t) => t.startsWith(w))
+            .join(),
+        start,
+      );
+    const reserve = await row("Reserve");
+    check(
+      "Modbus shows the name, the type, and the access",
+      reserve === "Reserve, %; BackUpSoc, uint16, writable | 1142",
+      reserve,
     );
-    check("Modbus shows the type and the access", row === "Reserve, %|1142|uint16|RW", row);
+    // The sensors with their registers.
+    await act(page, '[data-k="api_keys"][data-v="tested"]');
+    const registers = await buttons();
+    check(
+      "the buttons count the registers",
+      registers === "all 219,tested 0,untested 136,absent 37,extra 46",
+      registers,
+    );
+    const names = [await row("Reserve"), await row("Transformer"), await row("Power factor")].join(" / ");
+    check(
+      "a sensor shows its register, or that there is none",
+      names ===
+        "Reserve; HTTP key 6105 | 1142 / Transformer; HTTP key 11005 | none, No register / Power factor; HTTP key 2099 | 122",
+      names,
+    );
+    await act(page, '[data-k="api_show"][data-v="absent"]');
+    const without = await root(page, (r) => r.querySelectorAll("#api td .k-absent").length);
+    check("a button shows the sensors without a register", without === 37, String(without));
+    await act(page, '[data-k="api_tab"][data-v="mqtt"]');
+    const points = await buttons();
+    check("the points of MQTT are the keys", points === "all 213,tested 0,over_http 172,absent 5,extra 36", points);
+    const again = await root(page, (r) => r.querySelector('[data-g="api_show"] [aria-checked="true"]').dataset.v);
+    check("another interface shows all keys again", again === "all", again);
+    // The BK1600, for reference.
+    await act(page, '[data-k="api_model"][data-v="bk"]');
+    check(
+      "the BK1600 has no list for MQTT",
+      (await text(page, "#main")).startsWith("The pages of Indevolt about Modbus"),
+    );
+    check("and then no filter", !(await root(page, (r) => !!r.querySelector('#flt,[data-g="api_keys"]'))));
+    await act(page, '[data-k="api_tab"][data-v="http"]');
+    const other = await buttons();
+    check("the BK1600 has its own keys", other === "all 93,tested 0,untested 33,other 10,absent 49,extra 1", other);
+    const meter = [await row("P1 meter power"), await row("AC input |")].join(" / ");
+    check(
+      "a key shows that of the SolidFlex 2000 when it differs",
+      meter.startsWith("P1 meter power; SolidFlex 2000: 11016 | 21028, Other key, not tested / AC input | 2101"),
+      meter,
+    );
+    check(
+      "Dynamis does not support the BK1600",
+      (await text(page, "#api .an")).includes("does not support these batteries"),
+    );
+    await act(page, '[data-k="api_keys"][data-v="docs"]');
+    const old = new Set(await numbers(page));
+    check(
+      "the docs of the BK1600 have its own keys",
+      ["7620", "10114–10122", "47015"].every((n) => old.has(n)),
+      [...old].join(),
+    );
+    await act(page, '[data-k="api_model"][data-v="sf"]');
     await act(page, '[data-k="api_tab"][data-v="mqtt"]');
     const mqtt = await text(page, "#api");
-    check("MQTT shows the topics", mqtt.includes("/test/subtopic/control_ack") && mqtt.includes("not use MQTT"));
+    check(
+      "MQTT shows the topics",
+      mqtt.includes("/test/subtopic/control_ack") && mqtt.includes("not use MQTT") && mqtt.includes("commandString"),
+    );
     await root(page, (r) => r.querySelector('[data-k="api_tab"][data-v="mqtt"]').focus());
     await page.keyboard.press("ArrowLeft");
     const focus = await root(page, (r) => r.activeElement.dataset.v + r.activeElement.getAttribute("aria-checked"));
@@ -884,7 +960,10 @@ async function testReference() {
     check("no result says so", (await text(page, "#api")).endsWith("Nothing matches this filter."));
     await found("");
     await act(page, '[data-k="view"][data-v="data"]');
-    check("the data view is back", (await text(page, "#main")).includes("Main unit") && !(await text(page, "#api")));
+    check(
+      "the data view is back",
+      (await text(page, "#main")).includes("Battery packs") && !(await text(page, "#api")),
+    );
     await act(page, API);
     check("API keeps its choice", (await numbers(page)).includes("7593"));
   });
@@ -898,14 +977,24 @@ async function testReference() {
   }
   await withCard("reference on a smartphone", EXTRA, {}, 390, async (page) => {
     await act(page, API);
-    for (const [tab, keys] of [["http", "tested"], ["http", "docs"], ["modbus"], ["mqtt"]]) {
+    for (const [tab, keys, model = "sf"] of [
+      ["http", "tested"],
+      ["http", "docs"],
+      ["modbus", "tested"],
+      ["modbus", "docs"],
+      ["mqtt", "tested"],
+      ["mqtt", "docs"],
+      ["http", "tested", "bk"],
+      ["http", "docs", "bk"],
+    ]) {
+      await act(page, `[data-k="api_model"][data-v="${model}"]`);
       await act(page, `[data-k="api_tab"][data-v="${tab}"]`);
-      if (keys) await act(page, `[data-k="api_keys"][data-v="${keys}"]`);
+      await act(page, `[data-k="api_keys"][data-v="${keys}"]`);
       const wide = await root(
         page,
         (r) => [...r.querySelectorAll("#api .tw")].filter((t) => t.scrollWidth > t.clientWidth + 1).length,
       );
-      check(`every table fits on a smartphone, ${tab} ${keys || ""}`.trim(), wide === 0, String(wide));
+      check(`every table fits on a smartphone, ${tab} ${keys} ${model}`, wide === 0, String(wide));
     }
   });
 }
@@ -928,12 +1017,12 @@ async function testHelp() {
   await withCard("Help", EXTRA, {}, 1100, async (page) => {
     await open(page, "help");
     const all = await words(page);
-    check("Help explains 49 words", all.length === 49 && all.includes("MOSFET"), String(all.length));
+    check("Help explains 55 words", all.length === 55 && all.includes("MOSFET"), String(all.length));
     check("a word has no unit", !all.some((w) => /, (%|°C|A|V)$/.test(w)), all.join());
     const colors = await root(page, (r) => [...r.querySelectorAll("#help .mk")].map((m) => m.className).join());
     check(
       "Help shows the colors",
-      colors.startsWith("mk k-same,mk k-several,mk k-wrong,mk k-absent,mk k-extra,"),
+      colors.startsWith("mk,mk col k-several,mk col k-absent,mk col k-extra,mk col k-tested,"),
       colors,
     );
     check("Help has no last change", (await text(page, "#foot")) === "");
@@ -2183,7 +2272,8 @@ async function testPatch() {
     });
   }
   // At 320 px the table of the packs is wider than the card.
-  await withCard("patch packs", DATA, {}, 320, async (page) => {
+  const four = battery({ ...pack("battery_pack_3", { soc: 0, voltage: 0 }), ...pack("battery_pack_4", { soc: 52 }) });
+  await withCard("patch packs", DATA, { states: four }, 320, async (page) => {
     const got = await page.evaluate(async () => {
       const root = window.card.shadowRoot;
       const box = root.querySelector(".tbl.packs .tw") || root.querySelector(".tw");

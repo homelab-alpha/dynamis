@@ -12,6 +12,8 @@ class DynamisCardInput {
     else if (b.dataset.pack) this._togglePack(Number(b.dataset.pack));
     else if (b.dataset.k) {
       this._ui[b.dataset.k] = b.dataset.v;
+      // Another list has other states.
+      if (["api_model", "api_tab", "api_keys"].includes(b.dataset.k)) this._ui.api_show = "all";
       this._update();
     } else if (b.dataset.act) {
       this._act(b.dataset.act);

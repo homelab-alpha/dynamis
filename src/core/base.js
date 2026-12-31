@@ -95,7 +95,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.10";
+const DYNAMIS_VERSION = "0.13.0.12";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */

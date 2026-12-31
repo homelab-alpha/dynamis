@@ -39,7 +39,7 @@ h2{flex:1;margin:0;font-size:1.25rem;font-weight:600}h2[tabindex]:focus-visible{
 .sl .ic{position:absolute;inset-inline-end:11px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--label2);pointer-events:none}
 .er input[type="range"]{width:100%;height:36px;margin:0;accent-color:var(--accent);cursor:pointer}
 .ed .seg{width:100%;padding:3px;border-radius:12px}.ed .seg .th{inset-block:3px;inset-inline-start:3px;width:calc((100% - 6px) / var(--n));border-radius:9px}
-.ed .seg button{min-width:0;min-height:38px;padding:0 4px;font-size:var(--t-foot)}
+.ed .seg button{min-width:0;min-height:38px;padding:0 4px;font-size:var(--t-foot);line-height:1.2;white-space:normal}
 .seg.free{grid-auto-columns:auto}.seg.free .th{display:none}
 .ed .seg.free button{padding:0 8px}.seg.free button[aria-checked="true"]{background:var(--thumb);box-shadow:0 1px 3px rgba(0,0,0,.22)}
 .homes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -53,6 +53,7 @@ h2{flex:1;margin:0;font-size:1.25rem;font-weight:600}h2[tabindex]:focus-visible{
 .big{width:100%;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--fill);color:var(--label);
   font:inherit;font-size:var(--t-foot);font-weight:600;cursor:pointer}
 .foot{padding:4px 16px 0;text-align:center;font-size:.75rem;color:var(--label2)}
+@container (max-width:340px){.ed .seg button{padding:0 1px;font-size:.75rem}}
 @container (min-width:560px){.homes{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (pointer:coarse){.ed .seg button{min-height:44px}}
 @media (prefers-contrast:more){.list.list>*+*{border-top-color:var(--label2)}.list{box-shadow:inset 0 0 0 1px var(--label2)}}

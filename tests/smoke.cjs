@@ -578,6 +578,13 @@ async function testHeader() {
     await page.evaluate(() => (window.card.preview = true));
     check("the header moves along in a preview", (await top()) < 0, String(await top()));
   });
+  await withCard("views on a very narrow card", { ...DATA, ...EXTRA }, {}, 240, async (page) => {
+    const [moved, right] = await page.evaluate(() => {
+      const nav = window.card.shadowRoot.querySelector(".tabs");
+      return [nav.scrollLeft, nav.querySelector("[aria-current]").getBoundingClientRect().right];
+    });
+    check("the card starts with its view button in sight", moved > 0 && right <= 240, `${moved} ${right}`);
+  });
   await withCard("views on a smartphone", { ...DATA, ...EXTRA }, { language: "nl" }, 320, async (page) => {
     const seen = () =>
       page.evaluate(() => {
@@ -1190,6 +1197,11 @@ async function testAttention() {
       "m:mppt_3 Short Circuit, an event of the battery",
     ];
     check("the same values are orange in the tiles", tiles.join() === values.join(), tiles.join(" / "));
+    const lines = await page.evaluate(() => {
+      const b = window.card.shadowRoot.querySelector(".dash .cell>b");
+      return b.getBoundingClientRect().height / parseFloat(getComputedStyle(b).fontSize);
+    });
+    check("an orange cell voltage stays on one line", lines > 0 && lines < 2, lines);
     const green = await page.evaluate(() => window.card.shadowRoot.querySelectorAll(".can .odd").length);
     check("no orange on the green of a cell", green === 0, String(green));
     check("a high value is not a warning in the header", (await head(page)) === "", await head(page));
@@ -2194,8 +2206,13 @@ async function testCharts() {
     const marks = () => count(page, "svg.c.on");
     check("there is no mark without a chosen moment", (await marks()) === 0);
     await page.mouse.move(box.x + 300, box.y + 50);
-    const drawn = () => count(page, "svg.c");
-    check("the pointer marks the moment in every chart", (await marks()) === (await drawn()));
+    // In one call, because a chart that comes into sight can be drawn between two calls.
+    const without = () =>
+      page.evaluate(() => {
+        const charts = [...window.card.shadowRoot.querySelectorAll("svg.c")];
+        return charts.length ? charts.filter((el) => !el.classList.contains("on")).length : "no charts";
+      });
+    check("the pointer marks the moment in every chart", (await without()) === 0, String(await without()));
     await page.mouse.move(box.x - 60, box.y + 50);
     check("next to the charts there is no mark", (await marks()) === 0);
     await page.mouse.click(box.x + 300, box.y + 50);
@@ -2207,7 +2224,7 @@ async function testCharts() {
     check("a click does not keep the moment", (await marks()) === 0);
     await page.evaluate(() => window.card.shadowRoot.querySelector('[data-chart="cell_1"]').focus());
     await page.keyboard.press("ArrowLeft");
-    check("the keys do keep it", (await marks()) === (await drawn()));
+    check("the keys do keep it", (await without()) === 0, String(await without()));
     await page.mouse.move(box.x + 300, box.y + 50);
     check("until the mouse chooses another one", (await page.evaluate(() => window.card._at)) === clicked);
   });

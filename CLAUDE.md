@@ -23,6 +23,7 @@ npm ci                          # install the dev tooling
 npm run build                   # build the card from src/
 npm run build:check             # fail when the built card does not match src/
 npm run test:smoke              # browser test of the built card; needs Chromium
+node tests/screenshots.cjs      # makes the screenshots of README.md again
 npm run test:integration        # tests of the integration; needs Python 3.12
 npm run lint                    # Prettier, textlint, conflict markers (all files)
 npm run lint -- origin/main     # the same, for the files changed since main

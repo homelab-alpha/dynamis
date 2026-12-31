@@ -37,7 +37,7 @@ A Home Assistant integration and dashboard card for Indevolt home batteries (gen
    1. [Description](#description)
    2. [Screenshots](#screenshots)
       1. [Desktop](#desktop)
-      2. [Kiosk](#kiosk)
+      2. [Wall tablet](#wall-tablet)
       3. [Smartphone](#smartphone)
       4. [Visual editor](#visual-editor)
    3. [Project Status](#project-status)
@@ -45,10 +45,11 @@ A Home Assistant integration and dashboard card for Indevolt home batteries (gen
       1. [Requirements](#requirements)
       2. [Install Dynamis](#install-dynamis)
       3. [Reload the Browser](#reload-the-browser)
-      4. [Upgrade from v0.7.1 or Earlier](#upgrade-from-v071-or-earlier)
-      5. [Take Over the Template Sensors](#take-over-the-template-sensors)
-      6. [Adjust Dynamis to Your System](#adjust-dynamis-to-your-system)
-      7. [Remove Dynamis](#remove-dynamis)
+      4. [Upgrade from v0.12.0 or Earlier](#upgrade-from-v0120-or-earlier)
+      5. [Upgrade from v0.7.1 or Earlier](#upgrade-from-v071-or-earlier)
+      6. [Take Over the Template Sensors](#take-over-the-template-sensors)
+      7. [Adjust Dynamis to Your System](#adjust-dynamis-to-your-system)
+      8. [Remove Dynamis](#remove-dynamis)
    5. [Card](#card)
       1. [Views](#views)
       2. [API Reference](#api-reference)
@@ -130,56 +131,48 @@ card supports both light and dark mode; the screenshots use dark mode.
 <details>
   <summary>Desktop views (click to expand)</summary>
 
-Standard mode:
+Dashboard:
 
-![Standard mode on desktop](./docs/images/screenshot_desktop_standard.png)
+![Dashboard on desktop](./docs/images/screenshot_desktop_dashboard.png)
 
-Advanced mode, schematic:
+Dashboard, with values that stand out:
 
-![Schematic on desktop](./docs/images/screenshot_desktop_schematic.png)
+![Values that stand out on desktop](./docs/images/screenshot_desktop_stands_out.png)
 
-Advanced mode, data (the first tables):
-
-![Data view on desktop](./docs/images/screenshot_desktop_data.png)
-
-Advanced mode, API (the first tables):
-
-![API reference on desktop](./docs/images/screenshot_desktop_api_reference.png)
-
-Advanced mode, help (the first tables):
-
-![Help on desktop](./docs/images/screenshot_desktop_help.png)
-
-Advanced mode, traces:
+Traces:
 
 ![Traces on desktop](./docs/images/screenshot_desktop_traces.png)
 
-Advanced mode, traces with the calendar:
+Traces, with the calendar:
 
 ![Calendar on desktop](./docs/images/screenshot_desktop_calendar.png)
 
+Data:
+
+![Data view on desktop](./docs/images/screenshot_desktop_data.png)
+
+API:
+
+![API reference on desktop](./docs/images/screenshot_desktop_api.png)
+
+Help:
+
+![Help on desktop](./docs/images/screenshot_desktop_help.png)
+
 </details>
 
-### Kiosk
+### Wall tablet
 
 <details>
-  <summary>Kiosk views (click to expand)</summary>
+  <summary>Wall display (click to expand)</summary>
 
-Standard mode:
+With the modern house:
 
-![Standard mode on a kiosk](./docs/images/screenshot_kiosk_standard.png)
+![Wall display](./docs/images/screenshot_wall_display.png)
 
-Advanced mode, schematic:
+With terraced houses, on Christmas evening:
 
-![Schematic on a kiosk](./docs/images/screenshot_kiosk_schematic.png)
-
-Advanced mode, data (the first tables):
-
-![Data view on a kiosk](./docs/images/screenshot_kiosk_data.png)
-
-Advanced mode, traces:
-
-![Traces on a kiosk](./docs/images/screenshot_kiosk_traces.png)
+![Wall display at Christmas](./docs/images/screenshot_wall_display_christmas.png)
 
 </details>
 
@@ -188,48 +181,48 @@ Advanced mode, traces:
 <details>
   <summary>Smartphone views (click to expand)</summary>
 
-Standard mode:
+Dashboard:
 
-![Standard mode on a smartphone](./docs/images/screenshot_smartphone_standard.png)
+![Dashboard on a smartphone](./docs/images/screenshot_smartphone_dashboard.png)
 
-Advanced mode, schematic:
+Traces:
 
-![Schematic on a smartphone](./docs/images/screenshot_smartphone_schematic.png)
+![Traces on a smartphone](./docs/images/screenshot_smartphone_traces.png)
 
-Advanced mode, data (the first table):
+Data:
 
 ![Data view on a smartphone](./docs/images/screenshot_smartphone_data.png)
 
-Advanced mode, API (the first tables):
+API:
 
-![API reference on a smartphone](./docs/images/screenshot_smartphone_api_reference.png)
+![API reference on a smartphone](./docs/images/screenshot_smartphone_api.png)
 
-Advanced mode, help (the first tables):
+Help:
 
 ![Help on a smartphone](./docs/images/screenshot_smartphone_help.png)
-
-Advanced mode, traces:
-
-![Traces on a smartphone](./docs/images/screenshot_smartphone_traces.png)
 
 </details>
 
 ### Visual editor
 
 <details>
-  <summary>Editor sections (click to expand)</summary>
+  <summary>Pages of the visual editor (click to expand)</summary>
 
-![Editor: sensors and installation](./docs/images/screenshot_editor_1_sensors_installation.png)
+The menu:
 
-![Editor: header and view](./docs/images/screenshot_editor_2_header_view.png)
+![Editor: the menu](./docs/images/screenshot_editor_menu.png)
 
-![Editor: elements and traces](./docs/images/screenshot_editor_3_elements_traces.png)
+The page General:
 
-![Editor: chart elements and controls](./docs/images/screenshot_editor_4_chart_elements_controls.png)
+![Editor: general](./docs/images/screenshot_editor_general.png)
 
-![Editor: opacity and values that stand out](./docs/images/screenshot_editor_5_opacity_values_that_stand_out.png)
+The page Wall display:
 
-![Editor: formatting and appearance](./docs/images/screenshot_editor_6_formatting_appearance.png)
+![Editor: wall display](./docs/images/screenshot_editor_wall_display.png)
+
+The page Holidays:
+
+![Editor: holidays](./docs/images/screenshot_editor_holidays.png)
 
 </details>
 
@@ -314,6 +307,24 @@ shows the card:
 
 Is the card still not there, or does it look old? Then reload without the cache.
 In Safari, Shift+Cmd+R does something else: it opens the Reader.
+
+### Upgrade from v0.12.0 or Earlier
+
+v0.13.0 has a new card. The sensors and their history stay the same, and a
+dashboard with the options of an older version keeps working. After the update,
+restart Home Assistant and [reload the browser](#reload-the-browser).
+
+| Up to v0.12.0                                                         | Now                                                                                                                                      |
+| :-------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| The modes **Standard** and **Advanced**                               | One view **Dashboard** with everything, and the view **Traces**                                                                          |
+| The view **Schematic**                                                | Gone. The [wall display](#wall-display) shows the battery with the direction of the power                                                |
+| The views **Data**, **API**, and **Help** were always in **Advanced** | Off by default. Turn them on in the visual editor, on the page **General**                                                               |
+| **Kiosk** showed the same card, but larger                            | `kiosk` shows the wall display, without buttons. A small screen shows the views                                                          |
+| The installed solar power and the charge cycles, in the card          | In the settings of the integration, see [Adjust Dynamis](#adjust-dynamis-to-your-system)                                                 |
+| The charts had bars, and one total of the sun                         | Lines up to an hour, bars for longer steps, and every solar input (`chart_style: bars` and `show_mppt: false` bring the old charts back) |
+| The visual editor had sections                                        | It has pages and a search field                                                                                                          |
+
+The options that are gone are below the table of the [options](#options).
 
 ### Upgrade from v0.7.1 or Earlier
 
@@ -1074,10 +1085,11 @@ first row that fits counts:
 The integration reads only the battery packs that are installed. It finds a new
 pack within about a minute, and makes its device and its sensors.
 
-After an [upgrade](#upgrade-from-v071-or-earlier) you can have sensors of packs
-that you do not have. They are unavailable. To remove them, open the settings of
-the integration, and select **Remove sensors of battery packs that are not
-installed**. This also removes the devices of those packs.
+After an [upgrade from v0.7.1 or earlier](#upgrade-from-v071-or-earlier) you can
+have sensors of packs that you do not have. They are unavailable. To remove
+them, open the settings of the integration, and select **Remove sensors of
+battery packs that are not installed**. This also removes the devices of those
+packs.
 
 ### Automations
 

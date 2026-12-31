@@ -134,6 +134,7 @@ class DynamisCardTables {
         if (v === null) return "–";
         if (unit === "pf") return this._factor(v);
         if (unit === "ymd") return dynamisEsc(this._durDays(v));
+        if (sensor === "battery_soc_high_precision") return `${this._charge(v, dec)} %`;
         return unit === "min" ? dynamisEsc(this._dur(v)) : `${this._num(v * factor, dec)} ${unit}`;
       };
       const html = unit ? number() : dynamisEsc(this._state(v));

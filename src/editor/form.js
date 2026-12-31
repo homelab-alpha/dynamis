@@ -2,7 +2,7 @@
 
 /**
  * Visual editor rows, in the same order as the options in DYNAMIS_DEFAULTS. Row types: text, num, bool, select, seg. `dep`
- * greys a row out while that option is off.
+ * greys a row out while that option is off, or while it is not the value `is`.
  */
 const DYNAMIS_FORM = [
   {
@@ -10,6 +10,13 @@ const DYNAMIS_FORM = [
     rows: [
       { k: "entity_prefix", t: "text" },
       { k: "packs", t: "select", o: DYNAMIS_PACKS },
+    ],
+  },
+  {
+    title: "Solar panels",
+    rows: [
+      { k: "panel_direction", t: "select", o: DYNAMIS_DIRECTIONS },
+      { k: "panel_azimuth", t: "num", u: "°", dep: "panel_direction", is: "custom" },
     ],
   },
   {
@@ -33,8 +40,12 @@ const DYNAMIS_FORM = [
     title: "Elements",
     rows: [
       { k: "show_summary", t: "bool" },
+      { k: "show_sun", t: "bool", dep: "show_summary" },
+      { k: "show_moon", t: "bool", dep: "show_summary" },
+      { k: "show_yesterday", t: "bool", dep: "show_summary" },
       { k: "show_stats", t: "bool" },
       { k: "show_energy_chart", t: "bool", dep: "show_stats" },
+      { k: "show_panel_angle", t: "bool", dep: "show_stats" },
     ],
   },
   {

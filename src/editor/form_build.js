@@ -43,7 +43,7 @@ class DynamisCardEditorForm {
         `autocapitalize="off" spellcheck="false" placeholder="${esc(DYNAMIS_DEFAULTS[r.k])}">`;
     }
     return (
-      `<div class="er${stack ? " stack" : ""}" data-row="${r.k}"${r.dep ? ` data-dep="${r.dep}"` : ""}>` +
+      `<div class="er${stack ? " stack" : ""}" data-row="${r.k}"${r.dep ? ` data-dep="${r.dep}"` : ""}${r.is ? ` data-is="${r.is}"` : ""}>` +
       `<div class="lb"><span class="t">${label}</span><span class="d" id="d-${r.k}" data-hint="${hint}">${hint}</span>` +
       `</div>${ctl}</div>`
     );

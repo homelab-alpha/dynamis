@@ -90,6 +90,10 @@ reports one or more checks.
 It covers, among others:
 
 - Charging, discharging, and standby: the power that goes in and out.
+- The street of today: its houses and names with every hour, the clock that
+  changes, and time zones.
+- The sun and the moon: the published times and phases, the clouds, places on
+  the whole earth, and the best angle of the panels.
 - The tiles of the Dashboard with 0 to 5 packs on three widths, the hours of
   today, and the chart that each value opens.
 - The header: the buttons of the views, the start view, and the warnings.
@@ -229,6 +233,9 @@ npm ci
 npm run build
 npm run test:smoke
 
+# Run only the tests that you name
+node tests/smoke.cjs testStreet testSky
+
 # Run the tests of the integration (needs Python 3.12 or higher)
 npm run test:integration
 
@@ -324,3 +331,4 @@ For more details on the linting setup, see
 | 1.6.0   | 2026-12-30 | Homelab-Alpha | Run the tests with Home Assistant in CI, and check the coverage of every module.      |
 | 1.6.1   | 2026-12-31 | Homelab-Alpha | Add the header with the views, and the options of older versions.                     |
 | 1.6.2   | 2026-12-31 | Homelab-Alpha | Add the tiles of the Dashboard.                                                       |
+| 1.6.3   | 2026-12-31 | Homelab-Alpha | Add the street, the sun and the moon, and how to run a part of the smoke test.        |

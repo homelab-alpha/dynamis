@@ -2,8 +2,6 @@
 
 /** Original inline icons: 24 px grid, 1.75 stroke, round caps and joins. */
 const DYNAMIS_ICONS = {
-  arrowUp: '<path d="M12 19V5.5M6.5 11 12 5.5 17.5 11"/>',
-  arrowDown: '<path d="M12 5v13.5M6.5 13 12 18.5 17.5 13"/>',
   flat: '<path d="M5 12h14"/>',
   left: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
   right: '<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>',

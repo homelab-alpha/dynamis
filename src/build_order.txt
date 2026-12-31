@@ -8,6 +8,7 @@ core/shared.js
 core/api_reference.js
 core/help.js
 core/helpers.js
+core/astronomy.js
 i18n/en/card.js
 i18n/nl/card.js
 i18n/card.js
@@ -24,6 +25,8 @@ card/calculate.js
 card/controls.js
 card/render.js
 card/today.js
+card/sky.js
+card/street.js
 card/dashboard.js
 card/tables.js
 card/reference.js

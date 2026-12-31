@@ -2,7 +2,8 @@
 
 /**
  * Browser smoke test: the card renders its views, reads the sensors correctly, and the editor behaves.
- * Run with `npm run test:smoke` (needs Chromium: `npx playwright-core install chromium`).
+ * Run with `npm run test:smoke` (needs Chromium: `npx playwright-core install chromium`). For a part of the tests, add
+ * their names: `node tests/smoke.cjs testStreet testSky`.
  */
 
 const fs = require("node:fs");
@@ -71,9 +72,19 @@ async function open(page, view) {
 
 async function testDashboard() {
   await withCard("dashboard", {}, {}, 1100, async (page) => {
-    const sum = await text(page, "#sum");
-    check("summary shows charge, energy, state, and time", sum.includes("55.4 % · 2.98 of 5.38 kWh"), sum);
-    check("summary shows the charging power and the end", /Charging 800 W Full at 13:45, in 3 h 0 min/.test(sum), sum);
+    check("the charge has two decimals", (await text(page, ".soc")) === "55.40%", await text(page, ".soc"));
+    const say = await text(page, ".say");
+    check(
+      "the end time and the power stand next to it",
+      say === "Full at 13:45 Charging with 800 W, 3 h 0 min to go",
+      say,
+    );
+    const facts = await text(page, ".facts");
+    check(
+      "the energy in the battery",
+      facts === "In the battery 2.98 kWh of 5.38 kWh Ready to use 2.44 kWh above reserve",
+      facts,
+    );
     const main = await text(page, "#main");
     check(
       "the power that comes in, with its total",
@@ -153,9 +164,9 @@ async function testTiles() {
     );
     const asked = () =>
       page.evaluate(() => window.statAsks.map((a) => `${a.period} ${a.types} ${a.statistic_ids.length}`).join("|"));
-    check("the card asks for the hours once", (await asked()) === "5minute change,max 6", await asked());
+    check("the card asks for the hours once", (await asked()) === "5minute change,max,mean 9", await asked());
     await setStates(page, { battery_power: -500 });
-    check("a new state asks for nothing", (await asked()) === "5minute change,max 6");
+    check("a new state asks for nothing", (await asked()) === "5minute change,max,mean 9");
     await page.clock.setFixedTime(new Date("2026-12-27T20:25:15+01:00"));
     await setStates(page, { battery_power: -510 });
     check("after five minutes it asks again", (await asked()).split("|").length === 2, await asked());
@@ -173,9 +184,9 @@ async function testTiles() {
         (await part(page, "battery_charging_daily_kwh", "r")) === "Charged 2.10 kWh",
     );
   });
-  await withCard("no tiles below", { show_stats: false }, time, 1100, async (page) => {
+  await withCard("no tiles below", { show_stats: false, show_summary: false }, time, 1100, async (page) => {
     check("the three tiles can be off", (await count(page, ".dash>.tile")) === 4);
-    check("then the card does not ask for the hours", (await page.evaluate(() => window.statAsks.length)) === 0);
+    check("then the card does not ask for the statistics", (await page.evaluate(() => window.statAsks.length)) === 0);
   });
   // A value opens its chart. One without a chart opens the history of Home Assistant.
   await withCard("charts of the values", {}, time, 1100, async (page) => {
@@ -217,6 +228,277 @@ async function testTiles() {
   });
 }
 
+/** The street: the kind of each house of today, how many are of yesterday, and the names. */
+function street(page) {
+  return page.evaluate(() => {
+    const svg = window.card.shadowRoot.querySelector(".street svg");
+    const houses = [...svg.querySelectorAll("g[class]")].map((g) => g.getAttribute("class").slice(2));
+    const now = svg.querySelector(".s-now .s-win");
+    return {
+      today: houses
+        .filter((h) => h !== "old")
+        .map((h) => h[0] + h[1])
+        .join(" "),
+      old: houses.filter((h) => h === "old").length,
+      names: [...svg.querySelectorAll("text")].map((t) => t.textContent.replace(/\u202f/g, " ")).join(),
+      windows: now ? (now.getAttribute("d").match(/z/g) || []).length : 0,
+      inside: [...svg.querySelectorAll("text")].every((t) => {
+        const [a, b] = [t.getBoundingClientRect(), svg.getBoundingClientRect()];
+        return a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom;
+      }),
+    };
+  });
+}
+
+async function testStreet() {
+  const at = (time) => ({ now: `2026-12-27T${time}:00+01:00`, statistics: STATISTICS });
+  await withCard("street", {}, at("11:45"), 1100, async (page) => {
+    const got = await street(page);
+    const want = `${"pa ".repeat(11)}no ne ne ne`;
+    check("the street has the past, now, and the hours until the battery is full", got.today === want, got.today);
+    check(
+      "yesterday is behind it",
+      got.old === 24 && got.names === "Yesterday,11:45,00,06,12,18,24",
+      JSON.stringify(got),
+    );
+    check("a row of two windows is 10%", got.windows === 10, String(got.windows));
+    const fact = await text(page, ".facts");
+    check("the charge of yesterday at this time", fact.startsWith("Yesterday 49.49 % at this time"), fact);
+    const label = await page.evaluate(() =>
+      window.card.shadowRoot.querySelector("button.street").getAttribute("aria-label"),
+    );
+    check("a screen reader gets the name of the street", label.startsWith("The charge of each hour"), label);
+    await page.evaluate(() => window.card.shadowRoot.querySelector("button.street").click());
+    check("the street opens the chart of the charge", (await tabs(page)).includes("[Traces]"));
+  });
+  await withCard(
+    "street at night",
+    { axis_minutes: true },
+    { ...at("23:50"), states: battery({ battery_power: 700 }) },
+    1100,
+    async (page) => {
+      const got = await street(page);
+      check(
+        "the last hour of the day has no hours to come",
+        got.today.endsWith("pa no") && got.names === "23:50,00:00,06:00,12:00,18:00,24:00",
+        JSON.stringify(got),
+      );
+      check("every name stays inside the street", got.inside);
+      await page.clock.setFixedTime(new Date("2026-12-28T00:00:20+01:00"));
+      await setStates(page, { battery_power: 690 });
+      await page.waitForTimeout(80);
+      const next = await street(page);
+      check("the next day starts by itself", next.today.startsWith("no") && next.old === 24, JSON.stringify(next));
+    },
+  );
+  await withCard("street on a smartphone", {}, at("14:20"), 390, async (page) => {
+    const got = await street(page);
+    check(
+      "on a narrow card a house is two hours",
+      got.old === 12 && got.today === `${"pa ".repeat(7)}no ne`,
+      JSON.stringify(got),
+    );
+    check("every name stays inside a narrow street", got.inside);
+  });
+  await withCard("street without yesterday", { show_yesterday: false }, at("11:45"), 1100, async (page) => {
+    const got = await street(page);
+    check(
+      "yesterday can be off",
+      got.old === 0 && !got.names.includes("Yesterday") && !(await text(page, ".facts")).includes("Yesterday"),
+    );
+  });
+  await withCard("street without statistics", {}, { now: NOW }, 1100, async (page) => {
+    const got = await street(page);
+    check("an hour without data has no house", got.old === 0 && got.today === "no ne ne ne", JSON.stringify(got));
+  });
+  // The clock goes one hour ahead on this day, and back on the other.
+  for (const [day, name] of [
+    ["2026-03-29", "ahead"],
+    ["2026-10-25", "back"],
+  ]) {
+    const old = { now: `${day}T14:20:00+0${name === "back" ? 1 : 2}:00`, statistics: `${day.slice(0, 8)}01T00:00:00Z` };
+    await withCard(`street, clock ${name}`, {}, old, 1100, async (page) => {
+      const got = await street(page);
+      const past = (got.today.match(/pa/g) || []).length;
+      check(
+        `the hours stay in their place when the clock goes ${name}`,
+        past === (name === "back" ? 14 : 13) && got.names.includes("14:20,00,06,12,18,24"),
+        JSON.stringify(got),
+      );
+    });
+  }
+  await withCard(
+    "street, half an hour",
+    {},
+    { ...at("11:45"), home: { time_zone: "Asia/Kolkata", latitude: 28.6, longitude: 77.2 } },
+    1100,
+    async (page) => {
+      const got = await street(page);
+      check("a time zone with half an hour works", got.names.includes("16:15") && got.old === 24, JSON.stringify(got));
+    },
+  );
+}
+
+async function testSky() {
+  const icon = (page) =>
+    page.evaluate(() => {
+      const svg = window.card.shadowRoot.querySelector(".sky svg");
+      return svg ? svg.getAttribute("aria-label") : "";
+    });
+  const at = (now, more = {}) => ({ now, statistics: "2026-11-20T00:00:00Z", ...more });
+  // The part of the installed power that the panels give at noon. A clear sky gives about 43% in December.
+  for (const [part, name] of [
+    [60, "Sunny"],
+    [25, "Few clouds"],
+    [16, "Half cloudy"],
+    [8, "Cloudy"],
+    [2, "Heavy clouds"],
+  ]) {
+    await withCard(
+      name,
+      {},
+      at("2026-12-27T12:30:00+01:00", { states: battery({ solar_panels_performance: part }) }),
+      1100,
+      async (page) => {
+        await page.evaluate((v) => {
+          window.sunPart = v;
+          window.card.setConfig({ type: "custom:dynamis-card" });
+        }, part);
+        await page.waitForTimeout(80);
+        check(`${part}% of the installed power is: ${name}`, (await icon(page)) === name, await icon(page));
+        await setStates(page, { battery_soc_high_precision: 100 });
+        check(`with a full battery the sky is clear, ${name}`, (await icon(page)) === "Sunny", await icon(page));
+      },
+    );
+  }
+  await withCard("clouds do not jump", {}, at("2026-12-27T12:30:00+01:00"), 1100, async (page) => {
+    await setStates(page, { solar_panels_performance: 2 });
+    check("one low value brings no clouds", (await icon(page)) === "Sunny", await icon(page));
+  });
+  await withCard(
+    "no installed power",
+    {},
+    at("2026-12-27T12:30:00+01:00", {
+      statistics: undefined,
+      states: battery({ solar_panels_performance: "unknown" }),
+    }),
+    1100,
+    async (page) =>
+      check("without the installed power the sky is clear", (await icon(page)) === "Sunny", await icon(page)),
+  );
+  // The published moments of the phases (UTC), and an hour in that night at which the moon is up in De Bilt.
+  for (const [now, name] of [
+    ["2027-01-11T18:30:00Z", "Waxing crescent"],
+    ["2027-01-15T19:00:00Z", "First quarter"],
+    ["2027-01-18T20:00:00Z", "Waxing gibbous"],
+    ["2027-01-22T21:00:00Z", "Full moon"],
+    ["2027-01-26T01:00:00Z", "Waning gibbous"],
+    ["2027-01-29T04:00:00Z", "Last quarter"],
+    ["2027-02-02T05:30:00Z", "Waning crescent"],
+  ]) {
+    await withCard(name, {}, { now }, 1100, async (page) =>
+      check(`the moon of ${now} is: ${name}`, (await icon(page)) === name, await icon(page)),
+    );
+  }
+  await withCard("new moon", {}, { now: "2027-01-07T21:00:00Z" }, 1100, async (page) => {
+    check("a new moon is not up at night", (await icon(page)) === "", await icon(page));
+    const name = await page.evaluate(() =>
+      window.card._t(`moon_${window.eval("dynamisMoonPhase")(Date.UTC(2027, 0, 7, 20, 24)).n}`),
+    );
+    check("the eighth phase is the new moon", name === "New moon", name);
+  });
+  // Published times of sunrise and sunset, in UTC. The sun shows from the rise to the set.
+  const places = [
+    ["De Bilt", { latitude: 52.1, longitude: 5.18 }, "2026-12-31T07:47:00Z", "2026-12-31T15:37:00Z"],
+    [
+      "Sydney",
+      { latitude: -33.87, longitude: 151.21, time_zone: "Australia/Sydney" },
+      "2026-12-30T18:48:00Z",
+      "2026-12-31T09:09:00Z",
+    ],
+  ];
+  for (const [name, home, rise, set] of places) {
+    const { browser, page } = await launch();
+    await installMock(page, {}, { now: NOW, home });
+    const off = await page.evaluate(
+      ([lat, lon, a, b]) => {
+        const alt = (ms) => window.eval("dynamisSunAt")(ms, { lat, lon }).alt;
+        const cross = (ms) => {
+          let best = [99, 0];
+          for (let k = -30; k <= 30; k += 1)
+            best = [Math.abs(alt(ms + k * 60000) + 0.833), k].map((v, i) =>
+              Math.abs(alt(ms + k * 60000) + 0.833) < best[0] ? v : best[i],
+            );
+          return best[1];
+        };
+        return [cross(Date.parse(a)), cross(Date.parse(b))];
+      },
+      [home.latitude, home.longitude, rise, set],
+    );
+    check(
+      `${name}: the sun rises and sets within 3 minutes of the published time`,
+      off.every((k) => Math.abs(k) <= 3),
+      off.join(),
+    );
+    await browser.close();
+  }
+  const north = { latitude: 69.65, longitude: 18.96 };
+  await withCard("polar night", {}, { now: "2026-12-27T11:00:00Z", home: north }, 1100, async (page) =>
+    check("no sun in the polar night", !(await icon(page)).includes("unny"), await icon(page)),
+  );
+  await withCard("midnight sun", {}, { now: "2026-06-21T22:30:00Z", home: north }, 1100, async (page) =>
+    check("the sun at midnight in the polar summer", (await icon(page)) === "Sunny", await icon(page)),
+  );
+  await withCard("no sun", { show_sun: false }, { now: "2026-12-27T11:30:00Z" }, 1100, async (page) =>
+    check("the sun can be off", (await icon(page)) === ""),
+  );
+  await withCard("no moon", { show_moon: false }, { now: "2027-01-22T21:00:00Z" }, 1100, async (page) =>
+    check("the moon can be off", (await icon(page)) === ""),
+  );
+  await withCard(
+    "no place",
+    { show_panel_angle: true },
+    { now: NOW, home: { latitude: undefined, longitude: undefined } },
+    1100,
+    async (page) => {
+      check(
+        "without a location there is no sky and no angle",
+        (await icon(page)) === "" && !(await text(page, "#main")).includes("Best panel angle"),
+      );
+    },
+  );
+  const angle = (page) => text(page, ".list:has(h4)");
+  for (const [name, config, home, want] of [
+    ["south", {}, {}, "Best panel angle to the south 70°Winter 36°Spring 20°Summer 56°Autumn 36°All year"],
+    [
+      "east or west",
+      { panel_direction: "east_west" },
+      {},
+      "Best panel angle to the east or west 0°Flat gives the most in every season",
+    ],
+    ["custom", { panel_direction: "custom", panel_azimuth: 210 }, {}, "Best panel angle to 210°, southwest"],
+    [
+      "below the equator",
+      {},
+      { latitude: -33.87, longitude: 151.21 },
+      "Best panel angle to the north 55°Winter 20°Spring 5°Summer 41°Autumn 29°All year",
+    ],
+  ]) {
+    await withCard(`angle ${name}`, { show_panel_angle: true, ...config }, { now: NOW, home }, 1100, async (page) => {
+      const got = (await angle(page)).replace(/° /g, "°");
+      check(`the best angle: ${name}`, got.replace(/(\d+°)(\S)/g, "$1$2").includes(want), got);
+      const here = await page.evaluate(
+        () => (window.card.shadowRoot.querySelector(".angles [aria-current]") || { textContent: "" }).textContent,
+      );
+      const season = { south: "Winter", "below the equator": "Summer" }[name];
+      if (season) check(`the present season is marked: ${name}`, here.includes(season), here);
+    });
+  }
+  await withCard("angle off", {}, {}, 1100, async (page) =>
+    check("the best angle is off by default", !(await text(page, "#main")).includes("angle")),
+  );
+}
+
 async function testHeader() {
   await withCard("header", EXTRA, {}, 1100, async (page) => {
     check("every extra view has a button", (await tabs(page)) === "[Dashboard],Traces,Data,API,Help", await tabs(page));
@@ -236,7 +518,7 @@ async function testHeader() {
       );
     }
     await open(page, "dashboard");
-    check("the dashboard is back", (await text(page, "#sum")).includes("55.4"));
+    check("the dashboard is back", (await text(page, "#sum")).includes("55.40"));
     await page.evaluate(() => window.card.shadowRoot.querySelector('[data-v="traces"]').focus());
     await page.keyboard.press("Enter");
     await setStates(page, { battery_power: -790 });
@@ -267,7 +549,7 @@ async function testHeader() {
   });
   await withCard("no summary", { show_summary: false }, {}, 1100, async (page) => {
     const head = await text(page, "#head");
-    check("without the summary, the header has the charge", head.endsWith("Charging 800 W 55.4 %"), head);
+    check("without the summary, the header has the charge", head.endsWith("Charging 800 W 55.40 %"), head);
     await open(page, "traces");
     check("but only on the dashboard", (await text(page, "#head")) === "Dynamis Dashboard Traces");
   });
@@ -322,11 +604,11 @@ async function testDischarging() {
     inverter_power: -640,
   });
   await withCard("discharging", EXTRA, { states }, 1100, async (page) => {
-    const sum = await text(page, "#sum");
+    const say = await text(page, ".say");
     check(
-      "summary shows discharging and the reserve",
-      /Discharging 700 W At the reserve at 14:14, in 3 h 29 min/.test(sum),
-      sum,
+      "the time until the reserve",
+      say === "At the reserve at 14:14 Discharging with 700 W, 3 h 29 min to go",
+      say,
     );
     const main = await text(page, "#main");
     check(
@@ -350,29 +632,36 @@ async function testDischarging() {
 async function testStandby() {
   const states = battery({ battery_operating_state: "Standby", battery_power: 0, inverter_efficiency: "unknown" });
   await withCard("standby", EXTRA, { states }, 1100, async (page) => {
-    const sum = await text(page, "#sum");
+    const say = () => text(page, ".say");
     check(
       "the footer shows the last change, not the last request",
       (await text(page, "#foot")).startsWith("Last change"),
     );
-    check("standby shows no power and no end time", /Standby$/.test(sum), sum);
+    check(
+      "standby shows no power and no end time",
+      (await say()) === "Standby No power in or out of the battery",
+      await say(),
+    );
     await open(page, "data");
     const efficiency = (await calculated(page))["System efficiency"];
     check("standby has no efficiency", efficiency === "–", efficiency);
     await open(page, "dashboard");
     await setStates(page, { battery_power: -26, pv_output: 59, ac_input: 0, ac_output: 0 });
-    const low = await text(page, "#sum");
-    check("a battery that charges a little is not on standby", /Charging 26 W Full in more than 24 h$/.test(low), low);
+    const low = "Full in more than 24 h Charging with 26 W";
+    check("a battery that charges a little is not on standby", (await say()) === low, await say());
     check("the power agrees with the state", (await part(page, "to_battery")) === "To battery 26 W");
     await setStates(page, { battery_operating_state: "Charging", battery_power: -3 });
-    check("no power is standby, whatever the battery reports", /Standby$/.test(await text(page, "#sum")));
+    check("no power is standby, whatever the battery reports", (await say()).startsWith("Standby"));
     await setStates(page, { battery_power: 30, ac_output: 20 });
-    const out = await text(page, "#sum");
-    check(
-      "a long time until the reserve has no end time",
-      /Discharging 30 W At the reserve in more than 24 h$/.test(out),
-      out,
-    );
+    const out = "At the reserve in more than 24 h Discharging with 30 W";
+    check("a long time until the reserve has no end time", (await say()) === out, await say());
+    await setStates(page, { battery_soc_high_precision: 100, battery_power: -40 });
+    check("a full battery says so", (await say()) === "Fully charged Charging with 40 W", await say());
+    await setStates(page, { battery_power: 0, pv_output: 300 });
+    check("then the sun can feed the home", (await say()) === "Fully charged The sun feeds the home", await say());
+    check("a full battery has no decimals", (await text(page, ".soc")) === "100%", await text(page, ".soc"));
+    await setStates(page, { battery_soc_high_precision: 99.996 });
+    check("an almost full battery is not 100", (await text(page, ".soc")) === "99.99%", await text(page, ".soc"));
   });
 }
 
@@ -769,7 +1058,7 @@ async function testUnavailable() {
       (await text(page, "#main")).startsWith("The battery does not answer"),
     );
     await setStates(page, battery());
-    check("the card comes back by itself", (await text(page, "#sum")).includes("55.4"));
+    check("the card comes back by itself", (await text(page, "#sum")).includes("55.40"));
   });
   await withCard("no sensors", {}, { states: {} }, 1100, async (page) => {
     const main = await text(page, "#main");
@@ -789,7 +1078,7 @@ async function testUnavailable() {
       check("no NaN, null, or undefined in the tables", !bad.test(await text(page)), await text(page));
       await open(page, "dashboard");
       const sum = await text(page, "#sum");
-      check("the summary falls back to the rounded charge", sum.includes("55 % Charging"), sum);
+      check("the summary falls back to the rounded charge", sum.startsWith("55% Charging 800 W"), sum);
       check("no NaN, null, or undefined in the text", !bad.test(await text(page)), await text(page));
     },
   );
@@ -884,9 +1173,9 @@ async function testCalculated() {
     check("an old battery has no life left", got["Battery life left"] === "0 d");
     check("no panel performance without a value of its sensor", got["Solar panel performance"] === undefined);
     await open(page, "dashboard");
-    check("without the capacity there is no end time", (await text(page, "#sum")).endsWith("Charging 800 W"));
+    check("without the capacity there is no end time", (await text(page, ".say")) === "Charging 800 W");
     await setStates(page, { battery_power: 700 });
-    check("also while the battery discharges", (await text(page, "#sum")).endsWith("Discharging 700 W"));
+    check("also while the battery discharges", (await text(page, ".say")) === "Discharging 700 W");
   });
 }
 
@@ -894,39 +1183,63 @@ async function testAverage() {
   const at = async (page, time, changes = {}) => {
     await page.clock.setFixedTime(new Date(`2026-12-27T${time}+01:00`));
     await setStates(page, { battery_charging_daily_kwh: Math.random(), ...changes });
-    return text(page, "#sum");
+    return text(page, ".say");
   };
   await withCard("average", {}, {}, 1100, async (page) => {
     const first = await at(page, "10:45:30", { battery_power: -200 });
     check(
       "the end time stays when the power changes",
-      first.endsWith("Charging 200 W Full at 13:45, in 2 h 59 min"),
+      first === "Full at 13:45 Charging with 200 W, 2 h 59 min to go",
       first,
     );
     const minute = await at(page, "10:46:00");
-    check("the first minutes use the average until then", minute.endsWith("Full at 15:34, in 4 h 48 min"), minute);
+    check(
+      "the first minutes use the average until then",
+      minute.startsWith("Full at 15:34 ") && minute.endsWith(", 4 h 48 min to go"),
+      minute,
+    );
     for (const t of ["10:47:00", "10:48:00", "10:49:00"]) await at(page, t);
     const five = await at(page, "10:50:00");
-    check("after five minutes the average is complete", five.endsWith("Full at 20:04, in 9 h 14 min"), five);
+    check(
+      "after five minutes the average is complete",
+      five.startsWith("Full at 20:04 ") && five.endsWith(", 9 h 14 min to go"),
+      five,
+    );
     for (const t of ["10:51:00", "10:52:00"]) await at(page, t);
     await at(page, "10:52:00", { battery_power: -800 });
     for (const t of ["10:53:00", "10:54:00"]) await at(page, t);
     const same = await at(page, "10:54:30");
-    check("the end time stays for five minutes", same.endsWith("Charging 800 W Full at 20:04, in 9 h 9 min"), same);
+    check("the end time stays for five minutes", same === "Full at 20:04 Charging with 800 W, 9 h 9 min to go", same);
     const next = await at(page, "10:55:00");
-    check("then it follows the average of five minutes", next.endsWith("Full at 15:12, in 4 h 17 min"), next);
+    check(
+      "then it follows the average of five minutes",
+      next.startsWith("Full at 15:12 ") && next.endsWith(", 4 h 17 min to go"),
+      next,
+    );
     const turn = await at(page, "10:55:10", { battery_power: 700 });
-    check("a change to discharging counts at once", turn.endsWith("At the reserve at 14:25, in 3 h 29 min"), turn);
+    check(
+      "a change to discharging counts at once",
+      turn.startsWith("At the reserve at 14:25 ") && turn.endsWith(", 3 h 29 min to go"),
+      turn,
+    );
     const reserve = await at(page, "10:55:20", { backup_reserve_soc: 50 });
-    check("a new reserve counts at once", reserve.endsWith("At the reserve at 11:20, in 25 min"), reserve);
+    check(
+      "a new reserve counts at once",
+      reserve.startsWith("At the reserve at 11:20 ") && reserve.endsWith(", 25 min to go"),
+      reserve,
+    );
   });
   const history = [
     [400, -100],
     [200, -700],
   ];
   await withCard("average from the history", {}, { history }, 1100, async (page) => {
-    const sum = await text(page, "#sum");
-    check("the history gives the average at once", sum.endsWith("Full at 15:33, in 4 h 48 min"), sum);
+    const sum = await text(page, ".say");
+    check(
+      "the history gives the average at once",
+      sum.startsWith("Full at 15:33 ") && sum.endsWith(", 4 h 48 min to go"),
+      sum,
+    );
     const asked = await page.evaluate(() => `${window.asked.type} ${window.asked.entity_ids}`);
     check(
       "the card only asks for the power of the battery",
@@ -1810,7 +2123,8 @@ async function testLayout() {
     [320, EXTRA, "compact", "tall"],
     [320, { ...EXTRA, show_summary: false }, "compact", "tall"],
     [1100, { kiosk: true }, "large", "wide"],
-    [900, { packs: 1 }, "regular", "wide"],
+    [900, { packs: 1, show_panel_angle: true }, "regular", "wide"],
+    [320, { show_panel_angle: true }, "compact", "tall"],
     [1276, { ...DATA, kiosk: true }, "large", "wide"],
     [1500, { ...EXTRA, kiosk: true }, "large", "wide"],
     [1700, { kiosk: true }, "kiosk", "wide"],
@@ -1827,7 +2141,9 @@ async function testLayout() {
             flow: root.dataset.flow,
             over: document.body.scrollWidth - window.innerWidth,
             names: [
-              ...window.card.shadowRoot.querySelectorAll(".dash :is(h3,.ml,.row,.temp,.can,.cell,.ph3),.brand,.hs"),
+              ...window.card.shadowRoot.querySelectorAll(
+                ".dash :is(h3,.ml,.row,.temp,.can,.cell,.ph3),.brand,.hs,.soc,.facts>div,.facts,.say",
+              ),
             ].filter((e) => e.scrollWidth > e.clientWidth + 1).length,
           };
         });
@@ -1875,6 +2191,8 @@ async function testConfig() {
   const bad = await page.evaluate(() => {
     const list = [
       { view: "graph" },
+      { panel_direction: "up" },
+      { panel_azimuth: 360 },
       { view: "api" },
       { packs: 6 },
       { time_format: "13" },
@@ -1951,6 +2269,14 @@ async function testEditor() {
   await act('[data-b="show_data"]');
   check("the serial numbers belong to the view Data", without && !(await serials()) && (await last()).show_data);
   const shut = await page.evaluate(() => window.ed.shadowRoot.querySelectorAll('.sec:not([data-open="true"])').length);
+  const azimuth = () => page.evaluate(() => window.ed.shadowRoot.querySelector('[data-n="panel_azimuth"]').disabled);
+  const before3 = await azimuth();
+  await page.evaluate(() => {
+    const el = window.ed.shadowRoot.querySelector('[data-s="panel_direction"]');
+    el.value = "custom";
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  check("the direction in degrees belongs to a direction of your own", before3 && !(await azimuth()));
   check("every section of the editor starts open", shut === 0, String(shut));
   await act('[data-b="show_header"]');
   const off = await page.evaluate(() => window.ed.shadowRoot.querySelector('[data-t="title"]').disabled);
@@ -2009,6 +2335,8 @@ async function testEditor() {
   const tests = [
     testDashboard,
     testTiles,
+    testStreet,
+    testSky,
     testHeader,
     testDischarging,
     testStandby,
@@ -2033,7 +2361,9 @@ async function testEditor() {
     testConfig,
     testEditor,
   ];
-  for (const test of tests) await test();
+  // Names of tests, such as `testStreet testSky`, run only those.
+  const names = process.argv.slice(2);
+  for (const test of tests) if (!names.length || names.includes(test.name)) await test();
   console.log(failed ? `\n${failed} check(s) failed` : "\nAll checks passed");
   process.exit(failed ? 1 : 0);
 })();

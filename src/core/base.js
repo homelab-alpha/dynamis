@@ -14,6 +14,9 @@
  *     entity_prefix            First part of the entity ids, `sensor.indevolt_api_` by default.
  *     packs                    auto (default: the packs that report values) | 0 to 5: battery packs next to the main
  *                              unit.
+ *     panel_direction          south (default; north below the equator) | southeast_southwest | east_west | custom: the side
+ *                              to which the solar panels look, for the clouds and the best angle.
+ *     panel_azimuth            The direction in degrees with `custom`: 0 is north, 90 east, 180 south (default), 270 west.
  *   Header
  *     show_header, title       The logo and the title (default `Dynamis`).
  *   View
@@ -23,11 +26,14 @@
  *     show_api                 The view with the API keys, to look something up (false by default).
  *     show_help                The view that explains the words of the card (false by default).
  *   Elements
- *     show_summary             Charge, state, and the time that remains, on the Dashboard. When it is off, the header has
- *                              the charge and the state.
+ *     show_summary             The charge and the street of today, at the top of the Dashboard. When it is off, the header
+ *                              has the charge and the state.
+ *     show_sun, show_moon      The sun by day and the moon at night, next to the charge (true by default).
+ *     show_yesterday           The street of yesterday behind that of today (true by default).
  *     show_stats               The three tiles at the bottom of the Dashboard: the solar inputs, the energy of today, and
  *                              the efficiency and life.
  *     show_energy_chart        The bars above the energy of today (true by default).
+ *     show_panel_angle         The best angle of the solar panels in each season (false by default).
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
  *     resolution_today         1min (default) | 5min | 15min: the steps in which today starts.
@@ -76,7 +82,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.3";
+const DYNAMIS_VERSION = "0.13.0.4";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -94,6 +100,8 @@ const DYNAMIS_LINE_SIZES = ["small", "medium", "large"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
 /** Per display mode: the scale of the text and the padding in px, the same as `--s` and `--pad` in the CSS. */
 const DYNAMIS_SCALE = { compact: [1, 16], regular: [1, 20], large: [1.25, 28], kiosk: [1.5, 32] };
+/** The side to which the solar panels look. */
+const DYNAMIS_DIRECTIONS = ["south", "southeast_southwest", "east_west", "custom"];
 const DYNAMIS_PACKS = ["auto", "0", "1", "2", "3", "4", "5"];
 /** The first part of a sensor entity id: `sensor.` and lowercase letters, digits, and underscores. */
 const DYNAMIS_PREFIX = /^sensor\.[a-z0-9_]+$/;
@@ -127,6 +135,7 @@ const DYNAMIS_DRAG_PX = 8;
 const DYNAMIS_ZOOM_PX = 72;
 /** Options with a number: lowest and highest value, and whether it must be a whole number. */
 const DYNAMIS_NUMBERS = {
+  panel_azimuth: { min: 0, max: 359, int: true },
   bar_opacity: { min: 0, max: 100, int: true },
   line_opacity: { min: 0, max: 100, int: true },
   limit_cell_spread: { min: 0.001, max: 1, int: false },

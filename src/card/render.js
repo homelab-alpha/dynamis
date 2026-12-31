@@ -38,8 +38,10 @@ class DynamisCardRender {
     const traces = view === "traces";
     const dashboard = view === "dashboard";
     // The charge and the state belong to the Dashboard. The other views have the room for themselves.
-    this._put("sum", c.show_summary && dashboard ? this._summaryHtml(m) : "");
-    if (dashboard && c.show_stats) this._loadToday();
+    // Without the buttons of the views there is no way back from the traces.
+    this._hasViews = this._tabsHtml() !== "";
+    if (dashboard && (c.show_summary || c.show_stats)) this._loadToday();
+    this._put("sum", c.show_summary && dashboard ? this._streetTile(m) : "");
     if (traces) {
       this._loadDays();
       this._loadTraces();
@@ -113,7 +115,7 @@ class DynamisCardRender {
       `<div class="hs"><span class="hw" role="status">${warning}</span>` +
       (alone
         ? `<span class="ht">${this._th(m.state)}${watt}</span><span class="lvl" aria-hidden="true">` +
-          `<span style="width:${level}%"></span></span><b>${this._num(m.soc, m.socDec)} %</b>`
+          `<span style="width:${level}%"></span></span><b>${this._charge(m.soc, m.socDec)} %</b>`
         : "") +
       `</div>`
     );
@@ -126,29 +128,6 @@ class DynamisCardRender {
     return (
       `<div class="status" role="status">${dynamisIcon("warn")}<div class="st">${this._th("st_" + status)}</div>` +
       `<div class="sd">${this._th(`st_${status}_d`, { id })}</div></div>`
-    );
-  }
-
-  _summaryHtml(m) {
-    const stored =
-      m.stored !== null ? ` · ${this._th("stored", { a: this._num(m.stored, 2), b: this._num(m.capacity, 2) })}` : "";
-    const icon = { charging: "arrowUp", discharging: "arrowDown", standby: "flat" }[m.state];
-    const watt = m.state === "standby" || m.power === null ? "" : ` ${this._num(m.power)} W`;
-    let left = "";
-    if (m.minutes > DYNAMIS_LONG_MIN) {
-      left = `<span class="unit">${this._th(m.state === "charging" ? "full_later" : "reserve_later")}</span>`;
-    } else if (m.minutes) {
-      const t = this._moment(new Date(m.end));
-      left = `<span class="unit">${this._th(m.state === "charging" ? "full_at" : "reserve_at", {
-        t,
-        d: this._dur(m.minutes),
-      })}</span>`;
-    }
-    return (
-      `<div class="cap">${this._th("now")} ${dynamisEsc(this._time(new Date()))}</div>` +
-      `<div class="price"><span class="big">${this._num(m.soc, m.socDec)}</span><span class="unit">%${stored}</span></div>` +
-      `<div class="chips"><span class="badge b-${m.state}">${dynamisIcon(icon)}${this._th(m.state)}${watt}</span>` +
-      `${left}</div>`
     );
   }
 }

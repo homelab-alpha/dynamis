@@ -4,6 +4,9 @@ const DYNAMIS_DEFAULTS = {
   // Sensors
   entity_prefix: "sensor.indevolt_api_",
   packs: "auto",
+  // Solar panels
+  panel_direction: "south",
+  panel_azimuth: 180,
   // Header
   show_header: true,
   title: "Dynamis",
@@ -15,8 +18,12 @@ const DYNAMIS_DEFAULTS = {
   show_help: false,
   // Elements
   show_summary: true,
+  show_sun: true,
+  show_moon: true,
+  show_yesterday: true,
   show_stats: true,
   show_energy_chart: true,
+  show_panel_angle: false,
   // Traces
   period: "day",
   resolution_today: "1min",
@@ -125,7 +132,7 @@ const DYNAMIS_TABLES = {
     ["battery_operating_state", 6001],
     ["battery_power", 6000, "W", 0],
     ["battery_soc_total", 6002, "%", 0],
-    ["battery_soc_high_precision", 9405, "%", 1],
+    ["battery_soc_high_precision", 9405, "%", 2],
     ["battery_capacity", 142, "kWh", 2],
     ["master_battery_dod", 9001, "%", 0],
   ],
@@ -271,6 +278,59 @@ const DYNAMIS_TOK = {
     extra: "#7bd0f9",
   },
 };
+/** The colors of the street: its blocks (`b`), those of yesterday (`y`), the light, the clouds, and the ground. */
+const DYNAMIS_TOK_STREET = {
+  light: {
+    pool: "#ffffff",
+    "pool-edge": "#eceef3",
+    floor: "#d3d6de",
+    "b-top": "#ffffff",
+    "b-front": "#d9dce4",
+    "b-side": "#bcc0cb",
+    "b-edge": "#ffffff",
+    "y-top": "#d5d8e0",
+    "y-front": "#b9bdc8",
+    "y-side": "#a3a8b5",
+    "y-edge": "#eceef3",
+    "y-window": "#9399a8",
+    window: "#b06a00",
+    "window-next": "#6fae86",
+    lamp: "#1b8f46",
+    "lamp-now": "#111214",
+    halo: "#f5f6f9",
+    "c-line": "#f3f4f8",
+    "c-thin": "#b9c4d6",
+    "c-gray": "#9ba7bb",
+    "c-far": "#8a94a7",
+    "c-dark": "#66718a",
+    moon: "#494f5e",
+  },
+  dark: {
+    pool: "#33353b",
+    "pool-edge": "#222327",
+    floor: "#404249",
+    "b-top": "#6a6d76",
+    "b-front": "#43464e",
+    "b-side": "#2a2c31",
+    "b-edge": "#a0a3ad",
+    "y-top": "#50535b",
+    "y-front": "#34363d",
+    "y-side": "#25272b",
+    "y-edge": "#858891",
+    "y-window": "#1b1c20",
+    window: "#ffd98a",
+    "window-next": "#3b7a53",
+    lamp: "#30d158",
+    "lamp-now": "#ffffff",
+    halo: "#202226",
+    "c-line": "#26282d",
+    "c-thin": "#eef1f7",
+    "c-gray": "#c3cad7",
+    "c-far": "#6d7686",
+    "c-dark": "#98a2b4",
+    moon: "#494f5e",
+  },
+};
 const DYNAMIS_HA_VARS = {
   label: "--primary-text-color",
   label2: "--secondary-text-color",
@@ -279,7 +339,7 @@ const DYNAMIS_HA_VARS = {
 
 /** Token stylesheet; Home Assistant theme variables override text and surface colors in `auto` mode. */
 function dynamisTokens(scheme, auto) {
-  const t = DYNAMIS_TOK[scheme] || DYNAMIS_TOK.light;
+  const t = { ...(DYNAMIS_TOK[scheme] || DYNAMIS_TOK.light), ...DYNAMIS_TOK_STREET[scheme] };
   const val = (k) => (auto && DYNAMIS_HA_VARS[k] ? `var(${DYNAMIS_HA_VARS[k]},${t[k]})` : t[k]);
   return `.dynamis,.ed{${Object.keys(t)
     .map((k) => `--${k}:${val(k)}`)

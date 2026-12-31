@@ -409,6 +409,12 @@ there. Turn on **Data**, **API**, and **Help** in the visual editor, or with
 
 **Dashboard** is one screen with all present values:
 
+- the charge, the energy in the battery, and the time at which the battery is
+  full or at its reserve;
+- the street of today: a house for each hour, as high as the charge of that
+  hour. Two lit windows are 10%. The faint green houses are the hours to come,
+  and the dark street behind it is yesterday;
+- the sun by day, and the moon at night;
 - the power that goes in and out, each with its total;
 - a tile for the main unit and for each battery pack, with the voltage of both
   cells, the state of charge (SoC), the health (SoH), the depth of discharge
@@ -580,53 +586,59 @@ without any option:
 type: custom:dynamis-card
 ```
 
-| Option                   | Default                | What it does                                                                                                  |
-| :----------------------- | :--------------------- | :------------------------------------------------------------------------------------------------------------ |
-| `entity_prefix`          | `sensor.indevolt_api_` | The first part of the entity IDs of the sensors                                                               |
-| `packs`                  | `auto`                 | `auto` shows the packs that report values; `0` to `5` sets the number                                         |
-| `show_header`            | `true`                 | The logo and the title                                                                                        |
-| `title`                  | `Dynamis`              | The title of the card                                                                                         |
-| `view`                   | `dashboard`            | The view in which the card starts: `dashboard`, `traces`, or `data`                                           |
-| `show_data`              | `false`                | The view **Data**, with a table of every sensor                                                               |
-| `show_serials`           | `false`                | The serial numbers in that view                                                                               |
-| `show_api`               | `false`                | The view **API**, with the numbers of the interfaces                                                          |
-| `show_help`              | `false`                | The view **Help**, with the words of the card                                                                 |
-| `show_summary`           | `true`                 | The charge, the state, and the time that remains, on the Dashboard. When it is off, the header has the charge |
-| `show_stats`             | `true`                 | The three tiles at the bottom of the Dashboard: solar inputs, energy, and life                                |
-| `show_energy_chart`      | `true`                 | The bars above the energy of today                                                                            |
-| `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                                       |
-| `resolution_today`       | `1min`                 | The step in which today starts: `1min`, `5min`, or `15min`                                                    |
-| `resolution_other_days`  | `5min`                 | The step in which another day starts: `1min`, `5min`, or `15min`                                              |
-| `chart_style`            | `bars`                 | `bars`, or `line` for lines in all charts                                                                     |
-| `calendar_value`         | `discharged`           | The energy of each day in the calendar: `discharged`, `charged`, or `solar`                                   |
-| `show_mppt`              | `false`                | Every solar input (MPPT) that gave power, next to the total                                                   |
-| `show_hour_grid`         | `false`                | Vertical lines at the hours or days in the charts                                                             |
-| `show_now_marker`        | `true`                 | The line at the present moment, with its label                                                                |
-| `show_extremes`          | `false`                | Labels at the highest and the lowest cell voltage and temperature                                             |
-| `show_average_line`      | `false`                | The average cell voltage and temperature of the part that shows, with its value                               |
-| `average_line_size`      | `medium`               | The thickness of that line: `small`, `medium`, or `large`                                                     |
-| `show_legend`            | `true`                 | The names and values above each chart                                                                         |
-| `show_controls`          | `true`                 | All buttons of the card; the next four options hide one group                                                 |
-| `show_view_button`       | `true`                 | The buttons Dashboard and Traces, and those of the extra views                                                |
-| `show_period_button`     | `true`                 | The arrows and the calendar of the traces                                                                     |
-| `show_resolution_button` | `true`                 | The buttons for the step of the traces                                                                        |
-| `show_chart_type_button` | `false`                | The buttons for bars or a line                                                                                |
-| `bar_opacity`            | `100`                  | The opacity of the bars in %; `0` shows only their outline                                                    |
-| `line_opacity`           | `60`                   | The opacity of the area below a line in %; `0` shows only the line                                            |
-| `limit_cell_spread`      | `0.03`                 | Orange: a cell this many volts or more from the median of all cells                                           |
-| `limit_charge_spread`    | `5`                    | Orange: a pack this many % or more from the median charge of all packs                                        |
-| `limit_health_low`       | `80`                   | Orange: a pack with a health below this %                                                                     |
-| `limit_temperature_low`  | `5`                    | Orange: a pack at this temperature in °C or colder                                                            |
-| `limit_temperature_high` | `45`                   | Orange: a pack at this temperature in °C or warmer                                                            |
-| `limit_electronics_high` | `60`                   | Orange: the MOSFETs of a pack at this temperature in °C or warmer                                             |
-| `time_format`            | `auto`                 | `auto` follows your Home Assistant profile; or `12` or `24`                                                   |
-| `axis_am_pm`             | `false`                | AM and PM below the charts, with a 12-hour clock                                                              |
-| `axis_minutes`           | `false`                | `00:00` in place of `00` below the charts                                                                     |
-| `color_scheme`           | `auto`                 | `auto` follows the Home Assistant theme; or `light` or `dark`                                                 |
-| `display_mode_desktop`   | `auto`                 | `auto`, `compact`, or `regular` on desktop and laptop. Auto is compact below 720 px                           |
-| `display_mode_touch`     | `auto`                 | The same values, on tablet and smartphone                                                                     |
-| `kiosk`                  | `false`                | The card is on a kiosk or wall display. It is then larger on a wide screen                                    |
-| `pixel_shift`            | `false`                | Moves the card slightly to prevent burn-in on wall displays                                                   |
+| Option                   | Default                | What it does                                                                                               |
+| :----------------------- | :--------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `entity_prefix`          | `sensor.indevolt_api_` | The first part of the entity IDs of the sensors                                                            |
+| `packs`                  | `auto`                 | `auto` shows the packs that report values; `0` to `5` sets the number                                      |
+| `show_header`            | `true`                 | The logo and the title                                                                                     |
+| `title`                  | `Dynamis`              | The title of the card                                                                                      |
+| `view`                   | `dashboard`            | The view in which the card starts: `dashboard`, `traces`, or `data`                                        |
+| `show_data`              | `false`                | The view **Data**, with a table of every sensor                                                            |
+| `show_serials`           | `false`                | The serial numbers in that view                                                                            |
+| `show_api`               | `false`                | The view **API**, with the numbers of the interfaces                                                       |
+| `show_help`              | `false`                | The view **Help**, with the words of the card                                                              |
+| `show_summary`           | `true`                 | The charge and the street of today, at the top of the Dashboard. When it is off, the header has the charge |
+| `show_sun`               | `true`                 | The sun by day, next to the charge. The clouds follow the solar power                                      |
+| `show_moon`              | `true`                 | The moon at night, with its real phase                                                                     |
+| `show_yesterday`         | `true`                 | The street of yesterday, behind the street of today                                                        |
+| `show_stats`             | `true`                 | The three tiles at the bottom of the Dashboard: solar inputs, energy, and life                             |
+| `show_energy_chart`      | `true`                 | The bars above the energy of today                                                                         |
+| `show_panel_angle`       | `false`                | The best angle of the solar panels in each season, below the solar inputs                                  |
+| `panel_direction`        | `south`                | The side to which the panels look: `south`, `southeast_southwest`, `east_west`, or `custom`                |
+| `panel_azimuth`          | `180`                  | That side in degrees, with `custom`: `0` is north, `90` east, `180` south, and `270` west                  |
+| `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                                    |
+| `resolution_today`       | `1min`                 | The step in which today starts: `1min`, `5min`, or `15min`                                                 |
+| `resolution_other_days`  | `5min`                 | The step in which another day starts: `1min`, `5min`, or `15min`                                           |
+| `chart_style`            | `bars`                 | `bars`, or `line` for lines in all charts                                                                  |
+| `calendar_value`         | `discharged`           | The energy of each day in the calendar: `discharged`, `charged`, or `solar`                                |
+| `show_mppt`              | `false`                | Every solar input (MPPT) that gave power, next to the total                                                |
+| `show_hour_grid`         | `false`                | Vertical lines at the hours or days in the charts                                                          |
+| `show_now_marker`        | `true`                 | The line at the present moment, with its label                                                             |
+| `show_extremes`          | `false`                | Labels at the highest and the lowest cell voltage and temperature                                          |
+| `show_average_line`      | `false`                | The average cell voltage and temperature of the part that shows, with its value                            |
+| `average_line_size`      | `medium`               | The thickness of that line: `small`, `medium`, or `large`                                                  |
+| `show_legend`            | `true`                 | The names and values above each chart                                                                      |
+| `show_controls`          | `true`                 | All buttons of the card; the next four options hide one group                                              |
+| `show_view_button`       | `true`                 | The buttons Dashboard and Traces, and those of the extra views                                             |
+| `show_period_button`     | `true`                 | The arrows and the calendar of the traces                                                                  |
+| `show_resolution_button` | `true`                 | The buttons for the step of the traces                                                                     |
+| `show_chart_type_button` | `false`                | The buttons for bars or a line                                                                             |
+| `bar_opacity`            | `100`                  | The opacity of the bars in %; `0` shows only their outline                                                 |
+| `line_opacity`           | `60`                   | The opacity of the area below a line in %; `0` shows only the line                                         |
+| `limit_cell_spread`      | `0.03`                 | Orange: a cell this many volts or more from the median of all cells                                        |
+| `limit_charge_spread`    | `5`                    | Orange: a pack this many % or more from the median charge of all packs                                     |
+| `limit_health_low`       | `80`                   | Orange: a pack with a health below this %                                                                  |
+| `limit_temperature_low`  | `5`                    | Orange: a pack at this temperature in °C or colder                                                         |
+| `limit_temperature_high` | `45`                   | Orange: a pack at this temperature in °C or warmer                                                         |
+| `limit_electronics_high` | `60`                   | Orange: the MOSFETs of a pack at this temperature in °C or warmer                                          |
+| `time_format`            | `auto`                 | `auto` follows your Home Assistant profile; or `12` or `24`                                                |
+| `axis_am_pm`             | `false`                | AM and PM below the charts, with a 12-hour clock                                                           |
+| `axis_minutes`           | `false`                | `00:00` in place of `00` below the charts                                                                  |
+| `color_scheme`           | `auto`                 | `auto` follows the Home Assistant theme; or `light` or `dark`                                              |
+| `display_mode_desktop`   | `auto`                 | `auto`, `compact`, or `regular` on desktop and laptop. Auto is compact below 720 px                        |
+| `display_mode_touch`     | `auto`                 | The same values, on tablet and smartphone                                                                  |
+| `kiosk`                  | `false`                | The card is on a kiosk or wall display. It is then larger on a wide screen                                 |
+| `pixel_shift`            | `false`                | Moves the card slightly to prevent burn-in on wall displays                                                |
 
 The options of older versions that are gone have no effect any more. You can
 remove them: `mode`, `show_mode_button`, `display_mode_kiosk`,
@@ -657,12 +669,45 @@ not make it jump. In the first minutes this can be every minute. A change
 between charging and discharging, or a new reserve, counts at once. The card
 reads the power of the last minutes from the history of Home Assistant.
 
-When a value is missing, the card shows no time. Above 24 hours the summary
-shows no end time, because the sun and the use of power change too much.
+When a value is missing, the card shows no time. Above 24 hours there is no end
+time, because the sun and the use of power change too much.
 
 The power of the battery also decides whether the card shows charging,
 discharging, or standby. With little sun the battery itself reports standby
 while it charges; the data view shows that state too.
+
+#### Sun, Moon, and Clouds
+
+The card calculates the place of the sun and the moon, and the phase of the
+moon, with the time and the location of your Home Assistant. It asks no weather
+service. Without a location there is no sun, no moon, and no best angle.
+
+The clouds come from your own solar panels. The card compares their power of the
+last ten minutes with the power that a clear sky gives with the sun at that
+place:
+
+| Part of a clear sky | The card shows |
+| :------------------ | :------------- |
+| 70% or more         | Sunny          |
+| 45% to 70%          | Few clouds     |
+| 28% to 45%          | Half cloudy    |
+| 12% to 28%          | Cloudy         |
+| Less than 12%       | Heavy clouds   |
+
+- The clouds need the installed power of the panels in the
+  [settings of the integration](#adjust-dynamis-to-your-system).
+- Set the direction of the panels with `panel_direction`. Below the equator,
+  `south` is north by itself.
+- In doubt the sky is sunny: with a full battery, with a sun that is too low,
+  and without the installed power. Shade on the panels looks like clouds.
+
+#### Best Panel Angle
+
+The best angle is the one that gives the most energy in a season with a clear
+sky, in the direction of your panels. The angle for the whole year is an
+estimate from weather data of places north of the equator. South of the equator
+the card uses the same estimate, and that is not verified. The card does not
+know the shade on your roof or the weather in a season.
 
 ### Values That Stand Out
 

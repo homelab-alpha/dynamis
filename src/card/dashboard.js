@@ -3,8 +3,6 @@
 
 class DynamisCardDashboard {
   _dashboardHtml(m) {
-    // Without the buttons of the views there is no way back from the traces.
-    this._hasViews = this._tabsHtml() !== "";
     const tiles = m.packs.map((p, k) => this._packTile(p, k, m.packs.length));
     if (this._config.show_stats) tiles.push(this._inputsTile(m), this._energyTile(), this._lifeTile(m));
     // With two tiles in a row, the last one of an odd number takes the whole row.
@@ -158,7 +156,8 @@ class DynamisCardDashboard {
     const performance = this._val("solar_panels_performance");
     if (performance !== null)
       rows.push(this._line(this._th("panel_performance"), `${this._num(performance)} %`, "solar_panels_performance"));
-    return this._tileHtml("third list", this._th("t_mppt"), rows.join(""));
+    const angles = this._config.show_panel_angle ? this._anglesHtml() : "";
+    return this._tileHtml("third list", this._th("t_mppt"), rows.join("") + angles);
   }
 
   /** The energy of today, below a chart with the energy into and out of the battery in each hour. */

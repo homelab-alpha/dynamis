@@ -1,40 +1,91 @@
-// The energy of today in hours, and the highest power of a solar input, from the statistics of Home Assistant. Mixed into
-// DynamisCard (see card/assemble.js).
+// Today and yesterday from the statistics of Home Assistant: the charge of each hour for the street, the energy of each
+// hour, the highest power of a solar input, and the performance of the panels. Mixed into DynamisCard (see
+// card/assemble.js).
 
 class DynamisCardToday {
   /**
-   * Reads the statistics of five minutes since midnight, once for every five minutes. The last answer stays until the
-   * next one is there. Without statistics the Dashboard has no bars.
+   * Reads the statistics of five minutes since the midnight of yesterday, once for every five minutes. The last answer
+   * stays until the next one is there. Without statistics, the Dashboard has no houses of the past and no bars.
    */
   _loadToday() {
     const now = this._ymd(new Date());
-    const start = this._midnight(now);
-    const end = this._midnight(this._addDays(now, 1));
+    const [before, start, end] = [-1, 0, 1].map((n) => this._midnight(this._addDays(now, n)));
     // Home Assistant makes the statistics just after every step.
     const key = [start, Math.floor((Date.now() - 10000) / DYNAMIS_STEP_MS), this._config.entity_prefix].join("|");
     if (this._now24 && this._now24.start !== start) this._now24 = null;
     if (this._askedToday === key) return;
     this._askedToday = key;
+    const names = {
+      into: "battery_charging_total_kwh",
+      out: "battery_discharging_total_kwh",
+      soc: "battery_soc_high_precision",
+      whole: "battery_soc_total",
+      sun: "solar_panels_performance",
+    };
     const inputs = [1, 2, 3, 4].map((n) => this._id(`mppt_${n}_power`));
-    const [into, out] = ["battery_charging_total_kwh", "battery_discharging_total_kwh"].map((n) => this._id(n));
-    this._statistics([into, out, ...inputs], "5minute", start, end, ["change", "max"])
+    const ids = [...Object.values(names).map((n) => this._id(n)), ...inputs];
+    this._statistics(ids, "5minute", before, end, ["change", "max", "mean"])
       .then((rows) => {
         if (this._askedToday !== key) return;
-        // A day can have 23 or 25 hours.
-        const count = Math.round((end - start) / DYNAMIS_HOUR_MS);
-        const hours = (id) => {
-          const list = new Array(count).fill(0);
-          for (const row of (rows && rows[id]) || []) {
-            const k = Math.floor((dynamisMs(row.start) - start) / DYNAMIS_HOUR_MS);
-            if (k >= 0 && k < count && Number.isFinite(row.change)) list[k] += Math.max(0, row.change);
-          }
-          return list;
-        };
-        const best = inputs.flatMap((id) => ((rows && rows[id]) || []).map((row) => row.max || 0));
-        this._now24 = { start, into: hours(into), out: hours(out), best: best.reduce((a, b) => Math.max(a, b), 0) };
+        this._now24 = this._todayData(rows || {}, names, inputs, { before, start, end });
         this._update();
       })
       // The next step of five minutes tries again.
       .catch(() => {});
+  }
+
+  _todayData(rows, names, inputs, { before, start, end }) {
+    const of = (name) =>
+      (rows[this._id(names[name])] || []).map((row) => ({ ...row, t: dynamisMs(row.start) })).sort((a, b) => a.t - b.t);
+    // A day can have 23 or 25 hours.
+    const count = Math.round((end - start) / DYNAMIS_HOUR_MS);
+    const energy = (name) => {
+      const list = new Array(count).fill(0);
+      for (const { t, change } of of(name)) {
+        const k = Math.floor((t - start) / DYNAMIS_HOUR_MS);
+        if (k >= 0 && k < count && Number.isFinite(change)) list[k] += Math.max(0, change);
+      }
+      return list;
+    };
+    const known = (list) => list.filter((row) => Number.isFinite(row.mean));
+    const precise = known(of("soc"));
+    const charge = precise.length ? precise : known(of("whole"));
+    /** The average charge of each hour on the clock, or null without data. */
+    const hours = (from, to) => {
+      const [sum, n] = [new Array(24).fill(0), new Array(24).fill(0)];
+      const clock = new Map();
+      for (const { t, mean } of charge) {
+        if (t < from || t >= to) continue;
+        // A quarter, because some time zones differ half an hour.
+        const k = Math.floor(t / (3 * DYNAMIS_STEP_MS));
+        if (!clock.has(k)) clock.set(k, this._parts(new Date(t)).hour);
+        sum[clock.get(k)] += mean;
+        n[clock.get(k)] += 1;
+      }
+      return sum.map((v, k) => (n[k] ? v / n[k] : null));
+    };
+    const sun = known(of("sun"));
+    const best = inputs.flatMap((id) =>
+      (rows[id] || []).filter((row) => dynamisMs(row.start) >= start).map((row) => row.max || 0),
+    );
+    return {
+      start,
+      into: energy("into"),
+      out: energy("out"),
+      soc: hours(start, end),
+      socYesterday: hours(before, start),
+      best: best.reduce((a, b) => Math.max(a, b), 0),
+      /** The charge of yesterday at the same time on the clock, or null. */
+      sameTime: (now) => {
+        const t = before + (now - start);
+        const row = charge.find((x) => x.t <= t && t < x.t + DYNAMIS_STEP_MS && x.t < start);
+        return row ? row.mean : null;
+      },
+      /** The performance of the panels in the last ten minutes, or null when the last statistics are older. */
+      performance: (now) => {
+        const last = sun.filter((x) => x.t >= now - 4 * DYNAMIS_STEP_MS).slice(-2);
+        return last.length ? last.reduce((a, x) => a + x.mean, 0) / last.length : null;
+      },
+    };
   }
 }

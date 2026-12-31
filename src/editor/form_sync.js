@@ -51,7 +51,8 @@ class DynamisCardEditorSync {
     });
     // Rows that depend on another option are greyed out and inert while it is off.
     root.querySelectorAll(".er[data-dep]").forEach((row) => {
-      const off = !this._val(row.dataset.dep);
+      const value = this._val(row.dataset.dep);
+      const off = row.dataset.is ? value !== row.dataset.is : !value;
       row.classList.toggle("off", off);
       row.querySelectorAll("input,select,button").forEach((el) => (el.disabled = off));
     });

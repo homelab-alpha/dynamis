@@ -11,6 +11,8 @@ dynamisMix(
   DynamisCardControls,
   DynamisCardRender,
   DynamisCardToday,
+  DynamisCardSky,
+  DynamisCardStreet,
   DynamisCardDashboard,
   DynamisCardTables,
   DynamisCardReference,

@@ -19,6 +19,9 @@
  *     entity_prefix            First part of the entity ids, `sensor.indevolt_api_` by default.
  *     packs                    auto (default: the packs that report values) | 0 to 5: battery packs next to the main
  *                              unit.
+ *     panel_direction          south (default; north below the equator) | southeast_southwest | east_west | custom: the side
+ *                              to which the solar panels look, for the clouds and the best angle.
+ *     panel_azimuth            The direction in degrees with `custom`: 0 is north, 90 east, 180 south (default), 270 west.
  *   Header
  *     show_header, title       The logo and the title (default `Dynamis`).
  *   View
@@ -28,11 +31,14 @@
  *     show_api                 The view with the API keys, to look something up (false by default).
  *     show_help                The view that explains the words of the card (false by default).
  *   Elements
- *     show_summary             Charge, state, and the time that remains, on the Dashboard. When it is off, the header has
- *                              the charge and the state.
+ *     show_summary             The charge and the street of today, at the top of the Dashboard. When it is off, the header
+ *                              has the charge and the state.
+ *     show_sun, show_moon      The sun by day and the moon at night, next to the charge (true by default).
+ *     show_yesterday           The street of yesterday behind that of today (true by default).
  *     show_stats               The three tiles at the bottom of the Dashboard: the solar inputs, the energy of today, and
  *                              the efficiency and life.
  *     show_energy_chart        The bars above the energy of today (true by default).
+ *     show_panel_angle         The best angle of the solar panels in each season (false by default).
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     period                   day (default) | week | month | year: the period in which the traces start.
  *     resolution_today         1min (default) | 5min | 15min: the steps in which today starts.
@@ -81,7 +87,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.3";
+const DYNAMIS_VERSION = "0.13.0.4";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -99,6 +105,8 @@ const DYNAMIS_LINE_SIZES = ["small", "medium", "large"];
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];
 /** Per display mode: the scale of the text and the padding in px, the same as `--s` and `--pad` in the CSS. */
 const DYNAMIS_SCALE = { compact: [1, 16], regular: [1, 20], large: [1.25, 28], kiosk: [1.5, 32] };
+/** The side to which the solar panels look. */
+const DYNAMIS_DIRECTIONS = ["south", "southeast_southwest", "east_west", "custom"];
 const DYNAMIS_PACKS = ["auto", "0", "1", "2", "3", "4", "5"];
 /** The first part of a sensor entity id: `sensor.` and lowercase letters, digits, and underscores. */
 const DYNAMIS_PREFIX = /^sensor\.[a-z0-9_]+$/;
@@ -132,6 +140,7 @@ const DYNAMIS_DRAG_PX = 8;
 const DYNAMIS_ZOOM_PX = 72;
 /** Options with a number: lowest and highest value, and whether it must be a whole number. */
 const DYNAMIS_NUMBERS = {
+  panel_azimuth: { min: 0, max: 359, int: true },
   bar_opacity: { min: 0, max: 100, int: true },
   line_opacity: { min: 0, max: 100, int: true },
   limit_cell_spread: { min: 0.001, max: 1, int: false },
@@ -150,6 +159,9 @@ const DYNAMIS_DEFAULTS = {
   // Sensors
   entity_prefix: "sensor.indevolt_api_",
   packs: "auto",
+  // Solar panels
+  panel_direction: "south",
+  panel_azimuth: 180,
   // Header
   show_header: true,
   title: "Dynamis",
@@ -161,8 +173,12 @@ const DYNAMIS_DEFAULTS = {
   show_help: false,
   // Elements
   show_summary: true,
+  show_sun: true,
+  show_moon: true,
+  show_yesterday: true,
   show_stats: true,
   show_energy_chart: true,
+  show_panel_angle: false,
   // Traces
   period: "day",
   resolution_today: "1min",
@@ -271,7 +287,7 @@ const DYNAMIS_TABLES = {
     ["battery_operating_state", 6001],
     ["battery_power", 6000, "W", 0],
     ["battery_soc_total", 6002, "%", 0],
-    ["battery_soc_high_precision", 9405, "%", 1],
+    ["battery_soc_high_precision", 9405, "%", 2],
     ["battery_capacity", 142, "kWh", 2],
     ["master_battery_dod", 9001, "%", 0],
   ],
@@ -417,6 +433,59 @@ const DYNAMIS_TOK = {
     extra: "#7bd0f9",
   },
 };
+/** The colors of the street: its blocks (`b`), those of yesterday (`y`), the light, the clouds, and the ground. */
+const DYNAMIS_TOK_STREET = {
+  light: {
+    pool: "#ffffff",
+    "pool-edge": "#eceef3",
+    floor: "#d3d6de",
+    "b-top": "#ffffff",
+    "b-front": "#d9dce4",
+    "b-side": "#bcc0cb",
+    "b-edge": "#ffffff",
+    "y-top": "#d5d8e0",
+    "y-front": "#b9bdc8",
+    "y-side": "#a3a8b5",
+    "y-edge": "#eceef3",
+    "y-window": "#9399a8",
+    window: "#b06a00",
+    "window-next": "#6fae86",
+    lamp: "#1b8f46",
+    "lamp-now": "#111214",
+    halo: "#f5f6f9",
+    "c-line": "#f3f4f8",
+    "c-thin": "#b9c4d6",
+    "c-gray": "#9ba7bb",
+    "c-far": "#8a94a7",
+    "c-dark": "#66718a",
+    moon: "#494f5e",
+  },
+  dark: {
+    pool: "#33353b",
+    "pool-edge": "#222327",
+    floor: "#404249",
+    "b-top": "#6a6d76",
+    "b-front": "#43464e",
+    "b-side": "#2a2c31",
+    "b-edge": "#a0a3ad",
+    "y-top": "#50535b",
+    "y-front": "#34363d",
+    "y-side": "#25272b",
+    "y-edge": "#858891",
+    "y-window": "#1b1c20",
+    window: "#ffd98a",
+    "window-next": "#3b7a53",
+    lamp: "#30d158",
+    "lamp-now": "#ffffff",
+    halo: "#202226",
+    "c-line": "#26282d",
+    "c-thin": "#eef1f7",
+    "c-gray": "#c3cad7",
+    "c-far": "#6d7686",
+    "c-dark": "#98a2b4",
+    moon: "#494f5e",
+  },
+};
 const DYNAMIS_HA_VARS = {
   label: "--primary-text-color",
   label2: "--secondary-text-color",
@@ -425,7 +494,7 @@ const DYNAMIS_HA_VARS = {
 
 /** Token stylesheet; Home Assistant theme variables override text and surface colors in `auto` mode. */
 function dynamisTokens(scheme, auto) {
-  const t = DYNAMIS_TOK[scheme] || DYNAMIS_TOK.light;
+  const t = { ...(DYNAMIS_TOK[scheme] || DYNAMIS_TOK.light), ...DYNAMIS_TOK_STREET[scheme] };
   const val = (k) => (auto && DYNAMIS_HA_VARS[k] ? `var(${DYNAMIS_HA_VARS[k]},${t[k]})` : t[k]);
   return `.dynamis,.ed{${Object.keys(t)
     .map((k) => `--${k}:${val(k)}`)
@@ -1029,6 +1098,168 @@ function dynamisCurve(pts) {
   );
 }
 
+// --- src/core/astronomy.js ---
+
+// The positions of the sun and the moon, the phase of the moon, and the best angle of solar panels, with the usual short
+// formulas. They need no internet and no other integration. A spot is { lat, lon } in degrees. The height of the sun is
+// right to a quarter of a degree, and that of the moon to one degree.
+
+const DYNAMIS_RAD = Math.PI / 180;
+/** The height at which the sun and the moon rise and set: the upper edge is on the horizon, with the bend of the air. */
+const DYNAMIS_SUN_LEVEL = -0.833;
+const DYNAMIS_MOON_LEVEL = -0.83;
+
+/** Right ascension and declination of a place in the sky, from its longitude and latitude along the path of the sun. */
+function dynamisEquator(l, b) {
+  const tilt = 23.4397 * DYNAMIS_RAD;
+  return {
+    ra: Math.atan2(Math.sin(l) * Math.cos(tilt) - Math.tan(b) * Math.sin(tilt), Math.cos(l)),
+    dec: Math.asin(Math.sin(b) * Math.cos(tilt) + Math.cos(b) * Math.sin(tilt) * Math.sin(l)),
+  };
+}
+
+/** Days since the first of January 2000 at noon, UTC. */
+function dynamisDays(ms) {
+  return ms / 86400000 - 10957.5;
+}
+
+function dynamisSunCoords(ms) {
+  const d = dynamisDays(ms);
+  const m = (357.5291 + 0.98560028 * d) * DYNAMIS_RAD;
+  const c = (1.9148 * Math.sin(m) + 0.02 * Math.sin(2 * m) + 0.0003 * Math.sin(3 * m)) * DYNAMIS_RAD;
+  const lon = m + c + 102.9372 * DYNAMIS_RAD + Math.PI;
+  return { ...dynamisEquator(lon, 0), lon };
+}
+
+function dynamisMoonCoords(ms) {
+  const d = dynamisDays(ms);
+  const m = (134.963 + 13.064993 * d) * DYNAMIS_RAD;
+  const f = (93.272 + 13.22935 * d) * DYNAMIS_RAD;
+  const mean = 218.316 + 13.176396 * d;
+  // The angle between the moon and the sun, and the place of the earth on its path. They pull the moon a little.
+  const far = (297.85 + 12.190749 * d) * DYNAMIS_RAD;
+  const sun = (357.5291 + 0.98560028 * d) * DYNAMIS_RAD;
+  const more =
+    6.289 * Math.sin(m) +
+    1.274 * Math.sin(2 * far - m) +
+    0.658 * Math.sin(2 * far) +
+    0.214 * Math.sin(2 * m) -
+    0.186 * Math.sin(sun) -
+    0.114 * Math.sin(2 * f);
+  const lat = 5.128 * Math.sin(f) + 0.281 * Math.sin(m + f) + 0.278 * Math.sin(m - f) + 0.173 * Math.sin(2 * far - f);
+  const lon = (mean + more) * DYNAMIS_RAD;
+  return { ...dynamisEquator(lon, lat * DYNAMIS_RAD), lon };
+}
+
+/** The height above the horizon and the compass direction (180 is south) in degrees, for someone on a spot. */
+function dynamisPlace({ ra, dec }, ms, { lat, lon }) {
+  const h = (280.16 + 360.9856235 * dynamisDays(ms) + lon) * DYNAMIS_RAD - ra;
+  const phi = lat * DYNAMIS_RAD;
+  const west = Math.atan2(Math.sin(h), Math.cos(h) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi));
+  return {
+    alt: Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(h)) / DYNAMIS_RAD,
+    az: (((west / DYNAMIS_RAD + 180) % 360) + 360) % 360,
+  };
+}
+
+function dynamisSunAt(ms, spot) {
+  return dynamisPlace(dynamisSunCoords(ms), ms, spot);
+}
+
+/** The moon is so near that it stands almost one degree lower than from the middle of the earth. */
+function dynamisMoonAt(ms, spot) {
+  const p = dynamisPlace(dynamisMoonCoords(ms), ms, spot);
+  return { ...p, alt: p.alt - 0.95 * Math.cos(p.alt * DYNAMIS_RAD) };
+}
+
+/** The phase of the moon from 0 (new) to 1, with 0.5 for the full moon, and its number from 0 to 7. */
+function dynamisMoonPhase(ms) {
+  const turn = (dynamisMoonCoords(ms).lon - dynamisSunCoords(ms).lon) / (2 * Math.PI);
+  const phase = ((turn % 1) + 1) % 1;
+  return { phase, grows: phase < 0.5, n: Math.round(phase * 8) % 8 };
+}
+
+/** How far the lit side of the moon turns, in degrees, so that it looks at the sun. */
+function dynamisMoonTilt(moon, sun, grows) {
+  const away = (sun.az - moon.az) * DYNAMIS_RAD;
+  const [m, s] = [moon.alt * DYNAMIS_RAD, sun.alt * DYNAMIS_RAD];
+  // The direction to the sun: 0 is up, and 90 is to the right for someone who looks at the moon.
+  const y = Math.cos(m) * Math.sin(s) - Math.sin(m) * Math.cos(s) * Math.cos(away);
+  const to = Math.atan2(Math.sin(away) * Math.cos(s), y) / DYNAMIS_RAD;
+  return grows ? to - 90 : to + 90;
+}
+
+/** The light of the sun through the air, from 0 to 1. A low sun shines through more air. */
+function dynamisSunLight(alt) {
+  const air = 1 / (Math.sin(alt * DYNAMIS_RAD) + 0.50572 * (6.07995 + alt) ** -1.6364);
+  return 0.7 ** (air ** 0.678);
+}
+
+/**
+ * The power that solar panels can give with a clear sky and the sun at this place, as a part of the installed power. The
+ * panels have a common angle. With more `sides`, in degrees, the worst one counts: in doubt, the sky is clear.
+ */
+function dynamisClearPower({ alt, az }, sides) {
+  if (alt <= 0) return 0;
+  const [tilt, h] = [36 * DYNAMIS_RAD, alt * DYNAMIS_RAD];
+  const front = sides.map((side) =>
+    Math.max(0, Math.sin(h) * Math.cos(tilt) + Math.cos(h) * Math.cos((az - side) * DYNAMIS_RAD) * Math.sin(tilt)),
+  );
+  return 0.8 * 1.35 * dynamisSunLight(alt) * (Math.min(...front) + 0.05 * (1 + Math.cos(tilt)));
+}
+
+/** The seasons north of the equator, with their first month from 0. They start on the first day of a month. */
+const DYNAMIS_SEASONS = [
+  ["winter", 11],
+  ["spring", 2],
+  ["summer", 5],
+  ["autumn", 8],
+];
+
+/** The number of the season of a month in DYNAMIS_SEASONS. South of the equator, the seasons turn around. */
+function dynamisSeason(month, lat) {
+  return (Math.floor(((month + 1) % 12) / 3) + (lat < 0 ? 2 : 0)) % 4;
+}
+
+/**
+ * The best fixed angle of panels that look to the direction `to`, in degrees from flat, for some days with a clear sky.
+ * It adds the light of the sun, weaker when the sun is low, and a tenth of it from the sky around it.
+ */
+function dynamisBestAngle(days, to, spot) {
+  const light = [];
+  for (const day of days) {
+    for (let i = 0; i < 72; i += 1) {
+      const p = dynamisSunAt(day + i * 1200000, spot);
+      if (p.alt <= 0) continue;
+      const h = p.alt * DYNAMIS_RAD;
+      light.push([Math.sin(h), Math.cos(h) * Math.cos((p.az - to) * DYNAMIS_RAD), dynamisSunLight(p.alt)]);
+    }
+  }
+  let best = [0, 0];
+  for (let angle = 0; angle <= 90; angle += 1) {
+    const [c, s] = [Math.cos(angle * DYNAMIS_RAD), Math.sin(angle * DYNAMIS_RAD)];
+    const energy = light.reduce((e, [up, front, w]) => e + w * (Math.max(0, up * c + front * s) + 0.05 * (1 + c)), 0);
+    if (energy > best[1]) best = [angle, energy];
+  }
+  return best[0];
+}
+
+/**
+ * The best angle in each season, in the order of DYNAMIS_SEASONS, and for the whole year. The year comes from a formula
+ * that is made with weather data north of the equator (Jacobson and Jadhav, 2018). It is for panels that look to the
+ * equator; for another direction it changes as much as the angle for a clear sky does.
+ */
+function dynamisAngles(to, spot, year) {
+  const days = (month, count) => Array.from({ length: count }, (_, i) => Date.UTC(year, month, 5 + i * 10));
+  const months = DYNAMIS_SEASONS.map(([, month]) => (spot.lat < 0 ? (month + 6) % 12 : month));
+  const seasons = months.map((month) => dynamisBestAngle(days(month, 9), to, spot));
+  const lat = Math.abs(spot.lat);
+  const formula = 1.3793 + lat * (1.2011 + lat * (-0.014404 + lat * 0.000080509));
+  const clear = dynamisBestAngle(days(0, 36), spot.lat < 0 ? 0 : 180, spot);
+  const all = clear ? Math.round((formula * dynamisBestAngle(days(0, 36), to, spot)) / clear) : 0;
+  return { seasons, all };
+}
+
 // --- src/i18n/en/card.js ---
 
 // English texts of the card. Keys with `s_` translate a state of a sensor, keys with `r_` label a table row.
@@ -1037,9 +1268,8 @@ const DYNAMIS_I18N_EN = {
   today: "Today",
   now: "Now",
   updated: "Last change {t}",
-  stored: "{a} of {b} kWh",
-  full_at: "Full at {t}, in {d}",
-  reserve_at: "At the reserve at {t}, in {d}",
+  full_at: "Full at {t}",
+  reserve_at: "At the reserve at {t}",
   full_later: "Full in more than 24 h",
   reserve_later: "At the reserve in more than 24 h",
   dur_hm: "{h} h {m} min",
@@ -1115,6 +1345,49 @@ const DYNAMIS_I18N_EN = {
   tr_none: "No data for this period.",
   tr_failed: "The history could not be read. The card tries again.",
   solar: "Solar",
+  is_full: "Fully charged",
+  charging_with: "Charging with {w} W",
+  discharging_with: "Discharging with {w} W",
+  to_go: "{d} to go",
+  no_power: "No power in or out of the battery",
+  sun_home: "The sun feeds the home",
+  same_time: "at this time",
+  in_battery: "In the battery",
+  of_all: "of {a}",
+  above_reserve: "above reserve",
+  street_name: "The charge of each hour of today as a street of houses, in front of the houses of yesterday",
+  sky_0: "Sunny",
+  sky_1: "Few clouds",
+  sky_2: "Half cloudy",
+  sky_3: "Cloudy",
+  sky_4: "Heavy clouds",
+  moon_0: "New moon",
+  moon_1: "Waxing crescent",
+  moon_2: "First quarter",
+  moon_3: "Waxing gibbous",
+  moon_4: "Full moon",
+  moon_5: "Waning gibbous",
+  moon_6: "Last quarter",
+  moon_7: "Waning crescent",
+  best_angle: "Best panel angle",
+  to_wind: "to the {w}",
+  to_degrees: "to {n}°, {w}",
+  to_southeast_southwest: "to the southeast or southwest",
+  to_east_west: "to the east or west",
+  wind_0: "north",
+  wind_1: "northeast",
+  wind_2: "east",
+  wind_3: "southeast",
+  wind_4: "south",
+  wind_5: "southwest",
+  wind_6: "west",
+  wind_7: "northwest",
+  winter: "Winter",
+  spring: "Spring",
+  summer: "Summer",
+  autumn: "Autumn",
+  all_year: "All year",
+  flat_best: "Flat gives the most in every season",
   power_in: "Power in",
   power_out: "Power out",
   from_battery: "From battery",
@@ -1442,9 +1715,8 @@ const DYNAMIS_I18N_NL = {
   today: "Vandaag",
   now: "Nu",
   updated: "Laatste wijziging {t}",
-  stored: "{a} van {b} kWh",
-  full_at: "Vol om {t}, over {d}",
-  reserve_at: "Op de reserve om {t}, over {d}",
+  full_at: "Vol om {t}",
+  reserve_at: "Op de reserve om {t}",
   full_later: "Vol over meer dan 24 uur",
   reserve_later: "Op de reserve over meer dan 24 uur",
   dur_hm: "{h} u {m} min",
@@ -1520,6 +1792,49 @@ const DYNAMIS_I18N_NL = {
   tr_none: "Geen gegevens voor deze periode.",
   tr_failed: "De geschiedenis kan niet worden gelezen. De kaart probeert het opnieuw.",
   solar: "Zon",
+  is_full: "Volledig geladen",
+  charging_with: "Laadt met {w} W",
+  discharging_with: "Ontlaadt met {w} W",
+  to_go: "nog {d}",
+  no_power: "Geen vermogen in of uit de accu",
+  sun_home: "De zon voedt het huis",
+  same_time: "op dit moment",
+  in_battery: "In de accu",
+  of_all: "van {a}",
+  above_reserve: "boven de reserve",
+  street_name: "De lading van elk uur van vandaag als een straat met huizen, voor de huizen van gisteren",
+  sky_0: "Zonnig",
+  sky_1: "Licht bewolkt",
+  sky_2: "Half bewolkt",
+  sky_3: "Bewolkt",
+  sky_4: "Zwaar bewolkt",
+  moon_0: "Nieuwe maan",
+  moon_1: "Wassende sikkel",
+  moon_2: "Eerste kwartier",
+  moon_3: "Wassende maan",
+  moon_4: "Volle maan",
+  moon_5: "Afnemende maan",
+  moon_6: "Laatste kwartier",
+  moon_7: "Afnemende sikkel",
+  best_angle: "Beste hoek van de panelen",
+  to_wind: "naar het {w}",
+  to_degrees: "naar {n}°, {w}",
+  to_southeast_southwest: "naar het zuidoosten of zuidwesten",
+  to_east_west: "naar het oosten of westen",
+  wind_0: "noord",
+  wind_1: "noordoost",
+  wind_2: "oost",
+  wind_3: "zuidoost",
+  wind_4: "zuid",
+  wind_5: "zuidwest",
+  wind_6: "west",
+  wind_7: "noordwest",
+  winter: "Winter",
+  spring: "Lente",
+  summer: "Zomer",
+  autumn: "Herfst",
+  all_year: "Hele jaar",
+  flat_best: "Plat geeft in elk seizoen het meest",
   power_in: "Vermogen in",
   power_out: "Vermogen uit",
   from_battery: "Van de accu",
@@ -1890,8 +2205,6 @@ const DYNAMIS_I18N = {
 
 /** Original inline icons: 24 px grid, 1.75 stroke, round caps and joins. */
 const DYNAMIS_ICONS = {
-  arrowUp: '<path d="M12 19V5.5M6.5 11 12 5.5 17.5 11"/>',
-  arrowDown: '<path d="M12 5v13.5M6.5 13 12 18.5 17.5 13"/>',
   flat: '<path d="M5 12h14"/>',
   left: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
   right: '<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>',
@@ -1989,11 +2302,12 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
   --ha-card-border-radius:22px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.07);overflow:hidden;overflow:clip}
 .dynamis{--font:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;--pad:16px;
   --s:1;--gap:16px;--ease:cubic-bezier(.22,1,.36,1);--hair:1px;--r-card:14px;
-  --t-large:calc(2.125rem * var(--s));--t-t1:calc(1.75rem * var(--s));--t-t2:calc(1.375rem * var(--s));
+  --t-t1:calc(1.75rem * var(--s));--t-t2:calc(1.375rem * var(--s));
   --t-t3:calc(1.25rem * var(--s));--t-head:calc(1.0625rem * var(--s));--t-sub:calc(.9375rem * var(--s));
   --t-foot:calc(.8125rem * var(--s));--t-c1:calc(.75rem * var(--s));
   --t-total:calc(1.5rem * var(--s));--t-title:calc(1.1875rem * var(--s));--t-value:calc(1.0625rem * var(--s));
-  --t-label:calc(.875rem * var(--s));
+  --t-label:calc(.875rem * var(--s));--t-row:calc(.9375rem * var(--s));--t-body:calc(1rem * var(--s));
+  --t-when:calc(1.375rem * var(--s));--t-soc:calc(4.5rem * var(--s));
   display:flex;flex-direction:column;gap:var(--gap);padding:var(--pad);font-family:var(--font);
   font-size:var(--t-head);line-height:1.3;font-variant-numeric:tabular-nums;background:var(--surface);
   color:var(--label);-webkit-text-size-adjust:100%;transform:translate(var(--sx,0px),var(--sy,0px));
@@ -2034,18 +2348,6 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
   .tabs{order:3;flex:none;width:calc(100% + 24px);margin-inline:-12px}}
 @container (max-width:600px){.head{padding-block:10px 6px}.tabs button{padding:0 11px}.ht{display:none}}
 .cap{font-size:var(--t-sub);color:var(--label2)}
-.price{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-top:2px}
-.big{font-size:var(--t-large);font-weight:600;line-height:1.05;letter-spacing:-.02em}
-[data-mode="large"] .big{font-size:clamp(3.5rem,7cqi,6rem)}
-[data-mode="kiosk"] .big{font-size:clamp(4.5rem,9cqi,8rem)}
-.unit{font-size:var(--t-foot);color:var(--label2)}
-.chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px}
-.badge{display:inline-flex;align-items:center;gap:4px;min-height:calc(28px * var(--s));
-  padding:0 calc(10px * var(--s));border-radius:calc(14px * var(--s));
-  font-size:var(--t-foot);font-weight:600;color:var(--c);background:var(--fill);
-  background:color-mix(in srgb,var(--c) 12%,transparent)}
-.badge .ic{width:calc(16px * var(--s));height:calc(16px * var(--s))}
-.b-charging{--c:var(--green)}.b-discharging{--c:var(--home)}.b-standby{--c:var(--label2)}
 .ctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px}
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-inline-start:auto}
 .tools:empty{display:none}
@@ -2058,8 +2360,47 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 .flt:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
 [data-mode="compact"] .ctl,[data-mode="compact"] .tools{flex-direction:column;align-items:stretch;width:100%}
 
+/* The top of the Dashboard: the charge and the street. */
+.soft{color:var(--label2)}
+.tile.hero{padding:0;overflow:hidden;
+  background:radial-gradient(ellipse 62% 70% at 50% 62%,var(--pool),var(--pool-edge))}
+.ht0{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;padding:calc(16px * var(--s)) calc(22px * var(--s)) 0;
+  font-size:var(--t-row)}
+.soc{font-size:var(--t-soc);font-weight:600;line-height:.95;letter-spacing:-.045em}
+.soc small{margin-inline-start:.12em;font-size:.5em;letter-spacing:0}
+.wn{font-size:var(--t-when);font-weight:600;line-height:1.2}
+.say{flex:1 1 230px}.say .soft span{white-space:nowrap}
+.sky{flex:none;width:44px;height:44px}.sky svg{display:block}
+.sky .moon{fill:var(--moon)}
+.cloud{stroke:var(--c-line);stroke-width:.06;paint-order:stroke}
+.thin{fill:var(--c-thin)}.gray{fill:var(--c-gray)}.far{fill:var(--c-far)}.dark{fill:var(--c-dark)}
+.facts{display:flex;flex-wrap:wrap;gap:10px 34px;text-align:end}
+.street{display:block;width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit}
+button.street{cursor:pointer;-webkit-tap-highlight-color:transparent}button.street:focus-visible{outline-offset:-3px}
+.street svg{display:block;width:100%;height:auto}
+.street text{font-size:13px;fill:var(--label2)}
+.street .s-time{font-size:15px;font-weight:600;fill:var(--label);stroke:var(--halo);stroke-width:4px;
+  stroke-linejoin:round;paint-order:stroke}
+.s-pin{stroke:var(--label);stroke-width:1.5}.s-lines{fill:none;stroke:var(--floor)}
+.s-top{fill:var(--b-top)}.s-front{fill:var(--b-front)}.s-side{fill:var(--b-side)}.s-win{fill:var(--window)}
+.s-edge{fill:none;stroke:var(--b-edge);stroke-width:1.1;stroke-linejoin:round}
+.s-old .s-top{fill:var(--y-top)}.s-old .s-front{fill:var(--y-front)}.s-old .s-side{fill:var(--y-side)}
+.s-old .s-edge{stroke:var(--y-edge)}.s-old .s-win{fill:var(--y-window)}
+.s-next{opacity:.55}.s-next .s-win{fill:var(--window-next)}
+.s-light,.s-glow{fill:none;stroke:var(--lamp);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.s-glow{stroke-width:8;stroke-opacity:.2}.s-now :is(.s-light,.s-glow){stroke:var(--lamp-now)}
+@container (min-width:641px) and (max-width:980px){.ht0{gap:10px 26px}.say{flex-basis:165px}
+  .facts{flex:1 0 100%;gap:10px 40px;text-align:start}}
+@container (max-width:640px){.soc{font-size:calc(3.75rem * var(--s))}.ht0{gap:8px 20px;padding:14px 16px 0}.soc{flex:1}
+  .sky{order:1}.say{flex:1 0 100%;order:2}
+  .facts{order:3;flex:1 0 100%;justify-content:space-between;gap:10px 14px;text-align:start}
+  .facts .wn{font-size:var(--t-value)}}
+@container (max-width:400px){.facts{display:grid;grid-template-columns:repeat(3,auto);gap:8px}
+  .facts .soft{font-size:var(--t-foot)}.facts .wn{font-size:var(--t-row)}}
+
 /* The Dashboard: tiles on a grid of twelve columns. */
 .dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:calc(14px * var(--s))}
+#sum:not(:empty)~#main>.dash{margin-top:calc(14px * var(--s) - var(--gap))}
 .tile{grid-column:span 4;min-width:0;padding:calc(18px * var(--s));border-radius:18px;background:var(--group)}
 .tile.half{grid-column:span 6}.tile.whole,.tile.bal{grid-column:1/-1}
 .tile h3{margin:0;font-size:var(--t-title);font-weight:600;line-height:1.3;letter-spacing:-.01em}
@@ -2081,6 +2422,16 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 .row+.row,.list>.metric+.metric,.list>.metric+.row{border-top:1px solid var(--sep)}
 .dash .list>.metric{padding:7px 0 11px;font-size:var(--t-sub)}
 .list>:is(.rows,.metric):nth-child(2){margin-top:8px}
+.tile h4{margin:12px 0 0;font-size:var(--t-body);font-weight:600}.tile h4 small{font-size:var(--t-label);font-weight:400;
+  color:var(--label2)}
+.angles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0 0;padding:0;list-style:none;
+  font-size:var(--t-foot);text-align:center;color:var(--label2)}
+.angles li{padding:7px 0 6px;border-radius:10px}.angles li[aria-current]{background:var(--fill);color:var(--label)}
+.angles svg{display:block;width:38px;margin:0 auto 3px}.angles b{display:block;font-size:var(--t-body);color:var(--label)}
+.flat{display:flex;align-items:center;gap:10px;margin:10px 0 0;font-size:var(--t-row)}.flat svg{flex:none;width:42px}
+.flat b{font-size:var(--t-value)}
+.gr{fill:none;stroke:currentColor;stroke-opacity:.45;stroke-width:1.6}
+.pa{stroke:var(--solar);stroke-width:4;stroke-linecap:round}
 .dot{flex:none;width:11px;height:11px;border-radius:3px;background:var(--c)}
 .ph3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:14px}
 .dash .pw{padding:0;font-size:var(--t-sub);white-space:nowrap}
@@ -2324,8 +2675,8 @@ ${DYNAMIS_CSS_CTL}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.tile,.tw
   {box-shadow:inset 0 0 0 1px var(--label2)}}
-@media (forced-colors:active){.tabs button[aria-current]{border:2px solid Highlight}.tile,.tw,.meter,.can,.badge{border:1px solid CanvasText}.mk:not(.k-all,.k-same){outline:1px solid CanvasText}
-  .cps button{border:1px solid ButtonText}.cps button[aria-checked="true"]{border:2px solid Highlight}.meter span,.can span,.hours b,.dot,svg.c,.lk-i
+@media (forced-colors:active){.tabs button[aria-current]{border:2px solid Highlight}.tile,.tw,.meter,.can{border:1px solid CanvasText}.mk:not(.k-all,.k-same){outline:1px solid CanvasText}
+  .cps button{border:1px solid ButtonText}.cps button[aria-checked="true"]{border:2px solid Highlight}.meter span,.can span,.hours b,.dot,.street,.sky,.angles,svg.c,.lk-i
   {forced-color-adjust:none}}
 `;
 
@@ -2415,6 +2766,7 @@ class DynamisCard extends HTMLElement {
     oneOf("average_line_size", DYNAMIS_LINE_SIZES);
     oneOf("calendar_value", Object.keys(DYNAMIS_CALENDAR));
     oneOf("packs", DYNAMIS_PACKS);
+    oneOf("panel_direction", DYNAMIS_DIRECTIONS);
     oneOf("time_format", ["auto", "12", "24"]);
     oneOf("color_scheme", ["auto", "light", "dark"]);
     oneOf("display_mode_desktop", DYNAMIS_DISPLAY);
@@ -2434,6 +2786,8 @@ class DynamisCard extends HTMLElement {
 
     const old = this._config;
     this._config = { ...DYNAMIS_DEFAULTS, ...config };
+    // The options that the user chose, without the defaults.
+    this._chosen = config;
     if (!this._config.entity_prefix) this._config.entity_prefix = DYNAMIS_DEFAULTS.entity_prefix;
     if (
       !old ||
@@ -2979,7 +3333,7 @@ class DynamisCardModel {
     const v = (n) => this._val(n);
     const m = {};
     m.soc = v("battery_soc_high_precision");
-    m.socDec = 1;
+    m.socDec = 2;
     if (m.soc === null) {
       m.soc = v("battery_soc_total");
       m.socDec = 0;
@@ -3325,8 +3679,10 @@ class DynamisCardRender {
     const traces = view === "traces";
     const dashboard = view === "dashboard";
     // The charge and the state belong to the Dashboard. The other views have the room for themselves.
-    this._put("sum", c.show_summary && dashboard ? this._summaryHtml(m) : "");
-    if (dashboard && c.show_stats) this._loadToday();
+    // Without the buttons of the views there is no way back from the traces.
+    this._hasViews = this._tabsHtml() !== "";
+    if (dashboard && (c.show_summary || c.show_stats)) this._loadToday();
+    this._put("sum", c.show_summary && dashboard ? this._streetTile(m) : "");
     if (traces) {
       this._loadDays();
       this._loadTraces();
@@ -3400,7 +3756,7 @@ class DynamisCardRender {
       `<div class="hs"><span class="hw" role="status">${warning}</span>` +
       (alone
         ? `<span class="ht">${this._th(m.state)}${watt}</span><span class="lvl" aria-hidden="true">` +
-          `<span style="width:${level}%"></span></span><b>${this._num(m.soc, m.socDec)} %</b>`
+          `<span style="width:${level}%"></span></span><b>${this._charge(m.soc, m.socDec)} %</b>`
         : "") +
       `</div>`
     );
@@ -3415,71 +3771,462 @@ class DynamisCardRender {
       `<div class="sd">${this._th(`st_${status}_d`, { id })}</div></div>`
     );
   }
-
-  _summaryHtml(m) {
-    const stored =
-      m.stored !== null ? ` · ${this._th("stored", { a: this._num(m.stored, 2), b: this._num(m.capacity, 2) })}` : "";
-    const icon = { charging: "arrowUp", discharging: "arrowDown", standby: "flat" }[m.state];
-    const watt = m.state === "standby" || m.power === null ? "" : ` ${this._num(m.power)} W`;
-    let left = "";
-    if (m.minutes > DYNAMIS_LONG_MIN) {
-      left = `<span class="unit">${this._th(m.state === "charging" ? "full_later" : "reserve_later")}</span>`;
-    } else if (m.minutes) {
-      const t = this._moment(new Date(m.end));
-      left = `<span class="unit">${this._th(m.state === "charging" ? "full_at" : "reserve_at", {
-        t,
-        d: this._dur(m.minutes),
-      })}</span>`;
-    }
-    return (
-      `<div class="cap">${this._th("now")} ${dynamisEsc(this._time(new Date()))}</div>` +
-      `<div class="price"><span class="big">${this._num(m.soc, m.socDec)}</span><span class="unit">%${stored}</span></div>` +
-      `<div class="chips"><span class="badge b-${m.state}">${dynamisIcon(icon)}${this._th(m.state)}${watt}</span>` +
-      `${left}</div>`
-    );
-  }
 }
 
 // --- src/card/today.js ---
 
-// The energy of today in hours, and the highest power of a solar input, from the statistics of Home Assistant. Mixed into
-// DynamisCard (see card/assemble.js).
+// Today and yesterday from the statistics of Home Assistant: the charge of each hour for the street, the energy of each
+// hour, the highest power of a solar input, and the performance of the panels. Mixed into DynamisCard (see
+// card/assemble.js).
 
 class DynamisCardToday {
   /**
-   * Reads the statistics of five minutes since midnight, once for every five minutes. The last answer stays until the
-   * next one is there. Without statistics the Dashboard has no bars.
+   * Reads the statistics of five minutes since the midnight of yesterday, once for every five minutes. The last answer
+   * stays until the next one is there. Without statistics, the Dashboard has no houses of the past and no bars.
    */
   _loadToday() {
     const now = this._ymd(new Date());
-    const start = this._midnight(now);
-    const end = this._midnight(this._addDays(now, 1));
+    const [before, start, end] = [-1, 0, 1].map((n) => this._midnight(this._addDays(now, n)));
     // Home Assistant makes the statistics just after every step.
     const key = [start, Math.floor((Date.now() - 10000) / DYNAMIS_STEP_MS), this._config.entity_prefix].join("|");
     if (this._now24 && this._now24.start !== start) this._now24 = null;
     if (this._askedToday === key) return;
     this._askedToday = key;
+    const names = {
+      into: "battery_charging_total_kwh",
+      out: "battery_discharging_total_kwh",
+      soc: "battery_soc_high_precision",
+      whole: "battery_soc_total",
+      sun: "solar_panels_performance",
+    };
     const inputs = [1, 2, 3, 4].map((n) => this._id(`mppt_${n}_power`));
-    const [into, out] = ["battery_charging_total_kwh", "battery_discharging_total_kwh"].map((n) => this._id(n));
-    this._statistics([into, out, ...inputs], "5minute", start, end, ["change", "max"])
+    const ids = [...Object.values(names).map((n) => this._id(n)), ...inputs];
+    this._statistics(ids, "5minute", before, end, ["change", "max", "mean"])
       .then((rows) => {
         if (this._askedToday !== key) return;
-        // A day can have 23 or 25 hours.
-        const count = Math.round((end - start) / DYNAMIS_HOUR_MS);
-        const hours = (id) => {
-          const list = new Array(count).fill(0);
-          for (const row of (rows && rows[id]) || []) {
-            const k = Math.floor((dynamisMs(row.start) - start) / DYNAMIS_HOUR_MS);
-            if (k >= 0 && k < count && Number.isFinite(row.change)) list[k] += Math.max(0, row.change);
-          }
-          return list;
-        };
-        const best = inputs.flatMap((id) => ((rows && rows[id]) || []).map((row) => row.max || 0));
-        this._now24 = { start, into: hours(into), out: hours(out), best: best.reduce((a, b) => Math.max(a, b), 0) };
+        this._now24 = this._todayData(rows || {}, names, inputs, { before, start, end });
         this._update();
       })
       // The next step of five minutes tries again.
       .catch(() => {});
+  }
+
+  _todayData(rows, names, inputs, { before, start, end }) {
+    const of = (name) =>
+      (rows[this._id(names[name])] || []).map((row) => ({ ...row, t: dynamisMs(row.start) })).sort((a, b) => a.t - b.t);
+    // A day can have 23 or 25 hours.
+    const count = Math.round((end - start) / DYNAMIS_HOUR_MS);
+    const energy = (name) => {
+      const list = new Array(count).fill(0);
+      for (const { t, change } of of(name)) {
+        const k = Math.floor((t - start) / DYNAMIS_HOUR_MS);
+        if (k >= 0 && k < count && Number.isFinite(change)) list[k] += Math.max(0, change);
+      }
+      return list;
+    };
+    const known = (list) => list.filter((row) => Number.isFinite(row.mean));
+    const precise = known(of("soc"));
+    const charge = precise.length ? precise : known(of("whole"));
+    /** The average charge of each hour on the clock, or null without data. */
+    const hours = (from, to) => {
+      const [sum, n] = [new Array(24).fill(0), new Array(24).fill(0)];
+      const clock = new Map();
+      for (const { t, mean } of charge) {
+        if (t < from || t >= to) continue;
+        // A quarter, because some time zones differ half an hour.
+        const k = Math.floor(t / (3 * DYNAMIS_STEP_MS));
+        if (!clock.has(k)) clock.set(k, this._parts(new Date(t)).hour);
+        sum[clock.get(k)] += mean;
+        n[clock.get(k)] += 1;
+      }
+      return sum.map((v, k) => (n[k] ? v / n[k] : null));
+    };
+    const sun = known(of("sun"));
+    const best = inputs.flatMap((id) =>
+      (rows[id] || []).filter((row) => dynamisMs(row.start) >= start).map((row) => row.max || 0),
+    );
+    return {
+      start,
+      into: energy("into"),
+      out: energy("out"),
+      soc: hours(start, end),
+      socYesterday: hours(before, start),
+      best: best.reduce((a, b) => Math.max(a, b), 0),
+      /** The charge of yesterday at the same time on the clock, or null. */
+      sameTime: (now) => {
+        const t = before + (now - start);
+        const row = charge.find((x) => x.t <= t && t < x.t + DYNAMIS_STEP_MS && x.t < start);
+        return row ? row.mean : null;
+      },
+      /** The performance of the panels in the last ten minutes, or null when the last statistics are older. */
+      performance: (now) => {
+        const last = sun.filter((x) => x.t >= now - 4 * DYNAMIS_STEP_MS).slice(-2);
+        return last.length ? last.reduce((a, x) => a + x.mean, 0) / last.length : null;
+      },
+    };
+  }
+}
+
+// --- src/card/sky.js ---
+
+// The sun or the moon next to the charge, with the real height of the sun, the phase of the moon, and the clouds that the
+// solar power tells; and the best angle of the panels. Mixed into DynamisCard (see card/assemble.js).
+
+/** The least light for each kind of sky, as a part of the light with a clear sky: from sunny to heavy clouds. */
+const DYNAMIS_SKIES = [0.7, 0.45, 0.28, 0.12, 0];
+/** Per kind of sky: the place and the size of the sun, and the clouds with their place, their size, and their color. */
+const DYNAMIS_SKY_LOOKS = [
+  [[0, 0, 21], []],
+  [[-3, -3.5, 17], [[9, 11, 11, "thin"]]],
+  [[-6, -6.5, 15], [[4, 8, 16, "thin"]]],
+  [[-8, -9, 12], [[1, 5, 20, "gray"]]],
+  [null, [[6, -6, 15, "far"], [-1, 6, 20, "dark"]]],
+]; // prettier-ignore
+/** The dark spots on the moon: the place, the size, and how dark, for a moon with radius 1. */
+const DYNAMIS_SPOTS = [
+  [-0.34, -0.42, 0.3, 0.26, 0.3],
+  [0.2, -0.36, 0.22, 0.2, 0.34],
+  [0.42, -0.1, 0.24, 0.2, 0.32],
+  [-0.5, 0.02, 0.26, 0.36, 0.22],
+  [-0.2, 0.36, 0.24, 0.18, 0.22],
+  [0.64, 0.22, 0.12, 0.2, 0.2],
+  [0.1, 0.66, 0.1, 0.08, 0.2],
+];
+
+/** Two colors in one, `f` from 0 to 1. */
+function dynamisMixColor(a, b, f) {
+  const part = (c, i) => parseInt(c.slice(i, i + 2), 16);
+  const both = (i) => Math.round(part(a, i) * (1 - f) + part(b, i) * f);
+  return `#${[1, 3, 5].map((i) => both(i).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** The lit part of the moon as a path around 0, 0. */
+function dynamisMoonShape(r, { phase, grows }) {
+  const k = Math.cos(2 * Math.PI * phase);
+  const inner = grows === k > 0 ? 0 : 1;
+  return `M0 ${-r}A${r} ${r} 0 0 ${grows ? 1 : 0} 0 ${r}A${(Math.abs(k) * r).toFixed(2)} ${r} 0 0 ${inner} 0 ${-r}Z`;
+}
+
+class DynamisCardSky {
+  /** The location of Home Assistant, or null. It stays in the browser. */
+  _spot() {
+    const { latitude: lat, longitude: lon } = (this._hass && this._hass.config) || {};
+    return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
+  }
+
+  /** The direction of the panels in degrees, with 180 for the south. A pair of directions has two sides. */
+  _sides(spot) {
+    const c = this._config;
+    // Below the equator, panels look to the north unless the user chose a direction.
+    if (!this._chosen.panel_direction && spot.lat < 0) return [0];
+    return (
+      { south: [180], southeast_southwest: [135, 225], east_west: [90, 270] }[c.panel_direction] || [c.panel_azimuth]
+    );
+  }
+
+  /**
+   * The light of the sun, from 0 to 1: the performance of the panels as a part of what they can give with a clear sky.
+   * It is the average of ten minutes, so the clouds do not jump. In doubt the sky is clear: with a full battery, which can
+   * lower the solar power, with a sun that is too low to tell, and without the installed power of the panels.
+   */
+  _sunLight(m, sun, spot) {
+    const now = this._val("solar_panels_performance");
+    const last = this._now24 && this._now24.performance(Date.now());
+    const part = last === null || last === undefined ? now : last;
+    const most = dynamisClearPower(sun, this._sides(spot));
+    if (part === null || m.soc === null || m.soc >= 99.9 || most < 0.04) return 1;
+    return dynamisClamp(part / 100 / most, 0, 1);
+  }
+
+  /** The sun by day, or the moon at night while it is up. Without a location there is nothing to show. */
+  _skyHtml(m) {
+    const spot = this._spot();
+    const c = this._config;
+    if (!spot || (!c.show_sun && !c.show_moon)) return "";
+    const now = Date.now();
+    const sun = dynamisSunAt(now, spot);
+    // From 0 at the rise or the set to 1 when the sun or the moon is well up.
+    const up = (alt, level) => {
+      const k = dynamisClamp((alt - level) / 4, 0, 1);
+      return k * k * (3 - 2 * k);
+    };
+    if (sun.alt > DYNAMIS_SUN_LEVEL) {
+      if (!c.show_sun) return "";
+      const light = this._sunLight(m, sun, spot);
+      const sky = DYNAMIS_SKIES.findIndex((least) => light >= least);
+      return this._skyIcon(`sky_${sky}`, this._sunLook(sky, light, sun.alt), up(sun.alt, DYNAMIS_SUN_LEVEL));
+    }
+    const moon = dynamisMoonAt(now, spot);
+    // After the sunset the moon comes in the twilight, and it is gone at the sunrise.
+    const dark = dynamisClamp((DYNAMIS_SUN_LEVEL - sun.alt) / 5, 0, 1);
+    if (!c.show_moon || moon.alt <= DYNAMIS_MOON_LEVEL) return "";
+    const phase = dynamisMoonPhase(now);
+    const look = this._moonLook(phase, dynamisMoonTilt(moon, sun, phase.grows));
+    return this._skyIcon(`moon_${phase.n}`, look, dark * up(moon.alt, DYNAMIS_MOON_LEVEL));
+  }
+
+  _skyIcon(name, look, clear) {
+    const text = this._th(name);
+    return (
+      `<span class="sky"><svg width="44" height="44" viewBox="-22 -22 44 44" role="img" aria-label="${text}">` +
+      `<title>${text}</title><g opacity="${(0.25 + 0.75 * clear).toFixed(2)}">${look}</g></svg></span>`
+    );
+  }
+
+  /** The sun without a glow. It is orange near the horizon, bright with much solar power, and pale with little of it. */
+  _sunLook(sky, light, alt) {
+    const [place, clouds] = DYNAMIS_SKY_LOOKS[sky];
+    const mix = dynamisMixColor;
+    const color = mix(mix("#ff9348", "#ffd02a", dynamisClamp(alt / 9, 0, 1)), "#ece4d2", 0.75 * (1 - light) ** 2);
+    const stop = (offset, c) => `<stop offset="${offset}" stop-color="${c}"/>`;
+    const sun = place
+      ? `<defs><radialGradient id="k-sun">${stop(0, mix(color, "#fffbe2", 0.35 + 0.45 * light))}` +
+        `${stop(0.55, mix(color, "#fffbe2", 0.2 + 0.3 * light))}${stop(1, color)}</radialGradient></defs>` +
+        `<circle cx="${place[0]}" cy="${place[1]}" r="${place[2]}" fill="url(#k-sun)"/>`
+      : "";
+    const cloud = ([x, y, size, tone]) =>
+      `<path class="cloud ${tone}" transform="translate(${x} ${y}) scale(${size})" ` +
+      `d="M-.62 .5a.38 .38 0 0 1-.06-.755A.495 .495 0 0 1 .3-.214A.42 .42 0 1 1 .6 .5Z"/>`;
+    return sun + clouds.map(cloud).join("");
+  }
+
+  /** The moon with its real phase. `tilt` turns its lit side to the sun, as in the real sky. */
+  _moonLook(phase, tilt) {
+    const r = 21;
+    const n = (v) => (v * r).toFixed(1);
+    const spots = DYNAMIS_SPOTS.map(
+      ([x, y, a, b, dark]) =>
+        `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(a)}" ry="${n(b)}" fill="#7f88a0" fill-opacity="${dark}"/>`,
+    ).join("");
+    return (
+      `<defs><radialGradient id="k-ball"><stop stop-color="#fffef8"/><stop offset=".7" stop-color="#eceef5"/>` +
+      `<stop offset="1" stop-color="#c3c9d8"/></radialGradient>` +
+      `<filter id="k-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.5"/></filter>` +
+      `<clipPath id="k-round"><circle r="${r}"/></clipPath>` +
+      `<mask id="k-lit" maskUnits="userSpaceOnUse" x="-32" y="-32" width="64" height="64">` +
+      `<path d="${dynamisMoonShape(r * 1.06, phase)}" fill="#fff" filter="url(#k-soft)" transform="rotate(${tilt.toFixed(1)})"/>` +
+      `</mask></defs><g clip-path="url(#k-round)"><circle r="${r}" class="moon"/>` +
+      `<g mask="url(#k-lit)"><circle r="${r}" fill="url(#k-ball)"/>${spots}</g></g>`
+    );
+  }
+
+  /** The best angle of the panels in each season and for the whole year, with the present season marked. */
+  _anglesHtml() {
+    const spot = this._spot();
+    if (!spot) return "";
+    const c = this._config;
+    const [to] = this._sides(spot);
+    const { y, m } = this._ymd(new Date());
+    const { seasons, all } = this._cached(`angles|${to}|${spot.lat}|${spot.lon}|${y}`, () =>
+      dynamisAngles(to, spot, y),
+    );
+    const pair = ["southeast_southwest", "east_west"].includes(c.panel_direction);
+    const wind = this._t(`wind_${Math.round(to / 45) % 8}`);
+    const custom = this._chosen.panel_direction && c.panel_direction === "custom";
+    const side = pair
+      ? this._t(`to_${c.panel_direction}`)
+      : this._t(custom ? "to_degrees" : "to_wind", { n: to, w: wind });
+    const icon = (angle) => {
+      const [a, b] = [30 * Math.cos(angle * DYNAMIS_RAD), 30 * Math.sin(angle * DYNAMIS_RAD)];
+      const top = `${(7 + a).toFixed(1)} ${(33 - b).toFixed(1)}`;
+      return (
+        `<svg viewBox="0 0 44 36" aria-hidden="true"><path class="gr" d="M3 33H41M${top}V33"/>` +
+        `<path class="pa" d="M7 33L${top}"/></svg>`
+      );
+    };
+    const now = dynamisSeason(m, spot.lat);
+    const item = (angle, name, here) =>
+      `<li${here ? ' aria-current="true"' : ""}>${icon(angle)}<b>${angle}°</b>${name}</li>`;
+    const list = seasons.map((angle, i) => item(angle, this._th(DYNAMIS_SEASONS[i][0]), i === now));
+    const flat = all === 0 && seasons.every((x) => x === 0);
+    return (
+      `<h4>${this._th("best_angle")} <small>${dynamisEsc(side)}</small></h4>` +
+      (flat
+        ? `<p class="flat">${icon(0)}<b>0°</b><span>${this._th("flat_best")}</span></p>`
+        : `<ul class="angles">${list.join("")}${item(all, this._th("all_year"), false)}</ul>`)
+    );
+  }
+}
+
+// --- src/card/street.js ---
+
+// The top of the Dashboard: the charge, what the battery does, and the street of today. Every hour is a house. The higher
+// the house, the fuller the battery, and each row of lit windows is 10%. Yesterday is the dark street behind it. Mixed
+// into DynamisCard (see card/assemble.js).
+
+class DynamisCardStreet {
+  /** The charge in %. A full battery is 100, and below that it never shows as 100. */
+  _charge(v, dec) {
+    if (v === null) return "–";
+    return v >= 100 ? this._num(100) : this._num(Math.min(v, 100 - 10 ** -dec), dec);
+  }
+
+  /** What the battery does, in words: a title, and the parts of the line below it. */
+  _headline(m) {
+    const w = this._num(m.power);
+    const full = m.soc !== null && m.soc >= 100;
+    if (m.state === "standby")
+      return [this._t(full ? "is_full" : "standby"), [this._t(full && this._flows(m.pv) ? "sun_home" : "no_power")]];
+    const word = m.power === null ? "" : this._t(`${m.state}_with`, { w });
+    if (full && m.state === "charging") return [this._t("is_full"), [word]];
+    const goal = m.state === "charging" ? "full" : "reserve";
+    if (m.end === null) return [this._t(m.state), [m.power === null ? "" : `${w} W`]];
+    if (m.minutes > DYNAMIS_LONG_MIN) return [this._t(`${goal}_later`), [word]];
+    return [
+      this._t(`${goal}_at`, { t: this._moment(new Date(m.end)) }),
+      [word, this._t("to_go", { d: this._dur(m.minutes) })],
+    ];
+  }
+
+  _streetTile(m) {
+    const [title, parts] = this._headline(m);
+    const line = parts.filter(Boolean).map((x) => `<span>${dynamisEsc(x)}</span>`);
+    const kwh = (v) => (v === null ? "–" : `${this._num(v, 2)} kWh`);
+    const fact = (name, value, more) =>
+      `<div><div class="soft">${this._th(name)}</div><div class="wn">${value}</div><div class="soft">${more}</div></div>`;
+    const before = this._config.show_yesterday && this._now24 ? this._now24.sameTime(Date.now()) : null;
+    const facts = [
+      before === null ? "" : fact("yesterday", `${this._charge(before, 2)} %`, this._th("same_time")),
+      fact("in_battery", kwh(m.stored), this._th("of_all", { a: kwh(m.capacity) })),
+      fact("ready", kwh(m.usable), this._th("above_reserve")),
+    ];
+    const [W, H] = [Math.max(280, this._room), this._room <= 640 ? 270 : 340];
+    return (
+      `<section class="tile hero"><div class="ht0"><div class="soc">${this._charge(m.soc, m.socDec)}<small>%</small></div>` +
+      `<div class="say"><div class="wn">${dynamisEsc(title)}</div><div class="soft">${line.join(", ")}</div></div>` +
+      `${this._skyHtml(m)}<div class="facts">${facts.join("")}</div></div>` +
+      this._press(
+        "street",
+        "street",
+        this._opens("battery_soc_high_precision", "charge"),
+        `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${this._streetSvg(m, W, H)}</svg>`,
+        ` aria-label="${this._th("street_name")}"`,
+      ) +
+      `</section>`
+    );
+  }
+
+  /**
+   * The houses of today, for one hour or two hours each: over (`past`), `now`, still to come (`next`), or not known. The
+   * charge is the average of the hour, and now it is the present charge. `old` is the same hour of yesterday.
+   */
+  _houses(m, count) {
+    const each = 24 / count;
+    const data = this._now24;
+    const mean = (list) => {
+      const known = list.filter((v) => v !== null);
+      return known.length ? known.reduce((a, b) => a + b, 0) / known.length : null;
+    };
+    const part = (name, i) => (data ? mean(data[name].slice(i * each, (i + 1) * each)) : null);
+    const { hour, minute } = this._parts(new Date());
+    const time = hour + minute / 60;
+    const end = m.end === null ? 0 : (m.end - Date.now()) / DYNAMIS_HOUR_MS;
+    const goal = m.state === "charging" ? 100 : m.reserve || 0;
+    return Array.from({ length: count }, (_, i) => {
+      const [from, to] = [i * each, (i + 1) * each];
+      const old = part("socYesterday", i);
+      if (time >= to) return { kind: "past", v: part("soc", i), old };
+      if (time >= from) return { kind: "now", v: m.soc, old };
+      const ahead = (from + to) / 2 - time;
+      const v = m.soc !== null && end && ahead <= end ? m.soc + ((goal - m.soc) * ahead) / end : null;
+      return { kind: "next", v, old };
+    });
+  }
+
+  /** Draws the street for its size in px. On a narrow card, a house is two hours. */
+  _streetSvg(m, W, H) {
+    const narrow = W < 560;
+    const count = narrow ? 12 : 24;
+    const list = this._houses(m, count);
+    // The width of one house with its space, and one step to the front. The depth is the same for both streets.
+    const edge = narrow ? 14 : 22;
+    const pitch = (W - 2 * edge) / (count + 1.1);
+    const [dx, dy] = [Math.min(17, pitch * 0.38), Math.min(13, pitch * 0.29)];
+    const ground = H - 34 - 2.9 * dy;
+    const scale = (ground - 34) / 100;
+    const at = (t, q, z = 0) => [edge + 2.9 * dx + t * pitch - q * dx, ground + q * dy - z];
+    const line = (points) => `M${points.map((p) => p.map((v) => v.toFixed(1)).join(" ")).join("L")}`;
+    const face = (points, name) => `<path d="${line(points)}Z" class="${name}"/>`;
+    const [wide, deep] = [0.82, 1.1];
+
+    const house = (i, q, v, name) => {
+      const z = Math.max(3, v * scale);
+      const a = (dt, dq, dz) => at(i + 0.09 + dt, q + dq, dz);
+      const roof = [a(0, deep, z), a(wide, deep, z), a(wide, 0, z)];
+      const walls =
+        face([a(0, deep, 0), a(wide, deep, 0), a(wide, deep, z), a(0, deep, z)], "s-front") +
+        face([a(wide, 0, 0), a(wide, deep, 0), a(wide, deep, z), a(wide, 0, z)], "s-side") +
+        face([a(0, 0, z), a(wide, 0, z), a(wide, deep, z), a(0, deep, z)], "s-top");
+      // Two windows in each row. A row stands for 10% of the charge.
+      const [w, h] = [(pitch * 0.24).toFixed(1), (10 * scale * 0.48).toFixed(1)];
+      let windows = "";
+      for (let row = 0; row < Math.floor(v / 10 + 0.001); row += 1) {
+        for (const k of [0.12, 0.46]) windows += `${line([a(k, deep, (row * 10 + 2.9) * scale)])}h${w}v-${h}h-${w}z`;
+      }
+      const light = ["past", "now"].includes(name)
+        ? `<path d="${line(roof)}" class="s-glow"/><path d="${line(roof)}" class="s-light"/>`
+        : "";
+      return (
+        `<g class="s-${name}">${walls}<path d="${windows}" class="s-win"/><path d="${line(roof)}" class="s-edge"/>` +
+        `${light}</g>`
+      );
+    };
+
+    // The ground, with the lines of the floor of the wall display.
+    let floor = "";
+    for (let q = -1; q <= 4; q += 1) floor += line([at(-3, q), at(count + 3, q)]);
+    for (let t = -3; t <= count + 3; t += count / 20) floor += line([at(t, -1), at(t, 4)]);
+    const stops = [[0, 0], [0.12, 1], [0.88, 1], [1, 0]]
+      .map(([x, o]) => `<stop offset="${x}" stop-color="#fff" stop-opacity="${o}"/>`)
+      .join(""); // prettier-ignore
+    const yesterday = this._config.show_yesterday ? list.map((h) => h.old) : list.map(() => null);
+    const html = [
+      `<defs><linearGradient id="s-fade">${stops}</linearGradient><mask id="s-floor">` +
+        `<rect width="${W}" height="${H}" fill="url(#s-fade)"/></mask></defs>`,
+      `<path d="${floor}" class="s-lines" mask="url(#s-floor)"/>`,
+      `<g>${yesterday.map((v, i) => (v === null ? "" : house(i, 0, v, "old"))).join("")}</g>`,
+      `<g>${list.map((h, i) => (h.v === null ? "" : house(i, 1.8, h.v, h.kind))).join("")}</g>`,
+    ];
+    return html.join("") + this._streetNames(list, yesterday, { W, count, narrow, scale, at });
+  }
+
+  /** The names in the street: yesterday above a house of it that is free, the time of now, and the hours. */
+  _streetNames(list, yesterday, { W, count, narrow, scale, at }) {
+    const label = (x, y, text, anchor = "middle", name = "") =>
+      `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" class="${name}">${dynamisEsc(text)}</text>`;
+    const out = [];
+    const last = list.reduce((k, h, i) => (h.v === null ? k : i), 0);
+    const spot = Math.round(count * 0.83);
+    const near = yesterday.slice(spot - 1, spot + 2);
+    if (last < spot - 2 && near.every((v) => v !== null)) {
+      const [x, y] = at(spot + 0.5, 0, Math.max(...near) * scale);
+      out.push(label(x, y - 10, this._t("yesterday")));
+    }
+    const now = list.findIndex((h) => h.kind === "now");
+    const [x, y] = at(now + 0.5, 2.35, (list[now].v || 0) * scale);
+    const half = this._hour12() === true ? 38 : 26;
+    out.push(`<path d="M${x.toFixed(1)} ${(y - 7).toFixed(1)}v-9" class="s-pin"/>`);
+    out.push(label(dynamisClamp(x, half, W - half), y - 21, this._time(new Date()), "middle", "s-time"));
+    // The hours of a day on which the clock does not change.
+    const day = this._midnight({ y: 2026, m: 0, d: 10 });
+    const clock = (h) =>
+      h === 24 && this._hour12() !== true ? this._axisTime24() : this._axisTime(day + h * DYNAMIS_HOUR_MS);
+    for (const h of [0, 6, 12, 18]) {
+      const [a, b] = at((h / 24) * count, 2.9);
+      out.push(label(a, b + 22, clock(h), "start"));
+    }
+    // On a narrow card the last hour starts at its own place, as the others do, so that it does not touch 18:00.
+    const end = clock(24);
+    const [a, b] = at(count - (narrow ? 0 : 0.09), 2.9);
+    out.push(
+      narrow ? label(Math.min(a, W - 6 - end.length * 7.4), b + 22, end, "start") : label(a, b + 22, end, "end"),
+    );
+    return out.join("");
+  }
+
+  /** Midnight at the end of a day: 24, or 24:00 with minutes. */
+  _axisTime24() {
+    return this._config.axis_minutes ? "24:00" : "24";
   }
 }
 
@@ -3490,8 +4237,6 @@ class DynamisCardToday {
 
 class DynamisCardDashboard {
   _dashboardHtml(m) {
-    // Without the buttons of the views there is no way back from the traces.
-    this._hasViews = this._tabsHtml() !== "";
     const tiles = m.packs.map((p, k) => this._packTile(p, k, m.packs.length));
     if (this._config.show_stats) tiles.push(this._inputsTile(m), this._energyTile(), this._lifeTile(m));
     // With two tiles in a row, the last one of an odd number takes the whole row.
@@ -3645,7 +4390,8 @@ class DynamisCardDashboard {
     const performance = this._val("solar_panels_performance");
     if (performance !== null)
       rows.push(this._line(this._th("panel_performance"), `${this._num(performance)} %`, "solar_panels_performance"));
-    return this._tileHtml("third list", this._th("t_mppt"), rows.join(""));
+    const angles = this._config.show_panel_angle ? this._anglesHtml() : "";
+    return this._tileHtml("third list", this._th("t_mppt"), rows.join("") + angles);
   }
 
   /** The energy of today, below a chart with the energy into and out of the battery in each hour. */
@@ -3857,6 +4603,7 @@ class DynamisCardTables {
         if (v === null) return "–";
         if (unit === "pf") return this._factor(v);
         if (unit === "ymd") return dynamisEsc(this._durDays(v));
+        if (sensor === "battery_soc_high_precision") return `${this._charge(v, dec)} %`;
         return unit === "min" ? dynamisEsc(this._dur(v)) : `${this._num(v * factor, dec)} ${unit}`;
       };
       const html = unit ? number() : dynamisEsc(this._state(v));
@@ -6204,6 +6951,8 @@ dynamisMix(
   DynamisCardControls,
   DynamisCardRender,
   DynamisCardToday,
+  DynamisCardSky,
+  DynamisCardStreet,
   DynamisCardDashboard,
   DynamisCardTables,
   DynamisCardReference,
@@ -6227,6 +6976,8 @@ const DYNAMIS_ED_EN = {
   label: {
     entity_prefix: "Entity prefix",
     packs: "Battery packs",
+    panel_direction: "Direction of the panels",
+    panel_azimuth: "Direction in degrees",
     show_header: "Show header",
     title: "Title",
     view: "Start view",
@@ -6234,9 +6985,13 @@ const DYNAMIS_ED_EN = {
     show_serials: "Serial numbers",
     show_api: "API",
     show_help: "Help",
-    show_summary: "Summary",
+    show_summary: "Street of today",
+    show_sun: "Sun",
+    show_moon: "Moon",
+    show_yesterday: "Yesterday behind today",
     show_stats: "Solar inputs, energy, and life",
     show_energy_chart: "Chart of energy today",
+    show_panel_angle: "Best panel angle",
     period: "Start period",
     resolution_today: "Time step of today",
     resolution_other_days: "Time step of other days",
@@ -6274,6 +7029,8 @@ const DYNAMIS_ED_EN = {
   hint: {
     entity_prefix: "The first part of the entity IDs of the sensors.",
     packs: "The packs next to the main unit. Automatic shows the packs that report values.",
+    panel_direction: "The side to which the panels look. For the clouds and the best angle.",
+    panel_azimuth: "0 is north, 90 east, 180 south, and 270 west.",
     show_header: "The logo and the title.",
     title: "Empty shows Dynamis.",
     view: "The view in which the card starts.",
@@ -6281,9 +7038,13 @@ const DYNAMIS_ED_EN = {
     show_serials: "Shows the serial numbers in the view Data.",
     show_api: "An extra view with the API keys of the sensors.",
     show_help: "An extra view that explains the words of the card.",
-    show_summary: "Charge, state, and the time that remains. When it is off, the header has the charge.",
+    show_summary: "The charge with a house for each hour, at the top of the Dashboard.",
+    show_sun: "By day, next to the charge. Its color and the clouds follow the solar power.",
+    show_moon: "At night, with its real phase.",
+    show_yesterday: "The dark street behind the street of today.",
     show_stats: "The three tiles at the bottom of the Dashboard.",
     show_energy_chart: "The bars above the totals of today.",
+    show_panel_angle: "The best angle of the panels in each season.",
     period: "The period in which the traces start.",
     resolution_today: "Steps of 1 minute are a line, until you zoom in.",
     resolution_other_days: "For one day in the past. A longer period has its own steps.",
@@ -6322,6 +7083,10 @@ const DYNAMIS_ED_EN = {
   opt: {
     auto: "Automatic",
     dashboard: "Dashboard",
+    south: "South",
+    southeast_southwest: "Southeast or southwest",
+    east_west: "East or west",
+    custom: "Custom",
     data: "Data",
     traces: "Traces",
     day: "Day",
@@ -6363,6 +7128,8 @@ const DYNAMIS_ED_NL = {
   label: {
     entity_prefix: "Entiteitvoorvoegsel",
     packs: "Accupacks",
+    panel_direction: "Richting van de panelen",
+    panel_azimuth: "Richting in graden",
     show_header: "Kop tonen",
     title: "Titel",
     view: "Startweergave",
@@ -6370,9 +7137,13 @@ const DYNAMIS_ED_NL = {
     show_serials: "Serienummers",
     show_api: "API",
     show_help: "Hulp",
-    show_summary: "Samenvatting",
+    show_summary: "Straat van vandaag",
+    show_sun: "Zon",
+    show_moon: "Maan",
+    show_yesterday: "Gisteren achter vandaag",
     show_stats: "Zonne-ingangen, energie en levensduur",
     show_energy_chart: "Grafiek van energie vandaag",
+    show_panel_angle: "Beste hoek van de panelen",
     period: "Startperiode",
     resolution_today: "Tijdstap van vandaag",
     resolution_other_days: "Tijdstap van andere dagen",
@@ -6410,6 +7181,8 @@ const DYNAMIS_ED_NL = {
   hint: {
     entity_prefix: "Het eerste deel van de entiteit-ID's van de sensoren.",
     packs: "De packs naast de hoofdunit. Automatisch toont de packs die waarden geven.",
+    panel_direction: "De kant waar de panelen naartoe kijken. Voor de wolken en de beste hoek.",
+    panel_azimuth: "0 is noord, 90 oost, 180 zuid en 270 west.",
     show_header: "Het logo en de titel.",
     title: "Leeg toont Dynamis.",
     view: "De weergave waarin de kaart start.",
@@ -6417,9 +7190,13 @@ const DYNAMIS_ED_NL = {
     show_serials: "Toont de serienummers in de weergave Gegevens.",
     show_api: "Een extra weergave met de API-sleutels van de sensoren.",
     show_help: "Een extra weergave die de woorden van de kaart uitlegt.",
-    show_summary: "Lading, status en de resterende tijd. Staat dit uit, dan staat de lading in de kop.",
+    show_summary: "De lading met een huis voor elk uur, bovenaan het dashboard.",
+    show_sun: "Overdag, naast de lading. De kleur en de wolken volgen het zonnevermogen.",
+    show_moon: "In de nacht, met de echte fase.",
+    show_yesterday: "De donkere straat achter de straat van vandaag.",
     show_stats: "De drie tegels onderaan het dashboard.",
     show_energy_chart: "De balken boven de totalen van vandaag.",
+    show_panel_angle: "De beste hoek van de panelen per seizoen.",
     period: "De periode waarin het verloop start.",
     resolution_today: "Stappen van 1 minuut zijn een lijn, tot je inzoomt.",
     resolution_other_days: "Voor één dag in het verleden. Een langere periode heeft eigen stappen.",
@@ -6458,6 +7235,10 @@ const DYNAMIS_ED_NL = {
   opt: {
     auto: "Automatisch",
     dashboard: "Dashboard",
+    south: "Zuid",
+    southeast_southwest: "Zuidoost of zuidwest",
+    east_west: "Oost of west",
+    custom: "Eigen richting",
     data: "Gegevens",
     traces: "Verloop",
     day: "Dag",
@@ -6485,6 +7266,7 @@ const DYNAMIS_ED_NL = {
   },
   section: {
     Sensors: "Sensoren",
+    "Solar panels": "Zonnepanelen",
     Header: "Kop",
     View: "Weergave",
     Elements: "Onderdelen",
@@ -6522,7 +7304,7 @@ const DYNAMIS_ED = {
 
 /**
  * Visual editor rows, in the same order as the options in DYNAMIS_DEFAULTS. Row types: text, num, bool, select, seg. `dep`
- * greys a row out while that option is off.
+ * greys a row out while that option is off, or while it is not the value `is`.
  */
 const DYNAMIS_FORM = [
   {
@@ -6530,6 +7312,13 @@ const DYNAMIS_FORM = [
     rows: [
       { k: "entity_prefix", t: "text" },
       { k: "packs", t: "select", o: DYNAMIS_PACKS },
+    ],
+  },
+  {
+    title: "Solar panels",
+    rows: [
+      { k: "panel_direction", t: "select", o: DYNAMIS_DIRECTIONS },
+      { k: "panel_azimuth", t: "num", u: "°", dep: "panel_direction", is: "custom" },
     ],
   },
   {
@@ -6553,8 +7342,12 @@ const DYNAMIS_FORM = [
     title: "Elements",
     rows: [
       { k: "show_summary", t: "bool" },
+      { k: "show_sun", t: "bool", dep: "show_summary" },
+      { k: "show_moon", t: "bool", dep: "show_summary" },
+      { k: "show_yesterday", t: "bool", dep: "show_summary" },
       { k: "show_stats", t: "bool" },
       { k: "show_energy_chart", t: "bool", dep: "show_stats" },
+      { k: "show_panel_angle", t: "bool", dep: "show_stats" },
     ],
   },
   {
@@ -6791,7 +7584,7 @@ class DynamisCardEditorForm {
         `autocapitalize="off" spellcheck="false" placeholder="${esc(DYNAMIS_DEFAULTS[r.k])}">`;
     }
     return (
-      `<div class="er${stack ? " stack" : ""}" data-row="${r.k}"${r.dep ? ` data-dep="${r.dep}"` : ""}>` +
+      `<div class="er${stack ? " stack" : ""}" data-row="${r.k}"${r.dep ? ` data-dep="${r.dep}"` : ""}${r.is ? ` data-is="${r.is}"` : ""}>` +
       `<div class="lb"><span class="t">${label}</span><span class="d" id="d-${r.k}" data-hint="${hint}">${hint}</span>` +
       `</div>${ctl}</div>`
     );
@@ -6907,7 +7700,8 @@ class DynamisCardEditorSync {
     });
     // Rows that depend on another option are greyed out and inert while it is off.
     root.querySelectorAll(".er[data-dep]").forEach((row) => {
-      const off = !this._val(row.dataset.dep);
+      const value = this._val(row.dataset.dep);
+      const off = row.dataset.is ? value !== row.dataset.is : !value;
       row.classList.toggle("off", off);
       row.querySelectorAll("input,select,button").forEach((el) => (el.disabled = off));
     });

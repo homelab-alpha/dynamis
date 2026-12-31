@@ -21,7 +21,7 @@ class DynamisCardModel {
     const v = (n) => this._val(n);
     const m = {};
     m.soc = v("battery_soc_high_precision");
-    m.socDec = 1;
+    m.socDec = 2;
     if (m.soc === null) {
       m.soc = v("battery_soc_total");
       m.socDec = 0;

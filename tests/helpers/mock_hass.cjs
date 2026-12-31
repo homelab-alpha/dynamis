@@ -125,18 +125,18 @@ async function loadCard(page, dark = true) {
 
 /**
  * Mounts the card with a mocked `hass`. `states` holds the values by name without the prefix (`battery()` by
- * default); `null` leaves a sensor out. `history` holds the power of the battery before
+ * default); `null` leaves a sensor out. `home` changes the place and the time zone of Home Assistant. `history` holds the power of the battery before
  * that, and `statistics` is the first day of the long-term statistics. `setStates(page, changes)` changes them later, as Home Assistant does.
  */
 async function installMock(
   page,
   config = {},
-  { states = battery(), language = "en", dark = true, now, history, statistics } = {},
+  { states = battery(), language = "en", dark = true, now, history, statistics, home = {} } = {},
 ) {
   if (now) await page.clock.setFixedTime(new Date(now));
   await loadCard(page, dark);
   await page.evaluate(
-    ({ config, states, language, dark, prefix, history, statistics }) => {
+    ({ config, states, language, dark, prefix, history, statistics, home }) => {
       const make = (v) => {
         const at = new Date().toISOString();
         return { state: String(v), attributes: {}, last_changed: at, last_updated: at };
@@ -149,7 +149,7 @@ async function installMock(
         states: all,
         language,
         locale: { language, time_format: "24", number_format: "language" },
-        config: { time_zone: "Europe/Amsterdam" },
+        config: { time_zone: "Europe/Amsterdam", latitude: 52.1, longitude: 5.18, ...home },
         themes: { darkMode: dark },
       };
       // Statistics as Home Assistant keeps them: every hour since `statistics` (a date), and every five minutes for ten
@@ -169,6 +169,7 @@ async function installMock(
         if (name.startsWith("mppt")) return 0;
         if (name.startsWith("battery_soc")) return soc;
         if (name === "backup_reserve_soc") return 10;
+        if (name === "solar_panels_performance") return sun * (window.sunPart ?? 60);
         if (name.includes("cell")) return 3.2 + soc / 700 + (name.includes("cell_2") ? 0.004 : 0) + i * 0.003;
         return 17 - i * 2 + sun * 6 + (night ? 3 : 0);
       };
@@ -273,7 +274,7 @@ async function installMock(
       document.getElementById("host").appendChild(card);
       window.card = card;
     },
-    { config, states, language, dark, prefix: PREFIX, history, statistics },
+    { config, states, language, dark, prefix: PREFIX, history, statistics, home },
   );
   await page.waitForTimeout(150);
 }

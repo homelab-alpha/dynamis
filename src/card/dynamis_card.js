@@ -82,6 +82,7 @@ class DynamisCard extends HTMLElement {
     oneOf("average_line_size", DYNAMIS_LINE_SIZES);
     oneOf("calendar_value", Object.keys(DYNAMIS_CALENDAR));
     oneOf("packs", DYNAMIS_PACKS);
+    oneOf("panel_direction", DYNAMIS_DIRECTIONS);
     oneOf("time_format", ["auto", "12", "24"]);
     oneOf("color_scheme", ["auto", "light", "dark"]);
     oneOf("display_mode_desktop", DYNAMIS_DISPLAY);
@@ -101,6 +102,8 @@ class DynamisCard extends HTMLElement {
 
     const old = this._config;
     this._config = { ...DYNAMIS_DEFAULTS, ...config };
+    // The options that the user chose, without the defaults.
+    this._chosen = config;
     if (!this._config.entity_prefix) this._config.entity_prefix = DYNAMIS_DEFAULTS.entity_prefix;
     if (
       !old ||

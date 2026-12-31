@@ -31,6 +31,29 @@ class DynamisCardEditorSync {
     this._sync();
   }
 
+  /** The names that are on in a list. `auto` is the list that fits the country of Home Assistant. */
+  _list(key) {
+    const v = this._val(key);
+    return Array.isArray(v) ? v : dynamisOwnHolidays(this._hass);
+  }
+
+  /** Turns one name of a list on or off. The list goes away when it is the same as the automatic one. */
+  _toggle(key, name) {
+    const now = this._list(key);
+    const next = DYNAMIS_HOLIDAYS.filter((d) => (d === name ? !now.includes(d) : now.includes(d)));
+    this._set(key, String(next) === String(dynamisOwnHolidays(this._hass)) ? undefined : next);
+  }
+
+  /** Whether a row has no effect, because the option above it is off or has another value, or has no effect itself. */
+  _idle(row) {
+    const { dep, is } = row.dataset;
+    if (!dep) return false;
+    const value = this._val(dep);
+    const on = is ? is.split(",").includes(String(value)) : !!value;
+    const above = this.shadowRoot.querySelector(`.er[data-row="${dep}"]`);
+    return !on || (!!above && this._idle(above));
+  }
+
   /** Updates values in place so inputs keep focus while the user types. */
   _sync() {
     const root = this.shadowRoot;
@@ -43,6 +66,9 @@ class DynamisCardEditorSync {
       seg.classList.toggle("none", idx < 0);
     });
     root.querySelectorAll("[data-b]").forEach((b) => b.setAttribute("aria-checked", String(!!this._val(b.dataset.b))));
+    root
+      .querySelectorAll("[data-d]")
+      .forEach((b) => b.setAttribute("aria-pressed", String(this._list(b.dataset.d).includes(b.dataset.v))));
     root.querySelectorAll("[data-s]").forEach((el) => (el.value = String(this._val(el.dataset.s))));
     root.querySelectorAll("[data-t],[data-n]").forEach((el) => {
       // A field with an invalid entry keeps what the user typed, so the message stays next to it.
@@ -51,8 +77,7 @@ class DynamisCardEditorSync {
     });
     // Rows that depend on another option are greyed out and inert while it is off.
     root.querySelectorAll(".er[data-dep]").forEach((row) => {
-      const value = this._val(row.dataset.dep);
-      const off = row.dataset.is ? value !== row.dataset.is : !value;
+      const off = this._idle(row);
       row.classList.toggle("off", off);
       row.querySelectorAll("input,select,button").forEach((el) => (el.disabled = off));
     });

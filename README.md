@@ -595,6 +595,79 @@ Good to know:
   burn-in.
 - With less motion on the device, the light stands still.
 
+#### Homes
+
+Choose the home with `home_type`:
+
+| Value              | Home                | Neighbors |
+| :----------------- | :------------------ | :-------- |
+| `modern`           | Modern house        | No        |
+| `detached`         | Detached house      | No        |
+| `semi_detached`    | Semi-detached house | Yes       |
+| `terraced`         | Terraced house      | Yes       |
+| `canal_house`      | Canal house         | Yes       |
+| `bungalow`         | Bungalow            | No        |
+| `villa`            | Villa               | No        |
+| `farmhouse`        | Farmhouse           | No        |
+| `tiny_house`       | Tiny house          | No        |
+| `houseboat`        | Houseboat           | No        |
+| `apartment`        | Apartment building  | Yes       |
+| `apartment_luxury` | Luxury apartments   | Yes       |
+| `penthouse`        | Penthouse           | Yes       |
+
+The windows of your home have light while power goes to it, or with
+`light_at_night` when it is dark outside. In a building with more homes, only
+your home has light. With `show_neighbors`, the other homes have their own
+lights in the evening.
+
+> [!NOTE]
+>
+> The garden, the car, and the lights of the neighbors are only a picture. They
+> show nothing about your real garden, car, or neighbors. The lights are a
+> simulation in your browser, that only uses the time.
+
+#### Holidays
+
+On a holiday, the wall display has decorations. With `holidays: still` they do
+not move, and with `off` there are none.
+
+| Name              | Holiday          | When                                                   |
+| :---------------- | :--------------- | :----------------------------------------------------- |
+| `new_year`        | New Year         | December 31 from 18:00 to January 1 at 3:00            |
+| `epiphany`        | Epiphany         | January 6 from 17:00                                   |
+| `carnival`        | Carnival         | Sunday to Tuesday, seven weeks before Easter           |
+| `valentines_day`  | Valentine's Day  | February 14                                            |
+| `good_friday`     | Good Friday      | Two days before Easter Sunday                          |
+| `easter`          | Easter           | Easter Sunday and Monday                               |
+| `kings_day`       | King's Day       | April 27, or April 26 when April 27 is a Sunday        |
+| `remembrance_day` | Remembrance Day  | May 4 from 18:00 to sunset                             |
+| `liberation_day`  | Liberation Day   | May 5, from sunrise to sunset                          |
+| `ascension_day`   | Ascension Day    | 39 days after Easter Sunday                            |
+| `mothers_day`     | Mother's Day     | The second Sunday of May                               |
+| `pentecost`       | Pentecost        | Sunday and Monday, seven weeks after Easter            |
+| `fathers_day`     | Father's Day     | The third Sunday of June                               |
+| `veterans_day`    | Veterans' Day    | The last Saturday of June, from sunrise to sunset      |
+| `princes_day`     | Budget Day       | The third Tuesday of September, from sunrise to sunset |
+| `animal_day`      | World Animal Day | October 4                                              |
+| `halloween`       | Halloween        | October 31 from sunset                                 |
+| `saint_martin`    | Saint Martin     | November 11 from 17:00 to 21:00                        |
+| `sinterklaas`     | Sinterklaas      | December 5 from 17:00                                  |
+| `christmas`       | Christmas        | December 24 from 17:00 to the end of December 26       |
+
+In the Netherlands all of them are on. In another country only New Year, Easter,
+and Christmas are on. The card reads the country from the settings of Home
+Assistant. Choose your own days with the names in the table:
+
+```yaml
+type: custom:dynamis-card
+kiosk: true
+holiday_days:
+  - easter
+  - christmas
+```
+
+When two days fall together, one of them shows.
+
 ### Options
 
 Every option is in the visual editor, in English and Dutch. The card works
@@ -658,6 +731,14 @@ type: custom:dynamis-card
 | `kiosk`                  | `false`                | The [wall display](#wall-display) in place of the views, on a screen of about 8 inches or larger           |
 | `show_clock`             | `true`                 | The time on the wall display                                                                               |
 | `show_date`              | `true`                 | The date on the wall display                                                                               |
+| `home_type`              | `modern`               | The home on the wall display, see [Homes](#homes)                                                          |
+| `roof_panels`            | `false`                | The solar panels on the roof, in place of on the ground                                                    |
+| `show_garden`            | `false`                | Trees and grass that change with the season                                                                |
+| `show_car`               | `false`                | An electric car with a charging station. It is only a picture                                              |
+| `light_at_night`         | `false`                | Light in the home when it is dark outside, in place of when power goes to it                               |
+| `show_neighbors`         | `false`                | A simulation of the lights of the neighbors, for a building with more homes                                |
+| `holidays`               | `animated`             | Decorations on [holidays](#holidays): `animated`, `still`, or `off`                                        |
+| `holiday_days`           | `auto`                 | The holidays that show: `auto`, or a list of their names                                                   |
 | `pixel_shift`            | `false`                | Moves the picture of the wall display slightly every five minutes, against burn-in                         |
 
 The options of older versions that are gone have no effect any more. You can

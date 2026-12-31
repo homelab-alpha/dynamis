@@ -48,12 +48,17 @@ const DYNAMIS_EDITOR_CSS = `
 .sl select{appearance:none;-webkit-appearance:none;width:100%;padding-inline-end:30px;text-align:start;cursor:pointer}
 .sl svg{position:absolute;inset-inline-end:10px;top:50%;width:14px;height:14px;margin-top:-7px;color:var(--label2);
   pointer-events:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.set{display:flex;flex-wrap:wrap;gap:8px}
+.set button{min-height:36px;padding:0 13px;border:0;border-radius:18px;background:var(--fill);color:var(--label);font:inherit;
+  font-size:var(--t-foot);cursor:pointer}
+.set button[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);font-weight:600}
+.set button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .er.stack .seg{width:100%}
 .er:not(.stack) .seg{flex:none;min-width:150px}
 .er .sw{min-height:44px;flex:none}.er .sw .swl{display:none}
 .er:has(.sw) .lb{cursor:default}
 .foot{padding:4px 16px 0;text-align:center;font-size:12px;color:var(--label2)}
-@media (pointer:coarse){.er input,.er select{font-size:16px;min-height:44px}}
+@media (pointer:coarse){.set button{min-height:44px;border-radius:22px}.er input,.er select{font-size:16px;min-height:44px}}
 @media (prefers-reduced-motion:reduce){.body,.sec .sh .chev,.er{transition:none}}
 @media (prefers-contrast:more){.er+.er{border-top-color:var(--label2)}.list{box-shadow:inset 0 0 0 1px var(--label2)}}
 ${DYNAMIS_CSS_CTL}

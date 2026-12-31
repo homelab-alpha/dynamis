@@ -5,6 +5,7 @@
 
 core/base.js
 core/shared.js
+core/colors.js
 core/api_reference.js
 core/help.js
 core/helpers.js
@@ -28,6 +29,9 @@ card/today.js
 card/sky.js
 card/street.js
 card/scene.js
+card/homes.js
+card/holidays.js
+card/decorations.js
 card/wall.js
 card/dashboard.js
 card/tables.js

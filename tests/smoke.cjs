@@ -2491,6 +2491,8 @@ async function testCharts() {
   // The first day of a month with little energy, as measured with a real battery.
   const month = { ...TRACES, period: "month", chart_style: "line" };
   await withCard("little energy", month, time, 1100, async (page) => {
+    // In a wide font, this chart is too far below the screen to be drawn.
+    await act(page, '[data-jump="charge"]');
     const drawn = await page.evaluate(() => {
       const d = window.card._trace;
       for (const [name, v] of [["charged", 0.84], ["used", -0.1]]) d.s[name] = d.s[name].map((_, i) => (i ? null : v)); // prettier-ignore
@@ -3513,6 +3515,24 @@ async function testScene() {
       );
     }
   }
+  // The masts behind the home never stand in it, or only their feet would show.
+  const inside = await page.evaluate(() => {
+    const base = /class="mast/;
+    const html = window.eval("dynamisHighVoltage")("lattice");
+    const iso = window.eval("dynamisIso");
+    const feet = [...html.matchAll(/<path d="M([\d.-]+) ([\d.-]+)L/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    // Back from the picture to the floor.
+    const places = feet.map(([px, py]) => {
+      const [a, b] = [(px - iso(0, 0)[0]) / Math.cos(Math.PI / 6), (py - iso(0, 0)[1]) / 0.5];
+      return [(a + b) / 2, (b - a) / 2];
+    });
+    const homes = Object.values(window.eval("DYNAMIS_HOMES")).map((h) => h.floor || [-140, -424, 176, -250]);
+    const hit = places.filter(([x, y]) =>
+      homes.some(([x1, y1, x2, y2]) => x > x1 - 15 && x < x2 + 15 && y > y1 - 15 && y < y2 + 15),
+    );
+    return `${base.test(html)} ${places.length >= 7} ${hit.length}`;
+  });
+  check("no mast stands in a home", inside === "true true 0", inside);
   check("every kind of the grid is different", looks.size === 10, String(looks.size));
   await set({ real_size: true, grid_type: "pole" });
   check("each size has its own grid", (await count(".net .door")) === 2, String(await count(".net .door")));

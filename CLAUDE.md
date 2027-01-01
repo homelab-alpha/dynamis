@@ -41,6 +41,89 @@ workflow `lint_repository.yml`), which adds actionlint, Gitleaks, Checkov, and
 the other linters. For one file, `npx prettier --write <file>` uses the same
 `.prettierrc`.
 
+## Where to find what
+
+Start here, and then read the comment at the top of the file: it says what the
+file does.
+
+### The card (`src/`)
+
+| You want to change                                    | File                                                                      |
+| :---------------------------------------------------- | :------------------------------------------------------------------------ |
+| The version, the list of options, and their values    | `core/base.js`                                                            |
+| The defaults, sensors, API keys, and limits           | `core/shared.js`                                                          |
+| The colors                                            | `core/colors.js`                                                          |
+| The texts of the card and the editor                  | `i18n/en/` and `i18n/nl/`, `card.js` and `editor.js`                      |
+| The styles                                            | `styles/`, one file for the card, the homes, the controls, and the editor |
+| The icons                                             | `assets/icons.js`                                                         |
+| Life cycle, `setConfig`, and which view shows         | `card/dynamis_card.js`                                                    |
+| The header and the order of the page                  | `card/render.js`                                                          |
+| The values that the views use                         | `card/values.js` (sensors) and `card/model.js`                            |
+| Messages and orange values                            | `card/attention.js`                                                       |
+| **Dashboard:** the tiles                              | `card/dashboard.js`                                                       |
+| **Dashboard:** the street, and its data               | `card/street.js` and `card/today.js`                                      |
+| **Dashboard:** the sun, the moon, and the clouds      | `card/sky.js` and `core/astronomy.js`                                     |
+| **Wall display:** the layout, the values, the clock   | `card/wall.js`                                                            |
+| **Wall display:** the picture with a large battery    | `card/scene.js`                                                           |
+| **Wall display:** the picture with `real_size`        | `card/proportion.js`                                                      |
+| **Wall display:** homes, garden, and neighbors        | `card/homes.js`                                                           |
+| **Wall display:** vehicles, the grid, and the bypass  | `card/vehicles.js`, `card/grid.js`, and `card/bypass.js`                  |
+| **Wall display:** holidays (dates) and their pictures | `card/holidays.js` and `card/decorations.js`                              |
+| The real weather, in every view                       | `card/weather.js`                                                         |
+| **Traces:** the page, the list, and scrolling         | `card/traces.js`                                                          |
+| **Traces:** the charts, and how they are drawn        | `card/charts.js` and `card/marks.js`                                      |
+| **Traces:** the past from Home Assistant              | `card/history.js`                                                         |
+| **Traces:** periods, the calendar, and zoom           | `card/period.js`, `card/calendar.js`, and `card/zoom.js`                  |
+| The views Data, API, and Help                         | `card/tables.js`, `card/reference.js`, and `card/help.js`                 |
+| The buttons, clicks, keys, and touch                  | `card/controls.js`, `card/input.js`, and `card/gestures.js`               |
+| Numbers, times, and dates as text                     | `card/format.js` and `card/dates.js`                                      |
+| The time that remains                                 | `card/average.js` and `card/calculate.js`                                 |
+| The visual editor: which options, and their order     | `editor/form.js`                                                          |
+| The visual editor: how it works                       | `editor/pages.js`, `editor/form_build.js`, and `editor/form_sync.js`      |
+
+A new file goes in `src/build_order.txt`. The files in `card/` are parts of one
+class: a new part also goes in `card/assemble.js`, and a name of a method can be
+there only once.
+
+### The integration (`custom_components/dynamis/`)
+
+| You want to change                        | File                                                     |
+| :---------------------------------------- | :------------------------------------------------------- |
+| A sensor: its key, name, unit, and states | `sensor_definitions.py`, and its name in `translations/` |
+| A calculated sensor                       | `calculated.py` and `texts.py`                           |
+| An icon                                   | `icons.py`                                               |
+| How often a value is read                 | `schedule.py`                                            |
+| The requests to the battery               | `api.py` and `battery.py`                                |
+| How an answer becomes a state             | `values.py`                                              |
+| The setup and the settings                | `config_flow.py`                                         |
+| The devices and their models              | `device.py` and `models.py`                              |
+
+### Tests and documentation
+
+| What                                                  | Where                                |
+| :---------------------------------------------------- | :----------------------------------- |
+| The browser tests, one function for each subject      | `tests/smoke.cjs`                    |
+| The simulated battery and Home Assistant of the tests | `tests/helpers/mock_hass.cjs`        |
+| The tests of the integration                          | `tests/integration/`                 |
+| The rules of the design                               | `docs/design_guidelines.md`          |
+| Requests to the battery with `curl`                   | `docs/indevolt_api_curl_examples.md` |
+| Every option and every sensor, for users              | `README.md`                          |
+| The versions and the plans                            | `ROADMAP.md`                         |
+| The workflows, and when they run                      | The tables in `README.md`            |
+
+Run a part of the browser tests with the names of the functions, for example
+`node tests/smoke.cjs testWall testScene`.
+
+### Outside this repository
+
+- **Prototype:** the built card in a browser, with a simulated battery. Use the
+  skill `dynamis-prototype-update` to show a new design before a prerelease. Do
+  not draw a design by hand next to the card.
+- **Plan of a version:** the maintainer keeps the build plan outside this
+  repository. It holds the decisions, what was tested with a real battery, and
+  what is open. Ask the maintainer for it when the session does not know where
+  it is.
+
 ## Working agreement
 
 - Chat with the user in Dutch. Everything generated is English: code, comments,
@@ -145,6 +228,9 @@ the other linters. For one file, `npx prettier --write <file>` uses the same
 - In the card, hide what an installation does not have, such as battery packs
   that are not installed. Serial numbers show only with `show_serials`.
 - The battery reports charging as a negative power.
+- The AC output of the battery also counts a device on the bypass (measured with
+  a real battery). The home gets the rest: `m.home` and `m.device` in
+  `src/card/model.js`. A microinverter on the bypass was not measured yet.
 - The brand (name, slogan, mark, colors) is in
   `.github/branding/brand_guide.md`.
 - The project is not made or endorsed by Indevolt. Do not use its logo, and

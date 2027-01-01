@@ -72,7 +72,7 @@ class DynamisCardAttention {
     for (const i of this._packs()) {
       const sensor = this._packName(i, "state");
       if (this._txt(sensor) !== "Protection") continue;
-      const part = i ? this._t("pack", { n: i }) : this._t("main_unit");
+      const part = i ? this._t("pack", { n: i }) : this._t("main");
       list.push({
         part,
         what: this._t("p_state"),
@@ -108,9 +108,21 @@ class DynamisCardAttention {
       fields.flatMap(([id, get, unit, dec, field]) => {
         const why = this._oddReason(id, get(p), middle, k);
         if (!why) return [];
-        const part = p.i ? this._t("pack", { n: p.i }) : this._t("main_unit");
+        const part = p.i ? this._t("pack", { n: p.i }) : this._t("main");
         const value = `${this._num(get(p), dec)} ${unit}`;
-        return [{ part, what: this._chartTitle(id), why, value, sensor: this._packName(p.i, field), chart: id }];
+        const chart = { soc: "pack_soc", soh: "pack_soh", temperature: "temperature_packs", mos: "temperature_packs" }[
+          id
+        ];
+        return [
+          {
+            part,
+            what: this._chartTitle(id),
+            why,
+            value,
+            sensor: this._packName(p.i, field),
+            chart: `${chart || "pack_cells"}-${p.i}`,
+          },
+        ];
       }),
     );
   }

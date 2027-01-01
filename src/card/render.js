@@ -64,7 +64,8 @@ class DynamisCardRender {
       help: () => this._helpHtml(),
     }[view]();
     // New charts have to be drawn again, also when they are the same as before.
-    if (this._put("main", main)) DYNAMIS_TRACES.forEach((id) => delete this._html[`c_${id}`]);
+    if (this._put("main", main))
+      for (const key of Object.keys(this._html)) if (key.startsWith("c_")) delete this._html[key];
     if (traces) {
       // The buttons stay below the header, and the list of the charts below the buttons.
       this._el.root.style.setProperty("--hh", `${this._el.head.offsetHeight}px`);

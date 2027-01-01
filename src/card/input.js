@@ -8,6 +8,7 @@ class DynamisCardInput {
       this._closeCalendar();
       this._choosePeriod(b.dataset.v);
     } else if (b.dataset.jump) this._jump(b.dataset.jump);
+    else if (b.dataset.part) this._openPart(b.dataset.part);
     else if (b.dataset.show) this._toggleChart(b.dataset.show);
     else if (b.dataset.pack) this._togglePack(Number(b.dataset.pack));
     else if (b.dataset.k) {
@@ -40,7 +41,8 @@ class DynamisCardInput {
     else if (name === "unzoom") {
       this._applyZoom(0, 1);
       // The bar hides, so the focus goes to the charts.
-      this._el.main.querySelector(".cv").focus({ preventScroll: true });
+      const first = this._el.main.querySelector(".cv");
+      if (first) first.focus({ preventScroll: true });
     } else if (this._cal) this._closeCalendar(true);
     else this._openCalendar();
   }

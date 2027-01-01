@@ -122,7 +122,7 @@ class DynamisCardWall {
     ];
     const packs = m.packs.map(
       (p) =>
-        `<div class="val"><span class="soft">${p.i || this._th("main")}</span><b>${this._num(p.soc)}<small>%</small></b>` +
+        `<div class="val"><span class="soft">${p.i || this._th("main_short")}</span><b>${this._num(p.soc)}<small>%</small></b>` +
         `<span class="meter"><span style="width:${dynamisClamp(p.soc || 0, 0, 100)}%;--c:var(--green)"></span></span></div>`,
     );
     return (

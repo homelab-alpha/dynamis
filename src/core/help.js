@@ -16,7 +16,7 @@ const DYNAMIS_HELP = [
     [
       "t_packs",
       [
-        ["main_unit", "x_main_unit"],
+        ["main", "x_main_unit"],
         ["r_battery_soc_total", "x_charge"],
         ["p_soh", "x_health"],
         ["r_master_battery_dod", "x_dod"],

@@ -215,8 +215,7 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 .nav:disabled{opacity:.3;cursor:default}.nav:active:not(:disabled),.cbtn:active{background:var(--fill2)}
 .dwrap .cbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-width:10.5em;min-height:40px;padding:0 12px;border-radius:12px;
   background:var(--fill);font-size:var(--t-row);font-weight:600;line-height:1.2;white-space:nowrap}
-.row2{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;width:100%}
-.pks{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.pks{display:flex;gap:6px;width:100%;min-width:0;overflow-x:auto;scrollbar-width:none}
 .pk{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border:1px solid var(--sep);
   border-radius:12px;background:none;color:var(--label);font:inherit;font-size:var(--t-label);font-weight:600;cursor:pointer}
 .pk[aria-pressed="false"]{opacity:.55}
@@ -249,11 +248,12 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 .tr{display:grid;grid-template-columns:216px minmax(0,1fr);gap:20px}.tr.alone{grid-template-columns:minmax(0,1fr)}
 .rail{position:sticky;top:calc(var(--bar) + var(--bh,0px) + 12px);align-self:start;font-size:var(--t-row);
   max-height:calc(100vh - var(--bar) - var(--bh,0px) - 24px);overflow:auto;scrollbar-width:none}
-.ri{display:flex;align-items:center}.rh{display:flex;align-items:center;min-height:38px;padding:0 10px;color:var(--label2);font-weight:600}
-.rail button{border:0;background:none;color:var(--label2);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.rj{flex:1;min-width:0;min-height:38px;padding:0 10px;border-radius:10px;text-align:start}.rail .rj{font-weight:600}
-.sub .rj{padding-inline-start:26px}.rail .sub .rj{font-weight:400}
-.rail .rj[aria-current]{background:var(--fill);color:var(--label)}.rj:disabled{opacity:.5;cursor:default}
+.ri{display:flex;align-items:center}
+.rail button{border:0;background:none;color:var(--label2);font:inherit;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rp{display:block;width:100%;min-height:40px;padding:0 10px;border-radius:10px}.rail .rp{font-weight:600}
+.rail .rp[aria-expanded="true"]{background:var(--fill);color:var(--label)}
+.rj{flex:1;min-width:0;min-height:36px;padding:0 10px 0 24px;border-radius:10px}
+.rail .rj[aria-current]{color:var(--label);font-weight:600}.rj:disabled{opacity:.5;cursor:default}
 .rc{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:38px;padding:0}
 .rc .ic{width:18px;height:18px;padding:2px;border-radius:5px;stroke-width:3.5;color:transparent;box-shadow:inset 0 0 0 1.5px var(--label2)}
 .rc[aria-checked="true"] .ic{background:var(--accent);color:var(--onaccent);box-shadow:none}
@@ -296,7 +296,7 @@ svg.c .dot{stroke:var(--group);stroke-width:2}
 .lit{fill:var(--label);fill-opacity:.18}
 svg.c:not(.on) :is(.cur,.lit,.ds),svg.c.bars .cur,svg.c:not(.bars) .lit{display:none}
 svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
-.sel{fill:var(--accent);opacity:.18}
+.nil{fill:var(--label2)}.sel{fill:var(--accent);opacity:.18}
 /* The zoom bar, shaped like the one of Home Assistant. It stays in view while the charts scroll. */
 .zb{direction:ltr;position:sticky;bottom:8px;z-index:3;display:flex;align-items:center;gap:8px;margin-top:12px;
   padding:6px 12px 6px 6px;border-radius:16px;background:var(--surface);
@@ -317,9 +317,9 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 .traces{position:relative;min-width:0}
 @container (max-width:980px){.tr{grid-template-columns:minmax(0,1fr);gap:12px}
   .rail{position:static;display:flex;gap:6px;margin-inline:calc(-1 * var(--pad));padding-inline:var(--pad);max-height:none}
-  .ri{flex:none}.ri.no,.rh,.rc{display:none}
-  .rail .rj.rj,.rail .sub .rj{min-height:44px;padding:0 13px;border-radius:12px;background:var(--group);font-weight:600}
-  .rail .rj[aria-current]{background:var(--fill)}}
+  .ri{display:none}
+  .rail .rp{flex:none;width:auto;min-height:44px;padding:0 14px;border-radius:12px;background:var(--group);white-space:nowrap}
+  .rail .rp[aria-expanded="true"]{background:var(--fill)}}
 @container (max-width:640px){[data-view="traces"] .ctl.ctl{position:static}.tc{padding:12px 12px 8px;scroll-margin-top:calc(var(--bar) + 8px)}
   .lgs{margin:0;width:100%}.when .seg,.dwrap,.dwrap .cbtn{width:100%}.when .seg[data-g="res"]{flex:1}.when .seg[data-g="chart_style"]{width:106px}
   .dwrap .cbtn{min-width:0}.pop{width:100%}.moment{margin:0;width:100%}

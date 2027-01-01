@@ -13,7 +13,7 @@
  *   Sensors
  *     entity_prefix            First part of the entity ids, `sensor.indevolt_api_` by default.
  *     packs                    auto (default: the packs that report values) | 0 to 5: battery packs next to the main
- *                              unit.
+ *                              battery.
  *     panel_direction          south (default; north below the equator) | southeast_southwest | east_west | custom: the side
  *                              to which the solar panels look, for the clouds and the best angle.
  *     panel_azimuth            The direction in degrees with `custom`: 0 is north, 90 east, 180 south (default), 270 west.
@@ -35,7 +35,8 @@
  *     show_energy_chart        The bars above the energy of today (true by default).
  *     show_panel_angle         The best angle of the solar panels in each season (false by default).
  *   Traces (charts with the past, from the statistics of Home Assistant)
- *     traces                   all (default), or a list of the charts that show, with the names in DYNAMIS_TRACES.
+ *     traces                   all (default), or a list of the charts that show, with the names in DYNAMIS_TRACE_PARTS.
+ *     show_checkboxes          A checkbox for each chart in the list next to the charts (false by default).
  *     period                   day (default) | week | month | year: the period in which the traces start.
  *     resolution_today         1min (default) | 5min | 15min: the steps in which today starts.
  *     resolution_other_days    1min | 5min (default) | 15min: the steps in which another day starts.
@@ -56,7 +57,7 @@
  *     show_view_button         The Dashboard and Traces buttons, and those of the extra views.
  *     show_period_button       The periods, the arrows, and the calendar.
  *     show_resolution_button   The steps: from 1 minute to a month, whatever fits the period.
- *     show_chart_type_button   Bars or a line (true by default).
+ *     show_chart_type_button   Bars or a line (false by default).
  *   Opacity
  *     bar_opacity              % of the bars (default 100); 0 shows only their outline.
  *     line_opacity             % of the area below a line (default 60); 0 shows only the line.
@@ -96,7 +97,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.18";
+const DYNAMIS_VERSION = "0.13.0.19";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -110,22 +111,47 @@ const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
 const DYNAMIS_RESOLUTIONS = ["1min", "5min", "15min"];
 /** `auto` has bars for steps of a day or longer, and lines for shorter steps. */
 const DYNAMIS_CHART_STYLES = ["auto", "bars", "line"];
-/** The charts of the traces in the order of the page, and those that stand together in the list. */
-const DYNAMIS_TRACES = [
-  "power",
-  "solar",
-  "charge",
-  "voltage",
-  "cell_1",
-  "cell_2",
-  "temperature",
-  "mos",
-  "heating",
-  "soc",
-  "soh",
-  "dod",
-];
-const DYNAMIS_TRACE_GROUPS = { c_cells: ["cell_1", "cell_2"], c_temperatures: ["temperature", "mos", "heating"] };
+/**
+ * The charts of the traces by their part, in the order of the page. The charts of `pack` are there for the main battery and
+ * for each pack, and `compare` has all packs in one chart. A chart of one pack has its number behind its name: `pack_soc-1`.
+ */
+const DYNAMIS_TRACE_PARTS = {
+  battery: ["battery_voltage", "battery_current", "power", "charge"],
+  pack: ["pack_cells", "pack_voltage", "pack_current", "pack_power", "pack_soc", "pack_soh", "pack_dod"],
+  compare: [
+    "voltage",
+    "cell_1",
+    "cell_2",
+    "current",
+    "power_packs",
+    "soc",
+    "soh",
+    "dod",
+    "temperature",
+    "mos",
+    "heating",
+  ],
+  mppt: ["solar", "mppt_voltage", "mppt_current", "mppt_power"],
+  heat: ["temperature_packs", "temperature_mppt", "temperature_inverter"],
+};
+const DYNAMIS_TRACES = Object.values(DYNAMIS_TRACE_PARTS).flat();
+/** The names of the charts that are not `c_` with the name of the chart. */
+const DYNAMIS_TRACE_TITLES = {
+  battery_voltage: "c_voltage",
+  battery_current: "c_current",
+  pack_cells: "c_cells",
+  pack_voltage: "c_voltage",
+  pack_current: "c_current",
+  pack_power: "c_power",
+  pack_soc: "c_soc",
+  pack_soh: "c_soh",
+  pack_dod: "c_dod",
+  power_packs: "c_power",
+  mppt_voltage: "c_voltage",
+  mppt_current: "c_current",
+  mppt_power: "c_power",
+  temperature_inverter: "inverter",
+};
 /** The charts with a line for each pack, and the last part of the names of their sensors. */
 const DYNAMIS_TRACE_FIELDS = {
   voltage: "voltage",

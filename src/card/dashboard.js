@@ -83,7 +83,7 @@ class DynamisCardDashboard {
     return `<section class="tile bal">${into}${out}</section>`;
   }
 
-  /** The main unit or a pack: both cells, the charge, the health, the depth of discharge, and three temperatures. */
+  /** The main battery or a pack: both cells, the charge, the health, the depth of discharge, and three temperatures. */
   _packTile(p, k, count, middle) {
     const sensor = (field) => this._packName(p.i, field);
     const value = (v, unit, dec = 0) => (v === null ? "–" : `${this._num(v, dec)} ${unit}`);
@@ -95,7 +95,7 @@ class DynamisCardDashboard {
         part: v / 100,
         color,
         key: `${name}:${p.i}`,
-        opens: this._opens(sensor(field), chart),
+        opens: this._opens(sensor(field), `pack_${chart}-${p.i}`),
       });
     const cells = p.cells.map((v, n) => {
       const name = this._th("cell", { n: n + 1 });
@@ -106,7 +106,7 @@ class DynamisCardDashboard {
       return this._press(
         "cell",
         `c${n + 1}:${p.i}`,
-        this._opens(sensor(`cell_${n + 1}_voltage`), `cell_${n + 1}`),
+        this._opens(sensor(`cell_${n + 1}_voltage`), `pack_cells-${p.i}`),
         // Orange is hard to read on the green of a cell, so a value that stands out is below it.
         why
           ? `<span class="can"><span style="height:${level}%"></span></span><b>${this._flag(why, value(v, "V", 2))}</b>${name}`
@@ -114,14 +114,14 @@ class DynamisCardDashboard {
       );
     });
     const temperatures = [
-      ["temp_main", p.temperature, "temperature", "temperature"],
+      ["temp_battery", p.temperature, "temperature", "temperature"],
       ["temp_mos", p.mos, "temperature_mos", "mos"],
       ["temp_heating", p.heater, "electric_heating_temperature", "heating"],
     ].map(([name, v, field, chart]) =>
       this._press(
         "temp",
         `${name}:${p.i}`,
-        this._opens(sensor(field), chart),
+        this._opens(sensor(field), `temperature_packs-${p.i}`),
         `<b>${this._flag(this._oddReason(chart, v, middle), value(v, "°C"))}</b>${this._th(name)}`,
       ),
     );
@@ -131,14 +131,14 @@ class DynamisCardDashboard {
     const power = this._press(
       "pw",
       `p:${p.i}`,
-      this._opens(sensor(guarded ? "state" : "voltage"), guarded ? "" : "voltage"),
+      this._opens(sensor(guarded ? "state" : "voltage"), guarded ? "" : `pack_power-${p.i}`),
       guarded
         ? this._flag(this._t("why_protection"), dynamisEsc(this._state("Protection")))
         : `${value(p.power === null ? null : Math.abs(p.power), "W")}, ${value(p.voltage, "V", 1)}`,
     );
     // Rows of three tiles; a row with less has wider tiles, so there is no hole.
     const wide = count === 1 ? " whole" : count === 2 || count === 4 || (count === 5 && k > 2) ? " half" : "";
-    const name = p.i ? this._th("pack", { n: p.i }) : this._th("main_unit");
+    const name = p.i ? this._th("pack", { n: p.i }) : this._th("main");
     return (
       `<section class="tile pack${wide}"><div class="ph3"><h3>${name}</h3>${power}</div>` +
       `<div class="pb"><div class="cells">${cells.join("")}</div><div>` +
@@ -242,8 +242,10 @@ class DynamisCardDashboard {
   /** Opens a chart of the traces from a value on the Dashboard, and puts the focus on the charts. */
   _openChart(id) {
     this._ui.view = "traces";
-    if (!this._chartOn(id)) this._ui.charts = { ...this._ui.charts, [id]: true };
+    if (!this._chartOn(id)) this._ui.charts = { ...this._ui.charts, [id.split("-")[0]]: true };
+    this._ui.part = (this._traceParts().find((p) => p.charts.includes(id)) || {}).id;
     this._update();
+    this._showPart();
     this._jump(id);
     const chart = this._el.main.querySelector(`[data-chart="${id}"]`);
     if (chart) chart.focus({ preventScroll: true });

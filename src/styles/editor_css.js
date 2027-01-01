@@ -17,6 +17,7 @@ h2{flex:1;margin:0;font-size:1.25rem;font-weight:600}h2[tabindex]:focus-visible{
 .find input{flex:1;min-width:0;height:44px;padding:0;border:0;background:none;color:var(--label);font:inherit;font-size:1rem;outline:none}
 .find input::placeholder{color:var(--label2);opacity:1}.find:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
 .group{margin-bottom:18px}.group h3{margin:0 4px 7px;font-size:var(--t-sub);font-weight:600}
+.list h4{margin:0;padding:14px 0 2px;font-size:var(--t-sub);font-weight:600;color:var(--label2)}
 .list{padding:0 14px;border-radius:16px;background:var(--group)}.list.list>*+*{border-top:1px solid var(--sep)}
 .none{margin:8px 4px 20px;color:var(--label2)}
 .link{display:flex;align-items:center;gap:13px;width:100%;min-height:62px;padding:9px 0;border:0;background:none;color:inherit;

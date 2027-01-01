@@ -115,8 +115,9 @@ const DYNAMIS_PAGES = [
       {
         id: "charts",
         rows: [
-          { k: "traces", t: "set", o: DYNAMIS_TRACES },
+          { k: "show_checkboxes", t: "bool", dep: "show_controls", apart: true },
           { k: "show_mppt", t: "bool" },
+          { k: "traces", t: "set", o: DYNAMIS_TRACES, parts: DYNAMIS_TRACE_PARTS },
         ],
       },
       {

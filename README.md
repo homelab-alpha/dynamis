@@ -430,14 +430,14 @@ there. Turn on **Data**, **API**, and **Help** in the visual editor, or with
   and the dark street behind it is yesterday;
 - the sun by day, and the moon at night;
 - the power that goes in and out, each with its total;
-- a tile for the main unit and for each battery pack, with the voltage of both
-  cells, the state of charge (SoC), the health (SoH), the depth of discharge
-  (DoD), and three temperatures;
+- a tile for the main battery and for each battery pack, with the voltage of
+  both cells, the state of charge (SoC), the health (SoH), the depth of
+  discharge (DoD), and three temperatures;
 - the solar inputs, the energy of today for every hour, and the efficiency and
   the life of the battery.
 
-**Traces** shows the past in twelve charts below each other, from the power to
-the temperature of every battery pack. See [Traces](#traces).
+**Traces** shows the past in charts, for the whole battery and for each of its
+parts. See [Traces](#traces).
 
 **Data** shows the values of the sensors in tables, with their API keys. The
 filter finds a row by its name or its key. Cell voltages have two decimals, as
@@ -514,52 +514,65 @@ it, such as 26010 in 26000–26047. The card cannot start in **API** or **Help**
 
 ### Traces
 
-The traces show the past in twelve charts below each other, on one time axis.
-The names and the values stand above each chart: the latest ones, or those of
-the moment that you choose. After zooming in, they are those of the last step
-that shows.
+The traces show the past in charts below each other, on one time axis. Choose a
+part of the battery in the list, and only its charts show. The period, the zoom,
+and the chosen moment stay when you choose another part. The names and the
+values stand above each chart: the latest ones, or those of the moment that you
+choose. After zooming in, they are those of the last step that shows.
 
-| Chart                        | Shows                                                                         |
-| :--------------------------- | :---------------------------------------------------------------------------- |
-| Power                        | The power of the battery: charging above zero, discharging below zero         |
-| Solar                        | Every solar input (MPPT) that gave power, on top of each other, and the total |
-| Charge                       | The energy that went in and out of the battery since midnight                 |
-| Voltage                      | The voltage of every battery pack                                             |
-| Cell 1, Cell 2               | The voltage of one cell of every pack                                         |
-| Main temperature             | The temperature of every pack                                                 |
-| MOS temperature              | The temperature of the power electronics (MOSFETs) of every pack              |
-| Electric heating temperature | The temperature of the heating element of every pack                          |
-| SoC, DoD                     | The charge that is left, and the charge that is used, of every pack           |
-| SoH                          | The health of every pack                                                      |
+| Part                | Charts                                                                                                      |
+| :------------------ | :---------------------------------------------------------------------------------------------------------- |
+| **Battery**         | The voltage of all packs together, their average current, the power, and the energy since midnight          |
+| **Main**            | Both cells, the voltage, the current, the power of the battery and its heating, SoC, SoH, and DoD           |
+| **Pack 1** to **5** | The same as Main, for each battery pack                                                                     |
+| **Compare packs**   | Every value with a line for each pack: voltages, current, power, SoC, SoH, DoD, and temperatures            |
+| **MPPT**            | The solar inputs that gave power, on top of each other, and the voltage, the current, and the power of each |
+| **Temperature**     | The battery, the MOSFETs, and the heating of each pack, the solar inputs, and the transformer               |
+
+The power of the battery comes from its own sensor, as on the Dashboard. The
+battery reports no power for a pack, so that is its voltage times its current.
+Charging stands above zero, and discharging below it.
 
 The two dotted lines in the SoC and the DoD are the reserve that you set, and
 5%: the charge at which the battery always stops. A blue line marks the present
 moment, except in steps of a day or longer.
 
-**Choose what you see.** A wide card has a list of the charts on the left.
-Select a name to go to its chart, and use the box behind it to hide or show it.
-On a narrow card the names stand in a row above the charts. The buttons **Main**
-and **1** to **5** hide or show a battery pack in all charts. These choices last
-until you load the page again. To keep a choice of charts, use the option
-`traces`:
+**Choose what you see.** A wide card has the list of the parts on the left, with
+the charts of the open part below its name. Select a chart to go to it. On a
+narrow card, the parts stand in a row above the charts. In **Compare packs**,
+the buttons **Main** and **1** to **5** hide or show a pack until you load the
+page again.
+
+To keep a choice of charts, use the visual editor or the option `traces`. With
+`show_checkboxes`, the list also has a checkbox for each chart, which counts
+until you load the page again. A chart of a pack counts for Main and all packs,
+and a part without charts is not in the list.
 
 ```yaml
 type: custom:dynamis-card
 traces:
   - power
-  - solar
   - charge
-  - soc
+  - pack_cells
+  - pack_soc
+  - solar
 ```
 
-The names are `power`, `solar`, `charge`, `voltage`, `cell_1`, `cell_2`,
-`temperature`, `mos`, `heating`, `soc`, `soh`, and `dod`.
+| Part               | Names                                                                                                         |
+| :----------------- | :------------------------------------------------------------------------------------------------------------ |
+| **Battery**        | `battery_voltage`, `battery_current`, `power`, `charge`                                                       |
+| **Main and packs** | `pack_cells`, `pack_voltage`, `pack_current`, `pack_power`, `pack_soc`, `pack_soh`, `pack_dod`                |
+| **Compare packs**  | `voltage`, `cell_1`, `cell_2`, `current`, `power_packs`, `soc`, `soh`, `dod`, `temperature`, `mos`, `heating` |
+| **MPPT**           | `solar`, `mppt_voltage`, `mppt_current`, `mppt_power`                                                         |
+| **Temperature**    | `temperature_packs`, `temperature_mppt`, `temperature_inverter`                                               |
 
 **Bars and lines.** Steps up to an hour are lines, and steps of a day or longer
-are bars. Choose one of them for all steps with the buttons, or with
-`chart_style`. The values of the battery packs are always lines, and so is the
-energy since midnight. When bars would be too thin, for example 1,440 minutes on
-one screen, they become a line. Zoom in, and the bars come back.
+are bars. Choose one of them for all steps with `chart_style`, or turn on the
+buttons for it with `show_chart_type_button`. Voltages, temperatures, and the
+values of several packs are always lines, and so is the energy since midnight.
+When bars would be too thin, for example 1,440 minutes on one screen, they
+become a line. Zoom in, and the bars come back. A value of zero has a gray line
+or a flat gray bar. Without data there is nothing.
 
 **One moment.** Point at a chart, or put a finger on it. Every chart shows its
 values at that moment, and the time stands next to the buttons. The moment
@@ -603,8 +616,8 @@ An own period has the steps of the period that is as long. Longer than a year,
 it has a week or a month.
 
 Steps up to an hour show the average power in W. Longer steps show the highest
-power of the battery, the energy in kWh of the sun and the battery, and the
-average of all other values.
+power and current of the battery, the energy in kWh of the sun and the battery,
+and the average of all other values.
 
 The card only loads a chart when it is on the screen, or almost.
 
@@ -768,6 +781,7 @@ how many options of a page you changed, and **Reset this page** sets them back.
 | `panel_direction`        | `south`                | The side to which the panels look: `south`, `southeast_southwest`, `east_west`, or `custom`                |
 | `panel_azimuth`          | `180`                  | That side in degrees, with `custom`: `0` is north, `90` east, `180` south, and `270` west                  |
 | `traces`                 | `all`                  | The charts of the traces: `all`, or a list of their names, see [Traces](#traces)                           |
+| `show_checkboxes`        | `false`                | A checkbox for each chart in the list next to the charts                                                   |
 | `period`                 | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                                    |
 | `resolution_today`       | `1min`                 | The step in which today starts: `1min`, `5min`, or `15min`                                                 |
 | `resolution_other_days`  | `5min`                 | The step in which another day starts: `1min`, `5min`, or `15min`                                           |
@@ -784,7 +798,7 @@ how many options of a page you changed, and **Reset this page** sets them back.
 | `show_view_button`       | `true`                 | The buttons Dashboard and Traces, and those of the extra views                                             |
 | `show_period_button`     | `true`                 | The buttons for the period, the arrows, and the calendar of the traces                                     |
 | `show_resolution_button` | `true`                 | The buttons for the step of the traces                                                                     |
-| `show_chart_type_button` | `true`                 | The buttons for bars or a line                                                                             |
+| `show_chart_type_button` | `false`                | The buttons for bars or a line                                                                             |
 | `bar_opacity`            | `100`                  | The opacity of the bars in %; `0` shows only their outline                                                 |
 | `line_opacity`           | `60`                   | The opacity of the area below a line in %; `0` shows only the line                                         |
 | `limit_cell_spread`      | `0.03`                 | Orange: a cell this many volts or more from the median of the cells that do the same                       |

@@ -18,7 +18,7 @@
  *   Sensors
  *     entity_prefix            First part of the entity ids, `sensor.indevolt_api_` by default.
  *     packs                    auto (default: the packs that report values) | 0 to 5: battery packs next to the main
- *                              unit.
+ *                              battery.
  *     panel_direction          south (default; north below the equator) | southeast_southwest | east_west | custom: the side
  *                              to which the solar panels look, for the clouds and the best angle.
  *     panel_azimuth            The direction in degrees with `custom`: 0 is north, 90 east, 180 south (default), 270 west.
@@ -40,7 +40,8 @@
  *     show_energy_chart        The bars above the energy of today (true by default).
  *     show_panel_angle         The best angle of the solar panels in each season (false by default).
  *   Traces (charts with the past, from the statistics of Home Assistant)
- *     traces                   all (default), or a list of the charts that show, with the names in DYNAMIS_TRACES.
+ *     traces                   all (default), or a list of the charts that show, with the names in DYNAMIS_TRACE_PARTS.
+ *     show_checkboxes          A checkbox for each chart in the list next to the charts (false by default).
  *     period                   day (default) | week | month | year: the period in which the traces start.
  *     resolution_today         1min (default) | 5min | 15min: the steps in which today starts.
  *     resolution_other_days    1min | 5min (default) | 15min: the steps in which another day starts.
@@ -61,7 +62,7 @@
  *     show_view_button         The Dashboard and Traces buttons, and those of the extra views.
  *     show_period_button       The periods, the arrows, and the calendar.
  *     show_resolution_button   The steps: from 1 minute to a month, whatever fits the period.
- *     show_chart_type_button   Bars or a line (true by default).
+ *     show_chart_type_button   Bars or a line (false by default).
  *   Opacity
  *     bar_opacity              % of the bars (default 100); 0 shows only their outline.
  *     line_opacity             % of the area below a line (default 60); 0 shows only the line.
@@ -101,7 +102,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.18";
+const DYNAMIS_VERSION = "0.13.0.19";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -115,22 +116,47 @@ const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
 const DYNAMIS_RESOLUTIONS = ["1min", "5min", "15min"];
 /** `auto` has bars for steps of a day or longer, and lines for shorter steps. */
 const DYNAMIS_CHART_STYLES = ["auto", "bars", "line"];
-/** The charts of the traces in the order of the page, and those that stand together in the list. */
-const DYNAMIS_TRACES = [
-  "power",
-  "solar",
-  "charge",
-  "voltage",
-  "cell_1",
-  "cell_2",
-  "temperature",
-  "mos",
-  "heating",
-  "soc",
-  "soh",
-  "dod",
-];
-const DYNAMIS_TRACE_GROUPS = { c_cells: ["cell_1", "cell_2"], c_temperatures: ["temperature", "mos", "heating"] };
+/**
+ * The charts of the traces by their part, in the order of the page. The charts of `pack` are there for the main battery and
+ * for each pack, and `compare` has all packs in one chart. A chart of one pack has its number behind its name: `pack_soc-1`.
+ */
+const DYNAMIS_TRACE_PARTS = {
+  battery: ["battery_voltage", "battery_current", "power", "charge"],
+  pack: ["pack_cells", "pack_voltage", "pack_current", "pack_power", "pack_soc", "pack_soh", "pack_dod"],
+  compare: [
+    "voltage",
+    "cell_1",
+    "cell_2",
+    "current",
+    "power_packs",
+    "soc",
+    "soh",
+    "dod",
+    "temperature",
+    "mos",
+    "heating",
+  ],
+  mppt: ["solar", "mppt_voltage", "mppt_current", "mppt_power"],
+  heat: ["temperature_packs", "temperature_mppt", "temperature_inverter"],
+};
+const DYNAMIS_TRACES = Object.values(DYNAMIS_TRACE_PARTS).flat();
+/** The names of the charts that are not `c_` with the name of the chart. */
+const DYNAMIS_TRACE_TITLES = {
+  battery_voltage: "c_voltage",
+  battery_current: "c_current",
+  pack_cells: "c_cells",
+  pack_voltage: "c_voltage",
+  pack_current: "c_current",
+  pack_power: "c_power",
+  pack_soc: "c_soc",
+  pack_soh: "c_soh",
+  pack_dod: "c_dod",
+  power_packs: "c_power",
+  mppt_voltage: "c_voltage",
+  mppt_current: "c_current",
+  mppt_power: "c_power",
+  temperature_inverter: "inverter",
+};
 /** The charts with a line for each pack, and the last part of the names of their sensors. */
 const DYNAMIS_TRACE_FIELDS = {
   voltage: "voltage",
@@ -258,6 +284,7 @@ const DYNAMIS_DEFAULTS = {
   show_panel_angle: false,
   // Traces
   traces: "all",
+  show_checkboxes: false,
   period: "day",
   resolution_today: "1min",
   resolution_other_days: "5min",
@@ -276,7 +303,7 @@ const DYNAMIS_DEFAULTS = {
   show_view_button: true,
   show_period_button: true,
   show_resolution_button: true,
-  show_chart_type_button: true,
+  show_chart_type_button: false,
   // Opacity
   bar_opacity: 100,
   line_opacity: 60,
@@ -1223,7 +1250,7 @@ const DYNAMIS_HELP = [
     [
       "t_packs",
       [
-        ["main_unit", "x_main_unit"],
+        ["main", "x_main_unit"],
         ["r_battery_soc_total", "x_charge"],
         ["p_soh", "x_health"],
         ["r_master_battery_dod", "x_dod"],
@@ -1720,7 +1747,9 @@ const DYNAMIS_I18N_EN = {
   traces_name: "Charts of the battery",
   traces_help: "Use the arrow keys to read the values of a moment, and Escape to go back to the latest values.",
   latest: "Latest: {t}",
-  charts: "Charts",
+  charts: "Parts and charts",
+  part_battery: "Battery",
+  part_compare: "Compare packs",
   show_chart: "Show {c}",
   per_day: "Day",
   per_week: "Week",
@@ -1731,21 +1760,31 @@ const DYNAMIS_I18N_EN = {
   cal_unit: "{w}, kWh",
   c_voltage: "Voltage",
   c_cells: "Cell voltage",
+  c_current: "Current",
   c_cell_1: "Cell 1",
   c_cell_2: "Cell 2",
   c_temperatures: "Temperature",
-  c_temperature: "Main temperature",
+  c_temperature: "Battery temperature",
   c_mos: "MOS temperature",
-  c_heating: "Electric heating temperature",
+  c_heating: "Heating temperature",
   c_soc: "SoC",
   c_soh: "SoH",
   c_dod: "DoD",
   about_power: "of the battery",
+  about_all_voltage: "total of all packs",
+  about_all_current: "average of all packs",
+  about_cells: "cell 1 and 2",
+  about_heated: "battery and heating",
+  about_amps: "above zero while charging",
+  about_watt: "above zero while charging",
+  about_temperatures: "battery, MOS, and heating",
+  about_each_input: "of each input",
+  about_inverter: "transformer",
   about_peak: "highest of each step",
   about_solar: "all inputs",
   about_inputs: "per input",
-  about_midnight: "energy since midnight",
-  about_step: "energy of each step",
+  about_midnight: "since midnight",
+  about_step: "of each step",
   about_voltage: "of each pack",
   about_cell_1: "cell voltage",
   about_cell_2: "cell voltage",
@@ -1756,7 +1795,8 @@ const DYNAMIS_I18N_EN = {
   about_soh: "state of health",
   about_dod: "depth of discharge",
   about_limits: "reserve {r} %, stops at {s} %",
-  tr_off: "All traces are off. Turn one on in the list, or in the visual editor.",
+  tr_off: "All charts of this part are off. Turn one on in the list.",
+  tr_off_editor: "All charts are off. Turn one on in the visual editor.",
   traces_hint:
     "Point at a chart to read one moment in all charts. Drag over a chart to zoom in, and double-click to see everything again.",
   c_power: "Power",
@@ -1764,7 +1804,7 @@ const DYNAMIS_I18N_EN = {
   total: "Total",
   charged: "Charged",
   discharged: "Discharged",
-  c_charge: "Charge",
+  c_charge: "Energy",
   charge: "Charge",
   tr_none: "No data for this period.",
   tr_failed: "The history could not be read. The card tries again.",
@@ -1829,9 +1869,9 @@ const DYNAMIS_I18N_EN = {
   soc: "SoC",
   soh: "SoH",
   dod: "DoD",
-  temp_main: "Main",
+  temp_battery: "Battery",
   temp_mos: "MOS",
-  temp_heating: "Electric heating",
+  temp_heating: "Heating",
   energy_today: "Energy today",
   hours_name: "Energy into and out of the battery in each hour of today",
   t_life: "Efficiency and life",
@@ -1845,7 +1885,7 @@ const DYNAMIS_I18N_EN = {
   average: "Average",
   loss: "Conversion loss",
   main: "Main",
-  main_unit: "Main unit",
+  main_short: "Main",
   pack: "Pack {n}",
   filter: "Filter by name or key",
   filter_word: "Filter by word",
@@ -2038,7 +2078,7 @@ const DYNAMIS_I18N_EN = {
   a_t_solar: "Solar, total",
   a_t_write: "Written, not read",
   a_t_topics: "Topics",
-  a_t_main: "Main unit",
+  a_t_main: "Main",
   a_t_cells: "Cell voltage",
   a_write_note: "Changes the battery",
   a_topics_note: "Defaults, can be changed",
@@ -2284,7 +2324,9 @@ const DYNAMIS_I18N_NL = {
   traces_name: "Grafieken van de accu",
   traces_help: "Lees met de pijltjestoetsen de waarden van een moment. Escape gaat terug naar de laatste waarden.",
   latest: "Laatste: {t}",
-  charts: "Grafieken",
+  charts: "Onderdelen en grafieken",
+  part_battery: "Accu",
+  part_compare: "Packs vergelijken",
   show_chart: "{c} tonen",
   per_day: "Dag",
   per_week: "Week",
@@ -2295,21 +2337,31 @@ const DYNAMIS_I18N_NL = {
   cal_unit: "{w}, kWh",
   c_voltage: "Spanning",
   c_cells: "Celspanning",
+  c_current: "Stroom",
   c_cell_1: "Cel 1",
   c_cell_2: "Cel 2",
   c_temperatures: "Temperatuur",
-  c_temperature: "Hoofdtemperatuur",
+  c_temperature: "Accutemperatuur",
   c_mos: "MOS-temperatuur",
-  c_heating: "Temperatuur elektrische verwarming",
+  c_heating: "Temperatuur verwarming",
   c_soc: "SoC",
   c_soh: "SoH",
   c_dod: "DoD",
   about_power: "van de accu",
+  about_all_voltage: "totaal van alle packs",
+  about_all_current: "gemiddelde van alle packs",
+  about_cells: "cel 1 en 2",
+  about_heated: "accu en verwarming",
+  about_amps: "boven nul bij laden",
+  about_watt: "boven nul bij laden",
+  about_temperatures: "accu, MOS en verwarming",
+  about_each_input: "van elke ingang",
+  about_inverter: "transformator",
   about_peak: "hoogste van elke stap",
   about_solar: "alle ingangen",
   about_inputs: "per ingang",
-  about_midnight: "energie sinds middernacht",
-  about_step: "energie van elke stap",
+  about_midnight: "sinds middernacht",
+  about_step: "van elke stap",
   about_voltage: "van elk pack",
   about_cell_1: "celspanning",
   about_cell_2: "celspanning",
@@ -2320,7 +2372,8 @@ const DYNAMIS_I18N_NL = {
   about_soh: "gezondheid",
   about_dod: "ontladingsdiepte",
   about_limits: "reserve {r} %, stopt bij {s} %",
-  tr_off: "Alle grafieken staan uit. Zet er een aan in de lijst, of in de visuele editor.",
+  tr_off: "Alle grafieken van dit onderdeel staan uit. Zet er een aan in de lijst.",
+  tr_off_editor: "Alle grafieken staan uit. Zet er een aan in de visuele editor.",
   traces_hint:
     "Wijs een grafiek aan om één moment in alle grafieken te lezen. Sleep over een grafiek om in te zoomen, en dubbelklik om alles weer te zien.",
   c_power: "Vermogen",
@@ -2328,7 +2381,7 @@ const DYNAMIS_I18N_NL = {
   total: "Totaal",
   charged: "Geladen",
   discharged: "Ontladen",
-  c_charge: "Lading",
+  c_charge: "Energie",
   charge: "Lading",
   tr_none: "Geen gegevens voor deze periode.",
   tr_failed: "De geschiedenis kan niet worden gelezen. De kaart probeert het opnieuw.",
@@ -2393,9 +2446,9 @@ const DYNAMIS_I18N_NL = {
   soc: "SoC",
   soh: "SoH",
   dod: "DoD",
-  temp_main: "Hoofd",
+  temp_battery: "Accu",
   temp_mos: "MOS",
-  temp_heating: "Elektrische verwarming",
+  temp_heating: "Verwarming",
   energy_today: "Energie vandaag",
   hours_name: "Energie in en uit de accu in elk uur van vandaag",
   t_life: "Rendement en levensduur",
@@ -2408,8 +2461,8 @@ const DYNAMIS_I18N_NL = {
   reserve: "Reserve",
   average: "Gemiddeld",
   loss: "Conversieverlies",
-  main: "Hoofd",
-  main_unit: "Hoofdunit",
+  main: "Hoofdaccu",
+  main_short: "Hoofd",
   pack: "Pack {n}",
   filter: "Filter op naam of sleutel",
   filter_word: "Filter op woord",
@@ -2656,7 +2709,7 @@ const DYNAMIS_I18N_NL = {
   a_t_solar: "Zon, totaal",
   a_t_write: "Schrijven, niet lezen",
   a_t_topics: "Topics",
-  a_t_main: "Hoofdunit",
+  a_t_main: "Hoofdaccu",
   a_t_cells: "Celspanning",
   a_write_note: "Verandert de accu",
   a_topics_note: "Standaard, aan te passen",
@@ -3178,8 +3231,7 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 .nav:disabled{opacity:.3;cursor:default}.nav:active:not(:disabled),.cbtn:active{background:var(--fill2)}
 .dwrap .cbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-width:10.5em;min-height:40px;padding:0 12px;border-radius:12px;
   background:var(--fill);font-size:var(--t-row);font-weight:600;line-height:1.2;white-space:nowrap}
-.row2{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;width:100%}
-.pks{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.pks{display:flex;gap:6px;width:100%;min-width:0;overflow-x:auto;scrollbar-width:none}
 .pk{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border:1px solid var(--sep);
   border-radius:12px;background:none;color:var(--label);font:inherit;font-size:var(--t-label);font-weight:600;cursor:pointer}
 .pk[aria-pressed="false"]{opacity:.55}
@@ -3212,11 +3264,12 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 .tr{display:grid;grid-template-columns:216px minmax(0,1fr);gap:20px}.tr.alone{grid-template-columns:minmax(0,1fr)}
 .rail{position:sticky;top:calc(var(--bar) + var(--bh,0px) + 12px);align-self:start;font-size:var(--t-row);
   max-height:calc(100vh - var(--bar) - var(--bh,0px) - 24px);overflow:auto;scrollbar-width:none}
-.ri{display:flex;align-items:center}.rh{display:flex;align-items:center;min-height:38px;padding:0 10px;color:var(--label2);font-weight:600}
-.rail button{border:0;background:none;color:var(--label2);font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.rj{flex:1;min-width:0;min-height:38px;padding:0 10px;border-radius:10px;text-align:start}.rail .rj{font-weight:600}
-.sub .rj{padding-inline-start:26px}.rail .sub .rj{font-weight:400}
-.rail .rj[aria-current]{background:var(--fill);color:var(--label)}.rj:disabled{opacity:.5;cursor:default}
+.ri{display:flex;align-items:center}
+.rail button{border:0;background:none;color:var(--label2);font:inherit;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rp{display:block;width:100%;min-height:40px;padding:0 10px;border-radius:10px}.rail .rp{font-weight:600}
+.rail .rp[aria-expanded="true"]{background:var(--fill);color:var(--label)}
+.rj{flex:1;min-width:0;min-height:36px;padding:0 10px 0 24px;border-radius:10px}
+.rail .rj[aria-current]{color:var(--label);font-weight:600}.rj:disabled{opacity:.5;cursor:default}
 .rc{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:38px;padding:0}
 .rc .ic{width:18px;height:18px;padding:2px;border-radius:5px;stroke-width:3.5;color:transparent;box-shadow:inset 0 0 0 1.5px var(--label2)}
 .rc[aria-checked="true"] .ic{background:var(--accent);color:var(--onaccent);box-shadow:none}
@@ -3259,7 +3312,7 @@ svg.c .dot{stroke:var(--group);stroke-width:2}
 .lit{fill:var(--label);fill-opacity:.18}
 svg.c:not(.on) :is(.cur,.lit,.ds),svg.c.bars .cur,svg.c:not(.bars) .lit{display:none}
 svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
-.sel{fill:var(--accent);opacity:.18}
+.nil{fill:var(--label2)}.sel{fill:var(--accent);opacity:.18}
 /* The zoom bar, shaped like the one of Home Assistant. It stays in view while the charts scroll. */
 .zb{direction:ltr;position:sticky;bottom:8px;z-index:3;display:flex;align-items:center;gap:8px;margin-top:12px;
   padding:6px 12px 6px 6px;border-radius:16px;background:var(--surface);
@@ -3280,9 +3333,9 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 .traces{position:relative;min-width:0}
 @container (max-width:980px){.tr{grid-template-columns:minmax(0,1fr);gap:12px}
   .rail{position:static;display:flex;gap:6px;margin-inline:calc(-1 * var(--pad));padding-inline:var(--pad);max-height:none}
-  .ri{flex:none}.ri.no,.rh,.rc{display:none}
-  .rail .rj.rj,.rail .sub .rj{min-height:44px;padding:0 13px;border-radius:12px;background:var(--group);font-weight:600}
-  .rail .rj[aria-current]{background:var(--fill)}}
+  .ri{display:none}
+  .rail .rp{flex:none;width:auto;min-height:44px;padding:0 14px;border-radius:12px;background:var(--group);white-space:nowrap}
+  .rail .rp[aria-expanded="true"]{background:var(--fill)}}
 @container (max-width:640px){[data-view="traces"] .ctl.ctl{position:static}.tc{padding:12px 12px 8px;scroll-margin-top:calc(var(--bar) + 8px)}
   .lgs{margin:0;width:100%}.when .seg,.dwrap,.dwrap .cbtn{width:100%}.when .seg[data-g="res"]{flex:1}.when .seg[data-g="chart_style"]{width:106px}
   .dwrap .cbtn{min-width:0}.pop{width:100%}.moment{margin:0;width:100%}
@@ -4439,7 +4492,7 @@ class DynamisCardControls {
     this._syncPeriod();
   }
 
-  /** The controls of the traces: the period, the step, and the chart type, and below them the packs and the moment. */
+  /** The controls of the traces: the period, the step, and the chart type, the moment, and below them the packs. */
   _traceControls(seg) {
     const c = this._config;
     const buttons = c.show_controls;
@@ -4460,17 +4513,19 @@ class DynamisCardControls {
         : "",
     ]; // prettier-ignore
     const packs = this._packs();
+    const part = this._part();
     const key = (i) => this._legendKey({ c: `p${i}`, dash: DYNAMIS_DASH[i] });
     const chips = packs.map(
       (i) =>
         `<button type="button" class="pk" data-pack="${i}" data-f="pk:${i}" aria-pressed="${!this._hidden.has(i)}" ` +
-        `aria-label="${i ? this._th("pack", { n: i }) : this._th("main_unit")}">${key(i)}${i || this._th("main")}</button>`,
+        `aria-label="${dynamisEsc(this._packTitle(i))}">${key(i)}${i || this._th("main")}</button>`,
     );
+    // Only the charts with all packs can hide a pack.
     const group =
-      packs.length > 1
+      buttons && part && part.id === "compare"
         ? `<div class="pks" role="group" aria-label="${this._th("t_packs")}">${chips.join("")}</div>`
         : "";
-    return `<div class="when">${parts.join("")}<div class="row2">${buttons ? group : heading}<span class="moment" id="moment"></span></div></div>`;
+    return `<div class="when">${parts.join("")}${buttons ? "" : heading}<span class="moment" id="moment" data-keep></span>${group}</div>`;
   }
 }
 
@@ -4542,7 +4597,8 @@ class DynamisCardRender {
       help: () => this._helpHtml(),
     }[view]();
     // New charts have to be drawn again, also when they are the same as before.
-    if (this._put("main", main)) DYNAMIS_TRACES.forEach((id) => delete this._html[`c_${id}`]);
+    if (this._put("main", main))
+      for (const key of Object.keys(this._html)) if (key.startsWith("c_")) delete this._html[key];
     if (traces) {
       // The buttons stay below the header, and the list of the charts below the buttons.
       this._el.root.style.setProperty("--hh", `${this._el.head.offsetHeight}px`);
@@ -4984,7 +5040,7 @@ class DynamisCardStreet {
       this._press(
         "street",
         "street",
-        this._opens("battery_soc_high_precision", "soc"),
+        this._opens("battery_soc_high_precision", m.packs.length > 1 ? "soc" : "pack_soc-0"),
         `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${this._streetSvg(m, W, H)}</svg>`,
         ` aria-label="${this._th("street_name")}"`,
       ) +
@@ -6614,7 +6670,7 @@ class DynamisCardWall {
     ];
     const packs = m.packs.map(
       (p) =>
-        `<div class="val"><span class="soft">${p.i || this._th("main")}</span><b>${this._num(p.soc)}<small>%</small></b>` +
+        `<div class="val"><span class="soft">${p.i || this._th("main_short")}</span><b>${this._num(p.soc)}<small>%</small></b>` +
         `<span class="meter"><span style="width:${dynamisClamp(p.soc || 0, 0, 100)}%;--c:var(--green)"></span></span></div>`,
     );
     return (
@@ -6778,7 +6834,7 @@ class DynamisCardDashboard {
     return `<section class="tile bal">${into}${out}</section>`;
   }
 
-  /** The main unit or a pack: both cells, the charge, the health, the depth of discharge, and three temperatures. */
+  /** The main battery or a pack: both cells, the charge, the health, the depth of discharge, and three temperatures. */
   _packTile(p, k, count, middle) {
     const sensor = (field) => this._packName(p.i, field);
     const value = (v, unit, dec = 0) => (v === null ? "–" : `${this._num(v, dec)} ${unit}`);
@@ -6790,7 +6846,7 @@ class DynamisCardDashboard {
         part: v / 100,
         color,
         key: `${name}:${p.i}`,
-        opens: this._opens(sensor(field), chart),
+        opens: this._opens(sensor(field), `pack_${chart}-${p.i}`),
       });
     const cells = p.cells.map((v, n) => {
       const name = this._th("cell", { n: n + 1 });
@@ -6801,7 +6857,7 @@ class DynamisCardDashboard {
       return this._press(
         "cell",
         `c${n + 1}:${p.i}`,
-        this._opens(sensor(`cell_${n + 1}_voltage`), `cell_${n + 1}`),
+        this._opens(sensor(`cell_${n + 1}_voltage`), `pack_cells-${p.i}`),
         // Orange is hard to read on the green of a cell, so a value that stands out is below it.
         why
           ? `<span class="can"><span style="height:${level}%"></span></span><b>${this._flag(why, value(v, "V", 2))}</b>${name}`
@@ -6809,14 +6865,14 @@ class DynamisCardDashboard {
       );
     });
     const temperatures = [
-      ["temp_main", p.temperature, "temperature", "temperature"],
+      ["temp_battery", p.temperature, "temperature", "temperature"],
       ["temp_mos", p.mos, "temperature_mos", "mos"],
       ["temp_heating", p.heater, "electric_heating_temperature", "heating"],
     ].map(([name, v, field, chart]) =>
       this._press(
         "temp",
         `${name}:${p.i}`,
-        this._opens(sensor(field), chart),
+        this._opens(sensor(field), `temperature_packs-${p.i}`),
         `<b>${this._flag(this._oddReason(chart, v, middle), value(v, "°C"))}</b>${this._th(name)}`,
       ),
     );
@@ -6826,14 +6882,14 @@ class DynamisCardDashboard {
     const power = this._press(
       "pw",
       `p:${p.i}`,
-      this._opens(sensor(guarded ? "state" : "voltage"), guarded ? "" : "voltage"),
+      this._opens(sensor(guarded ? "state" : "voltage"), guarded ? "" : `pack_power-${p.i}`),
       guarded
         ? this._flag(this._t("why_protection"), dynamisEsc(this._state("Protection")))
         : `${value(p.power === null ? null : Math.abs(p.power), "W")}, ${value(p.voltage, "V", 1)}`,
     );
     // Rows of three tiles; a row with less has wider tiles, so there is no hole.
     const wide = count === 1 ? " whole" : count === 2 || count === 4 || (count === 5 && k > 2) ? " half" : "";
-    const name = p.i ? this._th("pack", { n: p.i }) : this._th("main_unit");
+    const name = p.i ? this._th("pack", { n: p.i }) : this._th("main");
     return (
       `<section class="tile pack${wide}"><div class="ph3"><h3>${name}</h3>${power}</div>` +
       `<div class="pb"><div class="cells">${cells.join("")}</div><div>` +
@@ -6937,8 +6993,10 @@ class DynamisCardDashboard {
   /** Opens a chart of the traces from a value on the Dashboard, and puts the focus on the charts. */
   _openChart(id) {
     this._ui.view = "traces";
-    if (!this._chartOn(id)) this._ui.charts = { ...this._ui.charts, [id]: true };
+    if (!this._chartOn(id)) this._ui.charts = { ...this._ui.charts, [id.split("-")[0]]: true };
+    this._ui.part = (this._traceParts().find((p) => p.charts.includes(id)) || {}).id;
     this._update();
+    this._showPart();
     this._jump(id);
     const chart = this._el.main.querySelector(`[data-chart="${id}"]`);
     if (chart) chart.focus({ preventScroll: true });
@@ -7021,7 +7079,7 @@ class DynamisCardAttention {
     for (const i of this._packs()) {
       const sensor = this._packName(i, "state");
       if (this._txt(sensor) !== "Protection") continue;
-      const part = i ? this._t("pack", { n: i }) : this._t("main_unit");
+      const part = i ? this._t("pack", { n: i }) : this._t("main");
       list.push({
         part,
         what: this._t("p_state"),
@@ -7057,9 +7115,21 @@ class DynamisCardAttention {
       fields.flatMap(([id, get, unit, dec, field]) => {
         const why = this._oddReason(id, get(p), middle, k);
         if (!why) return [];
-        const part = p.i ? this._t("pack", { n: p.i }) : this._t("main_unit");
+        const part = p.i ? this._t("pack", { n: p.i }) : this._t("main");
         const value = `${this._num(get(p), dec)} ${unit}`;
-        return [{ part, what: this._chartTitle(id), why, value, sensor: this._packName(p.i, field), chart: id }];
+        const chart = { soc: "pack_soc", soh: "pack_soh", temperature: "temperature_packs", mos: "temperature_packs" }[
+          id
+        ];
+        return [
+          {
+            part,
+            what: this._chartTitle(id),
+            why,
+            value,
+            sensor: this._packName(p.i, field),
+            chart: `${chart || "pack_cells"}-${p.i}`,
+          },
+        ];
       }),
     );
   }
@@ -8048,23 +8118,45 @@ class DynamisCardHistory {
 
   /** The names of the sensors of a chart. */
   _chartSensors(id, packs) {
+    const [kind, n] = id.split("-");
     const pack = (field) => packs.map((i) => this._packName(i, field));
+    const one = (...fields) => fields.map((field) => this._packName(Number(n), field));
     const total = (name) => DYNAMIS_CALENDAR[name][0];
+    // The power tells which inputs have a panel.
+    const inputs = (...fields) => ["power", ...fields].flatMap((f) => [1, 2, 3, 4].map((k) => `mppt_${k}_${f}`));
+    // A cell is compared with the cells of the packs that do the same, see `_oddAt`.
+    const cells = () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage"), ...pack("current")];
     return {
+      battery_voltage: () => pack("voltage"),
+      battery_current: () => pack("current"),
       power: () => ["battery_power"],
-      solar: () => ["pv_output", total("solar"), ...[1, 2, 3, 4].map((n) => `mppt_${n}_power`)],
       charge: () => [total("charged"), total("discharged")],
+      pack_cells: cells,
+      pack_voltage: () => one("voltage"),
+      pack_current: () => one("current"),
+      pack_power: () => one("voltage", "current", "electric_heating_power"),
+      pack_soc: () => ["backup_reserve_soc", ...pack("soc")],
+      pack_soh: () => one("soh"),
+      pack_dod: () => ["backup_reserve_soc", ...one("soc")],
       voltage: () => pack("voltage"),
-      // A cell is compared with the cells of the packs that do the same, see `_oddAt`.
-      cell_1: () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage"), ...pack("current")],
-      cell_2: () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage"), ...pack("current")],
-      temperature: () => pack("temperature"),
-      mos: () => pack("temperature_mos"),
-      heating: () => pack("electric_heating_temperature"),
+      cell_1: cells,
+      cell_2: cells,
+      current: () => pack("current"),
+      power_packs: () => [...pack("voltage"), ...pack("current")],
       soc: () => ["backup_reserve_soc", ...pack("soc")],
       soh: () => pack("soh"),
       dod: () => ["backup_reserve_soc", ...pack("soc")],
-    }[id]();
+      temperature: () => pack("temperature"),
+      mos: () => pack("temperature_mos"),
+      heating: () => pack("electric_heating_temperature"),
+      solar: () => ["pv_output", total("solar"), ...inputs()],
+      mppt_voltage: () => inputs("voltage"),
+      mppt_current: () => inputs("current"),
+      mppt_power: () => inputs(),
+      temperature_packs: () => one("temperature", "temperature_mos", "electric_heating_temperature"),
+      temperature_mppt: () => inputs("temperature"),
+      temperature_inverter: () => ["transformer_temperature"],
+    }[kind]();
   }
 
   /** The key of a period in `_fine`. */
@@ -8150,7 +8242,13 @@ class DynamisCardHistory {
     const known = this._past.get(key);
     if (known) this._trace = known.data;
     const packs = this._packs();
-    const charts = new Set([...this._shown().filter((id) => this._near.has(id)), ...(known ? known.charts : [])]);
+    // The charts of another part keep what they have, until that part opens again.
+    const shown = this._shown();
+    const charts = new Set(shown.filter((id) => this._near.has(id) || (known && known.charts.has(id))));
+    // A chart is ready at once when another chart already loaded all its sensors.
+    if (known)
+      for (const id of charts)
+        if (this._chartSensors(id, packs).every((name) => known.seen[name] !== undefined)) known.charts.add(id);
     const sensors = [...new Set([...charts].flatMap((id) => this._chartSensors(id, packs)))];
     const round = `${key}|${tick}`;
     const asked = this._pending.get(round) || new Set();
@@ -8285,12 +8383,22 @@ class DynamisCardHistory {
         (r) => r.mean,
         (a, v, n) => a + (v - a) / n,
       );
-    // The battery reports charging as a negative power. In the chart, charging goes up.
-    s.power = mean("battery_power").map((v) => (v === null ? null : -v));
-    const peak = (field, pick) =>
-      list("battery_power", (r) => r[field], pick).map((v) => (v === null ? null : v === 0 ? 0 : -v));
-    s.peak_in = peak("min", Math.min).map((v) => (v === null ? null : Math.max(0, v)));
-    s.peak_out = peak("max", Math.max).map((v) => (v === null ? null : Math.min(0, v)));
+    // The battery reports charging as a negative power and current. In the charts, charging goes up.
+    const turn = (v) => (v === null ? null : v === 0 ? 0 : -v);
+    /** The highest value of every step while charging, above zero, and while discharging, below it. */
+    const peaks = (sensor) => {
+      const peak = (field, pick) => list(sensor, (r) => r[field], pick).map(turn);
+      return [
+        peak("min", Math.min).map((v) => (v === null ? null : Math.max(0, v))),
+        peak("max", Math.max).map((v) => (v === null ? null : Math.min(0, v))),
+      ];
+    };
+    /** One list from the same step of some lists. Without one of them, the step has no value. */
+    const join = (lists, fn) =>
+      starts.slice(1).map((_, i) => (lists.some((l) => l[i] === null) ? null : fn(lists.map((l) => l[i]))));
+    const sum = (v) => v.reduce((a, b) => a + b, 0);
+    s.power = mean("battery_power").map(turn);
+    [s.peak_in, s.peak_out] = peaks("battery_power");
     s.solar = mean("pv_output");
     s.reserve = mean("backup_reserve_soc");
     for (const n of [1, 2, 3, 4]) s[`mppt_${n}`] = mean(`mppt_${n}_power`);
@@ -8308,6 +8416,21 @@ class DynamisCardHistory {
     for (const [name, field] of Object.entries(DYNAMIS_TRACE_FIELDS))
       for (const i of packs) s[`${name}_${i}`] = mean(this._packName(i, field));
     for (const i of packs) s[`current_${i}`] = mean(this._packName(i, "current"));
+    for (const i of packs) {
+      const times = (amps) => join([s[`voltage_${i}`], amps], ([v, a]) => v * a);
+      s[`amps_${i}`] = s[`current_${i}`].map(turn);
+      [s[`amps_in_${i}`], s[`amps_out_${i}`]] = peaks(this._packName(i, "current"));
+      // The battery reports no power for a pack.
+      for (const way of ["", "in_", "out_"]) s[`watt_${way}${i}`] = times(s[`amps_${way}${i}`]);
+      s[`heat_${i}`] = mean(this._packName(i, "electric_heating_power"));
+    }
+    // The whole battery: the voltage of all packs together, and their average current.
+    const all = (name) => packs.map((i) => s[`${name}_${i}`]);
+    s.battery_voltage = join(all("voltage"), sum);
+    for (const way of ["", "_in", "_out"]) s[`battery_amps${way}`] = join(all(`amps${way}`), (v) => sum(v) / v.length);
+    for (const n of [1, 2, 3, 4])
+      for (const field of ["voltage", "current", "temperature"]) s[`mppt_${field}_${n}`] = mean(`mppt_${n}_${field}`);
+    s.inverter = mean("transformer_temperature");
     // The battery always reports a depth of discharge of 0%, so it follows from the charge.
     for (const i of packs) s[`dod_${i}`] = s[`soc_${i}`].map((v) => (v === null ? null : 100 - v));
     // The solar inputs that gave power in this period. The average of a whole day is low, also with some sun.
@@ -8377,21 +8500,59 @@ class DynamisCardCharts {
   /** Whether a chart shows: the choice in the list of charts goes before the option `traces`. */
   _chartOn(id) {
     const { traces } = this._config;
-    return (this._ui.charts || {})[id] ?? (!Array.isArray(traces) || traces.includes(id));
+    const [kind] = id.split("-");
+    return (this._ui.charts || {})[kind] ?? (!Array.isArray(traces) || traces.includes(kind));
+  }
+
+  /** Whether the list of the charts has checkboxes. */
+  _hasBoxes() {
+    return this._config.show_controls && this._config.show_checkboxes;
+  }
+
+  /** The parts of the traces with their charts. Without checkboxes, a part without charts is not in the list. */
+  _traceParts() {
+    const packs = this._packs();
+    const { battery, pack, compare, mppt, heat } = DYNAMIS_TRACE_PARTS;
+    const parts = [
+      { id: "battery", name: this._t("part_battery"), charts: battery },
+      ...packs.map((i) => ({ id: `pack-${i}`, name: this._packTitle(i), charts: pack.map((kind) => `${kind}-${i}`) })),
+      ...(packs.length > 1 ? [{ id: "compare", name: this._t("part_compare"), charts: compare }] : []),
+      { id: "mppt", name: "MPPT", charts: mppt },
+      {
+        id: "heat",
+        name: this._t("c_temperatures"),
+        charts: heat.flatMap((kind) => (kind === "temperature_packs" ? packs.map((i) => `${kind}-${i}`) : [kind])),
+      },
+    ];
+    return this._hasBoxes() ? parts : parts.filter((p) => p.charts.some((id) => this._chartOn(id)));
+  }
+
+  /** The part that is open. Without a choice, it is the first one. */
+  _part() {
+    const parts = this._traceParts();
+    return parts.find((p) => p.id === this._ui.part) || parts[0] || null;
+  }
+
+  /** The parts that show: the open one, or all of them without the buttons to choose one. */
+  _openParts() {
+    return this._config.show_controls ? [this._part()].filter(Boolean) : this._traceParts();
   }
 
   /** The names of the charts that show. */
   _shown() {
-    return DYNAMIS_TRACES.filter((id) => this._chartOn(id));
+    return this._openParts().flatMap((p) => p.charts.filter((id) => this._chartOn(id)));
   }
 
   /** The full name of a chart, and its short name in the list of charts. */
   _chartTitle(id) {
-    return this._t(`c_${id}`);
+    const [kind, n] = id.split("-");
+    if (kind === "temperature_packs") return this._packTitle(Number(n));
+    return kind === "temperature_mppt" ? "MPPT" : this._t(DYNAMIS_TRACE_TITLES[kind] || `c_${kind}`);
   }
 
   _chartName(id) {
-    return this._t({ temperature: "temp_main", mos: "temp_mos", heating: "temp_heating" }[id] || `c_${id}`);
+    const short = { temperature: "temp_battery", mos: "temp_mos", heating: "temp_heating", solar: "total" }[id];
+    return short ? this._t(short) : this._chartTitle(id);
   }
 
   /**
@@ -8407,42 +8568,134 @@ class DynamisCardCharts {
    * `fixed` is the range of the vertical axis, `min` the least range, and `span` the least height; `dec` are the decimals.
    */
   _chart(id, d, style) {
+    const [kind, n] = id.split("-");
+    const i = Number(n);
+    const volt = { unit: "V", dec: 2 };
+    const heat = { unit: "°C", dec: 1, span: 4, group: true };
     const make = {
-      power: () => this._powerChart(d, style),
-      solar: () => this._solarChart(d, style),
+      battery_voltage: () => this._oneLine(d.s.battery_voltage, { ...volt, span: 0.06, about: "all_voltage" }),
+      battery_current: () => this._flowChart(d, style, "battery_amps", { unit: "A", dec: 1, about: "all_current" }),
+      power: () => this._flowChart(d, style, "power", { unit: "W", dec: 0, about: "power" }),
       charge: () => this._chargeChart(d, style),
-      voltage: () => this._packChart(d, "voltage", { unit: "V", dec: 2, span: 0.02 }),
-      cell_1: () => this._packChart(d, "cell_1", { unit: "V", dec: 2, span: 0.02, group: true }),
-      cell_2: () => this._packChart(d, "cell_2", { unit: "V", dec: 2, span: 0.02, group: true }),
-      temperature: () => this._packChart(d, "temperature", { unit: "°C", dec: 1, span: 4, group: true }),
-      mos: () => this._packChart(d, "mos", { unit: "°C", dec: 1, span: 4, group: true }),
-      heating: () => this._packChart(d, "heating", { unit: "°C", dec: 1, span: 4, group: true }),
+      pack_cells: () => this._cellsChart(d, i),
+      pack_voltage: () => this._oneLine(d.s[`voltage_${i}`], { ...volt, span: 0.02, about: "temperature", i }),
+      pack_current: () => this._flowChart(d, style, "amps", { unit: "A", dec: 1, about: "temperature", i }),
+      pack_power: () =>
+        this._heatedChart(this._flowChart(d, style, "watt", { unit: "W", dec: 0, about: "heated", i }), d, i),
+      pack_soc: () => this._levelChart(d, "soc", i),
+      pack_soh: () =>
+        this._oneLine(d.s[`soh_${i}`], { unit: "%", dec: 0, min: [90, 100], about: "soh", i, odd: "soh" }),
+      pack_dod: () => this._levelChart(d, "dod", i),
+      voltage: () => this._packChart(d, "voltage", { ...volt, span: 0.02 }),
+      cell_1: () => this._packChart(d, "cell_1", { ...volt, span: 0.02, group: true }),
+      cell_2: () => this._packChart(d, "cell_2", { ...volt, span: 0.02, group: true }),
+      current: () => this._packChart(d, "amps", { unit: "A", dec: 1, span: 10 }),
+      power_packs: () => this._packChart(d, "watt", { unit: "W", dec: 0, span: 100 }),
+      temperature: () => this._packChart(d, "temperature", heat),
+      mos: () => this._packChart(d, "mos", heat),
+      heating: () => this._packChart(d, "heating", heat),
       soc: () => this._levelChart(d, "soc"),
       soh: () => this._packChart(d, "soh", { unit: "%", dec: 0, min: [90, 100] }),
       dod: () => this._levelChart(d, "dod"),
-    }[id];
-    return { id, about: "", bars: [], areas: [], lines: [], rules: [], main: [], legend: [], ...make() };
+      solar: () => this._solarChart(d, style),
+      mppt_voltage: () => this._inputChart(d, "mppt_voltage", { unit: "V", dec: 1, min: [0, 10] }),
+      mppt_current: () => this._inputChart(d, "mppt_current", { unit: "A", dec: 2, min: [0, 1] }),
+      mppt_power: () => this._inputChart(d, "mppt", { unit: "W", dec: 0, min: [0, 50] }),
+      temperature_packs: () => this._heatChart(d, i, heat),
+      temperature_mppt: () => this._inputChart(d, "mppt_temperature", heat),
+      temperature_inverter: () =>
+        this._linesChart([{ v: d.s.inverter, c: "p0", name: this._t("r_transformer_temperature") }], {
+          ...heat,
+          about: "inverter",
+        }),
+    }[kind];
+    return { id, kind, about: "", bars: [], areas: [], lines: [], rules: [], main: [], legend: [], ...make() };
   }
 
-  /** The power of the battery. A step of a day or longer has its highest power into and out of the battery. */
-  _powerChart({ s, energy }, style) {
-    const kind = style === "bars" ? "bars" : "areas";
+  /**
+   * What goes into and out of the battery or a pack, from the lists `name`. A step of a day or longer has its highest
+   * values.
+   */
+  _flowChart({ s, energy }, style, name, { unit, dec, about, i }) {
+    const list = (way) => s[[name, way, i].filter((x) => x !== "" && x !== undefined).join("_")];
+    const [into, out] = energy
+      ? name === "power" ? [s.peak_in, s.peak_out] : [list("in"), list("out")]
+      : [list(""), list("")]; // prettier-ignore
     const marks = energy
-      ? [{ v: s.peak_in, c: "green" }, { v: s.peak_out, c: "home", down: "home" }]
-      : [{ v: s.power, c: "green", down: "home" }]; // prettier-ignore
-    const [into, out] = energy ? [s.peak_in, s.peak_out] : [s.power, s.power];
-    const side = (list, sign) => (i) => (typeof list[i] === "number" ? Math.max(0, sign * list[i]) : null);
+      ? [{ v: into, c: "green" }, { v: out, c: "home", down: "home" }]
+      : [{ v: into, c: "green", down: "home" }]; // prettier-ignore
+    const side = (v, sign) => (k) => (typeof v[k] === "number" ? Math.max(0, sign * v[k]) : null);
     return {
-      about: this._t(energy ? "about_peak" : "about_power"),
-      unit: "W",
-      dec: 0,
-      min: [0, 100],
-      [kind]: marks,
+      about: this._t(energy ? "about_peak" : `about_${about}`),
+      unit,
+      dec,
+      min: [0, unit === "A" ? 10 : 100],
+      [style === "bars" ? "bars" : "areas"]: marks,
       legend: [
         { name: this._t("charging"), c: "green", box: true, get: side(into, 1) },
         { name: this._t("discharging"), c: "home", box: true, get: side(out, -1) },
       ],
     };
+  }
+
+  /** The power of a pack, with the power of its heating as a line. */
+  _heatedChart(chart, { s }, i) {
+    const line = { v: s[`heat_${i}`], c: "p1", dash: "4 3", name: this._t("temp_heating") };
+    return { ...chart, lines: [line], legend: [...chart.legend, { ...line, get: (k) => line.v[k] }] };
+  }
+
+  /** A chart of lines with names. With `group` it has the average and the highest and the lowest value. */
+  _linesChart(lines, { group, about, ...rest }) {
+    const main = group ? lines.map((l) => l.v) : [];
+    return {
+      about: this._t(`about_${about}`),
+      ...rest,
+      lines,
+      legend: [...lines.map((l) => ({ ...l, get: (k) => l.v[k] })), ...this._averageValue(main)],
+      main,
+    };
+  }
+
+  /** One value of the battery, or of pack `i`. `odd` is the value that can stand out. */
+  _oneLine(v, { i, odd, c = "label", ...rest }) {
+    const name = i === undefined ? this._t("total") : this._packTitle(i);
+    return this._linesChart([{ v, c, name, odd: odd && [odd, i] }], rest);
+  }
+
+  /** Both cells of a pack. */
+  _cellsChart({ s }, i) {
+    const lines = [1, 2].map((n) => ({
+      v: s[`cell_${n}_${i}`],
+      c: `p${n - 1}`,
+      dash: DYNAMIS_DASH[n - 1],
+      name: this._t("cell", { n }),
+      odd: [`cell_${n}`, i],
+    }));
+    return this._linesChart(lines, { unit: "V", dec: 2, span: 0.02, group: true, about: "cells" });
+  }
+
+  /** The three temperatures of a pack. */
+  _heatChart({ s }, i, options) {
+    const lines = ["temperature", "mos", "heating"].map((field, n) => ({
+      v: s[`${field}_${i}`],
+      c: `p${n}`,
+      dash: DYNAMIS_DASH[n],
+      name: this._chartName(field),
+      odd: [field, i],
+    }));
+    return this._linesChart(lines, { ...options, about: "temperatures" });
+  }
+
+  /** A line for every solar input that gave power. Without sun it is a line for every input that reports. */
+  _inputChart({ s, inputs }, field, options) {
+    const all = [1, 2, 3, 4].filter((n) => s[`mppt_${n}`].some((v) => v !== null));
+    const lines = (inputs.length ? inputs : all).map((n) => ({
+      v: s[`${field}_${n}`],
+      c: `m${n}`,
+      dash: DYNAMIS_DASH[n - 1],
+      name: `MPPT ${n}`,
+    }));
+    return this._linesChart(lines, { ...options, about: "each_input" });
   }
 
   /** The sun: every input that gave power on top of each other, or with `show_mppt` off only the total. */
@@ -8495,25 +8748,31 @@ class DynamisCardCharts {
   }
 
   /** A line for every pack that is on. Bars of several packs next to each other would be too thin to read. */
-  _packChart({ s, packs }, field, { group, ...rest }) {
+  _packChart({ s, packs }, field, options) {
     const lines = packs
       .filter((i) => !this._hidden.has(i))
-      .map((i) => ({ v: s[`${field}_${i}`], c: `p${i}`, dash: DYNAMIS_DASH[i], name: this._packTitle(i), pack: i }));
-    const main = group ? lines.map((l) => l.v) : [];
-    return {
-      about: this._t(`about_${field}`),
-      ...rest,
-      lines,
-      legend: [...lines.map((l) => ({ ...l, get: (i) => l.v[i] })), ...this._averageValue(main)],
-      main,
-    };
+      .map((i) => ({
+        v: s[`${field}_${i}`],
+        c: `p${i}`,
+        dash: DYNAMIS_DASH[i],
+        name: this._packTitle(i),
+        odd: [field, i],
+      }));
+    return this._linesChart(lines, { about: field, ...options });
   }
 
-  /** The SoC or the DoD, with a dotted line at the reserve, and one at the charge at which the battery always stops. */
-  _levelChart(d, field) {
+  /**
+   * The SoC or the DoD of all packs, or of pack `i`, with a dotted line at the reserve, and one at the charge at which the
+   * battery always stops.
+   */
+  _levelChart(d, field, i) {
     const turn = (v) => (field === "dod" && v !== null ? 100 - v : v);
     const reserve = this._val("backup_reserve_soc");
-    const chart = this._packChart(d, field, { unit: "%", dec: 1, fixed: [0, 100] });
+    const options = { unit: "%", dec: 1, fixed: [0, 100], about: field };
+    const chart =
+      i === undefined
+        ? this._packChart(d, field, options)
+        : this._oneLine(d.s[`${field}_${i}`], { ...options, i, odd: field, c: field === "dod" ? "home" : "green" });
     const about = this._t(`about_${field}`);
     const limits = this._t("about_limits", { r: this._num(turn(reserve)), s: this._num(turn(DYNAMIS_STOP)) });
     return {
@@ -8650,6 +8909,23 @@ class DynamisCardMarks {
     return parts;
   }
 
+  /** The bars of all lists. A step of zero has a flat gray bar, so only a step without data is empty. */
+  _allBars(chart, c) {
+    const { x0, x1, i0, i1, zero, now, energy } = c;
+    const lists = chart.bars.map((b) => (b.base ? b.v.map((v, i) => (v === null ? null : v - b.base[i])) : b.v));
+    let flat = "";
+    for (let i = i0; i <= i1 && lists.length; i += 1) {
+      const known = lists.map((v) => v[i]).filter((v) => v !== null && v !== undefined);
+      if (!known.length || known.some((v) => Math.abs(v) >= 0.5 / 10 ** chart.dec)) continue;
+      const right = !energy && now !== null && x0(i) <= now ? Math.min(x1(i), now) : x1(i);
+      const gap = right - x0(i) > 3 ? 0.5 : 0;
+      if (right > x0(i))
+        flat += `M${(x0(i) + gap).toFixed(1)} ${(zero - 1).toFixed(1)}H${(right - gap).toFixed(1)}v2H${(x0(i) + gap).toFixed(1)}Z`;
+    }
+    const bars = chart.bars.map((b) => this._bars(b, c)).join("");
+    return flat ? `${bars}<path class="ba nil" d="${flat}"/>` : bars;
+  }
+
   /** All marks of a chart. `c` holds the scales and the part that shows; `id` makes the names in the SVG unique. */
   _marks(chart, c, id) {
     const { ml, pw, H, zero, i0, i1 } = c;
@@ -8657,12 +8933,13 @@ class DynamisCardMarks {
     const line = (d, tone, dash) =>
       d ? `<path class="li" d="${d}" ${paint(tone, "stroke")}${dash ? ` stroke-dasharray="${dash}"` : ""}/>` : "";
     const defs = `<clipPath id="${id}"><rect x="${ml}" width="${pw}" height="${H}"/></clipPath>`;
-    let html = chart.bars.map((b) => this._bars(b, c)).join("");
+    let html = this._allBars(chart, c);
     const soft = this._opacity("line_opacity");
     const fill = (d, tone) => (soft ? `<path class="ar" d="${d}" fill-opacity="${soft}" ${paint(tone, "fill")}/>` : "");
     for (const a of chart.areas) {
       if (a.down && a.down !== a.c) {
-        const v = a.v.map((w) => (Math.abs(w) > 0.5 || w === null ? w : 0));
+        const least = 0.5 / 10 ** chart.dec;
+        const v = a.v.map((w) => (Math.abs(w) > least || w === null ? w : 0));
         const parts = this._runs(v, i0, i1).flatMap((r) => this._crossing(v, r, c));
         for (const [side, tone] of [[0, "label2"], [1, a.c], [-1, a.down]]) {
           const own = parts.filter((p) => p[3] === side);
@@ -8778,23 +9055,31 @@ class DynamisCardTraces {
   }
 
   /**
-   * The list of all charts: a button to go to a chart, and a box to turn it on or off. `_markChart` marks the chart on the
-   * screen. It is not a part of this HTML, or the whole page would change after each scroll.
+   * The list of the parts of the battery. The open part has its charts below it: a button to go to a chart, and with the
+   * option `show_checkboxes` a box to turn it on or off. `_markChart` marks the chart on the screen. It is not a part of
+   * this HTML, or the whole page would change after each scroll.
    */
   _railHtml() {
-    let last = "";
-    const rows = DYNAMIS_TRACES.map((id) => {
+    const open = this._part();
+    const boxes = this._hasBoxes();
+    const chart = (id) => {
       const on = this._chartOn(id);
-      const group = Object.keys(DYNAMIS_TRACE_GROUPS).find((g) => DYNAMIS_TRACE_GROUPS[g].includes(id)) || "";
-      const head = group && group !== last ? `<div class="rh">${this._th(group)}</div>` : "";
-      last = group;
+      if (!on && !boxes) return "";
       const name = dynamisEsc(this._chartName(id));
       const show = this._th("show_chart", { c: this._chartTitle(id) });
-      return (
-        `${head}<div class="ri${group ? " sub" : ""}${on ? "" : " no"}"><button type="button" class="rj" data-jump="${id}" ` +
-        `data-f="j:${id}"${on ? "" : " disabled"}>${name}</button>` +
+      const box =
         `<button type="button" class="rc" role="checkbox" aria-checked="${on}" data-show="${id}" data-f="s:${id}" ` +
-        `aria-label="${show}">${dynamisIcon("check")}</button></div>`
+        `aria-label="${show}">${dynamisIcon("check")}</button>`;
+      return (
+        `<div class="ri${on ? "" : " no"}"><button type="button" class="rj" data-jump="${id}" data-f="j:${id}"` +
+        `${on ? "" : " disabled"}>${name}</button>${boxes ? box : ""}</div>`
+      );
+    };
+    const rows = this._traceParts().map((p) => {
+      const here = p === open || (open && p.id === open.id);
+      return (
+        `<button type="button" class="rp" data-part="${p.id}" data-f="t:${p.id}" aria-expanded="${here}">` +
+        `${dynamisEsc(p.name)}</button>${here ? p.charts.map(chart).join("") : ""}`
       );
     });
     return `<nav class="rail" aria-label="${this._th("charts")}">${rows.join("")}</nav>`;
@@ -8802,30 +9087,64 @@ class DynamisCardTraces {
 
   /**
    * The frame of the traces: a tile with the values and the chart, one for each chart. `_drawTraces` fills it, so it
-   * changes only with the charts, the packs, the inputs, and the language.
+   * changes only with the part, the charts, the packs, the inputs, and the language.
    */
   _tracesHtml() {
     const d = this._trace || this._emptyTrace();
-    const charts = this._shown().map((id) => {
+    const tile = (id) => {
       const title = dynamisEsc(this._chartTitle(id));
       return (
         `<section class="tc" data-tile="${id}">${this._tileHead(this._chart(id, d, "line"))}<div class="cv" ` +
         `data-chart="${id}" tabindex="0" role="group" aria-label="${title}" aria-describedby="thelp" data-keep></div></section>`
       );
-    });
-    const none = charts.length ? "" : `<p class="an">${this._th("tr_off")}</p>`;
+    };
+    const buttons = this._config.show_controls;
+    // Without the buttons all parts stand below each other, each with its name.
+    const charts = this._openParts().map(
+      (p) =>
+        (buttons ? "" : `<h2 class="cap">${dynamisEsc(p.name)}</h2>`) +
+        p.charts
+          .filter((id) => this._chartOn(id))
+          .map(tile)
+          .join(""),
+    );
+    const some = this._shown().length > 0;
+    const none = some ? "" : `<p class="an">${this._th(this._hasBoxes() ? "tr_off" : "tr_off_editor")}</p>`;
     return (
-      `<div class="tr${this._config.show_controls ? "" : " alone"}">${this._config.show_controls ? this._railHtml() : ""}` +
+      `<div class="tr${buttons ? "" : " alone"}">${buttons ? this._railHtml() : ""}` +
       `<div class="traces"><p class="note" id="tnote" role="status">${dynamisIcon("warn")}<span data-keep></span></p>` +
       `<div class="plot" id="plot" role="group" aria-label="${this._th("traces_name")}">${charts.join("")}</div>${none}${this._zoomHtml()}` +
-      `${charts.length ? `<p class="hint">${this._th("traces_hint")}</p>` : ""}` +
+      `${some ? `<p class="hint">${this._th("traces_hint")}</p>` : ""}` +
       `<p class="sr" id="thelp">${this._th("traces_help")}</p><p class="sr" id="say" aria-live="polite"></p></div></div>`
     );
   }
 
-  /** Turns a chart on or off for as long as the page is open. The option `traces` does it for good. */
+  /** Opens another part, from its first chart. The period, the zoom, and the chosen moment stay. */
+  _openPart(id) {
+    this._ui.part = id;
+    this._update();
+    this._showPart();
+    const first = this._el.main.querySelector(".tc");
+    if (first && first.getBoundingClientRect().top < this._el.ctl.getBoundingClientRect().bottom) {
+      first.scrollIntoView({ block: "start" });
+      this._onScroll();
+    }
+  }
+
+  /** Brings the open part in sight. On a narrow card the parts stand next to each other. */
+  _showPart() {
+    const nav = this._el.main.querySelector(".rail");
+    const b = nav && nav.querySelector('[aria-expanded="true"]');
+    if (b && nav.scrollWidth > nav.clientWidth)
+      nav.scrollLeft = b.offsetLeft - nav.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2;
+  }
+
+  /**
+   * Turns a chart on or off for as long as the page is open. A chart of a pack counts for the main battery and all packs.
+   * The option `traces` does it for good.
+   */
   _toggleChart(id) {
-    this._ui.charts = { ...this._ui.charts, [id]: !this._chartOn(id) };
+    this._ui.charts = { ...this._ui.charts, [id.split("-")[0]]: !this._chartOn(id) };
     this._update();
   }
 
@@ -8869,9 +9188,6 @@ class DynamisCardTraces {
       if (on === b.hasAttribute("aria-current")) return;
       if (on) b.setAttribute("aria-current", "true");
       else b.removeAttribute("aria-current");
-      const nav = b.closest(".rail");
-      if (on && nav.scrollWidth > nav.clientWidth)
-        nav.scrollLeft = b.parentElement.offsetLeft - nav.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2;
     });
   }
 
@@ -9162,7 +9478,8 @@ class DynamisCardTraces {
 
   /** Bars or a line: the choice of the buttons, or the option. `auto` is bars for steps of a day or longer. */
   _style(energy) {
-    const style = this._ui.chart_style || this._config.chart_style;
+    const { show_controls: buttons, show_chart_type_button: choice, chart_style: own } = this._config;
+    const style = (buttons && choice && this._ui.chart_style) || own;
     return style === "auto" ? (energy ? "bars" : "line") : style;
   }
 
@@ -9212,12 +9529,12 @@ class DynamisCardTraces {
   /** The number of a value above a chart, as text with its unit. A full battery is 100, as above the street. */
   _legendValue(c, x, i) {
     const v = i < 0 ? null : x.get(i);
-    return `${c.id === "soc" ? this._charge(v, c.dec) : this._num(v, c.dec)} ${c.unit}`;
+    return `${["soc", "pack_soc"].includes(c.kind) ? this._charge(v, c.dec) : this._num(v, c.dec)} ${c.unit}`;
   }
 
   /** Why a value of a pack stands out at a step, compared with the other packs at the same step. */
-  _oddAt(c, x, i) {
-    if (x.pack === undefined || i < 0) return "";
+  _oddAt(x, i) {
+    if (!x.odd || i < 0) return "";
     const { s, packs } = this._drawn;
     const at = (field, p) => s[`${field}_${p}`][i];
     const then = packs.map((p) => ({
@@ -9225,7 +9542,8 @@ class DynamisCardTraces {
       soc: at("soc", p),
       current: at("current", p),
     }));
-    return this._oddReason(c.id, x.get(i), this._middle(then), packs.indexOf(x.pack));
+    const [field, pack] = x.odd;
+    return this._oddReason(field, x.get(i), this._middle(then), packs.indexOf(pack));
   }
 
   /** The latest step with values. After zooming in, it is the last one that shows, so the values fit the chart. */
@@ -9259,7 +9577,7 @@ class DynamisCardTraces {
       // On a narrow card the buttons scroll away, so there the time takes the place of the words about the chart.
       tile.querySelector(".wh").textContent = chosen && i >= 0 ? this._stepShort(i) : "";
       tile.querySelectorAll(".lg b").forEach((b, j) => {
-        const why = this._oddAt(c, c.legend[j], i);
+        const why = this._oddAt(c.legend[j], i);
         b.classList.toggle("odd", !!why);
         b.title = why;
         b.lastElementChild.textContent = this._legendValue(c, c.legend[j], i);
@@ -9283,7 +9601,7 @@ class DynamisCardTraces {
   /** The bars of the chosen step keep their color, on a light column. The other bars are paler. */
   _showBar(svg, c, g, i) {
     const group = svg.querySelector(".hi");
-    const html = i < 0 ? "" : c.bars.map((b) => this._bars(b, { ...g, i0: i, i1: i })).join("");
+    const html = i < 0 ? "" : this._allBars(c, { ...g, i0: i, i1: i });
     // A group in an SVG has no layout of its own, so this does not move the page.
     group.innerHTML = html;
     if (i < 0 || !c.bars.length) return;
@@ -9301,7 +9619,7 @@ class DynamisCardTraces {
     if (!c) return;
     const values = c.legend
       .filter((x) => !x.still)
-      .map((x) => [`${x.name} ${this._legendValue(c, x, i)}`, this._oddAt(c, x, i)].filter(Boolean).join(", "));
+      .map((x) => [`${x.name} ${this._legendValue(c, x, i)}`, this._oddAt(x, i)].filter(Boolean).join(", "));
     this._el.main.querySelector("#say").textContent =
       `${this._stepText(i)}: ${this._chartTitle(c.id)}. ${values.join(", ")}`;
   }
@@ -9736,6 +10054,7 @@ class DynamisCardInput {
       this._closeCalendar();
       this._choosePeriod(b.dataset.v);
     } else if (b.dataset.jump) this._jump(b.dataset.jump);
+    else if (b.dataset.part) this._openPart(b.dataset.part);
     else if (b.dataset.show) this._toggleChart(b.dataset.show);
     else if (b.dataset.pack) this._togglePack(Number(b.dataset.pack));
     else if (b.dataset.k) {
@@ -9768,7 +10087,8 @@ class DynamisCardInput {
     else if (name === "unzoom") {
       this._applyZoom(0, 1);
       // The bar hides, so the focus goes to the charts.
-      this._el.main.querySelector(".cv").focus({ preventScroll: true });
+      const first = this._el.main.querySelector(".cv");
+      if (first) first.focus({ preventScroll: true });
     } else if (this._cal) this._closeCalendar(true);
     else this._openCalendar();
   }
@@ -9858,6 +10178,7 @@ const DYNAMIS_ED_EN = {
     show_energy_chart: "Chart of energy today",
     show_panel_angle: "Best panel angle",
     traces: "Which charts",
+    show_checkboxes: "Checkboxes in the list",
     period: "Start period",
     resolution_today: "Time step of today",
     resolution_other_days: "Time step of other days",
@@ -9904,7 +10225,7 @@ const DYNAMIS_ED_EN = {
   },
   hint: {
     entity_prefix: "The first part of the entity IDs of the sensors.",
-    packs: "The packs next to the main unit. Automatic shows the packs that report values.",
+    packs: "The packs next to the main battery. Automatic shows the packs that report values.",
     panel_direction: "The side to which the panels look. For the clouds and the best angle.",
     panel_azimuth: "0 is north, 90 east, 180 south, and 270 west.",
     show_header: "The logo and the title.",
@@ -9921,8 +10242,9 @@ const DYNAMIS_ED_EN = {
     show_stats: "The three tiles at the bottom of the Dashboard.",
     show_energy_chart: "The bars above the totals of today.",
     show_panel_angle: "The best angle of the panels in each season.",
-    traces:
-      "The charts that show. You can also turn them on and off in the list next to the charts, for as long as the page is open.",
+    traces: "The charts that show. A chart of a pack counts for the main battery and all packs.",
+    show_checkboxes:
+      "A checkbox for each chart in the list next to the charts. It counts for as long as the page is open.",
     period: "The period in which the traces start.",
     resolution_today: "Steps of 1 minute are a line, until you zoom in.",
     resolution_other_days: "For one day in the past. A longer period has its own steps.",
@@ -10036,17 +10358,42 @@ const DYNAMIS_ED_EN = {
     saint_martin: "Saint Martin",
     sinterklaas: "Sinterklaas",
     christmas: "Christmas",
+    battery_voltage: "Voltage",
+    battery_current: "Current",
     power: "Power",
-    charge: "Charge",
+    charge: "Energy",
+    pack_cells: "Cell voltage",
+    pack_voltage: "Voltage",
+    pack_current: "Current",
+    pack_power: "Power",
+    pack_soc: "SoC",
+    pack_soh: "SoH",
+    pack_dod: "DoD",
     voltage: "Voltage",
     cell_1: "Cell 1",
     cell_2: "Cell 2",
-    temperature: "Main temperature",
-    mos: "MOS temperature",
-    heating: "Electric heating",
+    current: "Current",
+    power_packs: "Power",
     soc: "SoC",
     soh: "SoH",
     dod: "DoD",
+    temperature: "Battery temperature",
+    mos: "MOS temperature",
+    heating: "Heating temperature",
+    mppt_voltage: "Voltage",
+    mppt_current: "Current",
+    mppt_power: "Power",
+    temperature_packs: "Main and packs",
+    temperature_mppt: "MPPT",
+    temperature_inverter: "Inverter",
+  },
+  /** The parts of the traces in the list of the charts. */
+  part: {
+    battery: "Battery",
+    pack: "Main and packs",
+    compare: "Compare packs",
+    mppt: "MPPT",
+    heat: "Temperature",
   },
   /** The pages with their names, and what they are about. */
   page: {
@@ -10119,6 +10466,7 @@ const DYNAMIS_ED_NL = {
     show_energy_chart: "Grafiek van energie vandaag",
     show_panel_angle: "Beste hoek van de panelen",
     traces: "Welke grafieken",
+    show_checkboxes: "Vinkjes in de lijst",
     period: "Startperiode",
     resolution_today: "Tijdstap van vandaag",
     resolution_other_days: "Tijdstap van andere dagen",
@@ -10165,7 +10513,7 @@ const DYNAMIS_ED_NL = {
   },
   hint: {
     entity_prefix: "Het eerste deel van de entiteit-ID's van de sensoren.",
-    packs: "De packs naast de hoofdunit. Automatisch toont de packs die waarden geven.",
+    packs: "De packs naast de hoofdaccu. Automatisch toont de packs die waarden geven.",
     panel_direction: "De kant waar de panelen naartoe kijken. Voor de wolken en de beste hoek.",
     panel_azimuth: "0 is noord, 90 oost, 180 zuid en 270 west.",
     show_header: "Het logo en de titel.",
@@ -10182,8 +10530,8 @@ const DYNAMIS_ED_NL = {
     show_stats: "De drie tegels onderaan het dashboard.",
     show_energy_chart: "De balken boven de totalen van vandaag.",
     show_panel_angle: "De beste hoek van de panelen per seizoen.",
-    traces:
-      "De grafieken die je ziet. Je zet ze ook aan en uit in de lijst naast de grafieken, zolang de pagina open is.",
+    traces: "De grafieken die je ziet. Een grafiek van een pack geldt voor de hoofdaccu en alle packs.",
+    show_checkboxes: "Een vinkje voor elke grafiek in de lijst naast de grafieken. Het geldt zolang de pagina open is.",
     period: "De periode waarin het verloop start.",
     resolution_today: "Stappen van 1 minuut zijn een lijn, tot je inzoomt.",
     resolution_other_days: "Voor één dag in het verleden. Een langere periode heeft eigen stappen.",
@@ -10297,17 +10645,42 @@ const DYNAMIS_ED_NL = {
     saint_martin: "Sint-Maarten",
     sinterklaas: "Sinterklaas",
     christmas: "Kerst",
+    battery_voltage: "Spanning",
+    battery_current: "Stroom",
     power: "Vermogen",
-    charge: "Lading",
+    charge: "Energie",
+    pack_cells: "Celspanning",
+    pack_voltage: "Spanning",
+    pack_current: "Stroom",
+    pack_power: "Vermogen",
+    pack_soc: "SoC",
+    pack_soh: "SoH",
+    pack_dod: "DoD",
     voltage: "Spanning",
     cell_1: "Cel 1",
     cell_2: "Cel 2",
-    temperature: "Hoofdtemperatuur",
-    mos: "MOS-temperatuur",
-    heating: "Elektrische verwarming",
+    current: "Stroom",
+    power_packs: "Vermogen",
     soc: "SoC",
     soh: "SoH",
     dod: "DoD",
+    temperature: "Accutemperatuur",
+    mos: "MOS-temperatuur",
+    heating: "Temperatuur verwarming",
+    mppt_voltage: "Spanning",
+    mppt_current: "Stroom",
+    mppt_power: "Vermogen",
+    temperature_packs: "Hoofdaccu en packs",
+    temperature_mppt: "MPPT",
+    temperature_inverter: "Omvormer",
+  },
+  /** The parts of the traces in the list of the charts. */
+  part: {
+    battery: "Accu",
+    pack: "Hoofdaccu en packs",
+    compare: "Packs vergelijken",
+    mppt: "MPPT",
+    heat: "Temperatuur",
   },
   /** The pages with their names, and what they are about. */
   page: {
@@ -10487,8 +10860,9 @@ const DYNAMIS_PAGES = [
       {
         id: "charts",
         rows: [
-          { k: "traces", t: "set", o: DYNAMIS_TRACES },
+          { k: "show_checkboxes", t: "bool", dep: "show_controls", apart: true },
           { k: "show_mppt", t: "bool" },
+          { k: "traces", t: "set", o: DYNAMIS_TRACES, parts: DYNAMIS_TRACE_PARTS },
         ],
       },
       {
@@ -10610,6 +10984,7 @@ h2{flex:1;margin:0;font-size:1.25rem;font-weight:600}h2[tabindex]:focus-visible{
 .find input{flex:1;min-width:0;height:44px;padding:0;border:0;background:none;color:var(--label);font:inherit;font-size:1rem;outline:none}
 .find input::placeholder{color:var(--label2);opacity:1}.find:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
 .group{margin-bottom:18px}.group h3{margin:0 4px 7px;font-size:var(--t-sub);font-weight:600}
+.list h4{margin:0;padding:14px 0 2px;font-size:var(--t-sub);font-weight:600;color:var(--label2)}
 .list{padding:0 14px;border-radius:16px;background:var(--group)}.list.list>*+*{border-top:1px solid var(--sep)}
 .none{margin:8px 4px 20px;color:var(--label2)}
 .link{display:flex;align-items:center;gap:13px;width:100%;min-height:62px;padding:9px 0;border:0;background:none;color:inherit;
@@ -10829,7 +11204,7 @@ class DynamisCardEditorPages {
       const rows = new Map();
       for (const group of page.groups)
         for (const row of group.rows) {
-          const names = (row.o || []).map((o) => this._e("opt", o) || o);
+          const names = this._names(row).map(({ name, part }) => `${part} ${name}`);
           const about = [this._e("label", row.k), this._e("hint", row.k) || "", title, this._e("group", group.id)];
           if (!this._fits(...about, ...names)) continue;
           if (row.t === "homes") rows.set(row.k, this._linkHtml(page));
@@ -10956,21 +11331,28 @@ class DynamisCardEditorForm {
     );
   }
 
+  /** The names of a list, as `{ o, name, part }`. The charts stand in the parts of the traces. */
+  _names(r) {
+    const part = (o) => Object.keys(r.parts || {}).find((p) => r.parts[p].includes(o));
+    return (r.o || []).map((o) => ({ o, name: this._e("opt", o) || o, part: part(o) ? this._e("part", part(o)) : "" }));
+  }
+
   /** A switch for every name of a list. The holidays have their next date, with the first one on top. */
   _setHtml(r, some) {
     const days = r.k === "holiday_days" ? dynamisNextHolidays(new Date()) : null;
     const format = days && new Intl.DateTimeFormat(this._lang(), DYNAMIS_DATE_LONG);
-    const list = days ? [...r.o].sort((a, b) => days[a] - days[b]) : r.o;
-    const rows = list
-      .map((o) => ({ o, name: this._e("opt", o) || o }))
-      .filter(({ name }) => !some || this._fits(name))
-      .map(({ o, name }) => {
-        const date = days ? `<span class="d">${dynamisEsc(format.format(days[o]))}</span>` : "";
-        return (
-          `<div class="er"><div class="lb"><span class="t"><span>${dynamisEsc(name)}</span></span>${date}</div>` +
-          `${this._switchHtml(`data-d="${r.k}" data-v="${o}" aria-label="${dynamisEsc(name)}"`)}</div>`
-        );
-      });
+    const names = this._names(r).filter(({ name, part }) => !some || this._fits(name, part));
+    const list = days ? names.sort((a, b) => days[a.o] - days[b.o]) : names;
+    const rows = list.map(({ o, name, part }, n) => {
+      const date = days ? `<span class="d">${dynamisEsc(format.format(days[o]))}</span>` : "";
+      const head = part && part !== (list[n - 1] || {}).part ? `<h4>${dynamisEsc(part)}</h4>` : "";
+      // Several parts have a chart with the same name.
+      const full = dynamisEsc(part ? `${part}: ${name}` : name);
+      return (
+        `${head}<div class="er"><div class="lb"><span class="t"><span>${dynamisEsc(name)}</span></span>${date}</div>` +
+        `${this._switchHtml(`data-d="${r.k}" data-v="${o}" aria-label="${full}"`)}</div>`
+      );
+    });
     const all = (on) =>
       `<button type="button" data-all="${on ? "on" : "off"}" data-of="${r.k}">${dynamisEsc(this._e("ui", on ? "all_on" : "all_off"))}</button>`;
     return (days && !some ? `<div class="all">${all(true)}${all(false)}</div>` : "") + rows.join("");

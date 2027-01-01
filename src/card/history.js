@@ -15,23 +15,45 @@ class DynamisCardHistory {
 
   /** The names of the sensors of a chart. */
   _chartSensors(id, packs) {
+    const [kind, n] = id.split("-");
     const pack = (field) => packs.map((i) => this._packName(i, field));
+    const one = (...fields) => fields.map((field) => this._packName(Number(n), field));
     const total = (name) => DYNAMIS_CALENDAR[name][0];
+    // The power tells which inputs have a panel.
+    const inputs = (...fields) => ["power", ...fields].flatMap((f) => [1, 2, 3, 4].map((k) => `mppt_${k}_${f}`));
+    // A cell is compared with the cells of the packs that do the same, see `_oddAt`.
+    const cells = () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage"), ...pack("current")];
     return {
+      battery_voltage: () => pack("voltage"),
+      battery_current: () => pack("current"),
       power: () => ["battery_power"],
-      solar: () => ["pv_output", total("solar"), ...[1, 2, 3, 4].map((n) => `mppt_${n}_power`)],
       charge: () => [total("charged"), total("discharged")],
+      pack_cells: cells,
+      pack_voltage: () => one("voltage"),
+      pack_current: () => one("current"),
+      pack_power: () => one("voltage", "current", "electric_heating_power"),
+      pack_soc: () => ["backup_reserve_soc", ...pack("soc")],
+      pack_soh: () => one("soh"),
+      pack_dod: () => ["backup_reserve_soc", ...one("soc")],
       voltage: () => pack("voltage"),
-      // A cell is compared with the cells of the packs that do the same, see `_oddAt`.
-      cell_1: () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage"), ...pack("current")],
-      cell_2: () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage"), ...pack("current")],
-      temperature: () => pack("temperature"),
-      mos: () => pack("temperature_mos"),
-      heating: () => pack("electric_heating_temperature"),
+      cell_1: cells,
+      cell_2: cells,
+      current: () => pack("current"),
+      power_packs: () => [...pack("voltage"), ...pack("current")],
       soc: () => ["backup_reserve_soc", ...pack("soc")],
       soh: () => pack("soh"),
       dod: () => ["backup_reserve_soc", ...pack("soc")],
-    }[id]();
+      temperature: () => pack("temperature"),
+      mos: () => pack("temperature_mos"),
+      heating: () => pack("electric_heating_temperature"),
+      solar: () => ["pv_output", total("solar"), ...inputs()],
+      mppt_voltage: () => inputs("voltage"),
+      mppt_current: () => inputs("current"),
+      mppt_power: () => inputs(),
+      temperature_packs: () => one("temperature", "temperature_mos", "electric_heating_temperature"),
+      temperature_mppt: () => inputs("temperature"),
+      temperature_inverter: () => ["transformer_temperature"],
+    }[kind]();
   }
 
   /** The key of a period in `_fine`. */
@@ -117,7 +139,13 @@ class DynamisCardHistory {
     const known = this._past.get(key);
     if (known) this._trace = known.data;
     const packs = this._packs();
-    const charts = new Set([...this._shown().filter((id) => this._near.has(id)), ...(known ? known.charts : [])]);
+    // The charts of another part keep what they have, until that part opens again.
+    const shown = this._shown();
+    const charts = new Set(shown.filter((id) => this._near.has(id) || (known && known.charts.has(id))));
+    // A chart is ready at once when another chart already loaded all its sensors.
+    if (known)
+      for (const id of charts)
+        if (this._chartSensors(id, packs).every((name) => known.seen[name] !== undefined)) known.charts.add(id);
     const sensors = [...new Set([...charts].flatMap((id) => this._chartSensors(id, packs)))];
     const round = `${key}|${tick}`;
     const asked = this._pending.get(round) || new Set();
@@ -252,12 +280,22 @@ class DynamisCardHistory {
         (r) => r.mean,
         (a, v, n) => a + (v - a) / n,
       );
-    // The battery reports charging as a negative power. In the chart, charging goes up.
-    s.power = mean("battery_power").map((v) => (v === null ? null : -v));
-    const peak = (field, pick) =>
-      list("battery_power", (r) => r[field], pick).map((v) => (v === null ? null : v === 0 ? 0 : -v));
-    s.peak_in = peak("min", Math.min).map((v) => (v === null ? null : Math.max(0, v)));
-    s.peak_out = peak("max", Math.max).map((v) => (v === null ? null : Math.min(0, v)));
+    // The battery reports charging as a negative power and current. In the charts, charging goes up.
+    const turn = (v) => (v === null ? null : v === 0 ? 0 : -v);
+    /** The highest value of every step while charging, above zero, and while discharging, below it. */
+    const peaks = (sensor) => {
+      const peak = (field, pick) => list(sensor, (r) => r[field], pick).map(turn);
+      return [
+        peak("min", Math.min).map((v) => (v === null ? null : Math.max(0, v))),
+        peak("max", Math.max).map((v) => (v === null ? null : Math.min(0, v))),
+      ];
+    };
+    /** One list from the same step of some lists. Without one of them, the step has no value. */
+    const join = (lists, fn) =>
+      starts.slice(1).map((_, i) => (lists.some((l) => l[i] === null) ? null : fn(lists.map((l) => l[i]))));
+    const sum = (v) => v.reduce((a, b) => a + b, 0);
+    s.power = mean("battery_power").map(turn);
+    [s.peak_in, s.peak_out] = peaks("battery_power");
     s.solar = mean("pv_output");
     s.reserve = mean("backup_reserve_soc");
     for (const n of [1, 2, 3, 4]) s[`mppt_${n}`] = mean(`mppt_${n}_power`);
@@ -275,6 +313,21 @@ class DynamisCardHistory {
     for (const [name, field] of Object.entries(DYNAMIS_TRACE_FIELDS))
       for (const i of packs) s[`${name}_${i}`] = mean(this._packName(i, field));
     for (const i of packs) s[`current_${i}`] = mean(this._packName(i, "current"));
+    for (const i of packs) {
+      const times = (amps) => join([s[`voltage_${i}`], amps], ([v, a]) => v * a);
+      s[`amps_${i}`] = s[`current_${i}`].map(turn);
+      [s[`amps_in_${i}`], s[`amps_out_${i}`]] = peaks(this._packName(i, "current"));
+      // The battery reports no power for a pack.
+      for (const way of ["", "in_", "out_"]) s[`watt_${way}${i}`] = times(s[`amps_${way}${i}`]);
+      s[`heat_${i}`] = mean(this._packName(i, "electric_heating_power"));
+    }
+    // The whole battery: the voltage of all packs together, and their average current.
+    const all = (name) => packs.map((i) => s[`${name}_${i}`]);
+    s.battery_voltage = join(all("voltage"), sum);
+    for (const way of ["", "_in", "_out"]) s[`battery_amps${way}`] = join(all(`amps${way}`), (v) => sum(v) / v.length);
+    for (const n of [1, 2, 3, 4])
+      for (const field of ["voltage", "current", "temperature"]) s[`mppt_${field}_${n}`] = mean(`mppt_${n}_${field}`);
+    s.inverter = mean("transformer_temperature");
     // The battery always reports a depth of discharge of 0%, so it follows from the charge.
     for (const i of packs) s[`dod_${i}`] = s[`soc_${i}`].map((v) => (v === null ? null : 100 - v));
     // The solar inputs that gave power in this period. The average of a whole day is low, also with some sun.

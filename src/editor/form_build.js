@@ -78,21 +78,28 @@ class DynamisCardEditorForm {
     );
   }
 
+  /** The names of a list, as `{ o, name, part }`. The charts stand in the parts of the traces. */
+  _names(r) {
+    const part = (o) => Object.keys(r.parts || {}).find((p) => r.parts[p].includes(o));
+    return (r.o || []).map((o) => ({ o, name: this._e("opt", o) || o, part: part(o) ? this._e("part", part(o)) : "" }));
+  }
+
   /** A switch for every name of a list. The holidays have their next date, with the first one on top. */
   _setHtml(r, some) {
     const days = r.k === "holiday_days" ? dynamisNextHolidays(new Date()) : null;
     const format = days && new Intl.DateTimeFormat(this._lang(), DYNAMIS_DATE_LONG);
-    const list = days ? [...r.o].sort((a, b) => days[a] - days[b]) : r.o;
-    const rows = list
-      .map((o) => ({ o, name: this._e("opt", o) || o }))
-      .filter(({ name }) => !some || this._fits(name))
-      .map(({ o, name }) => {
-        const date = days ? `<span class="d">${dynamisEsc(format.format(days[o]))}</span>` : "";
-        return (
-          `<div class="er"><div class="lb"><span class="t"><span>${dynamisEsc(name)}</span></span>${date}</div>` +
-          `${this._switchHtml(`data-d="${r.k}" data-v="${o}" aria-label="${dynamisEsc(name)}"`)}</div>`
-        );
-      });
+    const names = this._names(r).filter(({ name, part }) => !some || this._fits(name, part));
+    const list = days ? names.sort((a, b) => days[a.o] - days[b.o]) : names;
+    const rows = list.map(({ o, name, part }, n) => {
+      const date = days ? `<span class="d">${dynamisEsc(format.format(days[o]))}</span>` : "";
+      const head = part && part !== (list[n - 1] || {}).part ? `<h4>${dynamisEsc(part)}</h4>` : "";
+      // Several parts have a chart with the same name.
+      const full = dynamisEsc(part ? `${part}: ${name}` : name);
+      return (
+        `${head}<div class="er"><div class="lb"><span class="t"><span>${dynamisEsc(name)}</span></span>${date}</div>` +
+        `${this._switchHtml(`data-d="${r.k}" data-v="${o}" aria-label="${full}"`)}</div>`
+      );
+    });
     const all = (on) =>
       `<button type="button" data-all="${on ? "on" : "off"}" data-of="${r.k}">${dynamisEsc(this._e("ui", on ? "all_on" : "all_off"))}</button>`;
     return (days && !some ? `<div class="all">${all(true)}${all(false)}</div>` : "") + rows.join("");

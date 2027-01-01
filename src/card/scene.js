@@ -140,7 +140,7 @@ class DynamisCardScene {
       : this._sunLanes(m, (i) => [[x0(i), 128], [x0(i), 0], [-100, 0]]); // prettier-ignore
     return (
       this._lightHtml(sun, m.pv, "solar") +
-      this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.acOut, "home") +
+      this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.home, "home") +
       this._lightHtml(one([292, -10], [100, -10]), m.acIn, "grid") +
       this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color)
     );

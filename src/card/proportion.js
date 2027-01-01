@@ -20,7 +20,7 @@ class DynamisCardProportion {
     const one = (...points) => [{ points }];
     return (
       this._lightHtml(this._config.roof_panels ? roof : sun, m.pv, "solar") +
-      this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.acOut, "home") +
+      this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.home, "home") +
       this._lightHtml(one([41, -70], [41, -211]), m.acIn, "grid") +
       this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color)
     );

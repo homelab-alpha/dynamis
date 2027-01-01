@@ -44,6 +44,11 @@ class DynamisCardModel {
     m.acIn = v("ac_input");
     m.acOut = v("ac_output");
     m.bypass = v("bypass_power");
+    // The AC output also has the power of a device on the bypass (measured with a battery), so the home gets the rest. With
+    // a microinverter the bypass is no output.
+    const { micro, w } = this._bypass(m);
+    m.device = m.acOut === null ? null : micro ? 0 : Math.min(w || 0, Math.max(0, m.acOut));
+    m.home = m.acOut === null ? null : m.acOut - m.device;
 
     const all = (...x) => x.every((y) => y !== null);
     const loss = all(raw, m.pv, m.acIn, m.acOut) ? m.pv + m.acIn + raw - m.acOut : null;

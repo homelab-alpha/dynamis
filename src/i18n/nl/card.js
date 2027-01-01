@@ -622,7 +622,7 @@ const DYNAMIS_I18N_NL = {
   x_factor: "Het deel van het schijnbaar vermogen dat werk doet. 1 is alles.",
   x_transformer: "De temperatuur van de transformator.",
   x_p1: "De lezer van de slimme meter.",
-  x_bypass: "Het stopcontact op de accu, voor een apparaat of een micro-omvormer.",
+  x_bypass: "Het stopcontact op de accu, voor een apparaat of een micro-omvormer. De AC-uitgang telt een apparaat mee.",
   x_reserve: "De lading die de accu bewaart, bijvoorbeeld voor een stroomstoring.",
   x_dod: "DoD: hoeveel van de accu leeg is, dus 100 % min de lading.",
   x_key: "Het nummer waarmee een sensor de accu om een waarde vraagt.",

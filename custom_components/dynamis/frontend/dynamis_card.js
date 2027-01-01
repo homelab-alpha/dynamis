@@ -114,7 +114,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.22";
+const DYNAMIS_VERSION = "0.13.0.23";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -5836,27 +5836,30 @@ function dynamisStation(x, y, size) {
   );
 }
 
-/** The high voltage that runs behind the home: masts with wires that hang a bit. */
+/**
+ * The high voltage: masts with wires that hang a bit. It comes along the side of the home, and then turns away to run
+ * behind it. So a mast never stands in a home, with only its feet in sight.
+ */
 function dynamisHighVoltage(kind) {
-  const [y, h, step] = [-345, 118, 178];
-  const places = [0, 1, 2, 3, 4, 5].map((i) => -760 + i * step);
+  const h = 118;
+  const places = [[-760, -345], [-582, -345], [-404, -345], [-226, -345], [-30, -480], [170, -640], [370, -800]]; // prettier-ignore
   // The ends of the arms, where the wires hang: how far from the middle and how high, for a mast with height 1.
   // prettier-ignore
   const ends = {
     lattice: [[0.2, 0.6], [0.13, 0.78]],
     wintrack: [[0.085, 0.62], [0.085, 0.77], [0.085, 0.92]],
   }[kind].flatMap(([d, z]) => [[-d, z], [d, z]]);
-  const wires = places.slice(1).flatMap((x, i) =>
+  const wires = places.slice(1).flatMap((place, i) =>
     ends.map(([d, z]) => {
-      const [p, q] = [places[i], x].map((v) => dynamisIso(v, y + d * h, z * h));
-      const low = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + step * 0.13];
+      const [p, q] = [places[i], place].map(([x, y]) => dynamisIso(x, y + d * h, z * h));
+      const low = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + 23];
       const [a, b, c] = [p, low, q].map((v) => v.map((n) => n.toFixed(1)).join(" "));
       return `M${a}Q${b} ${c}`;
     }),
   );
   return (
     `<g class="behind"><path d="${wires.join("")}" class="wire"/>` +
-    `${places.map((x) => DYNAMIS_MASTS[kind](x, y, h)).join("")}</g>`
+    `${places.map(([x, y]) => DYNAMIS_MASTS[kind](x, y, h)).join("")}</g>`
   );
 }
 

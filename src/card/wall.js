@@ -94,7 +94,7 @@ class DynamisCardWall {
       ["from_grid", m.acIn],
       ["from_battery", m.discharge],
       ["to_battery", m.charge],
-      ["to_home", m.acOut],
+      ["to_home", m.home],
       ["t_bypass", b.w],
     ].filter(([, w]) => this._flows(w));
     const packs = m.packs.map((p) => `${this._packShort(p)} ${this._num(p.soc)} %`);

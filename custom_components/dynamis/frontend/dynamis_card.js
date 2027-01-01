@@ -114,7 +114,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.24";
+const DYNAMIS_VERSION = "0.13.0.25";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -2357,7 +2357,8 @@ const DYNAMIS_I18N_EN = {
   x_factor: "The part of the apparent power that does work. 1 is all of it.",
   x_transformer: "The temperature of the transformer.",
   x_p1: "The reader of the smart meter.",
-  x_bypass: "The socket on the battery, for a device or a microinverter.",
+  x_bypass:
+    "The socket on the battery, for a device or a microinverter. The AC output also counts the power of a device.",
   x_reserve: "The charge that the battery keeps, for example for a power cut.",
   x_dod: "DoD: how much of the battery is empty, so 100 % minus the charge.",
   x_key: "The number with which a sensor asks the battery for a value.",
@@ -3009,7 +3010,7 @@ const DYNAMIS_I18N_NL = {
   x_factor: "Het deel van het schijnbaar vermogen dat werk doet. 1 is alles.",
   x_transformer: "De temperatuur van de transformator.",
   x_p1: "De lezer van de slimme meter.",
-  x_bypass: "Het stopcontact op de accu, voor een apparaat of een micro-omvormer.",
+  x_bypass: "Het stopcontact op de accu, voor een apparaat of een micro-omvormer. De AC-uitgang telt een apparaat mee.",
   x_reserve: "De lading die de accu bewaart, bijvoorbeeld voor een stroomstoring.",
   x_dod: "DoD: hoeveel van de accu leeg is, dus 100 % min de lading.",
   x_key: "Het nummer waarmee een sensor de accu om een waarde vraagt.",
@@ -4438,6 +4439,11 @@ class DynamisCardModel {
     m.acIn = v("ac_input");
     m.acOut = v("ac_output");
     m.bypass = v("bypass_power");
+    // The AC output also has the power of a device on the bypass (measured with a battery), so the home gets the rest. With
+    // a microinverter the bypass is no output.
+    const { micro, w } = this._bypass(m);
+    m.device = m.acOut === null ? null : micro ? 0 : Math.min(w || 0, Math.max(0, m.acOut));
+    m.home = m.acOut === null ? null : m.acOut - m.device;
 
     const all = (...x) => x.every((y) => y !== null);
     const loss = all(raw, m.pv, m.acIn, m.acOut) ? m.pv + m.acIn + raw - m.acOut : null;
@@ -5565,7 +5571,7 @@ class DynamisCardScene {
       : this._sunLanes(m, (i) => [[x0(i), 128], [x0(i), 0], [-100, 0]]); // prettier-ignore
     return (
       this._lightHtml(sun, m.pv, "solar") +
-      this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.acOut, "home") +
+      this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.home, "home") +
       this._lightHtml(one([292, -10], [100, -10]), m.acIn, "grid") +
       this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color)
     );
@@ -6036,7 +6042,7 @@ class DynamisCardProportion {
     const one = (...points) => [{ points }];
     return (
       this._lightHtml(this._config.roof_panels ? roof : sun, m.pv, "solar") +
-      this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.acOut, "home") +
+      this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.home, "home") +
       this._lightHtml(one([41, -70], [41, -211]), m.acIn, "grid") +
       this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color)
     );
@@ -6614,7 +6620,7 @@ class DynamisCardHomes {
     const home = this._home();
     const { cut } = this._bypass(m);
     // With `light_at_night`, the time decides and not the power. Without the grid, no home has light.
-    const lit = (c.light_at_night ? outside.dark && !cut : this._flows(m.acOut)) ? "pane on" : "pane";
+    const lit = (c.light_at_night ? outside.dark && !cut : this._flows(m.home)) ? "pane on" : "pane";
     const light = c.show_neighbors && !cut ? this._neighbors(outside.alt) : () => "";
     const other = (which, room) => ({ on: "pane near", tv: "pane near tv" })[light(which, room)] || "pane";
     const { season } = outside;
@@ -7948,7 +7954,7 @@ class DynamisCardWall {
       ["from_grid", m.acIn],
       ["from_battery", m.discharge],
       ["to_battery", m.charge],
-      ["to_home", m.acOut],
+      ["to_home", m.home],
       ["t_bypass", b.w],
     ].filter(([, w]) => this._flows(w));
     const packs = m.packs.map((p) => `${this._packShort(p)} ${this._num(p.soc)} %`);
@@ -8156,7 +8162,9 @@ class DynamisCardDashboard {
     ]);
     const out = side("power_out", [
       { name: "to_battery", w: m.charge, color: "green", sensor: "battery_power", chart: "power" },
-      { name: "to_home", w: m.acOut, color: "home", sensor: "ac_output" },
+      { name: "to_home", w: m.home, color: "home", sensor: "ac_output" },
+      // Only while the bypass feeds a device.
+      ...(this._flows(m.device) ? [{ name: "bypass_device", w: m.device, color: "home", sensor: "bypass_power" }] : []),
       { name: "loss", w: m.loss, color: "label2", sensor: "conversion_loss" },
     ]);
     return `<section class="tile bal">${into}${out}</section>`;

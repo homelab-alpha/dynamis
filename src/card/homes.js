@@ -484,7 +484,7 @@ class DynamisCardHomes {
     const home = this._home();
     const { cut } = this._bypass(m);
     // With `light_at_night`, the time decides and not the power. Without the grid, no home has light.
-    const lit = (c.light_at_night ? outside.dark && !cut : this._flows(m.acOut)) ? "pane on" : "pane";
+    const lit = (c.light_at_night ? outside.dark && !cut : this._flows(m.home)) ? "pane on" : "pane";
     const light = c.show_neighbors && !cut ? this._neighbors(outside.alt) : () => "";
     const other = (which, room) => ({ on: "pane near", tv: "pane near tv" })[light(which, room)] || "pane";
     const { season } = outside;

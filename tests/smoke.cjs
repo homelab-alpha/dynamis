@@ -3175,6 +3175,55 @@ async function testWall() {
   await still.browser.close();
 }
 
+/** A device on the bypass, with the values of a real battery: the AC output counts it too. */
+async function testBypass() {
+  const real = {
+    ...Object.fromEntries([1, 2, 3, 4].map((n) => [`mppt_${n}_power`, 0])),
+    battery_operating_state: "Discharging",
+    battery_power: 228,
+    pv_output: 0,
+    ac_input: 0,
+    ac_output: 184,
+    bypass_power: 44,
+  };
+  const all = (page) =>
+    page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".bal .tot, .bal .parts > *")]
+        .map((e) => e.textContent.replace(/\s+/g, " ").trim())
+        .join(" | "),
+    );
+  await withCard("device on the bypass", {}, { states: battery(real) }, 1100, async (page) => {
+    const got = await all(page);
+    check(
+      "a device has a part of its own, and the home the rest",
+      /To home ?140 W \| To a device ?44 W/.test(got),
+      got,
+    );
+    check("the total stays the same", /Power out ?228 W/.test(got) && /Conversion loss ?44 W/.test(got), got);
+    await setStates(page, { bypass_power: 0, ac_output: 133, battery_power: 182 });
+    await page.waitForTimeout(60);
+    const none = await all(page);
+    check("without a device there is no part for it", /To home ?133 W/.test(none) && !none.includes("device"), none);
+    await setStates(page, { bypass_operating_mode: "Microinverter Mode", bypass_power: 100 });
+    await page.waitForTimeout(60);
+    const sun = await all(page);
+    check("a microinverter is no output", /To home ?133 W/.test(sun) && !sun.includes("device"), sun);
+  });
+  await withWall(
+    "only a device on the bypass",
+    {},
+    { states: battery({ ...real, ac_output: 44 }) },
+    [1280, 800],
+    async (page) => {
+      const got = await page.evaluate(() => {
+        const root = window.card.shadowRoot;
+        return `${root.querySelectorAll(".pane.on").length} ${root.querySelectorAll(".scene g:has(> .beam)").length}`;
+      });
+      check("the home stays dark when only the device takes power", got === "0 1", got);
+    },
+  );
+}
+
 /** The real weather on the Dashboard and on the wall display. */
 async function testWeather() {
   const ID = "weather.buienradar";
@@ -3463,7 +3512,7 @@ async function testScene() {
       ["off", { bypass_status: "Disabled" }, { text: "Bypass 0 W", look: "idle", plug: 0, thing: "", off: true }],
       [
         "a device",
-        { bypass_power: 320 },
+        { bypass_power: 320, ac_output: 340 },
         { text: "Bypass 320 W To a device", plug: 1, thing: "lamp", beams: "solar,home,grid,home" },
       ],
       [
@@ -3472,7 +3521,11 @@ async function testScene() {
         { text: "Bypass 640 W Microinverter", thing: "panel", glass: true, beams: "solar,home,grid,solar" },
       ],
       ["a microinverter at night", MICRO, { text: "Bypass 0 W Microinverter", plug: 1, thing: "panel", glass: false }],
-      ["much power with the grid", { bypass_power: 2620 }, { text: "Bypass 2,620 W To a device", look: "", cut: 0 }],
+      [
+        "much power with the grid",
+        { bypass_power: 2620, ac_output: 2640 },
+        { text: "Bypass 2,620 W To a device", look: "", cut: 0 },
+      ],
       [
         "a power cut",
         { ...CUT, bypass_power: 320 },
@@ -4465,6 +4518,7 @@ async function testEditor() {
     testRenders,
     testWall,
     testScene,
+    testBypass,
     testWeather,
     testHomes,
     testHolidays,

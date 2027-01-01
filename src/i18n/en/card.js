@@ -567,7 +567,8 @@ const DYNAMIS_I18N_EN = {
   x_factor: "The part of the apparent power that does work. 1 is all of it.",
   x_transformer: "The temperature of the transformer.",
   x_p1: "The reader of the smart meter.",
-  x_bypass: "The socket on the battery, for a device or a microinverter.",
+  x_bypass:
+    "The socket on the battery, for a device or a microinverter. The AC output also counts the power of a device.",
   x_reserve: "The charge that the battery keeps, for example for a power cut.",
   x_dod: "DoD: how much of the battery is empty, so 100 % minus the charge.",
   x_key: "The number with which a sensor asks the battery for a value.",

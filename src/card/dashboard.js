@@ -77,7 +77,9 @@ class DynamisCardDashboard {
     ]);
     const out = side("power_out", [
       { name: "to_battery", w: m.charge, color: "green", sensor: "battery_power", chart: "power" },
-      { name: "to_home", w: m.acOut, color: "home", sensor: "ac_output" },
+      { name: "to_home", w: m.home, color: "home", sensor: "ac_output" },
+      // Only while the bypass feeds a device.
+      ...(this._flows(m.device) ? [{ name: "bypass_device", w: m.device, color: "home", sensor: "bypass_power" }] : []),
       { name: "loss", w: m.loss, color: "label2", sensor: "conversion_loss" },
     ]);
     return `<section class="tile bal">${into}${out}</section>`;

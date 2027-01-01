@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - feat(card): show the traces per part [8fd8b69](https://github.com/homelab-alpha/dynamis/commit/8fd8b698a5d07c4cc60abb867c2ff75af0b52ad5) by [@homelab-alpha](https://github.com/homelab-alpha)
 - feat(card): scroll through all traces [8f621cc](https://github.com/homelab-alpha/dynamis/commit/8f621cc65fb8daa53b4aea59f5093629271f939d) by [@homelab-alpha](https://github.com/homelab-alpha)
 - feat(wall): add real size, grid, and bypass [9a0d3f3](https://github.com/homelab-alpha/dynamis/commit/9a0d3f33cf7c95a7fd616ffe47318329db7650cf) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(card): show the real weather [0464080](https://github.com/homelab-alpha/dynamis/commit/0464080dfbf3e5757bd03dc38967044876ee9ffa) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ### Changed
 

@@ -22,9 +22,9 @@ class DynamisCardHistory {
       solar: () => ["pv_output", total("solar"), ...[1, 2, 3, 4].map((n) => `mppt_${n}_power`)],
       charge: () => [total("charged"), total("discharged")],
       voltage: () => pack("voltage"),
-      // A cell is compared with all cells, see `_oddAt`.
-      cell_1: () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage")],
-      cell_2: () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage")],
+      // A cell is compared with the cells of the packs that do the same, see `_oddAt`.
+      cell_1: () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage"), ...pack("current")],
+      cell_2: () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage"), ...pack("current")],
       temperature: () => pack("temperature"),
       mos: () => pack("temperature_mos"),
       heating: () => pack("electric_heating_temperature"),
@@ -274,6 +274,7 @@ class DynamisCardHistory {
     s.used = s.discharged.map((v) => (v === null ? null : -v));
     for (const [name, field] of Object.entries(DYNAMIS_TRACE_FIELDS))
       for (const i of packs) s[`${name}_${i}`] = mean(this._packName(i, field));
+    for (const i of packs) s[`current_${i}`] = mean(this._packName(i, "current"));
     // The battery always reports a depth of discharge of 0%, so it follows from the charge.
     for (const i of packs) s[`dod_${i}`] = s[`soc_${i}`].map((v) => (v === null ? null : 100 - v));
     // The solar inputs that gave power in this period. The average of a whole day is low, also with some sun.

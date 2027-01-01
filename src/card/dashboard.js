@@ -3,7 +3,7 @@
 
 class DynamisCardDashboard {
   _dashboardHtml(m) {
-    const middle = this._middleNow(m);
+    const middle = this._middle(m.packs);
     const tiles = m.packs.map((p, k) => this._packTile(p, k, m.packs.length, middle));
     if (this._config.show_stats) tiles.push(this._inputsTile(m), this._energyTile(), this._lifeTile(m));
     // With two tiles in a row, the last one of an odd number takes the whole row.
@@ -99,7 +99,7 @@ class DynamisCardDashboard {
       });
     const cells = p.cells.map((v, n) => {
       const name = this._th("cell", { n: n + 1 });
-      const why = this._oddReason(`cell_${n + 1}`, v, middle);
+      const why = this._oddReason(`cell_${n + 1}`, v, middle, k);
       const level = Math.max(0, Math.min(100, p.soc || 0));
       // At a low charge the value stands above the green line, otherwise that line would run through it.
       const above = level < 34 ? ` style="bottom:calc(${level}% + 5px)"` : "";

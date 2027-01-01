@@ -117,6 +117,8 @@ const DYNAMIS_I18N_NL = {
   discharging_with: "Ontlaadt met {w} W",
   to_go: "nog {d}",
   no_power: "Geen vermogen in of uit de accu",
+  little_in: "Maar {w} W naar de accu",
+  little_out: "Maar {w} W uit de accu",
   sun_home: "De zon voedt het huis",
   same_time: "op dit moment",
   in_battery: "In de accu",

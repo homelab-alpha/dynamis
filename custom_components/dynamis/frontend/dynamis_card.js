@@ -66,7 +66,8 @@
  *     bar_opacity              % of the bars (default 100); 0 shows only their outline.
  *     line_opacity             % of the area below a line (default 60); 0 shows only the line.
  *   Values that stand out (orange in the data view)
- *     limit_cell_spread        V: a cell this far or more from the median of all cells (default 0.03).
+ *     limit_cell_spread        V: a cell this far or more from the median of the cells that also charge, discharge,
+ *                              or rest (default 0.03).
  *     limit_charge_spread      %: a pack this far or more from the median charge of all packs (default 5).
  *     limit_health_low         %: a pack with a health below this (default 80).
  *     limit_temperature_low    °C: a pack at or below this temperature (default 5).
@@ -100,7 +101,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.15";
+const DYNAMIS_VERSION = "0.13.0.16";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -191,6 +192,8 @@ const DYNAMIS_PREFIX = /^sensor\.[a-z0-9_]+$/;
 const DYNAMIS_HOLD_MS = 60000;
 /** Power below this many watts counts as no flow. */
 const DYNAMIS_IDLE_W = 5;
+/** A pack with less current than this many amperes rests. Its cells have another voltage than those of a busy pack. */
+const DYNAMIS_REST_A = 3;
 /** Below this many watts the time that remains has no meaning. */
 const DYNAMIS_MIN_W = 10;
 /** The time that remains uses the average power of this period, and changes once in this period. */
@@ -1769,6 +1772,8 @@ const DYNAMIS_I18N_EN = {
   discharging_with: "Discharging with {w} W",
   to_go: "{d} to go",
   no_power: "No power in or out of the battery",
+  little_in: "Only {w} W into the battery",
+  little_out: "Only {w} W out of the battery",
   sun_home: "The sun feeds the home",
   same_time: "at this time",
   in_battery: "In the battery",
@@ -2331,6 +2336,8 @@ const DYNAMIS_I18N_NL = {
   discharging_with: "Ontlaadt met {w} W",
   to_go: "nog {d}",
   no_power: "Geen vermogen in of uit de accu",
+  little_in: "Maar {w} W naar de accu",
+  little_out: "Maar {w} W uit de accu",
   sun_home: "De zon voedt het huis",
   same_time: "op dit moment",
   in_battery: "In de accu",
@@ -4938,8 +4945,12 @@ class DynamisCardStreet {
   _headline(m, short) {
     const w = this._num(m.power);
     const full = m.soc !== null && m.soc >= 100;
-    if (m.state === "standby")
-      return [this._t(full ? "is_full" : "standby"), [this._t(full && this._flows(m.pv) ? "sun_home" : "no_power")]];
+    if (m.state === "standby") {
+      // A few watts are no flow, but the tile with the power shows them, so the words name them too.
+      const little = Math.round(m.power || 0) > 0 ? (m.discharge > 0 ? "little_out" : "little_in") : "no_power";
+      const line = full && this._flows(m.pv) ? "sun_home" : little;
+      return [this._t(full ? "is_full" : "standby"), [this._t(line, { w })]];
+    }
     const word = m.power === null ? "" : this._t(`${m.state}_with`, { w });
     if (full && m.state === "charging") return [this._t("is_full"), [word]];
     const goal = m.state === "charging" ? "full" : "reserve";
@@ -6685,7 +6696,7 @@ class DynamisCardWall {
 
 class DynamisCardDashboard {
   _dashboardHtml(m) {
-    const middle = this._middleNow(m);
+    const middle = this._middle(m.packs);
     const tiles = m.packs.map((p, k) => this._packTile(p, k, m.packs.length, middle));
     if (this._config.show_stats) tiles.push(this._inputsTile(m), this._energyTile(), this._lifeTile(m));
     // With two tiles in a row, the last one of an odd number takes the whole row.
@@ -6781,7 +6792,7 @@ class DynamisCardDashboard {
       });
     const cells = p.cells.map((v, n) => {
       const name = this._th("cell", { n: n + 1 });
-      const why = this._oddReason(`cell_${n + 1}`, v, middle);
+      const why = this._oddReason(`cell_${n + 1}`, v, middle, k);
       const level = Math.max(0, Math.min(100, p.soc || 0));
       // At a low charge the value stands above the green line, otherwise that line would run through it.
       const above = level < 34 ? ` style="bottom:calc(${level}% + 5px)"` : "";
@@ -6945,26 +6956,27 @@ class DynamisCardAttention {
     return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2;
   }
 
-  /** The middle of all cells and of all charges, with which a value of a pack is compared. */
-  _middle(cells, socs) {
-    return { cell: this._median(cells), soc: this._median(socs) };
+  /**
+   * The middle with which a value of a pack is compared: of all charges, and per pack of the cells that do the same. The
+   * voltage of a cell is lower while it gives power and higher while it charges, so a pack that rests is only compared
+   * with other packs that rest.
+   */
+  _middle(packs) {
+    const known = packs.every((p) => p.current !== null && p.current !== undefined);
+    const does = (p) => (known && Math.abs(p.current) >= DYNAMIS_REST_A ? Math.sign(p.current) : 0);
+    return {
+      soc: this._median(packs.map((p) => p.soc)),
+      cells: packs.map((p) => this._median(packs.filter((q) => does(q) === does(p)).flatMap((q) => q.cells))),
+    };
   }
 
-  /** The middle of the present values. */
-  _middleNow(m) {
-    return this._middle(
-      m.packs.flatMap((p) => p.cells),
-      m.packs.map((p) => p.soc),
-    );
-  }
-
-  /** Why a value of a pack stands out, or an empty text. `id` is a chart, and `middle` comes from `_middle`. */
-  _oddReason(id, v, middle) {
+  /** Why a value of pack `k` in the list stands out, or an empty text. `id` is a chart, and `middle` is of `_middle`. */
+  _oddReason(id, v, middle, k) {
     if (v === null || v === undefined) return "";
     const c = this._config;
     const say = (key, n, dec = 0) => this._t(`why_${key}`, { v: this._num(n, dec) });
     if (id === "cell_1" || id === "cell_2") {
-      const by = v - middle.cell;
+      const by = v - middle.cells[k];
       if (Math.abs(by) < c.limit_cell_spread - 1e-9) return "";
       return say(by < 0 ? "cell_below" : "cell_above", Math.abs(by), 2);
     }
@@ -7030,7 +7042,7 @@ class DynamisCardAttention {
 
   /** The values of the packs that stand out: the pack, the chart, the reason, and the value. */
   _oddValues(m) {
-    const middle = this._middleNow(m);
+    const middle = this._middle(m.packs);
     const fields = [
       ["cell_1", (p) => p.cells[0], "V", 2, "cell_1_voltage"],
       ["cell_2", (p) => p.cells[1], "V", 2, "cell_2_voltage"],
@@ -7039,9 +7051,9 @@ class DynamisCardAttention {
       ["soc", (p) => p.soc, "%", 0, "soc"],
       ["soh", (p) => p.soh, "%", 0, "soh"],
     ];
-    return m.packs.flatMap((p) =>
+    return m.packs.flatMap((p, k) =>
       fields.flatMap(([id, get, unit, dec, field]) => {
-        const why = this._oddReason(id, get(p), middle);
+        const why = this._oddReason(id, get(p), middle, k);
         if (!why) return [];
         const part = p.i ? this._t("pack", { n: p.i }) : this._t("main_unit");
         const value = `${this._num(get(p), dec)} ${unit}`;
@@ -7151,12 +7163,12 @@ class DynamisCardTables {
     const dec = { voltage: 1, current: 2, power: 0, cell_1_voltage: 2, cell_2_voltage: 2 };
     const ids = m.packs.map((p) => p.i);
     const fields = ["state", "soc", "soh", "power", ...Object.keys(DYNAMIS_PACK_KEYS).slice(3)];
-    const middle = this._middleNow(m);
+    const middle = this._middle(m.packs);
     const charts = Object.fromEntries(Object.entries(DYNAMIS_TRACE_FIELDS).map(([chart, field]) => [field, chart]));
     /** Why a value stands out, see the options `limit_*`. */
-    const reason = (field, v) => {
+    const reason = (field, v, k) => {
       if (field === "state") return v === "Protection" ? this._t("why_protection") : "";
-      return this._oddReason(charts[field], v, middle);
+      return this._oddReason(charts[field], v, middle, k);
     };
     let rows = "";
     for (const field of fields) {
@@ -7177,7 +7189,7 @@ class DynamisCardTables {
         const show = isText ? dynamisEsc(this._state(v)) : this._num(v, dec[field] || 0);
         const name = this._packName(ids[k], field);
         const sensor = field === "power" ? this._sensorOr(name, this._packName(ids[k], "voltage")) : name;
-        return this._cell(sensor, this._flag(firmware[k] ? this._t("why_firmware") : reason(field, v), show));
+        return this._cell(sensor, this._flag(firmware[k] ? this._t("why_firmware") : reason(field, v, k), show));
       });
       rows += `<tr><th scope="row">${this._th("p_" + field)}</th>${cells.join("")}</tr>`;
     }
@@ -8040,9 +8052,9 @@ class DynamisCardHistory {
       solar: () => ["pv_output", total("solar"), ...[1, 2, 3, 4].map((n) => `mppt_${n}_power`)],
       charge: () => [total("charged"), total("discharged")],
       voltage: () => pack("voltage"),
-      // A cell is compared with all cells, see `_oddAt`.
-      cell_1: () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage")],
-      cell_2: () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage")],
+      // A cell is compared with the cells of the packs that do the same, see `_oddAt`.
+      cell_1: () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage"), ...pack("current")],
+      cell_2: () => [...pack("cell_1_voltage"), ...pack("cell_2_voltage"), ...pack("current")],
       temperature: () => pack("temperature"),
       mos: () => pack("temperature_mos"),
       heating: () => pack("electric_heating_temperature"),
@@ -8292,6 +8304,7 @@ class DynamisCardHistory {
     s.used = s.discharged.map((v) => (v === null ? null : -v));
     for (const [name, field] of Object.entries(DYNAMIS_TRACE_FIELDS))
       for (const i of packs) s[`${name}_${i}`] = mean(this._packName(i, field));
+    for (const i of packs) s[`current_${i}`] = mean(this._packName(i, "current"));
     // The battery always reports a depth of discharge of 0%, so it follows from the charge.
     for (const i of packs) s[`dod_${i}`] = s[`soc_${i}`].map((v) => (v === null ? null : 100 - v));
     // The solar inputs that gave power in this period. The average of a whole day is low, also with some sun.
@@ -9178,8 +9191,13 @@ class DynamisCardTraces {
   _oddAt(c, x, i) {
     if (x.pack === undefined || i < 0) return "";
     const { s, packs } = this._drawn;
-    const all = (field) => packs.map((p) => s[`${field}_${p}`][i]);
-    return this._oddReason(c.id, x.get(i), this._middle([...all("cell_1"), ...all("cell_2")], all("soc")));
+    const at = (field, p) => s[`${field}_${p}`][i];
+    const then = packs.map((p) => ({
+      cells: [at("cell_1", p), at("cell_2", p)],
+      soc: at("soc", p),
+      current: at("current", p),
+    }));
+    return this._oddReason(c.id, x.get(i), this._middle(then), packs.indexOf(x.pack));
   }
 
   /** The latest step with values. After zooming in, it is the last one that shows, so the values fit the chart. */
@@ -9897,7 +9915,7 @@ const DYNAMIS_ED_EN = {
     show_chart_type_button: "Switch between bars and a line.",
     bar_opacity: "0 shows only the outline of the bars.",
     line_opacity: "The area below a line. 0 shows only the line.",
-    limit_cell_spread: "A cell that differs this much from the middle of all cells.",
+    limit_cell_spread: "A cell that differs this much from the cells that also charge, discharge, or rest.",
     limit_charge_spread: "A pack that differs this much from the middle of all packs.",
     limit_health_low: "A pack with less health than this.",
     limit_temperature_low: "A pack at this temperature or colder.",
@@ -10158,7 +10176,7 @@ const DYNAMIS_ED_NL = {
     show_chart_type_button: "Wissel tussen balken en een lijn.",
     bar_opacity: "0 toont alleen de omtrek van de balken.",
     line_opacity: "Het vlak onder een lijn. 0 toont alleen de lijn.",
-    limit_cell_spread: "Een cel die zoveel afwijkt van het midden van alle cellen.",
+    limit_cell_spread: "Een cel die zoveel afwijkt van de cellen die ook laden, ontladen, of rusten.",
     limit_charge_spread: "Een pack dat zoveel afwijkt van het midden van alle packs.",
     limit_health_low: "Een pack met minder gezondheid dan dit.",
     limit_temperature_low: "Een pack met deze temperatuur of kouder.",

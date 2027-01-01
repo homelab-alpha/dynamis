@@ -463,8 +463,13 @@ class DynamisCardTraces {
   _oddAt(c, x, i) {
     if (x.pack === undefined || i < 0) return "";
     const { s, packs } = this._drawn;
-    const all = (field) => packs.map((p) => s[`${field}_${p}`][i]);
-    return this._oddReason(c.id, x.get(i), this._middle([...all("cell_1"), ...all("cell_2")], all("soc")));
+    const at = (field, p) => s[`${field}_${p}`][i];
+    const then = packs.map((p) => ({
+      cells: [at("cell_1", p), at("cell_2", p)],
+      soc: at("soc", p),
+      current: at("current", p),
+    }));
+    return this._oddReason(c.id, x.get(i), this._middle(then), packs.indexOf(x.pack));
   }
 
   /** The latest step with values. After zooming in, it is the last one that shows, so the values fit the chart. */

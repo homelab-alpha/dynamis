@@ -34,12 +34,12 @@ class DynamisCardTables {
     const dec = { voltage: 1, current: 2, power: 0, cell_1_voltage: 2, cell_2_voltage: 2 };
     const ids = m.packs.map((p) => p.i);
     const fields = ["state", "soc", "soh", "power", ...Object.keys(DYNAMIS_PACK_KEYS).slice(3)];
-    const middle = this._middleNow(m);
+    const middle = this._middle(m.packs);
     const charts = Object.fromEntries(Object.entries(DYNAMIS_TRACE_FIELDS).map(([chart, field]) => [field, chart]));
     /** Why a value stands out, see the options `limit_*`. */
-    const reason = (field, v) => {
+    const reason = (field, v, k) => {
       if (field === "state") return v === "Protection" ? this._t("why_protection") : "";
-      return this._oddReason(charts[field], v, middle);
+      return this._oddReason(charts[field], v, middle, k);
     };
     let rows = "";
     for (const field of fields) {
@@ -60,7 +60,7 @@ class DynamisCardTables {
         const show = isText ? dynamisEsc(this._state(v)) : this._num(v, dec[field] || 0);
         const name = this._packName(ids[k], field);
         const sensor = field === "power" ? this._sensorOr(name, this._packName(ids[k], "voltage")) : name;
-        return this._cell(sensor, this._flag(firmware[k] ? this._t("why_firmware") : reason(field, v), show));
+        return this._cell(sensor, this._flag(firmware[k] ? this._t("why_firmware") : reason(field, v, k), show));
       });
       rows += `<tr><th scope="row">${this._th("p_" + field)}</th>${cells.join("")}</tr>`;
     }

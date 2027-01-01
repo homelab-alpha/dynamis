@@ -707,7 +707,11 @@ async function testStandby() {
     check("a battery that charges a little is not on standby", (await say()) === low, await say());
     check("the power agrees with the state", (await part(page, "to_battery")) === "To battery 26 W");
     await setStates(page, { battery_operating_state: "Charging", battery_power: -3 });
-    check("no power is standby, whatever the battery reports", (await say()).startsWith("Standby"));
+    const into = "Standby Only 3 W into the battery";
+    check("a few watts are standby, whatever the battery reports", (await say()) === into, await say());
+    await setStates(page, { battery_power: 4 });
+    const from = "Standby Only 4 W out of the battery";
+    check("the words agree with the power on standby", (await say()) === from, await say());
     await setStates(page, { battery_power: 30, ac_output: 20 });
     const out = "At the reserve in more than 24 h Discharging with 30 W";
     check("a long time until the reserve has no end time", (await say()) === out, await say());
@@ -1308,6 +1312,30 @@ async function testAttention() {
     const same = await page.evaluate((all) => all.filter((e) => window.card._state(e) === e), events);
     check(`all ${events.length} events of the inverter have a Dutch text`, same.length === 0, same.join());
   });
+  // The main unit rests while the packs feed the home, as measured with a real battery.
+  const evening = (main) =>
+    battery({
+      ...pack("master_battery", { soc: 10, current: main, cell_1_voltage: 3.28, cell_2_voltage: 3.28 }),
+      ...pack("battery_pack_1", { soc: 11, current: 15.3, cell_1_voltage: 3.22, cell_2_voltage: 3.21 }),
+      ...pack("battery_pack_2", { soc: 11, current: 14.5, cell_1_voltage: 3.22, cell_2_voltage: 3.22 }),
+      battery_power: 191,
+    });
+  await withCard("a unit at rest", DATA, { ...time, states: evening(0) }, 1100, async (page) => {
+    check("a cell of a unit at rest does not stand out", (await count(page, ".odd")) === 0);
+    await setStates(page, { battery_pack_2_cell_1_voltage: 3.15 });
+    const data = await count(page, ".odd");
+    check("a low cell of a busy pack does", data === 1, String(data));
+    await open(page, "dashboard");
+    const weak = await list(page);
+    check(
+      "the reason names the busy cells",
+      /^Pack 2, Cell 1 \| 0\.0[67] V below the other cells/.test(weak.join()),
+      weak.join(),
+    );
+  });
+  await withCard("units that all work", {}, { ...time, states: evening(15) }, 1100, async (page) => {
+    check("with the same work, the cells are compared", (await list(page)).length === 2, (await list(page)).join());
+  });
   // The traces compare every pack at the same step.
   const strict = { view: "traces", resolution_today: "15min", limit_cell_spread: 0.004, limit_temperature_high: 15 };
   await withCard("orange in the traces", strict, time, 1100, async (page) => {
@@ -1330,6 +1358,8 @@ async function testAttention() {
       /^Main 3\.\d\d V \(0\.\d\d V below the other cells\)/.test(cells),
       cells,
     );
+    const known = await page.evaluate(() => window.card._drawn.s.current_1.some((v) => v !== null));
+    check("the charts of the cells know which pack works", known);
     await act(page, '[data-jump="temperature"]');
     await page.waitForTimeout(150);
     await page.evaluate(() => window.card._choose(2, true, "temperature"));

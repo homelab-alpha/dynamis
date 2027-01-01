@@ -9,26 +9,27 @@ class DynamisCardAttention {
     return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2;
   }
 
-  /** The middle of all cells and of all charges, with which a value of a pack is compared. */
-  _middle(cells, socs) {
-    return { cell: this._median(cells), soc: this._median(socs) };
+  /**
+   * The middle with which a value of a pack is compared: of all charges, and per pack of the cells that do the same. The
+   * voltage of a cell is lower while it gives power and higher while it charges, so a pack that rests is only compared
+   * with other packs that rest.
+   */
+  _middle(packs) {
+    const known = packs.every((p) => p.current !== null && p.current !== undefined);
+    const does = (p) => (known && Math.abs(p.current) >= DYNAMIS_REST_A ? Math.sign(p.current) : 0);
+    return {
+      soc: this._median(packs.map((p) => p.soc)),
+      cells: packs.map((p) => this._median(packs.filter((q) => does(q) === does(p)).flatMap((q) => q.cells))),
+    };
   }
 
-  /** The middle of the present values. */
-  _middleNow(m) {
-    return this._middle(
-      m.packs.flatMap((p) => p.cells),
-      m.packs.map((p) => p.soc),
-    );
-  }
-
-  /** Why a value of a pack stands out, or an empty text. `id` is a chart, and `middle` comes from `_middle`. */
-  _oddReason(id, v, middle) {
+  /** Why a value of pack `k` in the list stands out, or an empty text. `id` is a chart, and `middle` is of `_middle`. */
+  _oddReason(id, v, middle, k) {
     if (v === null || v === undefined) return "";
     const c = this._config;
     const say = (key, n, dec = 0) => this._t(`why_${key}`, { v: this._num(n, dec) });
     if (id === "cell_1" || id === "cell_2") {
-      const by = v - middle.cell;
+      const by = v - middle.cells[k];
       if (Math.abs(by) < c.limit_cell_spread - 1e-9) return "";
       return say(by < 0 ? "cell_below" : "cell_above", Math.abs(by), 2);
     }
@@ -94,7 +95,7 @@ class DynamisCardAttention {
 
   /** The values of the packs that stand out: the pack, the chart, the reason, and the value. */
   _oddValues(m) {
-    const middle = this._middleNow(m);
+    const middle = this._middle(m.packs);
     const fields = [
       ["cell_1", (p) => p.cells[0], "V", 2, "cell_1_voltage"],
       ["cell_2", (p) => p.cells[1], "V", 2, "cell_2_voltage"],
@@ -103,9 +104,9 @@ class DynamisCardAttention {
       ["soc", (p) => p.soc, "%", 0, "soc"],
       ["soh", (p) => p.soh, "%", 0, "soh"],
     ];
-    return m.packs.flatMap((p) =>
+    return m.packs.flatMap((p, k) =>
       fields.flatMap(([id, get, unit, dec, field]) => {
-        const why = this._oddReason(id, get(p), middle);
+        const why = this._oddReason(id, get(p), middle, k);
         if (!why) return [];
         const part = p.i ? this._t("pack", { n: p.i }) : this._t("main_unit");
         const value = `${this._num(get(p), dec)} ${unit}`;

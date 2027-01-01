@@ -117,6 +117,8 @@ const DYNAMIS_I18N_EN = {
   discharging_with: "Discharging with {w} W",
   to_go: "{d} to go",
   no_power: "No power in or out of the battery",
+  little_in: "Only {w} W into the battery",
+  little_out: "Only {w} W out of the battery",
   sun_home: "The sun feeds the home",
   same_time: "at this time",
   in_battery: "In the battery",

@@ -106,7 +106,7 @@ const DYNAMIS_ED_NL = {
     show_chart_type_button: "Wissel tussen balken en een lijn.",
     bar_opacity: "0 toont alleen de omtrek van de balken.",
     line_opacity: "Het vlak onder een lijn. 0 toont alleen de lijn.",
-    limit_cell_spread: "Een cel die zoveel afwijkt van het midden van alle cellen.",
+    limit_cell_spread: "Een cel die zoveel afwijkt van de cellen die ook laden, ontladen, of rusten.",
     limit_charge_spread: "Een pack dat zoveel afwijkt van het midden van alle packs.",
     limit_health_low: "Een pack met minder gezondheid dan dit.",
     limit_temperature_low: "Een pack met deze temperatuur of kouder.",

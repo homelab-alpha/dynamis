@@ -2165,6 +2165,33 @@ async function testTraces() {
       );
     },
   );
+  // In a new year, the dates of the year before have their year.
+  const newYear = { now: "2027-01-11T12:00:00+01:00", statistics: "2026-09-01T00:00:00Z", home: { country: "NL" } };
+  await withCard("dates of last year", TRACES, newYear, 402, async (page) => {
+    const title = () => text(page, ".cbtn");
+    const fits = () =>
+      page.evaluate(() => {
+        const button = window.card.shadowRoot.querySelector(".cbtn");
+        return button.scrollWidth <= button.clientWidth + 1 && document.body.scrollWidth <= window.innerWidth;
+      });
+    const back = async (n) => {
+      for (let i = 0; i < n; i += 1) await act(page, '[data-act="back"]');
+      return title();
+    };
+    const day = [await title(), await back(1), await back(1), await back(9)];
+    const want = "Today,Yesterday,Sat, Jan 9,Thu, Dec 31, 2026";
+    check("a day of last year has its year", day.join() === want, day.join());
+    await act(page, '[data-k="period"][data-v="week"]');
+    const week = [await back(2), await back(1), await back(1)];
+    check(
+      "a week has its year when it is not only in this year",
+      /^Dec 28, 2026 – Jan 3, 2027,Dec 21 – 27, 2026,Dec 14 – 20, 2026$/.test(week.join()),
+      week.join(),
+    );
+    await act(page, '[data-act="forward"]');
+    await act(page, '[data-act="forward"]');
+    check("the longest dates fit on a smartphone", await fits(), await title());
+  });
   // The clock changes on March 29, 2026: that day has 23 hours.
   const spring = { now: "2026-03-29T20:00:00+02:00", statistics: "2026-03-01T00:00:00Z" };
   await withCard("summer time", TRACES, spring, 1100, async (page) => {
@@ -2241,6 +2268,26 @@ async function testCharts() {
     await act(page, '[data-k="chart_style"][data-v="line"]');
     check("the button changes the bars to lines", (await count(page, ".ba")) === 0);
     check("a period of days has no line of now", (await count(page, ".nowline")) === 0);
+  });
+  // The first day of a month with little energy, as measured with a real battery.
+  const month = { ...TRACES, period: "month", chart_style: "line" };
+  await withCard("little energy", month, time, 1100, async (page) => {
+    const drawn = await page.evaluate(() => {
+      const d = window.card._trace;
+      for (const [name, v] of [["charged", 0.84], ["used", -0.1]]) d.s[name] = d.s[name].map((_, i) => (i ? null : v)); // prettier-ignore
+      d.version = window.card._version += 1;
+      window.card._drawTraces();
+      const chart = window.card.shadowRoot.querySelector('[data-chart="charge"]');
+      return [...chart.querySelectorAll(".li")].map((e) => /--(\w+)/.exec(e.getAttribute("style"))[1]).join();
+    });
+    check("0.10 kWh out of the battery has its line", drawn === "green,home", drawn);
+    const parts = await page.evaluate(() => {
+      const s = { solar: [0, 9, 0, null], mppt_1: [0, 6, 0, null], mppt_2: [0, 3, 0, null] };
+      window.card._splitSolar(s, [1, 2], [0, 0.3, 0.05, null]);
+      const round = (v) => (v === null ? null : Math.round(v * 1000) / 1000);
+      return JSON.stringify([s.mppt_kwh_1.map(round), s.mppt_kwh_2.map(round)]);
+    });
+    check("a day without sun is 0 kWh for each input", parts === "[[0,0.2,null,null],[0,0.1,null,null]]", parts);
   });
   const bars = { ...TRACES, chart_style: "bars" };
   await withCard("chart style", bars, time, 1100, async (page) => {

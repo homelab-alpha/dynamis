@@ -85,18 +85,19 @@ class DynamisCardPeriod {
     return [y, y - 1].find(has) || null;
   }
 
-  /** The dates of the period, or Today and Yesterday. */
+  /** The dates of the period, or Today and Yesterday. Dates of another year than this one have their year. */
   _spanText({ period, from, to, days }) {
+    const today = this._ymd(new Date());
+    const [more, year] = from.y === today.y && to.y === today.y ? ["", {}] : ["y", { year: "numeric" }];
     if (days > 1) {
       if (period === "month") return this._dayText("my", { month: "long", year: "numeric" }, from);
       if (period === "year") return String(from.y);
       if (period[0] === "q") return `${this._t(`quarter_${period[1]}`)} ${from.y}`;
-      return this._dayText("range", { month: "short", day: "numeric" }, from, to);
+      return this._dayText(`range${more}`, { month: "short", day: "numeric", ...year }, from, to);
     }
-    const today = this._ymd(new Date());
     if (this._key(from) === this._key(today)) return this._t("today");
     if (this._key(from) === this._key(this._addDays(today, -1))) return this._t("yesterday");
-    return this._dayText("wdm", { weekday: "short", month: "short", day: "numeric" }, from);
+    return this._dayText(`wdm${more}`, { weekday: "short", month: "short", day: "numeric", ...year }, from);
   }
 
   _periodHtml() {

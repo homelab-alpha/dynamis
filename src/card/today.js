@@ -12,7 +12,9 @@ class DynamisCardToday {
     const [before, start, end] = [-1, 0, 1].map((n) => this._midnight(this._addDays(now, n)));
     // Home Assistant makes the statistics just after every step.
     const wall = this._isWall();
-    const key = [start, Math.floor((Date.now() - 10000) / DYNAMIS_STEP_MS), this._config.entity_prefix, wall].join("|");
+    const packs = wall ? this._packs() : [];
+    const step = Math.floor((Date.now() - 10000) / DYNAMIS_STEP_MS);
+    const key = [start, step, this._config.entity_prefix, wall, packs].join("|");
     if (this._now24 && this._now24.start !== start) this._now24 = null;
     if (this._askedToday === key) return;
     this._askedToday = key;
@@ -28,9 +30,11 @@ class DynamisCardToday {
         pv: "pv_output",
         acIn: "ac_input",
         acOut: "ac_output",
-        volt: this._packName(0, "voltage"),
         heat: "transformer_temperature",
       }),
+      ...Object.fromEntries(
+        packs.flatMap((i) => [[`volt_${i}`, this._packName(i, "voltage")], [`amps_${i}`, this._packName(i, "current")]]),
+      ), // prettier-ignore
     };
     const inputs = [1, 2, 3, 4].map((n) => this._id(`mppt_${n}_power`));
     const ids = [...Object.values(names).map((n) => this._id(n)), ...inputs];
@@ -94,13 +98,25 @@ class DynamisCardToday {
         const [pv, acIn, acOut] = maps.map((map) => map.get(t));
         return { t, mean: Math.max(0, pv + acIn + mean - acOut) };
       });
+    /** The sum of the values of all packs at each step, where all of them have a value. */
+    const packs = Object.keys(names).filter((name) => name.startsWith("volt_")).length;
+    const sum = (field) => {
+      const lists = Object.keys(names)
+        .filter((name) => name.startsWith(`${field}_`))
+        .map((name) => new Map(known(of(name)).map((row) => [row.t, row.mean])));
+      if (!lists.length) return [];
+      return [...lists[0].keys()]
+        .filter((t) => lists.every((map) => map.has(t)))
+        .map((t) => ({ t, mean: lists.reduce((a, map) => a + map.get(t), 0) }));
+    };
     return {
       start,
       lines: {
         soc: line(charge),
         old: line(charge, before, start),
         power: line(power).map(([t, v]) => [t, Math.abs(v)]),
-        volt: line(known(of("volt"))),
+        volt: line(sum("volt")),
+        amps: line(sum("amps")).map(([t, v]) => [t, Math.abs(v) / packs]),
         loss: line(loss),
         heat: line(known(of("heat"))),
       },

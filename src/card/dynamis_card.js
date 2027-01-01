@@ -103,6 +103,8 @@ class DynamisCard extends HTMLElement {
     oneOf("packs", DYNAMIS_PACKS);
     oneOf("panel_direction", DYNAMIS_DIRECTIONS);
     oneOf("home_type", Object.keys(DYNAMIS_HOMES));
+    oneOf("grid_type", DYNAMIS_GRIDS_NEAR);
+    oneOf("grid_type_real_size", Object.keys(DYNAMIS_GRIDS));
     oneOf("holidays", DYNAMIS_MOTION);
     const { traces } = config;
     if (

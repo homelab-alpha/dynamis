@@ -4,11 +4,11 @@ class DynamisCardEditorPages {
   /** The frame, once. `_render` fills it and changes only what is different, so a field keeps its focus. */
   _build() {
     this._built = true;
-    // The pictures of the homes are always dark, as a wall display is.
+    // The pictures are always dark, as a wall display is.
     const colors = { ...DYNAMIS_TOK_WALL.dark, ...DYNAMIS_TOK_OUTSIDE.dark };
     const night = Object.entries(colors).map(([name, color]) => `--${name}:${color}`);
     this.shadowRoot.innerHTML =
-      `<style id="tok"></style><style>${DYNAMIS_EDITOR_CSS}.homes{${night.join(";")}}</style>` +
+      `<style id="tok"></style><style>${DYNAMIS_EDITOR_CSS}.pics{${night.join(";")}}</style>` +
       `<div class="ed" id="ed"></div>`;
     this._applyScheme();
     this._wire(this.shadowRoot);
@@ -91,7 +91,8 @@ class DynamisCardEditorPages {
 
   /** True when the texts hold every word of the search. */
   _fits(...texts) {
-    const all = texts.flat().join(" ").toLowerCase();
+    // A long name has places where it can break, which nobody types.
+    const all = texts.flat().join(" ").replaceAll("\u00ad", "").toLowerCase();
     return this._find
       .toLowerCase()
       .split(/\s+/)
@@ -101,7 +102,7 @@ class DynamisCardEditorPages {
 
   /**
    * The rows that fit the search, by their page. A row that needs another option gives way to that option while it is
-   * off. A list only shows the names that fit, and the pictures of the homes stay on their own page.
+   * off. A list only shows the names that fit, and the pictures stay on their own page.
    */
   _foundHtml() {
     const groups = DYNAMIS_PAGES.map((page) => {
@@ -112,11 +113,11 @@ class DynamisCardEditorPages {
           const names = this._names(row).map(({ name, part }) => `${part} ${name}`);
           const about = [this._e("label", row.k), this._e("hint", row.k) || "", title, this._e("group", group.id)];
           if (!this._fits(...about, ...names)) continue;
-          if (row.t === "homes") rows.set(row.k, this._linkHtml(page));
+          if (row.t === "pictures") rows.set(row.k, this._linkHtml(page));
           else {
             let show = row;
             while (this._idle(show)) show = DYNAMIS_ROWS[show.dep];
-            if (show.t === "homes") rows.set(show.k, this._linkHtml(page));
+            if (show.t === "pictures") rows.set(show.k, this._linkHtml(page));
             else
               rows.set(
                 show.k,

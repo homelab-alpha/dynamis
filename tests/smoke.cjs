@@ -2980,9 +2980,9 @@ async function testWall() {
         tower: all(".scene text.on").map(words).join(" "),
         cross: all(".scene .cross").length,
         lit: all(".scene .pane.on").length,
-        // The lines of light: the color, and whether the light runs back.
+        // The color of each line of light.
         beams: all(".scene g:has(> .beam)")
-          .map((g) => `${g.style.getPropertyValue("--c").slice(6, -1)}${g.querySelector(".back") ? " back" : ""}`)
+          .map((g) => `${g.style.getPropertyValue("--c").slice(6, -1)}`)
           .join(),
         width: all(".scene .beam").map((e) => Number(e.getAttribute("stroke-width"))),
         sr: (root.querySelector(".wall .sr") || { textContent: "" }).textContent,
@@ -3005,25 +3005,22 @@ async function testWall() {
     check("the charge has two decimals", got.soc === "55.40%", got.soc);
     check("the end time and the power", got.say === "Full at 14:14 | Charging with 800 W | 3 h 29 min to go", got.say);
     check("the clock and the date", got.clock === "10:45 | Sunday, December 27", got.clock);
-    const lives = "Battery 2.98 kWh | Charging 800 W | DC voltage 6.70 V | Conversion loss 80 W | Transformer 41 °C";
-    check("five values", got.lives === lives, got.lives);
-    check("each value has its line of today, and the charge that of yesterday", got.lines === "3,2,2,2,2", got.lines);
+    const lives =
+      "Battery 2.98 kWh | Charging 800 W | Voltage 20.10 V | Current 39.8 A | Loss 80 W | Transformer 41 °C";
+    check("six values, with the total voltage and the average current", got.lives === lives, got.lives);
+    check("each value has its line of today, and the charge that of yesterday", got.lines === "3,2,2,2,2,2", got.lines);
     const names =
       "Solar 400 W | MPPT 1 200 W 36.2 V | MPPT 2 – | MPPT 3 100 W 33.1 V | MPPT 4 100 W 33.0 V | " +
       "Inverter 480 W AC to DC | AC output 20 W 231.4 V | Grid 500 W 231.4 V, 50.01 Hz | Bypass 0 W";
     check("the values stand next to the parts", got.names === names, got.names);
     check("the tower has a layer for each pack", got.tower === "Pack 2 55 % Pack 1 56 % Main 55 % Inverter", got.tower);
     check("an input without a panel has a cross", got.cross === 1, String(got.cross));
-    check(
-      "light runs from the panels and the grid, and to the home",
-      got.beams === "solar,solar,solar,solar,home,grid",
-      got.beams,
-    );
+    check("light runs from the panels and the grid, and to the home", got.beams === "solar,home,grid", got.beams);
     check("the home has light", got.lit === 5, String(got.lit));
     const words = "Solar 400 W, From grid 500 W, To battery 800 W, To home 20 W, Main 55 %, Pack 1 56 %, Pack 2 55 %";
     check("the picture also exists in words", got.sr === words, got.sr);
     const asked = await page.evaluate(() => window.statAsks.map((a) => a.statistic_ids.length).join());
-    check("one question for all lines", asked === "15", asked);
+    check("one question for all lines", asked === "20", asked);
     const before = got.width;
     await setStates(page, {
       pv_output: 1500,
@@ -3034,10 +3031,10 @@ async function testWall() {
     });
     await page.waitForTimeout(80);
     const next = await read(page);
-    check("more power has a thicker line", next.width[3] > before[3] + 3, `${before} ${next.width}`);
+    check("more power has a thicker line", next.width[0] > before[0] + 3, `${before} ${next.width}`);
     check(
       "the bypass has light, and the home and the grid are dark",
-      next.beams === "solar,solar,solar,solar,home" && next.lit === 0,
+      next.beams === "solar,home" && next.lit === 0,
       next.beams,
     );
     check("a warning stands next to the charge", next.say.includes("Grid Lost"), next.say);
@@ -3065,7 +3062,7 @@ async function testWall() {
       check("it can be light", got.scheme === "light", got.scheme);
       check("a panel that sleeps has no cross", got.cross === 1, String(got.cross));
       check("the direction in words", got.names.includes("Omvormer 640 W DC naar AC"), got.names);
-      check("yesterday can be off", got.lines === "2,2,2,2,2", got.lines);
+      check("yesterday can be off", got.lines === "2,2,2,2,2,2", got.lines);
       check("every name fits, Dutch", got.over === "", got.over);
       await page.clock.setFixedTime(new Date("2026-12-28T00:00:20+01:00"));
       await setStates(page, { battery_power: 690 });
@@ -3089,7 +3086,7 @@ async function testWall() {
   );
   await withWall("wall display without data", {}, { statistics: undefined }, [1280, 800], async (page) => {
     const got = await read(page);
-    check("without statistics there are no lines", got.wall && got.lines === "0,0,0,0,0", got.lines);
+    check("without statistics there are no lines", got.wall && got.lines === "0,0,0,0,0,0", got.lines);
   });
   const gone = battery({
     battery_operating_state: "unavailable",
@@ -3176,6 +3173,235 @@ async function testWall() {
   await still.browser.close();
 }
 
+/** The bypass, the grid, the picture in proportion, and the vehicles. */
+async function testScene() {
+  const { browser, page, errors } = await launch(
+    { width: 1280, height: 800 },
+    { screen: { width: 1280, height: 800 } },
+  );
+  await installMock(page, { kiosk: true }, { now: "2027-04-08T12:00:00+02:00", home: { country: "NL" } });
+  const set = async (config) => {
+    await page.evaluate((c) => window.card.setConfig({ type: "custom:dynamis-card", kiosk: true, ...c }), config);
+    await page.waitForTimeout(40);
+  };
+  const count = (sel) => page.evaluate((x) => window.card.shadowRoot.querySelectorAll(x).length, sel);
+  /** The text next to the bypass, its look, what is in the socket, and what a screen reader says. */
+  const read = () =>
+    page.evaluate(() => {
+      const root = window.card.shadowRoot;
+      const words = (e) => [...e.querySelectorAll("text")].map((t) => t.textContent).join(" ");
+      const say = [...root.querySelectorAll(".scene .say")].find((e) => words(e).startsWith("Bypass"));
+      const lights = [...root.querySelectorAll(".scene g:has(> .beam)")];
+      return {
+        text: words(say),
+        look: say.getAttribute("class").replace(/^say ?/, ""),
+        plug: root.querySelectorAll(".socket .plug.front").length,
+        thing: root.querySelector(".thing .shade") ? "lamp" : root.querySelector(".thing .glass") ? "panel" : "",
+        glass: !!root.querySelector(".thing .glass.on"),
+        off: !!root.querySelector(".socket.off"),
+        cut: root.querySelectorAll(".scene .gone").length,
+        beams: lights.map((g) => g.style.getPropertyValue("--c").slice(6, -1)).join(),
+        sr: root.querySelector(".wall .sr").textContent,
+        bad: /NaN|undefined/.test(root.querySelector(".scene").innerHTML),
+      };
+    });
+  const MICRO = { bypass_operating_mode: "Microinverter Mode" };
+  const CUT = { battery_operating_state: "Off-grid Discharging", ac_input: 0, ac_output: 0 };
+  const rest = {
+    bypass_status: "Enabled",
+    bypass_operating_mode: "EPS Mode",
+    bypass_power: 0,
+    battery_operating_state: "Charging",
+    ac_input: 500,
+    ac_output: 20,
+  };
+  for (const real_size of [false, true]) {
+    await set({ real_size });
+    const size = real_size ? "in proportion" : "a large battery";
+    for (const [name, states, want] of [
+      ["on", {}, { text: "Bypass 0 W", look: "", plug: 0, thing: "", beams: "solar,home,grid" }],
+      ["off", { bypass_status: "Disabled" }, { text: "Bypass 0 W", look: "idle", plug: 0, thing: "", off: true }],
+      [
+        "a device",
+        { bypass_power: 320 },
+        { text: "Bypass 320 W To a device", plug: 1, thing: "lamp", beams: "solar,home,grid,home" },
+      ],
+      [
+        "a microinverter",
+        { ...MICRO, bypass_power: -640 },
+        { text: "Bypass 640 W Microinverter", thing: "panel", glass: true, beams: "solar,home,grid,solar" },
+      ],
+      ["a microinverter at night", MICRO, { text: "Bypass 0 W Microinverter", plug: 1, thing: "panel", glass: false }],
+      ["much power with the grid", { bypass_power: 2620 }, { text: "Bypass 2,620 W To a device", look: "", cut: 0 }],
+      [
+        "a power cut",
+        { ...CUT, bypass_power: 320 },
+        { text: "Bypass 320 W Emergency power", look: "", cut: 1, beams: "solar,home" },
+      ],
+      [
+        "too much power",
+        { ...CUT, bypass_power: 2620 },
+        { text: "Bypass 2,620 W More than 2,400 W", look: "odd", cut: 1 },
+      ],
+    ]) {
+      await setStates(page, { ...rest, ...states });
+      await page.waitForTimeout(60);
+      const got = await read();
+      check(
+        `bypass, ${size}: ${name}`,
+        !got.bad && Object.entries(want).every(([key, value]) => got[key] === value),
+        JSON.stringify(got),
+      );
+      if (name === "off") check("a screen reader says that it is off", got.sr.includes("Bypass: disabled"), got.sr);
+      if (name === "a power cut") {
+        check("and that the grid has no power", got.sr.includes("Grid: No power"), got.sr);
+        check("without the grid the home is dark", (await count(".pane.on")) === 0);
+      }
+    }
+    await setStates(page, rest);
+  }
+  // All lights of the sun move as one, also when a new one joins them.
+  await set({});
+  await setStates(page, { ...rest, mppt_2_power: 0, mppt_2_event: "No Events" });
+  await page.waitForTimeout(700);
+  await setStates(page, { mppt_2_power: 150 });
+  await page.waitForTimeout(100);
+  const lights = await page.evaluate(() => {
+    const all = [...window.card.shadowRoot.querySelectorAll(".scene .pulse")].flatMap((e) => e.getAnimations());
+    return `${all.length} ${new Set(all.map((a) => a.startTime)).size}`;
+  });
+  check("all lights move in step", lights === "12 1", lights);
+  const thick = await page.evaluate(() => {
+    const root = window.card.shadowRoot;
+    const sun = [...root.querySelectorAll(".scene g:has(> .beam)")][0];
+    return sun.querySelectorAll(".beam").length;
+  });
+  check("the sun has one line with the same thickness everywhere", thick === 1, String(thick));
+  // The grid: every kind in both sizes.
+  const looks = new Set();
+  for (const real_size of [false, true]) {
+    const kinds = await page.evaluate(
+      (real) => window.eval(real ? "Object.keys(DYNAMIS_GRIDS)" : "DYNAMIS_GRIDS_NEAR"),
+      real_size,
+    );
+    for (const kind of kinds) {
+      await set({ real_size, [real_size ? "grid_type_real_size" : "grid_type"]: kind });
+      const got = await page.evaluate(() => {
+        const root = window.card.shadowRoot;
+        const html = root.querySelector(".scene").innerHTML;
+        return {
+          net: [...root.querySelectorAll(".net, .behind")].map((e) => e.innerHTML).join(),
+          lines: root.querySelectorAll(".behind").length,
+          ok: !/NaN|undefined/.test(html),
+        };
+      });
+      looks.add(`${real_size}${got.net}`);
+      check(
+        `the grid, ${real_size ? "in proportion" : "large"}: ${kind}`,
+        got.ok && got.lines === (kind.includes("_") ? 1 : 0),
+        String(got.lines),
+      );
+    }
+  }
+  check("every kind of the grid is different", looks.size === 10, String(looks.size));
+  await set({ real_size: true, grid_type: "pole" });
+  check("each size has its own grid", (await count(".net .door")) === 2, String(await count(".net .door")));
+  // In proportion, the values of the battery stand in a list.
+  await set({ real_size: true });
+  const names = await page.evaluate(() =>
+    [...window.card.shadowRoot.querySelectorAll(".scene .say")]
+      .map((e) => [...e.querySelectorAll("text")].map((t) => t.textContent).join(" "))
+      .join(" | "),
+  );
+  check(
+    "the values of the battery stand in a list",
+    names.includes("Inverter 480 W AC to DC | Main 55 % | Pack 1 56 % | Pack 2 55 %"),
+    names,
+  );
+  // The space between the post and what is next to it, and between the charger and the vehicle.
+  const gap = (a, b) =>
+    page.evaluate(
+      ([x, y]) => {
+        const root = window.card.shadowRoot;
+        const box = (sel) => root.querySelector(sel).getBoundingClientRect();
+        const [p, q] = [box(x), box(y)];
+        const scale = root.querySelector(".scene").getScreenCTM().a;
+        return Math.max(p.left - q.right, q.left - p.right) / scale;
+      },
+      [a, b],
+    );
+  const spaces = [];
+  for (const real_size of [false, true])
+    for (const states of [{ bypass_power: 320 }, { ...MICRO, bypass_power: 640 }]) {
+      await set({ real_size });
+      await setStates(page, { ...rest, ...states });
+      await page.waitForTimeout(60);
+      spaces.push(Math.round(await gap(".thing :is(.glass,.shade)", ".socket .plate")));
+    }
+  check("the socket has the same space next to it", Math.min(...spaces) >= 20, spaces.join());
+  await setStates(page, rest);
+  // The vehicles: each home has its own, next to its charger.
+  const homes = await page.evaluate(() => window.eval("Object.keys(DYNAMIS_HOMES)"));
+  const cars = new Set();
+  for (const home of homes) {
+    await page.clock.setFixedTime(new Date("2027-04-08T05:00:00+02:00"));
+    await set({ home_type: home, show_car: true });
+    const got = await page.evaluate(() => {
+      const el = window.card.shadowRoot.querySelector(".vehicle");
+      return el ? el.innerHTML : "";
+    });
+    check(`${home}: a vehicle of its own`, got.length > 500 && !/NaN|undefined/.test(got), String(got.length));
+    cars.add(got);
+  }
+  check("every home has another vehicle", cars.size === homes.length, String(cars.size));
+  // A year of each vehicle: it charges once a day, never on the road, and the same moment gives the same picture.
+  const year = await page.evaluate(() => {
+    const day = window.eval("dynamisVehicleDay");
+    const first = Date.UTC(2027, 0, 1) / 86400000;
+    return Object.keys(window.eval("DYNAMIS_HABITS")).map((name) => {
+      const sum = { name, starts: 0, wrong: 0, trips: 0, light: 0 };
+      let was = day(name, first - 1, 1435, true);
+      for (let d = 0; d < 365; d += 1)
+        for (let t = 0; t < 1440; t += 5) {
+          const now = day(name, first + d, t, d < 59 || d > 333);
+          if (now.charging && !was.charging) sum.starts += 1;
+          if (now.away && !was.away) sum.trips += 1;
+          if (now.away && (now.plugged || now.charging)) sum.wrong += 1;
+          if (now.lights) sum.light += 1;
+          was = now;
+        }
+      return sum;
+    });
+  });
+  const odd = year.filter((v) => v.wrong || v.starts < 355 || v.starts > 375 || v.light > 365 * 4);
+  check("every vehicle charges about once a day", odd.length === 0, JSON.stringify(odd));
+  const [boat, others] = [year.filter((v) => v.name === "sloop"), year.filter((v) => v.name !== "sloop")];
+  check(
+    "they make trips",
+    others.every((v) => v.trips > 340) && boat[0].trips > 40 && boat[0].trips < 110,
+    JSON.stringify(year),
+  );
+  // The lights of a vehicle are only on in the dark.
+  const moment = await page.evaluate(() => {
+    const day = window.eval("dynamisVehicleDay");
+    const d = Date.UTC(2027, 0, 5) / 86400000;
+    for (let t = 1000; t < 1100; t += 1) if (day("hatchback", d, t, true).lights) return t;
+    for (let t = 940; t < 1100; t += 1) if (day("wagon", d, t, true).lights) return -t;
+    return 0;
+  });
+  const clock = Math.abs(moment);
+  const at = `${String(Math.floor(clock / 60)).padStart(2, "0")}:${String(clock % 60).padStart(2, "0")}`;
+  await page.clock.setFixedTime(new Date(`2027-01-05T${at}:00+01:00`));
+  await set({ home_type: moment < 0 ? "semi_detached" : "terraced", show_car: true });
+  check(
+    "a vehicle that comes back in the dark has its lights on",
+    (await count(".vehicle .lamp:not(.rest)")) === 2,
+    at,
+  );
+  check("scene: no page errors", errors.length === 0, errors.join(" | "));
+  await browser.close();
+}
+
 async function testHomes() {
   const NL = { country: "NL" };
   const evening = "2026-10-09T20:10:00+02:00";
@@ -3231,14 +3457,16 @@ async function testHomes() {
   check("the garden and the car are off by default", (await count(page, ".wheel, [class^=lawn], .branch")) === 0);
   await set({ show_garden: true, show_car: true });
   check(
-    "the garden has four trees and grass",
-    (await count(page, ".leaf-autumn")) === 4 && (await count(page, ".lawn-autumn")) === 1,
+    "the garden has two trees, two bushes, and grass",
+    (await count(page, ".leaf-autumn")) === 2 &&
+      (await count(page, ".bush")) === 2 &&
+      (await count(page, ".lawn-autumn")) === 1,
   );
   check("the car has two wheels", (await count(page, ".wheel")) === 2);
   await set({ show_garden: true, home_type: "houseboat" });
   check(
-    "a home on the water has no grass",
-    (await count(page, "[class^=lawn]")) === 0 && (await count(page, ".water")) === 1,
+    "a home on the water has no grass and no bushes",
+    (await count(page, "[class^=lawn], .bush")) === 0 && (await count(page, ".water")) === 1,
   );
   // The light of the user: the power, or the night.
   await setStates(page, { ac_output: 0 });
@@ -3374,7 +3602,8 @@ async function testHolidays() {
   check("a day that is off makes room for the other", (await count(".beat")) === 1);
   await draw(christmas);
   const order = await page.evaluate(() => {
-    const [snow, tower] = [".feast:nth-of-type(5) .flakes", ".led"].map((x) => window.card.shadowRoot.querySelector(x));
+    const root = window.card.shadowRoot;
+    const [snow, tower] = [[...root.querySelectorAll(".feast > .flakes")].pop(), root.querySelector(".led")];
     return snow && !!(snow.compareDocumentPosition(tower) & Node.DOCUMENT_POSITION_FOLLOWING);
   });
   check("the snow falls behind the battery", order === true, String(order));
@@ -3540,6 +3769,9 @@ async function testConfig() {
       { view: "graph" },
       { panel_direction: "up" },
       { home_type: "castle" },
+      { grid_type: "windmill" },
+      { grid_type: "station_lattice" },
+      { grid_type_real_size: "none" },
       { holidays: "yes" },
       { traces: "power" },
       { traces: ["cells"] },
@@ -3695,7 +3927,7 @@ async function testEditor() {
     degrees,
   );
   const villa = (await find("villa")).join();
-  check("a home leads to its page", villa === "Wall display,Wall display The home, the lights, and the clock", villa);
+  check("a home leads to its page", villa === "Wall display,Wall display The picture, the home, and the grid", villa);
   await find("pixel");
   await act('[data-b="pixel_shift"]');
   check("a found option works", (await last()).pixel_shift === true && (await count(".found .er")) === 1);
@@ -3707,7 +3939,7 @@ async function testEditor() {
   await config({});
   await go("wall");
   const homes = await page.evaluate(() => {
-    const all = [...window.ed.shadowRoot.querySelectorAll(".homes button")];
+    const all = [...window.ed.shadowRoot.querySelectorAll('[data-g="home_type"] button')];
     return `${all.length} ${all.filter((b) => b.querySelectorAll("path").length > 5 && b.querySelector(".pane.on")).length}`;
   });
   check("every home has a picture with light", homes === "13 13", homes);
@@ -3717,6 +3949,33 @@ async function testEditor() {
   const terraced = await page.evaluate(() => window.ed.shadowRoot.activeElement.dataset.v);
   check("the arrow keys choose a home", terraced === "terraced" && (await last()).home_type === "terraced", terraced);
   check("a building with more homes has neighbors", (await rows()).includes("show_neighbors"));
+  // The two sizes, which each have their own grid.
+  const grids = () =>
+    page.evaluate(() =>
+      [...window.ed.shadowRoot.querySelectorAll('[data-g^="grid_type"] button')].map((b) => b.dataset.v).join(),
+    );
+  check(
+    "a large battery has four kinds of the grid",
+    (await grids()) === "lattice,wintrack,pole,station",
+    await grids(),
+  );
+  await act('[data-g="grid_type"] [data-v="wintrack"]');
+  await act('[data-g="real_size"] [data-v="true"]');
+  const sized = await last();
+  check(
+    "a picture turns a switch on",
+    sized.real_size === true && sized.grid_type === "wintrack",
+    JSON.stringify(sized),
+  );
+  check("in proportion, the grid has six kinds", (await grids()).split(",").length === 6, await grids());
+  const drawn = await page.evaluate(() =>
+    [...window.ed.shadowRoot.querySelectorAll(".pics .scene")].every(
+      (e) => e.innerHTML.length > 200 && !/NaN|undefined/.test(e.innerHTML),
+    ),
+  );
+  check("every choice has a picture", drawn);
+  await act('[data-g="real_size"] [data-v="false"]');
+  check("and off again is the default", (await last()).real_size === undefined, JSON.stringify(await last()));
   // The holidays.
   await go("holidays");
   const list = await texts('.er:has([data-d="holiday_days"])');
@@ -3905,6 +4164,7 @@ async function testEditor() {
     testControls,
     testRenders,
     testWall,
+    testScene,
     testHomes,
     testHolidays,
     testDisplayMode,

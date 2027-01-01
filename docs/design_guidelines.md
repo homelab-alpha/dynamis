@@ -232,6 +232,15 @@ The street shows the charge of today, with a house for each hour.
   bypass stand around it, with their values next to them.
 - Light runs over the floor in the direction of the power. The line is thicker
   with more power, and gray without power. The direction is also there in words.
+  Lines that come together are one line with one thickness, and their lights
+  move in step.
+- With `real_size`, everything is in proportion to the home, where 23 is a
+  meter. The battery is then too small for text, so its values stand in a list
+  with a line to it.
+- Next to a post, such as the bypass or the charger, the space to what it is
+  connected to is the same in every picture.
+- Off is dim, without a word. `orange` is only for a value above a limit, and
+  for the cross on the grid during a power cut.
 - Everything scales with the width of the screen, and the picture fills any
   shape. On 900 px or narrower, and on a screen that is higher than wide, the
   values stand below the picture.
@@ -241,9 +250,9 @@ The street shows the charge of today, with a house for each hour.
   8 inches. A smaller screen shows the Dashboard.
 - It has no buttons, because nobody stands next to it. It does not show the sun,
   the moon, or the angle of the panels.
-- The homes, the garden, the car, and the holidays are decoration. They never
-  cover a value, and never look like a measurement. The option that turns them
-  on says that they are a picture or a simulation.
+- The homes, the garden, the vehicle, and the holidays are decoration. They
+  never cover a value, and never look like a measurement. The option that turns
+  them on says that they are a picture or a simulation.
 - Decorations use their own colors, but not `orange` for something large, so a
   warning still stands out.
 

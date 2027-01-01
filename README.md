@@ -174,6 +174,10 @@ With terraced houses, on Christmas evening:
 
 ![Wall display at Christmas](./docs/images/screenshot_wall_display_christmas.png)
 
+With everything in proportion:
+
+![Wall display with everything in proportion](./docs/images/screenshot_wall_display_proportion.png)
+
 </details>
 
 ### Smartphone
@@ -644,11 +648,13 @@ place of the views, the card then shows the battery in three dimensions:
 - the main unit and the packs as a tower with their charge, and around it the
   solar panels, the home, the grid, and the bypass, each with its values;
 - light that runs over the floor in the direction of the power. The line is
-  thicker with more power, and gray without power;
+  thicker with more power, and gray without power. The solar inputs come
+  together in one line;
 - the charge, the time at which the battery is full or at its reserve, and the
   warnings of the battery;
-- five values with their line of today, and the clock with the date. The gray
-  line behind the charge is yesterday.
+- six values with their line of today, and the clock with the date. The voltage
+  is the total of all packs, and the current is their average. The gray line
+  behind the charge is yesterday.
 
 Good to know:
 
@@ -664,6 +670,45 @@ Good to know:
 - **Pixel shift** moves the picture a few pixels every five minutes, against
   burn-in.
 - With less motion on the device, the light stands still.
+
+#### Size
+
+By default, the battery is large, with its values on it. With `real_size`, all
+things are in proportion: the home is the largest part of the picture, and the
+battery and the solar panels have their real size next to it. The values of the
+battery then stand in a list.
+
+#### Bypass
+
+The post next to the battery is the bypass, the socket on the battery:
+
+| Picture                              | Meaning                                         |
+| :----------------------------------- | :---------------------------------------------- |
+| A dim socket                         | The bypass is off                               |
+| A socket without a plug              | The bypass is on, without power                 |
+| A plug with a lamp                   | A device takes power                            |
+| A plug with a solar panel            | A microinverter. The light runs to the battery  |
+| A cross on the grid, and a dark home | A power cut. Only the bypass still has power    |
+| An orange value                      | More power than Indevolt allows for a long time |
+
+The limits are 3,600 W for a device and 2,400 W for a microinverter. Without the
+grid they are 2,400 W and 1,200 W. The card only shows the bypass; the app of
+Indevolt turns it on and off.
+
+#### Grid
+
+In the Netherlands, the cables in a street are below the ground. Other countries
+have poles. Choose what fits with `grid_type`, and for a picture in proportion
+with `grid_type_real_size`:
+
+| Value              | Grid                                               | In proportion only |
+| :----------------- | :------------------------------------------------- | :----------------- |
+| `lattice`          | A mast of steel bars                               | No                 |
+| `wintrack`         | A Wintrack: two smooth poles                       | No                 |
+| `pole`             | A wooden pole                                      | No                 |
+| `station`          | A small transformer station                        | No                 |
+| `station_lattice`  | A station, and masts of steel bars behind the home | Yes                |
+| `station_wintrack` | A station, and Wintrack masts behind the home      | Yes                |
 
 #### Homes
 
@@ -692,9 +737,14 @@ lights in the evening.
 
 > [!NOTE]
 >
-> The garden, the car, and the lights of the neighbors are only a picture. They
-> show nothing about your real garden, car, or neighbors. The lights are a
-> simulation in your browser, that only uses the time.
+> The garden, the vehicle, and the lights of the neighbors are only a picture.
+> They show nothing about your real garden, vehicle, or neighbors. The lights
+> and the times of the vehicle are a simulation in your browser, that only uses
+> the time.
+
+With `show_car`, each home has an electric vehicle that fits it, such as a
+tractor at the farmhouse and a boat at the houseboat. It leaves, comes back, and
+charges at its own times.
 
 #### Holidays
 
@@ -819,10 +869,13 @@ how many options of a page you changed, and **Reset this page** sets them back.
 | `kiosk`                  | `false`                | The [wall display](#wall-display) in place of the views, on a screen of about 8 inches or larger           |
 | `show_clock`             | `true`                 | The time on the wall display                                                                               |
 | `show_date`              | `true`                 | The date on the wall display                                                                               |
+| `real_size`              | `false`                | Everything on the wall display in proportion, see [Size](#size)                                            |
+| `grid_type`              | `lattice`              | The grid on the wall display, see [Grid](#grid)                                                            |
+| `grid_type_real_size`    | `station`              | The same with `real_size`                                                                                  |
 | `home_type`              | `modern`               | The home on the wall display, see [Homes](#homes)                                                          |
 | `roof_panels`            | `false`                | The solar panels on the roof, in place of on the ground                                                    |
-| `show_garden`            | `false`                | Trees and grass that change with the season                                                                |
-| `show_car`               | `false`                | An electric car with a charging station. It is only a picture                                              |
+| `show_garden`            | `false`                | Trees and grass that change with the season, and bushes                                                    |
+| `show_car`               | `false`                | An electric vehicle that fits the home, with a charging station. It is only a picture                      |
 | `light_at_night`         | `false`                | Light in the home when it is dark outside, in place of when power goes to it                               |
 | `show_neighbors`         | `false`                | A simulation of the lights of the neighbors, for a building with more homes                                |
 | `holidays`               | `animated`             | Decorations on [holidays](#holidays): `animated`, `still`, or `off`                                        |

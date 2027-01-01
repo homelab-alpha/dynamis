@@ -83,10 +83,16 @@
  *                              shortest side is 600 px or more; a smaller screen shows the views. It is dark, unless
  *                              color_scheme is light.
  *     show_clock, show_date    The time and the date on it (true by default).
+ *     real_size                Everything in proportion: the home is the largest part, and the battery has its real size next
+ *                              to it (false by default: a large battery with its values).
  *     home_type                The home: modern (default) | detached | semi_detached | terraced | canal_house | bungalow |
  *                              villa | farmhouse | tiny_house | houseboat | apartment | apartment_luxury | penthouse.
+ *     grid_type                The grid: lattice (default) | wintrack | pole | station.
+ *     grid_type_real_size      The grid with real_size: station (default) | station_lattice | station_wintrack | lattice |
+ *                              wintrack | pole.
  *     roof_panels              The solar panels on the roof in place of on the ground (false by default).
- *     show_garden, show_car    Trees and grass, and an electric car (false by default). They are only a picture.
+ *     show_garden, show_car    A garden, and an electric vehicle that fits the home (false by default). They are only a
+ *                              picture, and the vehicle has simulated times.
  *     light_at_night           Light in the home when it is dark, in place of when power goes to it (false by default).
  *     show_neighbors           A simulation of the lights of the neighbors (false by default).
  *     holidays                 Decorations on holidays: animated (default) | still | off.
@@ -97,7 +103,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.20";
+const DYNAMIS_VERSION = "0.13.0.21";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */

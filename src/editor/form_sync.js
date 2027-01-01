@@ -73,7 +73,9 @@ class DynamisCardEditorSync {
   }
 
   /** Saves an option. A default is not saved, so the config only has what the user changed. */
-  _set(key, val) {
+  _set(key, value) {
+    // The pictures of a switch give a text.
+    const val = typeof DYNAMIS_DEFAULTS[key] === "boolean" ? String(value) === "true" : value;
     const c = { ...this._config };
     if (val === undefined || val === "" || String(val) === String(DYNAMIS_DEFAULTS[key])) delete c[key];
     else c[key] = val;

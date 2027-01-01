@@ -156,8 +156,8 @@ const DYNAMIS_DECORATIONS = (() => {
     );
   };
 
-  /** A Christmas tree with lights and some snow. */
-  const tree = () => {
+  /** A Christmas tree with lights and some snow. At the houseboat it stands on the other side, because its boat is here. */
+  const tree = (home) => {
     const layer = ([w, low, high]) => {
       const half = low - (low - high) * 0.45;
       return (
@@ -179,8 +179,7 @@ const DYNAMIS_DECORATIONS = (() => {
       )
       .join(""); // prettier-ignore
     return stand(
-      140,
-      -226,
+      ...(home.water ? [-36, -228] : [140, -226]),
       `${shade(24, 9)}<path d="M-4 0V-12H4V0Z" fill="#6f5640"/>` +
         `${[[26, -10, -42], [21, -32, -62], [15, -52, -80]].map(layer).join("")}${lamps}` +
         `<path d="${STAR}" transform="translate(0 -83) scale(.88)" fill="#ffd60a"/>`,
@@ -252,7 +251,7 @@ const DYNAMIS_DECORATIONS = (() => {
       stem(`M${x} 0V${-h}M${x} ${(-h * 0.35).toFixed(1)}q5 -3 6 -8`) +
       `<path d="M${x - 5} ${-h - 7}L${x - 2.4} ${-h - 3}L${x} ${-h - 8}L${x + 2.4} ${-h - 3}L${x + 5} ${-h - 7}V${-h}A5 5 0 0 ` +
       `1 ${x - 5} ${-h}Z" fill="${color}"/>`;
-    const bed = [104, 122, 140, 158].map((x, i) =>
+    const bed = [88, 106, 124, 142].map((x, i) =>
       stand(x, -236, [-7, 0, 7].map((dx, k) => tulip(dx, 13 + ((i + k) % 3) * 4, colors[(i + k) % 5])).join(""), 1.05),
     );
     const bunch = [[-9, -22, 0], [0, -28, 2], [9, -22, 1], [-4, -18, 3], [5, -17, 4]].map(
@@ -465,9 +464,10 @@ const DYNAMIS_DECORATIONS = (() => {
         : look === "fireworks" || look === "rockets"
           ? fireworks(x + w, look === "fireworks")
           : "",
-    /** Around the home, and the snow in front of it. The battery stands in front of this, so its values stay readable. */
-    front: (look, home, [x, y, w, h]) =>
-      (around[look] ? around[look](home) : "") + (look === "snow" ? snow(x, y, w, h, 34, 71) : ""),
+    /** Around the home. */
+    front: (look, home) => (around[look] ? around[look](home) : ""),
+    /** The snow in front of the home. The battery stands in front of this, so its values stay readable. */
+    air: (look, [x, y, w, h]) => (look === "snow" ? snow(x, y, w, h, 34, 71) : ""),
     /** The grass, for a home on land. */
     lawn: (season) => shape([[-160, -446], [250, -446], [250, -224], [-160, -224]], `lawn-${season}`), // prettier-ignore
   };

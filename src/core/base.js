@@ -61,7 +61,8 @@
  *     bar_opacity              % of the bars (default 100); 0 shows only their outline.
  *     line_opacity             % of the area below a line (default 60); 0 shows only the line.
  *   Values that stand out (orange in the data view)
- *     limit_cell_spread        V: a cell this far or more from the median of all cells (default 0.03).
+ *     limit_cell_spread        V: a cell this far or more from the median of the cells that also charge, discharge,
+ *                              or rest (default 0.03).
  *     limit_charge_spread      %: a pack this far or more from the median charge of all packs (default 5).
  *     limit_health_low         %: a pack with a health below this (default 80).
  *     limit_temperature_low    °C: a pack at or below this temperature (default 5).
@@ -95,7 +96,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.15";
+const DYNAMIS_VERSION = "0.13.0.16";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -186,6 +187,8 @@ const DYNAMIS_PREFIX = /^sensor\.[a-z0-9_]+$/;
 const DYNAMIS_HOLD_MS = 60000;
 /** Power below this many watts counts as no flow. */
 const DYNAMIS_IDLE_W = 5;
+/** A pack with less current than this many amperes rests. Its cells have another voltage than those of a busy pack. */
+const DYNAMIS_REST_A = 3;
 /** Below this many watts the time that remains has no meaning. */
 const DYNAMIS_MIN_W = 10;
 /** The time that remains uses the average power of this period, and changes once in this period. */

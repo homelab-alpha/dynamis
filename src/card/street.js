@@ -13,8 +13,12 @@ class DynamisCardStreet {
   _headline(m, short) {
     const w = this._num(m.power);
     const full = m.soc !== null && m.soc >= 100;
-    if (m.state === "standby")
-      return [this._t(full ? "is_full" : "standby"), [this._t(full && this._flows(m.pv) ? "sun_home" : "no_power")]];
+    if (m.state === "standby") {
+      // A few watts are no flow, but the tile with the power shows them, so the words name them too.
+      const little = Math.round(m.power || 0) > 0 ? (m.discharge > 0 ? "little_out" : "little_in") : "no_power";
+      const line = full && this._flows(m.pv) ? "sun_home" : little;
+      return [this._t(full ? "is_full" : "standby"), [this._t(line, { w })]];
+    }
     const word = m.power === null ? "" : this._t(`${m.state}_with`, { w });
     if (full && m.state === "charging") return [this._t("is_full"), [word]];
     const goal = m.state === "charging" ? "full" : "reserve";

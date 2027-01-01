@@ -787,7 +787,7 @@ how many options of a page you changed, and **Reset this page** sets them back.
 | `show_chart_type_button` | `true`                 | The buttons for bars or a line                                                                             |
 | `bar_opacity`            | `100`                  | The opacity of the bars in %; `0` shows only their outline                                                 |
 | `line_opacity`           | `60`                   | The opacity of the area below a line in %; `0` shows only the line                                         |
-| `limit_cell_spread`      | `0.03`                 | Orange: a cell this many volts or more from the median of all cells                                        |
+| `limit_cell_spread`      | `0.03`                 | Orange: a cell this many volts or more from the median of the cells that do the same                       |
 | `limit_charge_spread`    | `5`                    | Orange: a pack this many % or more from the median charge of all packs                                     |
 | `limit_health_low`       | `80`                   | Orange: a pack with a health below this %                                                                  |
 | `limit_temperature_low`  | `5`                    | Orange: a pack at this temperature in °C or colder                                                         |
@@ -889,19 +889,21 @@ says why. Select a row to open its chart. The limits are a hint to look closer,
 not limits of the manufacturer. Change them in the visual editor, page
 **Warnings**:
 
-| Value                                  | Stands out                                        | Option                                            |
-| :------------------------------------- | :------------------------------------------------ | :------------------------------------------------ |
-| Voltage of a cell                      | 0.03 V or more from the median of all cells       | `limit_cell_spread`                               |
-| State of charge of a pack              | 5% or more from the median of all packs           | `limit_charge_spread`                             |
-| Health of a pack                       | Below 80%                                         | `limit_health_low`                                |
-| Temperature of a pack                  | 5 °C and lower, or 45 °C and higher               | `limit_temperature_low`, `limit_temperature_high` |
-| Temperature of the MOSFETs             | 60 °C and higher                                  | `limit_electronics_high`                          |
-| State of a pack                        | Protection                                        | —                                                 |
-| Firmware of a pack                     | Differs from most packs, only in the view Data    | —                                                 |
-| Event of a solar input or the inverter | Every event, except a solar input without a panel | —                                                 |
+| Value                                  | Stands out                                                   | Option                                            |
+| :------------------------------------- | :----------------------------------------------------------- | :------------------------------------------------ |
+| Voltage of a cell                      | 0.03 V or more from the median of the cells that do the same | `limit_cell_spread`                               |
+| State of charge of a pack              | 5% or more from the median of all packs                      | `limit_charge_spread`                             |
+| Health of a pack                       | Below 80%                                                    | `limit_health_low`                                |
+| Temperature of a pack                  | 5 °C and lower, or 45 °C and higher                          | `limit_temperature_low`, `limit_temperature_high` |
+| Temperature of the MOSFETs             | 60 °C and higher                                             | `limit_electronics_high`                          |
+| State of a pack                        | Protection                                                   | —                                                 |
+| Firmware of a pack                     | Differs from most packs, only in the view Data               | —                                                 |
+| Event of a solar input or the inverter | Every event, except a solar input without a panel            | —                                                 |
 
-In the traces, a cell or a charge is compared with the other packs at the same
-moment.
+A cell has a lower voltage while it gives power, and a higher one while it
+charges. So a cell is only compared with the cells of the packs that do the
+same: charge, discharge, or rest. A pack with less than 3 A rests. In the
+traces, the values of the same moment are compared.
 
 The header and the wall display only have a warning for what stops or limits the
 battery. That is every event of the inverter, a pack in the state

@@ -106,7 +106,7 @@ const DYNAMIS_ED_EN = {
     show_chart_type_button: "Switch between bars and a line.",
     bar_opacity: "0 shows only the outline of the bars.",
     line_opacity: "The area below a line. 0 shows only the line.",
-    limit_cell_spread: "A cell that differs this much from the middle of all cells.",
+    limit_cell_spread: "A cell that differs this much from the cells that also charge, discharge, or rest.",
     limit_charge_spread: "A pack that differs this much from the middle of all packs.",
     limit_health_low: "A pack with less health than this.",
     limit_temperature_low: "A pack at this temperature or colder.",

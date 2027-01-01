@@ -101,7 +101,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.17";
+const DYNAMIS_VERSION = "0.13.0.18";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -1422,7 +1422,8 @@ function dynamisMinutes(states, from, end) {
 /**
  * Changes the content of an element to `html`, and touches only what differs. Replacing everything with `innerHTML`
  * makes the page jump to the top in WebKit (Safari and the app on iPhone, iPad, and Mac), and it loses the focus and
- * the sideways scroll of a table. The content of an element with `data-keep` stays: another method fills it.
+ * the sideways scroll of a table. An element with `data-keep` keeps its content and its own attributes, such as its
+ * height: another method fills it.
  */
 function dynamisPatch(el, html) {
   const next = document.createElement("template");
@@ -1437,11 +1438,12 @@ function dynamisPatch(el, html) {
       else if (node.nodeType !== 1) {
         if (old.nodeValue !== node.nodeValue) old.nodeValue = node.nodeValue;
       } else {
-        for (const { name } of [...old.attributes]) if (!node.hasAttribute(name)) old.removeAttribute(name);
+        const keep = node.hasAttribute("data-keep");
+        for (const { name } of [...old.attributes]) if (!keep && !node.hasAttribute(name)) old.removeAttribute(name);
         for (const { name, value } of [...node.attributes]) {
           if (old.getAttribute(name) !== value) old.setAttribute(name, value);
         }
-        if (!node.hasAttribute("data-keep")) sync(old, node);
+        if (!keep) sync(old, node);
       }
     });
     a.slice(b.length).forEach((node) => node.remove());
@@ -8624,15 +8626,28 @@ class DynamisCardMarks {
   }
 
   /**
-   * One side of a list: the values above zero (1) or below it (-1). A step at zero stays only next to a step with a value,
-   * because a line on zero would cover the other side. `least` is the smallest value that shows: half a watt, or the half
-   * of 0.01 kWh.
+   * One line that changes color where it crosses zero, as `[path, first x, last x, side]` for each part. The parts have
+   * their ends at the same point, so there is no space between them and they never lie on top of each other. The side is
+   * 1 above zero, -1 below, and 0 for a part that stays on zero.
    */
-  _side(values, side, least) {
-    const on = (v) => v !== null && v !== undefined && v * side > least;
-    return values.map((v, i) =>
-      v !== null && [values[i - 1], v, values[i + 1]].some(on) ? side * Math.max(0, v * side) : null,
-    );
+  _crossing(values, run, c) {
+    const list = this._points(values, run, c);
+    const side = ([, y]) => Math.sign(c.zero - y);
+    const pts = list.flatMap((q, i) => {
+      const p = list[i - 1];
+      if (!p || side(p) * side(q) >= 0) return [q];
+      return [[p[0] + ((q[0] - p[0]) * (c.zero - p[1])) / (q[1] - p[1]), c.zero], q];
+    });
+    const curves = dynamisCurve(pts).split("C").slice(1);
+    const parts = [];
+    curves.forEach((curve, i) => {
+      const now = side(pts[i]) || side(pts[i + 1]);
+      if (!i || now !== parts.at(-1)[3])
+        parts.push([`M${pts[i].map((v) => v.toFixed(1)).join(" ")}`, pts[i][0], 0, now]);
+      parts.at(-1)[0] += `C${curve}`;
+      parts.at(-1)[2] = pts[i + 1][0];
+    });
+    return parts;
   }
 
   /** All marks of a chart. `c` holds the scales and the part that shows; `id` makes the names in the SVG unique. */
@@ -8646,18 +8661,24 @@ class DynamisCardMarks {
     const soft = this._opacity("line_opacity");
     const fill = (d, tone) => (soft ? `<path class="ar" d="${d}" fill-opacity="${soft}" ${paint(tone, "fill")}/>` : "");
     for (const a of chart.areas) {
-      const sides = a.down ? [[1, a.c], [-1, a.down]] : [[0, a.c]]; // prettier-ignore
-      for (const [side, tone] of sides) {
-        const v = side ? this._side(a.v, side, c.energy ? 0.005 : 0.5) : a.v;
-        const runs = this._runs(v, i0, i1).map((r) => [this._points(v, r, c), a.base && this._points(a.base, r, c)]);
-        const shape = runs.map(([top, low]) => {
-          const up = dynamisCurve(top);
-          if (low) return `${up}L${dynamisCurve(low.reverse()).slice(1)}Z`;
-          return `M${top[0][0].toFixed(1)} ${zero.toFixed(1)}L${up.slice(1)}V${zero.toFixed(1)}Z`;
-        });
-        if (runs.length)
-          html += fill(shape.join(""), tone) + line(runs.map(([top]) => dynamisCurve(top)).join(""), tone);
+      if (a.down && a.down !== a.c) {
+        const v = a.v.map((w) => (Math.abs(w) > 0.5 || w === null ? w : 0));
+        const parts = this._runs(v, i0, i1).flatMap((r) => this._crossing(v, r, c));
+        for (const [side, tone] of [[0, "label2"], [1, a.c], [-1, a.down]]) {
+          const own = parts.filter((p) => p[3] === side);
+          const shape = own.map(([d, from, to]) => `${d}L${to.toFixed(1)} ${zero.toFixed(1)}H${from.toFixed(1)}Z`);
+          if (side && own.length) html += fill(shape.join(""), tone);
+          html += line(own.map(([d]) => d).join(""), tone);
+        } // prettier-ignore
+        continue;
       }
+      const runs = this._runs(a.v, i0, i1).map((r) => [this._points(a.v, r, c), a.base && this._points(a.base, r, c)]);
+      const shape = runs.map(([top, low]) => {
+        const up = dynamisCurve(top);
+        if (low) return `${up}L${dynamisCurve(low.reverse()).slice(1)}Z`;
+        return `M${top[0][0].toFixed(1)} ${zero.toFixed(1)}L${up.slice(1)}V${zero.toFixed(1)}Z`;
+      });
+      if (runs.length) html += fill(shape.join(""), a.c) + line(runs.map(([top]) => dynamisCurve(top)).join(""), a.c);
     }
     for (const l of chart.lines) {
       const d = this._runs(l.v, i0, i1)
@@ -8748,15 +8769,18 @@ class DynamisCardTraces {
   _tileHead(c) {
     const legend = c.legend.map(
       (x) =>
-        `<span class="lg">${this._legendKey(x)}${dynamisEsc(x.name)} <b>${dynamisIcon("warn")}<span></span></b></span>`,
+        `<span class="lg">${this._legendKey(x)}${dynamisEsc(x.name)} <b>${dynamisIcon("warn")}<span data-keep></span></b></span>`,
     );
     return (
       `<header><h3>${dynamisEsc(this._chartTitle(c.id))} <small class="ab">${dynamisEsc(c.about)}</small>` +
-      `<small class="wh"></small></h3>${this._config.show_legend ? `<div class="lgs">${legend.join("")}</div>` : ""}</header>`
+      `<small class="wh" data-keep></small></h3>${this._config.show_legend ? `<div class="lgs">${legend.join("")}</div>` : ""}</header>`
     );
   }
 
-  /** The list of all charts: a button to go to a chart, and a box to turn it on or off. */
+  /**
+   * The list of all charts: a button to go to a chart, and a box to turn it on or off. `_markChart` marks the chart on the
+   * screen. It is not a part of this HTML, or the whole page would change after each scroll.
+   */
   _railHtml() {
     let last = "";
     const rows = DYNAMIS_TRACES.map((id) => {
@@ -8768,7 +8792,7 @@ class DynamisCardTraces {
       const show = this._th("show_chart", { c: this._chartTitle(id) });
       return (
         `${head}<div class="ri${group ? " sub" : ""}${on ? "" : " no"}"><button type="button" class="rj" data-jump="${id}" ` +
-        `data-f="j:${id}"${on ? "" : " disabled"}${this._topChart === id ? ' aria-current="true"' : ""}>${name}</button>` +
+        `data-f="j:${id}"${on ? "" : " disabled"}>${name}</button>` +
         `<button type="button" class="rc" role="checkbox" aria-checked="${on}" data-show="${id}" data-f="s:${id}" ` +
         `aria-label="${show}">${dynamisIcon("check")}</button></div>`
       );

@@ -2327,11 +2327,55 @@ async function testCharts() {
           })
           .join();
       });
-      // The battery charges from 8 to 17 and discharges from 18.
-      const [, a, b, c, d] = /green\) ([\d.]+)-([\d.]+),var\(--home\) ([\d.]+)-([\d.]+)/.exec(got) || [];
-      check("a side without power has no line on zero", a > 7.4 && b < 17.6 && c > 17.4 && d < 21.6, got);
+      // The battery charges from 8 to 17 and discharges from 18. At zero the line is gray.
+      const [, a, b, c, d] = /label2\) .*green\) ([\d.]+)-([\d.]+),var\(--home\) ([\d.]+)-([\d.]+)/.exec(got) || [];
+      check("a side has its color only while it has power", a > 7.4 && b < 17.6 && c > 17.4 && d < 21.6, got);
+      // One minute out of the battery between rest and charging, as measured with a real battery.
+      const parts = await page.evaluate(() => {
+        const d = window.card._trace;
+        d.s.power = d.s.power.map((v, i) => (v === null ? null : [0, 0, -40, 460, 900, 0, 0, 300, 0, -300][i] || 0));
+        d.version = window.card._version += 1;
+        window.card._drawTraces();
+        return [...window.card.shadowRoot.querySelectorAll('[data-chart="power"] .li')]
+          .flatMap((p) => {
+            const runs = p.getAttribute("d").split("M").slice(1);
+            return runs.map((run) => [run.split("C")[0], run.split(/[C ]/).slice(-2).join(" ")]);
+          })
+          .sort((p, q) => parseFloat(p[0]) - parseFloat(q[0]));
+      });
+      const joined = parts.every(([from], i) => !i || from === parts[i - 1][1]);
+      check("the power is one line without a space", parts.length === 7 && joined, parts.join(" | "));
     },
   );
+  await withCard("place on the page", TRACES, time, 1100, async (page) => {
+    const got = await page.evaluate(async () => {
+      const card = window.card;
+      const wait = () => new Promise((done) => setTimeout(done, 200));
+      const all = () => [...card.shadowRoot.querySelectorAll(".cv")].map((e) => e.offsetHeight);
+      const put = card._put;
+      const changed = [];
+      const low = [];
+      card._put = function (part, html) {
+        const is = put.call(this, part, html);
+        if (is) changed.push(part);
+        low.push(...all());
+        return is;
+      };
+      const high = Math.min(...all());
+      for (const y of [1400, 300, 9999]) {
+        window.scrollTo(0, y);
+        await wait();
+        card._update();
+      }
+      const before = changed.includes("main");
+      const at = window.scrollY;
+      // A chart above the screen goes away, so the page does change.
+      card._toggleChart("solar");
+      return { before, after: changed.includes("main"), same: Math.min(...low) === high, at };
+    });
+    check("new values after a scroll leave the page as it is", !got.before && got.at > 1000, JSON.stringify(got));
+    check("the charts keep their height when the page changes", got.after && got.same, JSON.stringify(got));
+  });
   await withCard("cursor", TRACES, time, 1100, async (page) => {
     const box = await page.evaluate(() => {
       const el = window.card.shadowRoot.querySelector('[data-chart="cell_1"]');

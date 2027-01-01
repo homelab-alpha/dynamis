@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - fix(sensors): count the home in the efficiency [ec5af57](https://github.com/homelab-alpha/dynamis/commit/ec5af574a53fbc667249bc70eaedd2a3df41cdbc) by [@homelab-alpha](https://github.com/homelab-alpha)
+- fix(card): keep the cells readable at low charge [87e7bf2](https://github.com/homelab-alpha/dynamis/commit/87e7bf28e2a4d15d2679160673d1b9f74e4e9790) by [@homelab-alpha](https://github.com/homelab-alpha)
+- fix(card): compare only cells that do the same [9ed10cc](https://github.com/homelab-alpha/dynamis/commit/9ed10cc7b1de883b04ebf0f4933393221209d9fd) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ## [0.12.0] - 2026-12-31
 

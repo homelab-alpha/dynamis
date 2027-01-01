@@ -119,9 +119,10 @@ Run a part of the browser tests with the names of the functions, for example
 - **Prototype:** the built card in a browser, with a simulated battery. Use the
   skill `dynamis-prototype-update` to show a new design before a prerelease. Do
   not draw a design by hand next to the card.
-- **Plan of a version:** the document `claude/build_plan.md` in the Claude
-  Project of the maintainer, when the session has it. It holds the decisions,
-  what is tested with a real battery, and what is open.
+- **Plan of a version:** the maintainer keeps the build plan outside this
+  repository. It holds the decisions, what was tested with a real battery, and
+  what is open. Ask the maintainer for it when the session does not know where
+  it is.
 
 ## Working agreement
 

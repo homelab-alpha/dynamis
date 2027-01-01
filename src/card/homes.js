@@ -1,5 +1,5 @@
 // The homes of the wall display, see the option `home_type`, and what stands around them: the panels on the roof, the
-// garden, and the car. Every home stands on the same place: its front is the line y = -288, and its door is where the light
+// garden, and the vehicle (see card/vehicles.js). Every home stands on the same place: its front is the line y = -288, and its door is where the light
 // of the power arrives (x = 30).
 
 /** The part of the picture with a home, for the visual editor. */
@@ -265,8 +265,8 @@ const DYNAMIS_HOMES = (() => {
           block(2, -276, 4, 7, -271, 46) +
           block(54, -276, 4, 59, -271, 46) +
           block(-4, F, 46, 64, -268, 50) +
-          deck(76, 142, -286, -248, "b1") +
-          deck(81, 137, -281, -253, "pool")
+          deck(60, 112, -286, -248, "b1") +
+          deck(65, 107, -281, -253, "pool")
         );
       },
     },
@@ -323,7 +323,7 @@ const DYNAMIS_HOMES = (() => {
           [160, -400, 160, -366],
         ].map(([a, b, c, d]) => way([a, b], [c, d]));
         return (
-          shape([[-140, -424], [176, -424], [176, -258], [-140, -258]], "water") +
+          shape([[-140, -424], [176, -424], [176, -250], [-140, -250]], "water") +
           `<path d="${waves.join("")}" class="wave"/>` +
           block(-104, -396, 0, 132, -292, 16) +
           terrace(-104, 132, -292, 16, 104) +
@@ -445,30 +445,20 @@ function dynamisTree(x, y, size, season) {
   ); // prettier-ignore
 }
 
-/** An electric car with its charging station. It is only a picture: the card does not know whether a car charges. */
-function dynamisCar() {
-  const pane = (a, b, c, d, cls, y) => dynamisShape([[a, y, c], [b, y, c], [b, y, d], [a, y, d]], cls); // prettier-ignore
-  const side = (x, a, b, c, d, cls) => dynamisShape([[x, a, c], [x, b, c], [x, b, d], [x, a, d]], cls); // prettier-ignore
-  const wheel = (x) => {
-    const [cx, cy] = dynamisIso(x, -238, 6).map((v) => v.toFixed(1));
-    return `<ellipse cx="${cx}" cy="${cy}" rx="6" ry="7.4" class="wheel"/>`;
-  };
-  const [ax, ay] = dynamisIso(183, -250, 24);
-  const [bx, by] = dynamisIso(192, -238, 15);
+/** A bush without a trunk: some round tops that stand on the ground. It is an evergreen, so it is the same all year. */
+function dynamisBush(x, y, size) {
+  const [px, py] = dynamisIso(x, y);
+  // Each top: its place, and its radius.
+  const tops = [[-0.95, -0.42, 0.62], [0.95, -0.4, 0.6], [-0.35, -0.82, 0.72], [0.42, -0.74, 0.68], [0, -0.45, 0.74]]; // prettier-ignore
+  const at = (dx, dy) => `${(px + dx * size).toFixed(1)} ${(py + dy * size).toFixed(1)}`;
+  const ball = (dx, dy, r) =>
+    `<circle cx="${(px + dx * size).toFixed(1)}" cy="${(py + dy * size).toFixed(1)}" r="${(r * size).toFixed(1)}"/>`;
+  const light = tops.slice(0, 4).map(([dx, dy, r]) => ball(dx - 0.16, dy - 0.2, r * 0.5));
   return (
-    dynamisShadow(182, -280, 262, -232) +
-    dynamisBlock(190, -274, 5, 260, -238, 19) +
-    dynamisBlock(204, -270, 19, 242, -242, 32) +
-    pane(208, 221, 21, 30, "pool", -242) +
-    pane(225, 238, 21, 30, "pool", -242) +
-    side(242, -266, -246, 21, 30, "pool") +
-    wheel(204) +
-    wheel(246) +
-    side(260, -272, -264, 10, 15, "lamp") +
-    side(260, -248, -240, 10, 15, "lamp") +
-    dynamisBlock(176, -254, 0, 184, -246, 34) +
-    `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}q6 22 ${(bx - ax).toFixed(1)} ${(by - ay).toFixed(1)}" class="cable"/>` +
-    pane(177.5, 182.5, 25, 30, "ready", -246)
+    `<ellipse cx="${px.toFixed(1)}" cy="${(py + size * 0.08).toFixed(1)}" rx="${(size * 1.9).toFixed(1)}" ` +
+    `ry="${(size * 0.5).toFixed(1)}" class="shadow"/><g class="bush"><path d="M${at(-1.5, -0.3)}Q${at(-1.45, 0.16)} ` +
+    `${at(-0.9, 0.2)}Q${at(0, 0.38)} ${at(0.9, 0.2)}Q${at(1.48, 0.14)} ${at(1.5, -0.3)}Z"/>` +
+    `${tops.map((t) => ball(...t)).join("")}<g class="shine">${light.join("")}</g></g>`
   );
 }
 
@@ -488,17 +478,16 @@ class DynamisCardHomes {
     return { alt, dark: alt < DYNAMIS_SUN_LEVEL, season };
   }
 
-  /** The home with its windows, the panels on its roof, the trees, and the car. */
+  /** The home with its windows, the panels on its roof, the garden, and the vehicle. */
   _homeHtml(m, outside) {
     const c = this._config;
     const home = this._home();
-    // With `light_at_night`, the time decides and not the power.
-    const lit = (c.light_at_night ? outside.dark : this._flows(m.acOut)) ? "pane on" : "pane";
-    const light = c.show_neighbors ? this._neighbors(outside.alt) : () => "";
+    const { cut } = this._bypass(m);
+    // With `light_at_night`, the time decides and not the power. Without the grid, no home has light.
+    const lit = (c.light_at_night ? outside.dark && !cut : this._flows(m.acOut)) ? "pane on" : "pane";
+    const light = c.show_neighbors && !cut ? this._neighbors(outside.alt) : () => "";
     const other = (which, room) => ({ on: "pane near", tv: "pane near tv" })[light(which, room)] || "pane";
     const { season } = outside;
-    // The small trees in front of the home keep their leaves.
-    const near = season === "winter" ? "summer" : season;
     return (
       `<g>${home.floor ? dynamisShadow(...home.floor) : ""}${home.draw(lit, other)}</g>` +
       `<g>${c.roof_panels ? m.mppt.map((x, i) => this._roofPanel(home, x, i)).join("") : ""}</g>` +
@@ -506,11 +495,20 @@ class DynamisCardHomes {
         c.show_garden
           ? dynamisTree(208, -372, 30, season) +
             dynamisTree(226, -318, 22, season) +
-            dynamisTree(-92, -258, 11, near) +
-            dynamisTree(-68, -254, 9, near)
+            // A home on the water has no ground for the bushes.
+            (home.water ? "" : dynamisBush(-74, -262, 11) + dynamisBush(-36, -256, 8.5))
           : ""
-      }</g><g>${c.show_car ? dynamisCar() : ""}</g>`
+      }</g><g>${c.show_car ? this._vehicleHtml(outside) : ""}</g>`
     );
+  }
+
+  /** The vehicle of the home, for what it does at this moment. */
+  _vehicleHtml({ dark, season }) {
+    const { year, month, day, hour, minute } = this._parts(new Date());
+    const today = Date.UTC(year, month - 1, day) / DYNAMIS_DAY_MS;
+    const { home_type: home } = this._config;
+    const name = DYNAMIS_VEHICLE_OF[home];
+    return dynamisVehicle(home, dynamisVehicleDay(name, today, hour * 60 + minute, season === "winter"), dark);
   }
 
   /** The solar panels on the roof, a part of it for each input. */

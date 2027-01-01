@@ -88,10 +88,16 @@
  *                              shortest side is 600 px or more; a smaller screen shows the views. It is dark, unless
  *                              color_scheme is light.
  *     show_clock, show_date    The time and the date on it (true by default).
+ *     real_size                Everything in proportion: the home is the largest part, and the battery has its real size next
+ *                              to it (false by default: a large battery with its values).
  *     home_type                The home: modern (default) | detached | semi_detached | terraced | canal_house | bungalow |
  *                              villa | farmhouse | tiny_house | houseboat | apartment | apartment_luxury | penthouse.
+ *     grid_type                The grid: lattice (default) | wintrack | pole | station.
+ *     grid_type_real_size      The grid with real_size: station (default) | station_lattice | station_wintrack | lattice |
+ *                              wintrack | pole.
  *     roof_panels              The solar panels on the roof in place of on the ground (false by default).
- *     show_garden, show_car    Trees and grass, and an electric car (false by default). They are only a picture.
+ *     show_garden, show_car    A garden, and an electric vehicle that fits the home (false by default). They are only a
+ *                              picture, and the vehicle has simulated times.
  *     light_at_night           Light in the home when it is dark, in place of when power goes to it (false by default).
  *     show_neighbors           A simulation of the lights of the neighbors (false by default).
  *     holidays                 Decorations on holidays: animated (default) | still | off.
@@ -102,7 +108,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.20";
+const DYNAMIS_VERSION = "0.13.0.21";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -332,7 +338,10 @@ const DYNAMIS_DEFAULTS = {
   kiosk: false,
   show_clock: true,
   show_date: true,
+  real_size: false,
   home_type: "modern",
+  grid_type: "lattice",
+  grid_type_real_size: "station",
   roof_panels: false,
   show_garden: false,
   show_car: false,
@@ -637,6 +646,16 @@ const DYNAMIS_TOK_WALL = {
     "w-frame": "#f5f6f9",
     "w-leg": "#9a9eaa",
     "w-mast": "#7c808c",
+    "w-tube": "#d5d8df",
+    "w-tube-dark": "#a9adb8",
+    "w-door": "#5f7f6b",
+    "w-door-edge": "#4b6656",
+    "w-slats": "#3f5748",
+    "w-plate": "#f4f5f8",
+    "w-hole": "#c9ccd5",
+    "w-pin": "#33363d",
+    "w-plug": "#4a4d55",
+    "w-plug-front": "#62666f",
   },
   dark: {
     "w-pool": "#2b2d32",
@@ -656,6 +675,16 @@ const DYNAMIS_TOK_WALL = {
     "w-frame": "#8d929c",
     "w-leg": "#6a6d75",
     "w-mast": "#a6a9b1",
+    "w-tube": "#c3c7d0",
+    "w-tube-dark": "#8b909c",
+    "w-door": "#35503f",
+    "w-door-edge": "#4b6a57",
+    "w-slats": "#1f3027",
+    "w-plate": "#4b4e56",
+    "w-hole": "#26282d",
+    "w-pin": "#f2f3f6",
+    "w-plug": "#8f939d",
+    "w-plug-front": "#d3d6dd",
   },
 };
 
@@ -678,7 +707,25 @@ const DYNAMIS_TOK_OUTSIDE = {
     "o-grass-autumn": "#e6dfc4",
     "o-wheel": "#3a3c42",
     "o-hub": "#8a8d96",
+    "o-hub-light": "#c9ccd4",
     "o-beam": "#fff3c4",
+    "o-lamp-off": "#d9dce3",
+    "o-charger-off": "#9aa0ab",
+    "o-car-top": "#ffffff",
+    "o-car-front": "#eceef3",
+    "o-car-side": "#4a4e58",
+    "o-car-slope": "#ffffff",
+    "o-car-edge": "0%",
+    "o-screen": "#56758a",
+    "o-seat": "#6b5d50",
+    "o-leather": "#b79a7c",
+    "o-box": "#8b8f99",
+    "o-box-front": "#747883",
+    "o-box-side": "#5b5f69",
+    "o-stripe": "#3f8f8a",
+    "o-wake": "#9ccbe0",
+    "o-bush": "#4d7d56",
+    "o-bush-light": "#6d9d74",
     "o-cable": "#4a4d55",
     "o-near": "#e2bf7c",
     "o-tv": "#9db9dc",
@@ -711,7 +758,25 @@ const DYNAMIS_TOK_OUTSIDE = {
     "o-grass-autumn": "#302d22",
     "o-wheel": "#0f1012",
     "o-hub": "#6a6d75",
+    "o-hub-light": "#8d919b",
     "o-beam": "#ffe7ad",
+    "o-lamp-off": "#55585f",
+    "o-charger-off": "#5b5e66",
+    "o-car-top": "#b9bcc5",
+    "o-car-front": "#0c0d10",
+    "o-car-side": "#050608",
+    "o-car-slope": "#9a9ea8",
+    "o-car-edge": "45%",
+    "o-screen": "#1b3442",
+    "o-seat": "#2b2420",
+    "o-leather": "#7c634b",
+    "o-box": "#5a5e67",
+    "o-box-front": "#3d4047",
+    "o-box-side": "#26282d",
+    "o-stripe": "#2f7d78",
+    "o-wake": "#245069",
+    "o-bush": "#2f5a3b",
+    "o-bush-light": "#44764f",
     "o-cable": "#9a9da6",
     "o-near": "#94733f",
     "o-tv": "#4d6a92",
@@ -1865,7 +1930,6 @@ const DYNAMIS_I18N_EN = {
   no_flow: "No power",
   ac_dc: "AC to DC",
   dc_ac: "DC to AC",
-  dc_voltage: "DC voltage",
   reserve_short: "Reserve at {t}",
   power_in: "Power in",
   power_out: "Power out",
@@ -1890,6 +1954,10 @@ const DYNAMIS_I18N_EN = {
   reserve: "Reserve",
   average: "Average",
   loss: "Conversion loss",
+  loss_short: "Loss",
+  bypass_device: "To a device",
+  bypass_backup: "Emergency power",
+  bypass_over: "More than {w} W",
   main: "Main",
   main_short: "Main",
   pack: "Pack {n}",
@@ -2442,7 +2510,6 @@ const DYNAMIS_I18N_NL = {
   no_flow: "Geen vermogen",
   ac_dc: "AC naar DC",
   dc_ac: "DC naar AC",
-  dc_voltage: "DC-spanning",
   reserve_short: "Reserve om {t}",
   power_in: "Vermogen in",
   power_out: "Vermogen uit",
@@ -2467,6 +2534,10 @@ const DYNAMIS_I18N_NL = {
   reserve: "Reserve",
   average: "Gemiddeld",
   loss: "Conversieverlies",
+  loss_short: "Verlies",
+  bypass_device: "Naar een apparaat",
+  bypass_backup: "Noodstroom",
+  bypass_over: "Meer dan {w} W",
   main: "Hoofdaccu",
   main_short: "Hoofd",
   pack: "Pack {n}",
@@ -3015,6 +3086,17 @@ const DYNAMIS_CSS_HOME = `
 .scene :is(.rail,.wave,.branch,.cable,.pole,.iron){fill:none;stroke-linecap:round}
 .scene .rail{stroke:var(--o-rail);stroke-width:1.2}.scene .wave{stroke:var(--o-wave);stroke-width:1.6;opacity:.8}
 .scene .pool{fill:var(--o-pool)}.scene .water{fill:var(--o-water)}
+.scene :is(.track,.level,.lattice,.leg,.mast,.wire,.slats){fill:none}
+.scene :is(.track,.level){stroke-width:4;stroke:var(--w-track)}.scene .level{stroke:var(--lamp)}.tiny :is(.track,.level){stroke-width:2}
+.scene .glass{fill:var(--w-glass);stroke:var(--w-frame);stroke-width:2}.scene .glass.on{fill:var(--w-sun)}
+.scene .lattice{stroke:#fff;stroke-opacity:.28;stroke-width:1.2}.scene .leg{stroke:var(--w-leg);stroke-width:3}
+.scene .thin .glass{stroke-width:1.2}.scene .thin .leg{stroke-width:1.5}
+.scene .mast{stroke:var(--w-mast);stroke-width:2;stroke-linecap:round}.scene .mast.fine{stroke-width:1;stroke-opacity:.8}
+.scene .wire{stroke:var(--w-mast);stroke-width:.8}.scene .behind{opacity:.5}.behind .mast{stroke-width:1.5}.behind .mast.fine{stroke-width:.7}
+.scene .tube{fill:var(--w-tube)}.scene .tube.dark{fill:var(--w-tube-dark)}
+.scene .base{fill:var(--w-groove);opacity:.6}.scene .base.on{fill:var(--grid);opacity:.45}
+.scene .door{fill:var(--w-door);stroke:var(--w-door-edge);stroke-width:.8}.scene .slats{stroke:var(--w-slats);stroke-width:1.3}
+.scene .sign{fill:#ffd60a;stroke:#1c1c1e;stroke-width:.7}.scene .bolt{fill:#1c1c1e}
 .scene .shadow{fill:#000;opacity:.3}.scene .dim{fill:#000;fill-opacity:.2}
 `;
 
@@ -3360,27 +3442,36 @@ ha-card:has([data-mode="wall"]){border-radius:0;--ha-card-border-radius:0}
 .wall>*{transform:translate(var(--sx,0px),var(--sy,0px));transition:transform 1.2s ease}
 .scene{display:block;flex:1 1 0;min-height:0;width:100%}
 ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
-.scene :is(.groove,.glow,.beam,.pulse,.track,.level,.led,.vent,.lattice,.leg,.cross,.mast,.lead,.key){fill:none}
+.scene :is(.groove,.glow,.beam,.pulse,.led,.vent,.cross,.lead,.key,.gone){fill:none}
 .scene .groove{stroke:var(--w-groove);stroke-width:3}
-.scene :is(.glow,.beam){stroke:var(--c)}.scene .glow{stroke-opacity:.2;stroke-linecap:round}.scene .beam{stroke-opacity:.75}
-.scene .pulse{stroke:#fff;stroke-opacity:.95;stroke-linecap:round;stroke-dasharray:14 66;animation:beam 2.4s linear infinite}
-.scene .back{animation-direction:reverse}@keyframes beam{to{stroke-dashoffset:-160}}
-.scene :is(.track,.level){stroke-width:4;stroke:var(--w-track)}.scene .level{stroke:var(--lamp)}
+.scene :is(.glow,.beam){stroke:var(--c)}.scene .glow{stroke-opacity:.16;stroke-linecap:round}.scene .glow.wide{stroke-opacity:.1}.scene .beam{stroke-opacity:.75}
+.scene .pulse{stroke:#fff;stroke-opacity:.95;stroke-linecap:round;stroke-dasharray:10 70;stroke-dashoffset:var(--o);
+  animation:beam 2.4s linear infinite}.scene .pulse.tail{stroke-opacity:.38;stroke-dasharray:36 44}
+@keyframes beam{from{stroke-dashoffset:var(--o)}to{stroke-dashoffset:calc(var(--o) - 160px)}}
 .scene .led{stroke:var(--c);stroke-width:3}.scene .vent{stroke:var(--w-vent);stroke-width:1.5}
-.scene .glass{fill:var(--w-glass);stroke:var(--w-frame);stroke-width:2}.scene .glass.on{fill:var(--w-sun)}
-.scene .lattice{stroke:#fff;stroke-opacity:.28;stroke-width:1.2}.scene .leg{stroke:var(--w-leg);stroke-width:3}
 .scene .cross{stroke:#fff;stroke-opacity:.75;stroke-width:3;stroke-linecap:round}
-.scene .mast{stroke:var(--w-mast);stroke-width:2;stroke-linecap:round}
-.scene .base{fill:var(--w-groove);opacity:.6}.scene .base.on{fill:var(--grid);opacity:.45}
-.scene .plug{stroke:var(--label);stroke-width:3;stroke-linecap:round}
+.scene .gone{stroke:var(--orange);stroke-width:3.4;stroke-linecap:round}.scene .dead{opacity:.45}
+.scene .plate{fill:var(--w-plate)}.scene .hole{fill:var(--w-hole)}.scene .pin{fill:var(--w-pin)}.scene .socket.off{opacity:.38}
+.scene .plug{fill:var(--w-plug)}.scene .plug.front{fill:var(--w-plug-front)}
+.scene :is(.shade,.gleam){fill:var(--w-lit)}.scene .gleam{opacity:.16}
 .scene .branch{stroke:var(--o-branch);stroke-width:2.4}.scene .cable{stroke:var(--o-cable);stroke-width:2}
 .scene .pole{stroke:var(--o-pole);stroke-width:3}.scene .iron{stroke:var(--o-iron)}
-.scene .lamp{fill:var(--o-beam)}
+.scene .lamp{fill:var(--o-beam)}.scene .lamp.rest{fill:var(--o-lamp-off)}.scene .headlight{fill:#ffe9a8;opacity:.16}
+.vehicle .b1{fill:color-mix(in oklab,var(--paint) 78%,var(--o-car-top))}.vehicle .b2{fill:color-mix(in oklab,var(--paint) 78%,var(--o-car-front))}
+.vehicle .b3{fill:color-mix(in oklab,var(--paint) 66%,var(--o-car-side))}.vehicle .b4{fill:color-mix(in oklab,var(--paint) 90%,var(--o-car-slope))}
+.vehicle .edge{stroke:color-mix(in oklab,var(--paint) var(--o-car-edge),var(--w-edge));stroke-width:.8}
+.scene .screen{fill:var(--o-screen)}.scene .screen.clear{fill-opacity:.55}.scene .hub{fill:var(--o-hub-light)}
+.vehicle .wheel{stroke-width:1}.vehicle .seat{fill:var(--o-seat)}.vehicle .leather .b2{fill:var(--o-leather)}
+.vehicle :is(.b1,.b4).box{fill:var(--o-box)}.vehicle .b2.box{fill:var(--o-box-front)}.vehicle .b3.box{fill:var(--o-box-side)}
+.vehicle :is(.bar,.seam){fill:none;stroke:var(--o-iron);stroke-width:1.8;stroke-linecap:round}.vehicle .saddle{stroke-width:3.6}
+.vehicle .seam{stroke-width:.8;stroke-opacity:.6}.vehicle .stripe{fill:var(--o-stripe)}.vehicle .wake{fill:var(--o-wake)}
 .scene .wheel{fill:var(--o-wheel);stroke:var(--o-hub);stroke-width:1.5}.scene .ready{fill:var(--lamp)}
+.scene .ready.rest{fill:var(--o-charger-off)}.scene .ready.busy{animation:charge 1.8s ease-in-out infinite}@keyframes charge{50%{opacity:.25}}
+.bush{fill:var(--o-bush)}.bush .shine{fill:var(--o-bush-light)}.snowy .bush .shine{fill:var(--o-snow)}
 .leaf-spring{fill:var(--o-spring)}.leaf-summer{fill:var(--o-summer)}.leaf-autumn{fill:var(--o-autumn)}
 .scene [class^="lawn"]{opacity:.55}.lawn-winter{fill:var(--o-grass-winter)}.lawn-spring{fill:var(--o-grass-spring)}
 .lawn-summer{fill:var(--o-grass-summer)}.lawn-autumn{fill:var(--o-grass-autumn)}
-.scene .thin .glass{stroke-width:1.2}.scene .thin .cross{stroke-width:2}
+.scene .thin .cross{stroke-width:2}
 .scene .pane.near{fill:var(--o-near)}.scene .pane.tv{fill:var(--o-tv);animation:tv 5s steps(1) infinite}
 @keyframes tv{0%,66%{opacity:1}18%{opacity:.82}31%{opacity:.95}47%{opacity:.76}83%{opacity:.86}}
 /* The holidays. Every motion also has a still picture. */
@@ -3425,6 +3516,8 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .scene text{font-size:15px;fill:var(--label2)}.scene :is(.end text,.end,.watt,.volt){text-anchor:end}
 .scene .big{font-size:32px;font-weight:500;letter-spacing:-.03em;fill:var(--label)}
 .scene .watt{font-size:16px;font-weight:600;fill:var(--label)}
+.scene .say :is(.track,.level){stroke-linecap:round}.scene .idle .big{fill:var(--label2)}
+.scene .say.odd :is(.big,text:last-child){fill:var(--orange)}
 .scene text.on{font-size:16px;fill:var(--label)}.scene text.on.end{font-size:19px;font-weight:600}
 .w-strip{display:grid;grid-template-columns:auto minmax(0,1fr) auto;flex:none;height:calc(9.4 * var(--u));
   border-top:1px solid var(--sep)}
@@ -3435,8 +3528,8 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .w-when{font-size:calc(1.45 * var(--u));font-weight:600;line-height:1.3;letter-spacing:-.015em}
 .w-more{display:flex;flex-direction:column;color:var(--label2)}.w-more .hw{white-space:nowrap}
 /* A long name takes room from the others when it does not fit, as in a wide font. */
-.lives{display:grid;grid-template-columns:repeat(5,minmax(min-content,1fr))}
-.live{display:grid;grid-template-columns:minmax(min-content,1fr);align-content:center;gap:1px;padding:0 calc(.95 * var(--u));
+.lives{display:grid;grid-template-columns:repeat(6,minmax(min-content,1fr))}
+.live{display:grid;grid-template-columns:minmax(min-content,1fr);align-content:center;gap:1px;padding:0 calc(.65 * var(--u));
   font-size:calc(1.05 * var(--u));white-space:nowrap;border-inline-start:1px solid var(--sep)}
 .live b{font-size:calc(1.5 * var(--u));font-weight:600;letter-spacing:-.02em}
 .live svg{display:block;width:100%;height:calc(2.7 * var(--u));margin-top:calc(.35 * var(--u))}
@@ -3460,10 +3553,11 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .val .soft{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .val i{flex:none;width:.57em;height:.57em;border-radius:.2em;background:var(--c,var(--w-groove))}
 .val b{font-size:1.43em;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+.val.idle b{color:var(--label2)}.val.odd :is(b,small){color:var(--orange)}
 .val small{font-size:.93em;font-weight:400;letter-spacing:0;color:var(--label2)}
 .small .lives{grid-template-columns:repeat(6,minmax(0,1fr))}
 .small .live{grid-column:span 2;padding:.93em 1.28em .86em;border:0;font-size:var(--v)}
-.small .live:nth-child(n+4){grid-column:span 3}.small .live b{font-size:1.43em}.small .live svg{height:3em;margin-top:.43em}
+.small .live b{font-size:1.43em}.small .live svg{height:3em;margin-top:.43em}
 @container (max-width:560px){.wall.small{--u:2.3cqw}.small .scene text{display:none}
   .small .w-top{flex-wrap:wrap;gap:6px 0;padding-inline:14px}.small .w-main{display:contents}
   .small .w-clock{order:2;margin-inline-start:auto;padding:0}.small .w-say{order:3;flex:1 0 100%;white-space:normal}
@@ -3631,6 +3725,8 @@ class DynamisCard extends HTMLElement {
     oneOf("packs", DYNAMIS_PACKS);
     oneOf("panel_direction", DYNAMIS_DIRECTIONS);
     oneOf("home_type", Object.keys(DYNAMIS_HOMES));
+    oneOf("grid_type", DYNAMIS_GRIDS_NEAR);
+    oneOf("grid_type_real_size", Object.keys(DYNAMIS_GRIDS));
     oneOf("holidays", DYNAMIS_MOTION);
     const { traces } = config;
     if (
@@ -4616,6 +4712,7 @@ class DynamisCardRender {
       });
       this._markChart();
     }
+    if (wall) this._moveLight();
     if (view === "api") this._syncSegs(this._el.main, this._apiChoice());
     // The keys and the help have no moment of the last change either, and a wall display has a clock.
     const at = ["wall", "api", "help"].includes(view) ? null : this._updated();
@@ -4701,7 +4798,9 @@ class DynamisCardToday {
     const [before, start, end] = [-1, 0, 1].map((n) => this._midnight(this._addDays(now, n)));
     // Home Assistant makes the statistics just after every step.
     const wall = this._isWall();
-    const key = [start, Math.floor((Date.now() - 10000) / DYNAMIS_STEP_MS), this._config.entity_prefix, wall].join("|");
+    const packs = wall ? this._packs() : [];
+    const step = Math.floor((Date.now() - 10000) / DYNAMIS_STEP_MS);
+    const key = [start, step, this._config.entity_prefix, wall, packs].join("|");
     if (this._now24 && this._now24.start !== start) this._now24 = null;
     if (this._askedToday === key) return;
     this._askedToday = key;
@@ -4717,9 +4816,11 @@ class DynamisCardToday {
         pv: "pv_output",
         acIn: "ac_input",
         acOut: "ac_output",
-        volt: this._packName(0, "voltage"),
         heat: "transformer_temperature",
       }),
+      ...Object.fromEntries(
+        packs.flatMap((i) => [[`volt_${i}`, this._packName(i, "voltage")], [`amps_${i}`, this._packName(i, "current")]]),
+      ), // prettier-ignore
     };
     const inputs = [1, 2, 3, 4].map((n) => this._id(`mppt_${n}_power`));
     const ids = [...Object.values(names).map((n) => this._id(n)), ...inputs];
@@ -4783,13 +4884,25 @@ class DynamisCardToday {
         const [pv, acIn, acOut] = maps.map((map) => map.get(t));
         return { t, mean: Math.max(0, pv + acIn + mean - acOut) };
       });
+    /** The sum of the values of all packs at each step, where all of them have a value. */
+    const packs = Object.keys(names).filter((name) => name.startsWith("volt_")).length;
+    const sum = (field) => {
+      const lists = Object.keys(names)
+        .filter((name) => name.startsWith(`${field}_`))
+        .map((name) => new Map(known(of(name)).map((row) => [row.t, row.mean])));
+      if (!lists.length) return [];
+      return [...lists[0].keys()]
+        .filter((t) => lists.every((map) => map.has(t)))
+        .map((t) => ({ t, mean: lists.reduce((a, map) => a + map.get(t), 0) }));
+    };
     return {
       start,
       lines: {
         soc: line(charge),
         old: line(charge, before, start),
         power: line(power).map(([t, v]) => [t, Math.abs(v)]),
-        volt: line(known(of("volt"))),
+        volt: line(sum("volt")),
+        amps: line(sum("amps")).map(([t, v]) => [t, Math.abs(v) / packs]),
         loss: line(loss),
         heat: line(known(of("heat"))),
       },
@@ -5211,6 +5324,23 @@ function dynamisShadow(x1, y1, x2, y2) {
   const flat = `matrix(${DYNAMIS_COS} ${DYNAMIS_SIN} ${-DYNAMIS_COS} ${DYNAMIS_SIN} ${place})`;
   return `<ellipse transform="${flat}" rx="${(x2 - x1) * 0.72}" ry="${(y2 - y1) * 0.72}" fill="url(#w-shade)"/>`;
 }
+/**
+ * A line over the floor through two or three points, with a round turn. `far` is its length up to the end. A line that
+ * joins another one has a `branch`: the part up to the end of its turn.
+ */
+function dynamisLane(points, round) {
+  const [a, b, c] = points.map(([x, y]) => dynamisIso(x, y));
+  const far = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
+  const text = (p) => p.map((v) => v.toFixed(1)).join(" ");
+  if (!c) return { d: `M${text(a)}L${text(b)}`, far: far(a, b) };
+  const turn = Math.min(round, far(a, b) * 0.8, far(b, c) * 0.8);
+  const toward = (p, q) => p.map((v, k) => v + ((q[k] - v) * turn) / far(p, q));
+  const [from, to] = [toward(b, a), toward(b, c)];
+  const branch = `M${text(a)}L${text(from)}Q${text(b)} ${text(to)}`;
+  // The length of the turn is between the straight line and the two sides of the corner.
+  const curve = (2 * far(from, to) + 2 * turn) / 3;
+  return { d: `${branch}L${text(c)}`, branch, far: far(a, from) + curve + far(to, c) };
+}
 /** The line y of the front of the home. */
 const DYNAMIS_FRONT = -288;
 /** The place of a solar panel on the floor, for the inputs 0 to 3. */
@@ -5225,25 +5355,53 @@ class DynamisCardScene {
   _scene(m, names, part) {
     const [left, , wide] = part;
     const c = this._config;
-    const busy = (w) => this._flows(w);
     const outside = this._outside();
     const feast = this._feast(outside);
     const home = this._home();
-    const { behind, front, lawn } = DYNAMIS_DECORATIONS;
+    const { behind, front, air, lawn } = DYNAMIS_DECORATIONS;
     const feasts = (html) => `<g class="${c.holidays === "still" ? "feast still" : "feast"}">${html}</g>`;
     let grid = "";
     for (let i = -720; i <= 720; i += 60) grid += dynamisWay([i, -720], [i, 720]) + dynamisWay([-720, i], [720, i]);
-    const panels = c.roof_panels ? [] : m.mppt.map((x, i) => this._panelHtml(i, busy(x.power), this._noPanel(x, i)));
+    const real = c.real_size;
+    const { x, y, z } = DYNAMIS_REAL;
+    const place = `<g${real ? ` transform="translate(${x} ${y}) scale(${z})"` : ""}>`;
+    const { line } = DYNAMIS_GRIDS[this._gridLook()];
+    // The children walk a bit further back when the small battery stands on their way.
+    const walk = real && ["kings", "lanterns"].includes(feast);
+    const around = walk ? `<g transform="translate(-48 -27)">${front(feast, home)}</g>` : front(feast, home);
     return (
       `<defs><radialGradient id="w-fade"><stop offset=".2" stop-color="#fff"/><stop offset="1" stop-color="#fff" ` +
       `stop-opacity="0"/></radialGradient><radialGradient id="w-shade"><stop offset=".45" stop-opacity=".34"/>` +
       `<stop offset="1" stop-opacity="0"/></radialGradient><mask id="w-floor"><ellipse cx="628" cy="440" rx="640" ` +
       `ry="300" fill="url(#w-fade)"/></mask></defs><path d="${grid}" class="floor" mask="url(#w-floor)"/>` +
-      `${feasts(behind(feast, part))}<g>${c.show_garden && !home.water && feast !== "snow" ? lawn(outside.season) : ""}</g>` +
-      `<g>${this._lightsHtml(m)}</g><g class="${feast === "snow" ? "home snowy" : "home"}">${this._homeHtml(m, outside)}</g>` +
-      `${feasts(front(feast, home, part))}<g>${this._towerHtml(m)}</g><g>${panels.join("")}</g>` +
-      `<g>${this._mastHtml(busy(m.acIn))}${this._socketHtml()}</g>` +
-      (names ? `<g>${this._namesHtml(m, left, left + wide)}</g>` : "")
+      `${feasts(behind(feast, part))}${place}<g>${real && line ? dynamisHighVoltage(line) : ""}</g>` +
+      `<g>${c.show_garden && !home.water && feast !== "snow" ? lawn(outside.season) : ""}</g>` +
+      `<g class="lights${real ? " slim" : ""}">${real ? this._realLights(m) : this._lightsHtml(m)}</g>` +
+      `<g class="${feast === "snow" ? "home snowy" : "home"}">${this._homeHtml(m, outside)}</g>` +
+      `${feasts(around)}</g>${feasts(air(feast, part))}` +
+      `${place}${real ? this._realParts(m) : this._partsHtml(m)}</g>` +
+      (names ? `<g>${real ? this._realNames(m, left, left + wide) : this._namesHtml(m, left, left + wide)}</g>` : "")
+    );
+  }
+
+  /** The kind of the grid for the picture that shows: each of the two sizes has its own. */
+  _gridLook() {
+    return this._config[this._config.real_size ? "grid_type_real_size" : "grid_type"];
+  }
+
+  /** The battery, the solar panels, the grid, and the bypass around it. */
+  _partsHtml(m) {
+    const b = this._bypass(m);
+    const panels = this._config.roof_panels
+      ? []
+      : m.mppt.map((x, i) => this._panelHtml(i, this._flows(x.power), this._noPanel(x, i)));
+    const near = { edge: dynamisIso(52, 235)[0], side: -1, space: DYNAMIS_BYPASS_SPACE, floor: b.micro ? 595 : 592 };
+    // The bypass stands free from the battery and the solar panels, also with something next to it.
+    return (
+      `<g>${this._towerHtml(m)}</g><g>${panels.join("")}</g>` +
+      `<g>${dynamisGrid(this._gridLook(), 292, -10, 1.35, 190, this._flows(m.acIn), b.cut)}</g>` +
+      `<g>${dynamisShadow(52, 209, 92, 241)}${dynamisBlock(52, 205, 0, 88, 235, 46)}` +
+      `${this._socketHtml(b, [70, 235, 24], 1, false)}${this._thingHtml(b, near, [70, 235 + DYNAMIS_PLUG, 24], 1)}</g>`
     );
   }
 
@@ -5256,32 +5414,63 @@ class DynamisCardScene {
   /** The light on the floor, from the source of the power to where it goes. */
   _lightsHtml(m) {
     const x0 = (i) => dynamisPanelX(i) + 42;
+    const one = (...points) => [{ points }];
+    const b = this._bypass(m);
+    const socket = [[70, 56], [70, 206]]; // prettier-ignore
     // Panels on the roof have one line, from the home.
-    const solar = this._config.roof_panels
-      ? [this._lightHtml([[58, DYNAMIS_FRONT], [58, -56]], m.pv, "solar")]
-      : [
-          ...m.mppt.map((x, i) => this._lightHtml([[x0(i), 128], [x0(i), 0]], x.power, "solar")),
-          this._lightHtml([[x0(0), 0], [-100, 0]], m.pv, "solar"),
-        ]; // prettier-ignore
-    return [
-      ...solar,
-      this._lightHtml([[30, -56], [30, DYNAMIS_FRONT]], m.acOut, "home"),
-      this._lightHtml([[292, -10], [100, -10]], m.acIn, "grid"),
-      this._lightHtml([[52, 56], [52, 176]], m.bypass, "home"),
-    ].join(""); // prettier-ignore
+    const sun = this._config.roof_panels
+      ? one([58, DYNAMIS_FRONT], [58, -56])
+      : this._sunLanes(m, (i) => [[x0(i), 128], [x0(i), 0], [-100, 0]]); // prettier-ignore
+    return (
+      this._lightHtml(sun, m.pv, "solar") +
+      this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.acOut, "home") +
+      this._lightHtml(one([292, -10], [100, -10]), m.acIn, "grid") +
+      this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color)
+    );
   }
 
-  /** A line of light. It is thicker with more power, and it runs back with a negative power. Without power it is gray. */
-  _lightHtml(points, watt, color) {
-    const d = dynamisWay(...points);
-    const groove = `<path d="${d}" class="groove"/>`;
-    if (!this._flows(watt)) return `<g>${groove}</g>`;
-    const px = dynamisClamp(Math.abs(watt) / 220, 2.5, 7);
-    const line = (cls, w) => `<path d="${d}" class="${cls}" stroke-width="${w.toFixed(1)}"/>`;
+  /** The lines of the solar inputs. Only inputs with power have light, or all of them when their power is not known. */
+  _sunLanes(m, points) {
+    const known = m.mppt.some((x) => this._flows(x.power));
+    return m.mppt.map((x, i) => ({ on: !known || this._flows(x.power), points: points(i) }));
+  }
+
+  /**
+   * A line of light with a lane for each source, which all go to the same end. It has one thickness everywhere, which grows
+   * with the power, and the lights of all lanes move as one where they come together (see `_moveLight`). With a negative
+   * power the light runs back. Without power the line is gray.
+   */
+  _lightHtml(lanes, watt, color) {
+    const turn = this._config.real_size ? 10 : 24;
+    const list = lanes.map(({ on = true, points }) => ({
+      on,
+      ...dynamisLane(watt < 0 ? [...points].reverse() : points, turn),
+    }));
+    const groove = `<path d="${list.map((l) => l.d).join("")}" class="groove"/>`;
+    const lit = this._flows(watt) ? list.filter((l) => l.on) : [];
+    if (!lit.length) return `<g>${groove}</g>`;
+    const px = dynamisClamp(Math.abs(watt) / 220, 2.5, 7) * (this._config.real_size ? 0.6 : 1);
+    const line = (cls, w) =>
+      `<path d="${lit.map((l) => l.d).join("")}" class="${cls}" stroke-width="${w.toFixed(1)}"/>`;
+    // The first lane with light is the longest. The others stop where they meet it, so no light is there twice.
+    const run = (cls, ahead) =>
+      lit
+        .map(
+          ({ d, branch, far }, k) =>
+            `<path d="${(k && branch) || d}" class="${cls}" style="--o:${(ahead - far).toFixed(1)}px" ` +
+            `stroke-width="${(px * 0.7).toFixed(1)}"/>`,
+        )
+        .join("");
     return (
-      `<g style="--c:var(--${color})">${groove}${line("glow", px * 3.4)}${line("beam", px)}` +
-      `${line(watt > 0 ? "pulse" : "pulse back", Math.max(2.5, px * 0.8))}</g>`
+      `<g style="--c:var(--${color})">${groove}${line("glow wide", px * 3.6)}${line("glow", px * 2.1)}` +
+      `${line("beam", px)}${run("pulse tail", 26)}${run("pulse", 0)}</g>`
     );
+  }
+
+  /** All lights start at the same moment. A light that is new would otherwise run out of step with the others. */
+  _moveLight() {
+    for (const el of this._el.main.querySelectorAll(".scene .pulse"))
+      for (const motion of el.getAnimations ? el.getAnimations() : []) if (motion.startTime !== 0) motion.startTime = 0;
   }
 
   /** The battery: a tower with the inverter and the main unit on top of the packs. */
@@ -5338,38 +5527,26 @@ class DynamisCardScene {
     );
   }
 
-  /** The grid: a mast. */
-  _mastHtml(on) {
-    const [x, y] = [292, -10];
-    const corners = (z, r) => [[x - r, y - r, z], [x + r, y - r, z], [x + r, y + r, z], [x - r, y + r, z]]; // prettier-ignore
-    const [low, waist] = [corners(0, 17), corners(126, 6)];
-    const legs = low.map((p, k) => dynamisWay(p, waist[k], [x, y, 188]) + dynamisWay(p, waist[(k + 1) % 4]));
-    const arms = [[128, 46], [156, 34]].map(([z, r]) => dynamisWay([x, y - r, z], [x, y + r, z])); // prettier-ignore
-    const [cx, cy] = dynamisIso(x, y).map((v) => v.toFixed(1));
-    return (
-      `<g><ellipse cx="${cx}" cy="${cy}" rx="34" ry="17" class="${on ? "base on" : "base"}"/>` +
-      `<path d="${legs.join("")}${arms.join("")}" class="mast"/></g>`
-    );
-  }
-
-  /** The bypass: a post with a socket. */
-  _socketHtml() {
-    const pin = (x) => dynamisWay([x, 190, 28], [x, 190, 18]);
-    return `<g>${dynamisShadow(34, 164, 74, 196)}${dynamisBlock(34, 160, 0, 70, 190, 46)}<path d="${pin(46)}${pin(58)}" class="plug"/></g>`;
-  }
-
   /** What the inverter does with the power between the battery and the grid: the power, and a text. */
   _inverter(m) {
     const w = m.acIn === null || m.acOut === null ? null : m.acIn - m.acOut;
     return { w, text: this._th(!this._flows(w) ? "no_flow" : w > 0 ? "ac_dc" : "dc_ac") };
   }
 
-  /** The values next to the parts, between the left and the right side of the picture. */
-  _namesHtml(m, left, right) {
-    const watt = (w) => (w === null ? "–" : `${this._num(Math.abs(w))} W`);
-    const say = (x, y, name, value, more, end) =>
-      `<g class="${end ? "say end" : "say"}"><text x="${x}" y="${y}">${name}</text><text x="${x}" y="${y + 35}" ` +
-      `class="big">${value}</text>${more ? `<text x="${x}" y="${y + 58}">${more}</text>` : ""}</g>`;
+  _watt(w) {
+    return w === null ? "–" : `${this._num(Math.abs(w))} W`;
+  }
+
+  /** A value next to a part: its name, the value, and a second line. */
+  _say(x, y, name, value, more, look = "") {
+    return (
+      `<g class="say${look}"><text x="${x}" y="${y}">${name}</text><text x="${x}" y="${y + 35}" class="big">${value}</text>` +
+      `${more ? `<text x="${x}" y="${y + 58}">${more}</text>` : ""}</g>`
+    );
+  }
+
+  /** The solar power with its inputs. */
+  _solarNames(m, left) {
     const inputs = m.mppt.map((x, i) => {
       const y = 122 + i * 25;
       const [a, power, more] = [left + 40, ...this._inputTexts(x, i)];
@@ -5379,17 +5556,37 @@ class DynamisCardScene {
         `<text x="${a + 224}" y="${y}" class="volt">${more}</text></g>`
       );
     });
+    return this._say(left + 40, 52, this._th("solar"), this._watt(m.pv), "") + inputs.join("");
+  }
+
+  _outName(m, right) {
+    return this._say(right - 40, 52, this._th("r_ac_output"), this._watt(m.acOut), this._gridTexts(m)[0], " end");
+  }
+
+  _gridName(m, x, y) {
+    const more = this._gridTexts(m).filter(Boolean).join(", ");
+    return this._say(x.toFixed(1), y, this._th("grid"), this._watt(m.acIn), more, " end");
+  }
+
+  /** The bypass is dim while it is off, and orange with too much power. */
+  _bypassName(m, x, y) {
+    const b = this._bypass(m);
+    const look = b.odd ? " odd" : b.off ? " idle" : "";
+    return this._say(x.toFixed(1), y, this._th("t_bypass"), this._watt(b.w), b.odd || b.text, look);
+  }
+
+  /** The values next to the parts, between the left and the right side of the picture. */
+  _namesHtml(m, left, right) {
     const [tx, ty] = dynamisIso(-100, 56, m.packs.length * Math.min(54, 250 / m.packs.length) + 58);
     const inverter = this._inverter(m);
-    const [volt, hertz] = this._gridTexts();
     return (
-      `${say(left + 40, 52, this._th("solar"), watt(m.pv), "")}${inputs.join("")}` +
+      `${this._solarNames(m, left)}` +
       `<path d="M${tx.toFixed(1)} ${ty.toFixed(1)}V${Math.min(ty - 16, 92).toFixed(1)}H456" class="lead"/>` +
       `<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="3" class="spot"/>` +
-      say(446, 60, this._th("inverter"), watt(inverter.w), inverter.text, true) +
-      say(right - 40, 52, this._th("r_ac_output"), watt(m.acOut), volt, true) +
-      say(right - 40, 500, this._th("grid"), watt(m.acIn), [volt, hertz].filter(Boolean).join(", "), true) +
-      say((dynamisIso(52, 175)[0] + 44).toFixed(1), 590, this._th("t_bypass"), watt(m.bypass), "", false)
+      this._say(446, 60, this._th("inverter"), this._watt(inverter.w), inverter.text, " end") +
+      this._outName(m, right) +
+      this._gridName(m, right - 40, 500) +
+      this._bypassName(m, dynamisIso(88, 205)[0] + 16, 585)
     );
   }
 
@@ -5403,17 +5600,378 @@ class DynamisCardScene {
     ];
   }
 
-  /** The voltage and the frequency of the grid. An unknown value is empty. */
-  _gridTexts() {
+  /** The voltage and the frequency of the grid. An unknown value is empty. During a power cut it says so. */
+  _gridTexts(m) {
+    if (this._bypass(m).cut) return [this._th("no_flow"), ""];
     const [volt, hertz] = [this._val("grid_voltage"), this._val("grid_frequency")];
     return [volt === null ? "" : `${this._num(volt, 1)} V`, hertz === null ? "" : `${this._num(hertz, 2)} Hz`];
+  }
+}
+
+// --- src/card/grid.js ---
+
+// The grid on the wall display, see the options `grid_type` and `grid_type_real_size`. In the Netherlands all cables in a
+// street are below the ground, so there is a small transformer station. The large masts belong to the high voltage. Other
+// countries have wooden poles.
+
+/** The kinds of the grid. `line` is the high voltage that runs behind the home, only when everything is in proportion. */
+const DYNAMIS_GRIDS = {
+  lattice: { near: "lattice" },
+  wintrack: { near: "wintrack" },
+  pole: { near: "pole" },
+  station: { near: "station" },
+  station_lattice: { near: "station", line: "lattice" },
+  station_wintrack: { near: "station", line: "wintrack" },
+};
+/** The kinds for a picture with a large battery: without the high voltage. */
+const DYNAMIS_GRIDS_NEAR = Object.keys(DYNAMIS_GRIDS).filter((name) => !DYNAMIS_GRIDS[name].line);
+
+/** The masts at x, y with a height h. */
+const DYNAMIS_MASTS = {
+  /** A mast of steel bars with two arms. */
+  lattice: (x, y, h) => {
+    // prettier-ignore
+    const corners = ([z, r]) => [[-r, -r], [r, -r], [r, r], [-r, r]].map(([a, b]) => [x + a * h, y + b * h, z * h]);
+    // prettier-ignore
+    const steps = [[0, 0.085], [0.2, 0.06], [0.38, 0.04], [0.52, 0.026], [0.66, 0.022], [0.84, 0.018]].map(corners);
+    let [bars, fine] = ["", ""];
+    steps.slice(1).forEach((high, i) => {
+      for (let k = 0; k < 4; k += 1) {
+        const n = (k + 1) % 4;
+        bars += dynamisWay(steps[i][k], high[k]);
+        // Only the two sides that show have a cross in each part.
+        if (k === 1 || k === 2) fine += dynamisWay(steps[i][k], high[n]) + dynamisWay(steps[i][n], high[k]);
+      }
+    });
+    for (const p of steps[steps.length - 1]) bars += dynamisWay(p, [x, y, h]);
+    for (const [z, half] of [[0.63, 0.2], [0.63, -0.2], [0.81, 0.13], [0.81, -0.13]]) {
+      const tip = [x, y + half * h, z * h];
+      bars += dynamisWay([x, y, z * h], tip, [x, y, (z + 0.055) * h]);
+      fine += dynamisWay(tip, [x, y + half * h, (z - 0.03) * h]);
+    } // prettier-ignore
+    return `<path d="${bars}" class="mast"/><path d="${fine}" class="mast fine"/>`;
+  },
+  /** The Wintrack: two smooth poles next to each other, with the wires between them. */
+  wintrack: (x, y, h) => {
+    const text = (...v) => v.map((n) => n.toFixed(1)).join(" ");
+    const pole = (side) => {
+      const py = y + side * 0.12 * h;
+      const [[bx, by], [tx, ty]] = [dynamisIso(x, py), dynamisIso(x, py, h)];
+      const [low, top] = [0.021 * h, 0.007 * h];
+      const right = `L${text(tx + top, ty)}L${text(bx + low, by)}Z`;
+      const holders = [0.64, 0.79, 0.94].map((z) =>
+        dynamisWay([x, py, (z + 0.02) * h], [x, y + side * 0.085 * h, (z - 0.02) * h], [x, py, (z - 0.04) * h]),
+      );
+      return (
+        `<path d="${holders.join("")}" class="mast fine"/>` +
+        `<path d="M${text(bx - low, by)}L${text(tx - top, ty)}${right}" class="tube"/>` +
+        `<path d="M${text(bx, by)}L${text(tx, ty)}${right}" class="tube dark"/>`
+      );
+    };
+    return pole(-1) + pole(1);
+  },
+  /** A wooden pole with two bars. */
+  pole: (x, y, h) => {
+    const bar = (z, half) => dynamisWay([x, y - half * h, z * h], [x, y + half * h, z * h]);
+    return `<path d="${dynamisWay([x, y, 0], [x, y, h])}${bar(0.93, 0.12)}${bar(0.85, 0.095)}" class="mast"/>`;
+  },
+};
+
+/** The small building of the grid in a street, with its doors to the left. */
+function dynamisStation(x, y, size) {
+  const [a, b, h] = [22 * size, 15 * size, 36 * size];
+  const front = y + b;
+  /** A place on the front, from 0 to 1 along it and up. */
+  const at = (u, z) => [x - a + 2 * a * u, front, z * h];
+  const door = (u) => dynamisShape([at(u, 0.04), at(u + 0.4, 0.04), at(u + 0.4, 0.82), at(u, 0.82)], "door"); // prettier-ignore
+  const slats = [[0.12, 0.34], [0.5, 0.76]].flatMap(([low, high]) =>
+    [0.5, 1.5, 2.5, 3.5].map((i) => {
+      const z = low + ((high - low) * i) / 4;
+      return dynamisWay(at(0.58, z), at(0.88, z));
+    }),
+  ); // prettier-ignore
+  return (
+    dynamisShadow(x - a - 5, y - b - 5, x + a + 7, front + 7) +
+    dynamisBlock(x - a, y - b, 0, x + a, front, h) +
+    `${door(0.1)}${door(0.53)}<path d="${slats.join("")}" class="slats"/>` +
+    `<g transform="translate(${dynamisSpot(...at(0.305, 0.52))}) scale(${size}) skewY(30)">` +
+    `<path d="M0 -5.6L5 3.4H-5Z" class="sign"/><path d="M.9 -3.2L-1.6 .4H.2L-.7 2.9L1.8 -.5H.1Z" class="bolt"/></g>` +
+    dynamisBlock(x - a - 2 * size, y - b - 2 * size, h, x + a + 2 * size, front + 2 * size, h + 4 * size)
+  );
+}
+
+/** The high voltage that runs behind the home: masts with wires that hang a bit. */
+function dynamisHighVoltage(kind) {
+  const [y, h, step] = [-345, 118, 178];
+  const places = [0, 1, 2, 3, 4, 5].map((i) => -760 + i * step);
+  // The ends of the arms, where the wires hang: how far from the middle and how high, for a mast with height 1.
+  // prettier-ignore
+  const ends = {
+    lattice: [[0.2, 0.6], [0.13, 0.78]],
+    wintrack: [[0.085, 0.62], [0.085, 0.77], [0.085, 0.92]],
+  }[kind].flatMap(([d, z]) => [[-d, z], [d, z]]);
+  const wires = places.slice(1).flatMap((x, i) =>
+    ends.map(([d, z]) => {
+      const [p, q] = [places[i], x].map((v) => dynamisIso(v, y + d * h, z * h));
+      const low = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + step * 0.13];
+      const [a, b, c] = [p, low, q].map((v) => v.map((n) => n.toFixed(1)).join(" "));
+      return `M${a}Q${b} ${c}`;
+    }),
+  );
+  return (
+    `<g class="behind"><path d="${wires.join("")}" class="wire"/>` +
+    `${places.map((x) => DYNAMIS_MASTS[kind](x, y, h)).join("")}</g>`
+  );
+}
+
+/** Half of the width of the grid in the picture, so that the text next to it always has the same space. */
+function dynamisGridHalf(name, size, tall) {
+  const { near } = DYNAMIS_GRIDS[name];
+  return near === "station" ? 41 * DYNAMIS_COS * size : (near === "pole" ? 0.08 : 0.17) * tall;
+}
+
+/**
+ * The grid at x, y. `size` is that of a station, where 1 is in proportion to the home, and `tall` is the height of a mast.
+ * `on` is whether it gives power. During a power cut (`cut`) it is pale with a cross.
+ */
+function dynamisGrid(name, x, y, size, tall, on, cut) {
+  const { near } = DYNAMIS_GRIDS[name];
+  const station = near === "station";
+  const [cx, cy] = dynamisIso(x, y);
+  const half = dynamisGridHalf(name, size, tall);
+  const base =
+    `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${half.toFixed(1)}" ry="${(half / 2).toFixed(1)}" ` +
+    `class="${on ? "base on" : "base"}"/>`;
+  const body = station ? dynamisStation(x, y, size) : base + DYNAMIS_MASTS[near](x, y, tall);
+  if (!cut) return `<g class="net">${body}</g>`;
+  const r = 9 + 3 * size;
+  const [left, top] = [cx - r, cy - (station ? 24 * size : tall * 0.56) - r].map((v) => v.toFixed(1));
+  const cross = `M${left} ${top}l${2 * r} ${2 * r}m0 ${-2 * r}l${-2 * r} ${2 * r}`;
+  return `<g class="net dead">${body}</g><path d="${cross}" class="gone"/>`;
+}
+
+// --- src/card/bypass.js ---
+
+// The bypass on the wall display: the socket on the battery. It can be off, feed a device, or take the power of a
+// microinverter. When the grid is gone, it is the only part with power. Mixed into DynamisCard (see card/assemble.js).
+// Source: docs.indevolt.com/nl/docs/hardware/technical-note/bypass.
+
+/** The most power in W that the socket can have for a long time, for a device and a microinverter: [with, without the grid]. */
+const DYNAMIS_BYPASS_W = { device: [3600, 2400], micro: [2400, 1200] };
+/** How far the plug comes out of the socket, for a drawing with size 1. */
+const DYNAMIS_PLUG = 9;
+/** The space in px between the post and what is next to it. It is the same in every picture. */
+const DYNAMIS_BYPASS_SPACE = 28;
+
+class DynamisCardBypass {
+  /**
+   * The bypass of this moment. `text` says what it does. On and off have no text: the socket and its value are dim while
+   * it is off. `odd` is a text while its power is too high. `cut` is a power cut: the battery says that it is off the grid.
+   */
+  _bypass(m) {
+    const off = this._txt("bypass_status") === "Disabled";
+    const micro = this._txt("bypass_operating_mode") === "Microinverter Mode";
+    const cut = (this._txt("battery_operating_state") || "").startsWith("Off-grid");
+    const w = m.bypass === null ? null : off ? 0 : Math.abs(m.bypass);
+    const flows = this._flows(w);
+    const limit = DYNAMIS_BYPASS_W[micro ? "micro" : "device"][cut ? 1 : 0];
+    const odd = flows && w > limit ? this._th("bypass_over", { w: this._num(limit) }) : "";
+    const name = off ? "" : micro ? "s_microinverter_mode" : cut ? "bypass_backup" : flows ? "bypass_device" : "";
+    return {
+      off,
+      micro,
+      cut,
+      w,
+      flows,
+      odd,
+      text: name ? this._th(name) : "",
+      color: micro ? "solar" : "home",
+      // Without power, a device does not show, but a microinverter does, also at night.
+      used: !off && (flows || micro),
+    };
+  }
+
+  /**
+   * The socket on a side of the post, with a plug while something is connected. x, y, z is its middle. `right` is the side
+   * of the post that looks to the right, otherwise it is the one that looks to the left.
+   */
+  _socketHtml(b, [x, y, z], size, right) {
+    const sin = right ? -DYNAMIS_SIN : DYNAMIS_SIN;
+    const on = (out, html) =>
+      `<g transform="matrix(${DYNAMIS_COS} ${sin} 0 1 ${dynamisSpot(x + (right ? out : 0), y + (right ? 0 : out), z)}) ` +
+      `scale(${size})">${html}</g>`;
+    const pins = [-3.8, 3.8].map((cx) => `<circle cx="${cx}" r="1.7" class="pin"/>`).join("");
+    const socket = on(
+      0,
+      `<rect x="-12" y="-12" width="24" height="24" rx="4" class="plate"/><circle r="9" class="hole"/>${pins}`,
+    );
+    if (!b.used) return `<g class="${b.off ? "socket off" : "socket"}">${socket}</g>`;
+    // The plug is a round body: some discs behind each other, and a light one in front.
+    const long = DYNAMIS_PLUG * size;
+    const body = [0, 0.2, 0.4, 0.6, 0.8].map((k) => on(k * long, '<circle r="7.6" class="plug"/>')).join("");
+    const front = on(long, '<circle r="7.6" class="plug front"/><circle r="2.6" class="plug"/>');
+    return `<g class="socket">${socket}${body}${front}</g>`;
+  }
+
+  /**
+   * What is connected, next to the socket at `from`: a lamp for a device, and a small solar panel for a microinverter.
+   * `size` is 1 in the picture with the large battery. `edge` is the side of the post in the picture, `side` is -1 for the
+   * left and 1 for the right, `space` the distance to the post, and `floor` the height of its middle on the floor.
+   */
+  _thingHtml(b, { edge, side, space, floor }, from, size) {
+    if (!b.used) return "";
+    const s = (v) => v * size;
+    // Half of the width in the picture, and with it the place on the floor.
+    const half = b.micro ? s(48) * DYNAMIS_COS : s(15);
+    const across = (edge + side * (space + half) - 628) / DYNAMIS_COS;
+    const along = (floor - 442) / DYNAMIS_SIN;
+    const [mx, my] = [(along + across) / 2, (along - across) / 2];
+    const [x, y] = b.micro ? [mx - s(23), my - s(25)] : [mx, my];
+    const [ax, ay] = dynamisIso(...from);
+    const to = b.micro ? dynamisIso(x + s(22), y + s(24)) : dynamisIso(x, y);
+    const text = (...v) => v.map((n) => n.toFixed(1)).join(" ");
+    const cable =
+      `<path d="M${text(ax, ay)}Q${text((ax + to[0]) / 2, Math.max(ay, to[1]) + s(14))} ${text(...to)}" class="cable" ` +
+      `style="stroke-width:${(1.2 + 1.2 * size).toFixed(1)}"/>`;
+    if (b.micro) {
+      const [x2, y2] = [x + s(46), y + s(50)];
+      const leg = (at) => dynamisWay([at, y, s(34)], [at, y, 0]);
+      const glass = [[x, y, s(36)], [x2, y, s(36)], [x2, y2, s(6)], [x, y2, s(6)]]; // prettier-ignore
+      const [cx, cy] = [(x + x2) / 2, (y + y2) / 2];
+      const lattice = dynamisWay([cx, y, s(36)], [cx, y2, s(6)]) + dynamisWay([x, cy, s(21)], [x2, cy, s(21)]);
+      return (
+        `<g class="thing thin">${dynamisShadow(x, y, x2 + s(4), y2 + s(6))}` +
+        `<path d="${leg(x + s(5))}${leg(x2 - s(5))}" class="leg"/>${cable}` +
+        `${dynamisShape(glass, b.flows ? "glass on" : "glass")}<path d="${lattice}" class="lattice"/></g>`
+      );
+    }
+    return (
+      `<g class="thing">${cable}<g transform="translate(${text(...to)})">` +
+      `<ellipse rx="${s(24)}" ry="${s(12)}" class="gleam"/><ellipse rx="${s(9)}" ry="${s(4.5)}" class="wheel"/>` +
+      `<path d="M0 0V${-s(54)}" class="mast" style="stroke-width:${(1 + 1.6 * size).toFixed(1)}"/>` +
+      `<path d="M${-s(8)} ${-s(74)}H${s(8)}L${s(15)} ${-s(52)}H${-s(15)}Z" class="shade"/></g></g>`
+    );
+  }
+}
+
+// --- src/card/proportion.js ---
+
+// The picture of the wall display with the option `real_size`: the home is the largest part, and the battery, the solar
+// panels, and the grid have their real size next to it. Mixed into DynamisCard (see card/assemble.js).
+
+/** The place and the size of the scene. */
+const DYNAMIS_REAL = { x: -342, y: 12, z: 1.3 };
+/** The place of a solar panel on the floor, for the inputs 0 to 3, and its height where 23 is a meter. */
+const dynamisRealPanelX = (i) => -210 + i * 30;
+/** The height of a module of the battery. */
+const DYNAMIS_MODULE = 6.2;
+/** The grid at the side of the street: x, y, the size of a station, and the height of a mast. */
+const DYNAMIS_REAL_GRID = [41, -68, 1, 140];
+
+class DynamisCardProportion {
+  /** The light on the floor. */
+  _realLights(m) {
+    const b = this._bypass(m);
+    const sun = this._sunLanes(m, (i) => [[dynamisRealPanelX(i) + 14, -160], [dynamisRealPanelX(i) + 14, -214], [36, -214]]); // prettier-ignore
+    const roof = [{ points: [[36, DYNAMIS_FRONT], [36, -217]] }]; // prettier-ignore
+    const socket = [[46, -214], [88, -214]]; // prettier-ignore
+    const one = (...points) => [{ points }];
+    return (
+      this._lightHtml(this._config.roof_panels ? roof : sun, m.pv, "solar") +
+      this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.acOut, "home") +
+      this._lightHtml(one([41, -70], [41, -211]), m.acIn, "grid") +
+      this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color)
+    );
+  }
+
+  /** The solar panels, the battery, the bypass, and the grid. A module of the battery is 425 x 195 x 260 mm. */
+  _realParts(m) {
+    const b = this._bypass(m);
+    const count = m.packs.length;
+    const modules = m.packs.map((p, i) => {
+      const z = (count - 1 - i) * DYNAMIS_MODULE;
+      const line = (part, name) =>
+        `<path d="${dynamisWay([37, -211.6, z + 2.6], [37 + 8 * part, -211.6, z + 2.6])}" class="${name}"/>`;
+      const level = dynamisClamp(p.soc || 0, 0, 100) / 100;
+      return (
+        `<g>${dynamisBlock(36, -216.4, z, 46, -211.6, z + DYNAMIS_MODULE - 0.5)}${line(1, "track")}` +
+        `${level ? line(level, "level") : ""}</g>`
+      );
+    });
+    const top = count * DYNAMIS_MODULE;
+    const at = { edge: dynamisIso(93, -217)[0], side: 1, space: DYNAMIS_BYPASS_SPACE / DYNAMIS_REAL.z };
+    return (
+      `<g>${this._config.roof_panels ? "" : m.mppt.map((x, i) => this._realPanel(x, i)).join("")}</g>` +
+      `<g class="tiny">${dynamisShadow(33, -220, 49, -208)}${modules.reverse().join("")}` +
+      `<g>${dynamisBlock(36, -216.4, top, 46, -211.6, top + DYNAMIS_MODULE)}</g></g>` +
+      `<g>${dynamisBlock(88, -217, 0, 93, -212, 14)}${this._socketHtml(b, [93, -214.5, 9.4], 0.19, true)}` +
+      `${this._thingHtml(
+        b,
+        { ...at, floor: b.micro ? 413 : 408 },
+        [93 + DYNAMIS_PLUG * 0.19, -214.5, 9.4],
+        b.micro ? 0.55 : 0.36,
+      )}</g>` +
+      `<g>${dynamisGrid(this._gridLook(), ...DYNAMIS_REAL_GRID, this._flows(m.acIn), b.cut)}</g>`
+    );
+  }
+
+  /** A solar panel of about 1.13 x 1.76 m. A cross says that there is no panel. */
+  _realPanel(input, i) {
+    const x = dynamisRealPanelX(i);
+    const glass = [[x, -160, 25], [x + 27, -160, 25], [x + 27, -128, 3], [x, -128, 3]]; // prettier-ignore
+    const legs = dynamisWay([x + 4, -160, 24], [x + 4, -160, 0]) + dynamisWay([x + 24, -160, 24], [x + 24, -160, 0]);
+    const cells =
+      dynamisWay([x + 13.5, -160, 25], [x + 13.5, -128, 3]) +
+      dynamisWay([x, -149, 17.4], [x + 27, -149, 17.4]) +
+      dynamisWay([x, -139, 10.6], [x + 27, -139, 10.6]);
+    const cross =
+      dynamisWay([x + 7, -152, 19.5], [x + 20, -136, 8.5]) + dynamisWay([x + 20, -152, 19.5], [x + 7, -136, 8.5]);
+    return (
+      `<g class="thin">${dynamisShadow(x, -162, x + 28, -126)}<path d="${legs}" class="leg"/>` +
+      `${dynamisShape(glass, this._flows(input.power) ? "glass on" : "glass")}<path d="${cells}" class="lattice"/>` +
+      `${this._noPanel(input, i) ? `<path d="${cross}" class="cross"/>` : ""}</g>`
+    );
+  }
+
+  /** The values next to the parts. The battery is too small for text, so a line goes to its list. */
+  _realNames(m, left, right) {
+    const at = (x, y) => {
+      const [a, b] = dynamisIso(x, y);
+      return [DYNAMIS_REAL.x + a * DYNAMIS_REAL.z, DYNAMIS_REAL.y + b * DYNAMIS_REAL.z];
+    };
+    const x = left + 40;
+    const top = 612 - m.packs.length * 27;
+    const [bx, by] = at(41, -211).map((v) => v.toFixed(1));
+    const inverter = this._inverter(m);
+    const rows = m.packs.map((p, i) => {
+      const y = top + 16 + i * 27;
+      const bar = (wide, name) => `<path d="M${x + 98} ${y - 5}h${wide.toFixed(1)}" class="${name}"/>`;
+      const level = dynamisClamp(p.soc || 0, 0, 100);
+      return (
+        `<g class="say"><text x="${x + 14}" y="${y}">${this._packShort(p)}</text>${bar(102, "track")}` +
+        `${level ? bar(1.02 * level, "level") : ""}<text x="${x + 258}" y="${y}" class="watt">` +
+        `${p.soc === null ? "–" : `${this._num(p.soc)} %`}</text></g>`
+      );
+    });
+    const [gx, gy] = at(DYNAMIS_REAL_GRID[0], DYNAMIS_REAL_GRID[1]);
+    const half = dynamisGridHalf(this._gridLook(), DYNAMIS_REAL_GRID[2], DYNAMIS_REAL_GRID[3]) * DYNAMIS_REAL.z;
+    const [px, py] = at(90.5, -212);
+    return (
+      `${this._solarNames(m, left)}<path d="M${bx} ${Number(by) + 8}V622H${x}V${top - 64}" class="lead"/>` +
+      `<circle cx="${bx}" cy="${Number(by) + 8}" r="3" class="spot"/><g class="say"><text x="${x + 14}" y="${top - 48}">` +
+      `${this._th("inverter")}</text><text x="${x + 14}" y="${top - 16}" class="big">${this._watt(inverter.w)}</text>` +
+      `<text x="${x + 258}" y="${top - 16}" class="end">${inverter.text}</text></g>${rows.join("")}` +
+      this._outName(m, right) +
+      this._gridName(m, gx - half - 12, gy - 62) +
+      this._bypassName(m, px + 2, py + 75)
+    );
   }
 }
 
 // --- src/card/homes.js ---
 
 // The homes of the wall display, see the option `home_type`, and what stands around them: the panels on the roof, the
-// garden, and the car. Every home stands on the same place: its front is the line y = -288, and its door is where the light
+// garden, and the vehicle (see card/vehicles.js). Every home stands on the same place: its front is the line y = -288, and its door is where the light
 // of the power arrives (x = 30).
 
 /** The part of the picture with a home, for the visual editor. */
@@ -5679,8 +6237,8 @@ const DYNAMIS_HOMES = (() => {
           block(2, -276, 4, 7, -271, 46) +
           block(54, -276, 4, 59, -271, 46) +
           block(-4, F, 46, 64, -268, 50) +
-          deck(76, 142, -286, -248, "b1") +
-          deck(81, 137, -281, -253, "pool")
+          deck(60, 112, -286, -248, "b1") +
+          deck(65, 107, -281, -253, "pool")
         );
       },
     },
@@ -5737,7 +6295,7 @@ const DYNAMIS_HOMES = (() => {
           [160, -400, 160, -366],
         ].map(([a, b, c, d]) => way([a, b], [c, d]));
         return (
-          shape([[-140, -424], [176, -424], [176, -258], [-140, -258]], "water") +
+          shape([[-140, -424], [176, -424], [176, -250], [-140, -250]], "water") +
           `<path d="${waves.join("")}" class="wave"/>` +
           block(-104, -396, 0, 132, -292, 16) +
           terrace(-104, 132, -292, 16, 104) +
@@ -5859,30 +6417,20 @@ function dynamisTree(x, y, size, season) {
   ); // prettier-ignore
 }
 
-/** An electric car with its charging station. It is only a picture: the card does not know whether a car charges. */
-function dynamisCar() {
-  const pane = (a, b, c, d, cls, y) => dynamisShape([[a, y, c], [b, y, c], [b, y, d], [a, y, d]], cls); // prettier-ignore
-  const side = (x, a, b, c, d, cls) => dynamisShape([[x, a, c], [x, b, c], [x, b, d], [x, a, d]], cls); // prettier-ignore
-  const wheel = (x) => {
-    const [cx, cy] = dynamisIso(x, -238, 6).map((v) => v.toFixed(1));
-    return `<ellipse cx="${cx}" cy="${cy}" rx="6" ry="7.4" class="wheel"/>`;
-  };
-  const [ax, ay] = dynamisIso(183, -250, 24);
-  const [bx, by] = dynamisIso(192, -238, 15);
+/** A bush without a trunk: some round tops that stand on the ground. It is an evergreen, so it is the same all year. */
+function dynamisBush(x, y, size) {
+  const [px, py] = dynamisIso(x, y);
+  // Each top: its place, and its radius.
+  const tops = [[-0.95, -0.42, 0.62], [0.95, -0.4, 0.6], [-0.35, -0.82, 0.72], [0.42, -0.74, 0.68], [0, -0.45, 0.74]]; // prettier-ignore
+  const at = (dx, dy) => `${(px + dx * size).toFixed(1)} ${(py + dy * size).toFixed(1)}`;
+  const ball = (dx, dy, r) =>
+    `<circle cx="${(px + dx * size).toFixed(1)}" cy="${(py + dy * size).toFixed(1)}" r="${(r * size).toFixed(1)}"/>`;
+  const light = tops.slice(0, 4).map(([dx, dy, r]) => ball(dx - 0.16, dy - 0.2, r * 0.5));
   return (
-    dynamisShadow(182, -280, 262, -232) +
-    dynamisBlock(190, -274, 5, 260, -238, 19) +
-    dynamisBlock(204, -270, 19, 242, -242, 32) +
-    pane(208, 221, 21, 30, "pool", -242) +
-    pane(225, 238, 21, 30, "pool", -242) +
-    side(242, -266, -246, 21, 30, "pool") +
-    wheel(204) +
-    wheel(246) +
-    side(260, -272, -264, 10, 15, "lamp") +
-    side(260, -248, -240, 10, 15, "lamp") +
-    dynamisBlock(176, -254, 0, 184, -246, 34) +
-    `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}q6 22 ${(bx - ax).toFixed(1)} ${(by - ay).toFixed(1)}" class="cable"/>` +
-    pane(177.5, 182.5, 25, 30, "ready", -246)
+    `<ellipse cx="${px.toFixed(1)}" cy="${(py + size * 0.08).toFixed(1)}" rx="${(size * 1.9).toFixed(1)}" ` +
+    `ry="${(size * 0.5).toFixed(1)}" class="shadow"/><g class="bush"><path d="M${at(-1.5, -0.3)}Q${at(-1.45, 0.16)} ` +
+    `${at(-0.9, 0.2)}Q${at(0, 0.38)} ${at(0.9, 0.2)}Q${at(1.48, 0.14)} ${at(1.5, -0.3)}Z"/>` +
+    `${tops.map((t) => ball(...t)).join("")}<g class="shine">${light.join("")}</g></g>`
   );
 }
 
@@ -5902,17 +6450,16 @@ class DynamisCardHomes {
     return { alt, dark: alt < DYNAMIS_SUN_LEVEL, season };
   }
 
-  /** The home with its windows, the panels on its roof, the trees, and the car. */
+  /** The home with its windows, the panels on its roof, the garden, and the vehicle. */
   _homeHtml(m, outside) {
     const c = this._config;
     const home = this._home();
-    // With `light_at_night`, the time decides and not the power.
-    const lit = (c.light_at_night ? outside.dark : this._flows(m.acOut)) ? "pane on" : "pane";
-    const light = c.show_neighbors ? this._neighbors(outside.alt) : () => "";
+    const { cut } = this._bypass(m);
+    // With `light_at_night`, the time decides and not the power. Without the grid, no home has light.
+    const lit = (c.light_at_night ? outside.dark && !cut : this._flows(m.acOut)) ? "pane on" : "pane";
+    const light = c.show_neighbors && !cut ? this._neighbors(outside.alt) : () => "";
     const other = (which, room) => ({ on: "pane near", tv: "pane near tv" })[light(which, room)] || "pane";
     const { season } = outside;
-    // The small trees in front of the home keep their leaves.
-    const near = season === "winter" ? "summer" : season;
     return (
       `<g>${home.floor ? dynamisShadow(...home.floor) : ""}${home.draw(lit, other)}</g>` +
       `<g>${c.roof_panels ? m.mppt.map((x, i) => this._roofPanel(home, x, i)).join("") : ""}</g>` +
@@ -5920,11 +6467,20 @@ class DynamisCardHomes {
         c.show_garden
           ? dynamisTree(208, -372, 30, season) +
             dynamisTree(226, -318, 22, season) +
-            dynamisTree(-92, -258, 11, near) +
-            dynamisTree(-68, -254, 9, near)
+            // A home on the water has no ground for the bushes.
+            (home.water ? "" : dynamisBush(-74, -262, 11) + dynamisBush(-36, -256, 8.5))
           : ""
-      }</g><g>${c.show_car ? dynamisCar() : ""}</g>`
+      }</g><g>${c.show_car ? this._vehicleHtml(outside) : ""}</g>`
     );
+  }
+
+  /** The vehicle of the home, for what it does at this moment. */
+  _vehicleHtml({ dark, season }) {
+    const { year, month, day, hour, minute } = this._parts(new Date());
+    const today = Date.UTC(year, month - 1, day) / DYNAMIS_DAY_MS;
+    const { home_type: home } = this._config;
+    const name = DYNAMIS_VEHICLE_OF[home];
+    return dynamisVehicle(home, dynamisVehicleDay(name, today, hour * 60 + minute, season === "winter"), dark);
   }
 
   /** The solar panels on the roof, a part of it for each input. */
@@ -5981,6 +6537,368 @@ class DynamisCardHomes {
       return tv ? "tv" : "on";
     };
   }
+}
+
+// --- src/card/vehicles.js ---
+
+// The electric vehicles of the wall display, see the option `show_car`. Each home has the one that fits it. They stand
+// next to the home, along x, with the front to the right. What they do is a simulation: the card knows nothing about a
+// real vehicle.
+
+/**
+ * The vehicles by their name:
+ * - `color` is the color of the body.
+ * - `left` is the most left point in the picture, as x - y. It gives every vehicle the same space to its charger.
+ * - `plug` is the place of the charging cable.
+ * - `nose` is the end of the front, for the light on the floor.
+ * - `draw(lamp)` draws it. `lamp` is the class of its lights.
+ */
+const DYNAMIS_VEHICLES = (() => {
+  const [way, shape, block] = [dynamisWay, dynamisShape, dynamisBlock];
+  const line = (points, name) => `<path d="${way(...points)}" class="${name}"/>`;
+  const shade = (x1, x2, y1 = -280, y2 = -232) => dynamisShadow(x1, y1, x2, y2);
+  /** A light in the front at x, from a to b and from height c to d. */
+  const lampAt = (x, a, b, c, d, name) => shape([[x, a, c], [x, b, c], [x, b, d], [x, a, d]], name); // prettier-ignore
+  /** Two lights in the front, next to the sides y1 and y2. */
+  const lamps = (x, y1, y2, c, d, name, w = 8) => lampAt(x, y1, y1 + w, c, d, name) + lampAt(x, y2 - w, y2, c, d, name);
+
+  /** A body from its side view, as `[x, z]` from the lower back over the top to the lower front, between y1 and y2. */
+  const hull = (points, y1, y2, name = "") => {
+    const faces = points.slice(1).map((b, i) => {
+      const a = points[i];
+      const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+      // A face that looks to the back does not show.
+      if (dx - dz <= 0.5) return "";
+      const flat = dx / Math.hypot(dx, dz);
+      const look = flat > 0.8 ? "b1" : flat > 0.25 ? "b4" : "b3";
+      return shape([[a[0], y1, a[1]], [a[0], y2, a[1]], [b[0], y2, b[1]], [b[0], y1, b[1]]], look + name);
+    }); // prettier-ignore
+    const side = points.map(([x, z]) => [x, y2, z]);
+    return faces.join("") + shape(side, `b2${name}`) + line(side, "edge");
+  };
+  /** A window in the side at y, from points `[x, z]`. */
+  const sideWindow = (y, points) => shape(points.map(([x, z]) => [x, y, z]), "screen"); // prettier-ignore
+  /** A window on a sloping face from `a` to `b`, a bit smaller than that face. */
+  const frontWindow = ([xa, za], [xb, zb], y1, y2) => {
+    const at = (k) => [xa + (xb - xa) * k, za + (zb - za) * k];
+    const [[a, c], [b, d]] = [at(0.1), at(0.9)];
+    return shape([[a, y1 + 3, c], [a, y2 - 3, c], [b, y2 - 2, d], [b, y1 + 2, d]], "screen"); // prettier-ignore
+  };
+  /** A wheel in the side at y, with a radius `r`. */
+  const wheel = (x, y, r, hub = 0.38) => {
+    const [cx, cy] = dynamisIso(x, y, r).map((v) => v.toFixed(1));
+    const ring = (a, b, name) =>
+      `<ellipse cx="${cx}" cy="${cy}" rx="${(r * a).toFixed(1)}" ry="${(r * b).toFixed(1)}" class="${name}"/>`;
+    return ring(0.86, 1.06, "wheel") + ring(hub, hub * 1.22, "hub");
+  };
+
+  /**
+   * The drawing of a car from its side view. `front` is the number of the point above the front window, `side` are the
+   * side windows, `wheels` their places and radius, and `lights` the height of the lights.
+   */
+  const car =
+    ({ body, front, side, wheels, lights, y1 = -274, y2 = -238, over = "" }) =>
+    (lamp) => {
+      const nose = body[body.length - 1][0];
+      return (
+        shade(body[0][0] - 8, nose + 2, y1 - 6, y2 + 6) +
+        hull(body, y1, y2) +
+        frontWindow(body[front], body[front + 1], y1, y2) +
+        side.map((w) => sideWindow(y2, w)).join("") +
+        wheels.map(([x, r]) => wheel(x, y2, r)).join("") +
+        lamps(nose, y1 + 2, y2 - 2, lights, lights + 5, lamp) +
+        over
+      );
+    };
+
+  // prettier-ignore
+  return {
+    // A smooth car.
+    fastback: {
+      color: "#8f9bb0", left: 426, plug: [194, -238, 15], nose: 262,
+      draw: car({
+        body: [[188, 6], [188, 18], [193, 22], [213, 32.5], [228, 32.5], [245, 20.5], [258, 17.5], [262, 13], [262, 6]],
+        front: 4,
+        side: [[[200, 22.5], [213.5, 29.8], [219, 29.8], [219, 21.8]], [[221.5, 21.7], [221.5, 29.8], [227, 29.8],
+          [239, 21.2]]],
+        wheels: [[202, 7.5], [248, 7.5]], lights: 8,
+      }),
+    },
+    // A high car for the whole family.
+    suv: {
+      color: "#4f7564", left: 426, plug: [193, -238, 18], nose: 262,
+      draw: car({
+        body: [[188, 8], [188, 23], [193, 38], [234, 38], [244, 25], [260, 22.5], [262, 20], [262, 8]],
+        front: 3,
+        side: [
+          [[192.5, 25], [196, 35], [207, 35], [207, 25]], [[209.5, 25], [209.5, 35], [221, 35], [221, 25]],
+          [[223.5, 25], [223.5, 35], [232.5, 35], [240, 25.3]],
+        ],
+        wheels: [[203, 9], [248, 9]], lights: 14,
+        over: line([[198, -241, 40], [229, -241, 40]], "bar") + line([[198, -271, 40], [229, -271, 40]], "bar"),
+      }),
+    },
+    // A station wagon with a box on its roof.
+    wagon: {
+      color: "#93525c", left: 424, plug: [191, -238, 15], nose: 262,
+      draw: car({
+        body: [[186, 6], [186, 20], [191, 32], [231, 32], [243, 21], [258, 18], [262, 14], [262, 6]],
+        front: 3,
+        side: [
+          [[190.5, 21.5], [194, 29.5], [204, 29.5], [204, 21.5]], [[206.5, 21.5], [206.5, 29.5], [217.5, 29.5],
+            [217.5, 21.5]],
+          [[220, 21.5], [220, 29.5], [229, 29.5], [238, 21.5]],
+        ],
+        wheels: [[201, 7.5], [248, 7.5]], lights: 9,
+        over: hull([[196, 33.5], [194, 37], [198, 41], [219, 41], [227, 35], [227, 33.5]], -266, -250, " box"),
+      }),
+    },
+    // A small car for the town.
+    hatchback: {
+      color: "#5b83a8", left: 438, plug: [204, -238, 15], nose: 258,
+      draw: car({
+        body: [[200, 6], [200, 20], [205, 33], [231, 33], [243, 21], [255, 18.5], [258, 15], [258, 6]],
+        front: 3,
+        side: [[[204.5, 21.5], [208, 30.3], [217, 30.3], [217, 21.5]], [[219.5, 21.5], [219.5, 30.3], [229.5, 30.3],
+          [238.5, 21.5]]],
+        wheels: [[212, 7.2], [246, 7.2]], lights: 9,
+      }),
+    },
+    // A car for two.
+    micro: {
+      color: "#7fa89a", left: 452, plug: [215, -240, 14], nose: 254,
+      draw: car({
+        y1: -272, y2: -240,
+        body: [[212, 6], [212, 20], [215, 35], [237, 35], [248, 22], [253, 20], [254, 17], [254, 6]],
+        front: 3,
+        side: [[[218, 21.5], [219.5, 32], [235.5, 32], [243.5, 21.5]]],
+        wheels: [[220, 6.8], [246, 6.8]], lights: 10,
+      }),
+    },
+    // A classic car with a long nose and a trunk.
+    saloon: {
+      color: "#7c6a58", left: 424, plug: [191, -238, 15], nose: 264,
+      draw: car({
+        body: [[186, 6], [186, 19], [201, 20.5], [210, 31.5], [228, 31.5], [238, 20.5], [262, 18.5], [264, 16],
+          [264, 6]],
+        front: 4,
+        side: [[[204.5, 21.5], [211.5, 29.2], [217.5, 29.2], [217.5, 21.5]], [[220, 21.5], [220, 29.2], [227, 29.2],
+          [234, 21.5]]],
+        wheels: [[200, 7.5], [250, 7.5]], lights: 10,
+      }),
+    },
+    // A long car for the luxury apartments.
+    limousine: {
+      color: "#565c6b", left: 420, plug: [187, -238, 15], nose: 266,
+      draw: car({
+        body: [[182, 6], [182, 19], [193, 21], [206, 31.5], [232, 31.5], [245, 20.5], [263, 17.5], [266, 14], [266, 6]],
+        front: 4,
+        side: [
+          [[197.5, 21.8], [207.5, 29.2], [215, 29.2], [215, 21.8]], [[217.5, 21.8], [217.5, 29.2], [224, 29.2],
+            [224, 21.8]],
+          [[226.5, 21.8], [226.5, 29.2], [231, 29.2], [239.5, 21.8]],
+        ],
+        wheels: [[197, 7.8], [251, 7.8]], lights: 9,
+      }),
+    },
+    // A low sports car.
+    coupe: {
+      color: "#a8423f", left: 424, plug: [191, -238, 13], nose: 264,
+      draw: car({
+        body: [[187, 5], [187, 17], [193, 18.5], [212, 27], [224, 27], [242, 17], [260, 12.5], [264, 9], [264, 5]],
+        front: 4,
+        side: [[[205, 20], [213.5, 24.8], [223, 24.8], [233.5, 18.6]]],
+        wheels: [[201, 7.8], [248, 7.8]], lights: 6,
+        over: shape([[186, -274, 22], [193, -274, 22], [193, -238, 22], [186, -238, 22]], "b2"),
+      }),
+    },
+    // An open car.
+    cabriolet: {
+      color: "#3f6f9c", left: 425, plug: [191, -238, 13], nose: 264,
+      draw: (lamp) =>
+        shade(180, 266) +
+        hull([[187, 5], [187, 17], [203, 18.5], [236, 18], [260, 14], [264, 10], [264, 5]], -274, -238) +
+        shape([[205, -270, 18.6], [233, -270, 18.2], [233, -242, 18.2], [205, -242, 18.6]], "seat") +
+        `<g class="leather">${block(206, -268, 18, 209, -258, 24)}${block(206, -254, 18, 209, -244, 24)}` +
+        `${block(219, -268, 18, 222, -258, 24)}${block(219, -254, 18, 222, -244, 24)}</g>` +
+        shape([[232, -271, 27], [232, -241, 27], [239, -241, 18], [239, -271, 18]], "screen clear") +
+        wheel(201, -238, 7.8) + wheel(248, -238, 7.8) + lamps(264, -272, -240, 6, 10, lamp),
+    },
+    // A camper, which is about as large as the tiny house.
+    camper: {
+      color: "#b9b3a2", left: 422, plug: [191, -238, 15], nose: 266,
+      draw: car({
+        body: [[184, 8], [184, 46], [189, 49], [240, 49], [250, 43], [258, 26], [265, 23], [266, 20], [266, 8]],
+        front: 4,
+        side: [
+          [[194, 29], [194, 41], [208, 41], [208, 29]], [[213, 29], [213, 41], [227, 41], [227, 29]],
+          [[236, 27], [236, 41], [247, 41], [253.5, 27]],
+        ],
+        wheels: [], lights: 12,
+        over:
+          shape([[184, -238, 15], [266, -238, 15], [266, -238, 20], [184, -238, 20]], "stripe") +
+          line([[231, -238, 10], [231, -238, 42]], "seam") + wheel(200, -238, 8.2) + wheel(250, -238, 8.2),
+      }),
+    },
+    // A tractor for the farm.
+    tractor: {
+      color: "#5b8a3c", left: 428, plug: [197, -244, 31], nose: 256,
+      draw: (lamp) =>
+        shade(184, 262) + wheel(204, -274, 16) + wheel(246, -270, 9) +
+        hull([[222, 12], [222, 27], [252, 25], [256, 22], [256, 12]], -264, -248) +
+        hull([[196, 14], [196, 27], [199, 46], [220, 46], [224, 27], [224, 14]], -268, -244) +
+        frontWindow([220, 46], [224, 27], -268, -244) +
+        sideWindow(-244, [[199.5, 28], [201.5, 43], [218, 43], [221, 28]]) +
+        block(197, -269, 46, 222, -243, 48.5) + line([[236, -262, 26], [236, -262, 40]], "bar") +
+        lamps(256, -262, -250, 16, 20, lamp, 4) + wheel(204, -240, 16) + wheel(246, -243, 9),
+    },
+    // A cargo bike, because the canal has no room for a car.
+    cargo_bike: {
+      color: "#7a5a3c", left: 451.5, plug: [214, -254, 15], nose: 250,
+      draw: (lamp) =>
+        shade(192, 254, -268, -246) + wheel(204, -256, 8.5, 0.14) +
+        line([[204, -256, 8.5], [215, -256, 10], [211, -256, 22], [204, -256, 8.5]], "bar") +
+        line([[215, -256, 10], [225, -256, 12]], "bar") + line([[207, -256, 23], [215, -256, 23]], "bar saddle") +
+        line([[224, -256, 10], [221, -256, 28], [217, -252, 29]], "bar") + line([[221, -256, 28], [217, -262, 29]],
+          "bar") +
+        hull([[227, 8], [224, 22], [248, 22], [245, 8]], -266, -247) +
+        shape([[226, -264.5, 22], [246.5, -264.5, 22], [246.5, -248.5, 22], [226, -248.5, 22]], "seat") +
+        wheel(246, -247, 7, 0.14) + lampAt(248, -258, -254, 15, 19, lamp),
+    },
+    // A boat next to the houseboat.
+    sloop: {
+      color: "#8a5f42", left: 349, plug: [96, -262, 9], nose: 172,
+      draw: (lamp) =>
+        shape([[88, -284, 0.2], [150, -284, 0.2], [170, -273, 0.2], [150, -262, 0.2], [88, -262, 0.2]], "wake") +
+        shape([[90, -262, 2], [148, -262, 2], [168, -273, 3], [172, -273, 13], [150, -261, 11], [88, -261, 10]], "b2") +
+        shape([[88, -285, 10], [150, -285, 11], [172, -273, 13], [150, -261, 11], [88, -261, 10]], "b1") +
+        shape([[92, -281, 9], [144, -281, 9], [158, -273, 10], [144, -265, 9], [92, -265, 9]], "seat") +
+        `<g class="leather">${block(100, -281, 7, 106, -265, 12)}${block(118, -281, 7, 124, -265, 12)}` +
+        `${block(128, -277, 7, 134, -269, 17)}</g>` +
+        line([[88, -261, 10], [150, -261, 11], [172, -273, 13], [150, -285, 11]], "edge") +
+        line([[171, -273, 13], [171, -273, 18]], "bar") +
+        shape([[169, -274.5, 17], [173, -274.5, 17], [173, -271.5, 17], [169, -271.5, 17]], lamp),
+    },
+  };
+})();
+
+/** The vehicle of each home. */
+const DYNAMIS_VEHICLE_OF = {
+  modern: "fastback",
+  detached: "suv",
+  semi_detached: "wagon",
+  terraced: "hatchback",
+  canal_house: "cargo_bike",
+  bungalow: "saloon",
+  villa: "cabriolet",
+  farmhouse: "tractor",
+  tiny_house: "camper",
+  houseboat: "sloop",
+  apartment: "micro",
+  apartment_luxury: "limousine",
+  penthouse: "coupe",
+};
+
+/**
+ * The habits of each vehicle, in hours:
+ * - `work` is when it leaves and comes back on a working day. The real times differ up to twelve minutes each day. The
+ *   boat has none: it only makes trips on free days outside the winter.
+ * - `charge` is when it starts to charge, or `null` for as soon as it is back, and how long that takes. Some use the sun of
+ *   the afternoon, some the evening, and some the quiet hours of the night.
+ */
+const DYNAMIS_HABITS = {
+  tractor: { work: [6.2, 11.8], charge: [null, 4] },
+  hatchback: { work: [6.8, 16.2], charge: [null, 2.5] },
+  wagon: { work: [7.3, 17.2], charge: [0.5, 5] },
+  fastback: { work: [7.7, 17.6], charge: [23.5, 4.5] },
+  micro: { work: [8, 18], charge: [19.5, 2] },
+  cargo_bike: { work: [8.3, 15], charge: [null, 1.5] },
+  suv: { work: [8.6, 16.7], charge: [null, 3.5] },
+  limousine: { work: [8.9, 19], charge: [21, 5] },
+  cabriolet: { work: [9.3, 18.5], charge: [22, 3.5] },
+  saloon: { work: [9.8, 14], charge: [null, 3] },
+  camper: { work: [10.3, 15.6], charge: [2, 4] },
+  coupe: { work: [10.8, 19.6], charge: [3, 3.5] },
+  sloop: { charge: [null, 2.5] },
+};
+
+/**
+ * What a vehicle does on a day, in days since 1970, at `t` minutes after midnight. On most working days it leaves and
+ * comes back at its own times, and on other days it makes a shorter trip. Every day it charges once, also past midnight,
+ * and it stands without a cable for the rest of the day. The same moment always gives the same picture.
+ */
+function dynamisVehicleDay(name, day, t, winter) {
+  const { work, charge } = DYNAMIS_HABITS[name];
+  const own = Object.keys(DYNAMIS_VEHICLES).indexOf(name);
+  const chance = (x, n) => dynamisRandom(x * 4.3 + n * 9.7 + own * 23.9 + 5);
+  /** A weekend, Christmas, or New Year's Day. January 1, 1970 was a Thursday. */
+  const free = (x) => {
+    const date = new Date(x * DYNAMIS_DAY_MS);
+    const key = `${date.getUTCMonth() + 1}-${date.getUTCDate()}`;
+    return [0, 6].includes((x + 4) % 7) || ["12-25", "12-26", "1-1"].includes(key);
+  };
+  /** The trip of a day, as [leaves, comes back] in minutes, or null. */
+  const trip = (x) => {
+    const quiet = free(x);
+    if (!work && (!quiet || winter)) return null;
+    if (!quiet && chance(x, 1) < 0.8) return work.map((hour, i) => hour * 60 - 12 + 24 * chance(x, 2 + i));
+    const start = (quiet ? 620 : 780) + 120 * chance(x, 5);
+    return [start, start + 50 + 150 * chance(x, 6)];
+  };
+  const [from, to] = trip(day) || [Infinity, Infinity];
+  const [hour, long] = charge;
+  /** The charge that belongs to a day, in minutes of today: the cable goes in, the start, the end, and the cable out. */
+  const turn = (x) => {
+    const found = trip(x);
+    const ready = (found ? found[1] : 780) + 8;
+    // A start at night is after midnight, so on the next day.
+    let start = hour === null ? ready : hour * 60 - 12 + 24 * chance(x, 13);
+    while (start < ready) start += 1440;
+    const end = start + (found ? long : 1.5) * 60 * (0.85 + 0.3 * chance(x, 8));
+    const into = start - (hour === null ? 0 : 15 + 30 * chance(x, 12));
+    return [into, start, end, end + 15 + 30 * chance(x, 14)].map((v) => v + (x - day) * 1440);
+  };
+  const now = [turn(day - 1), turn(day)].find(([into, , , out]) => t >= into && t < out);
+  const away = t >= from && t < to;
+  const plugged = !!now && !away && !(t >= from - 8 && t < from);
+  return {
+    away,
+    // The lights are on just before it leaves and just after it came back.
+    lights: (t >= from - 6 && t < from) || (t >= to && t < to + 6),
+    plugged,
+    charging: plugged && t >= now[1] && t < now[2],
+  };
+}
+
+/** The vehicle of a home with its charger, for what it does now. `dark` is whether the sun is down. */
+function dynamisVehicle(home, { away, lights, plugged, charging }, dark) {
+  const v = DYNAMIS_VEHICLES[DYNAMIS_VEHICLE_OF[home]];
+  const boat = home === "houseboat";
+  const on = lights && dark;
+  // The charger stands behind the vehicle, and for the boat on the quay. Every vehicle moves along x until the space
+  // between the two is the same in the picture, whatever its length is.
+  const [x, y] = boat ? [84, -244] : [170, -244];
+  const move = x + 8 - y + 13 - v.left;
+  const nose = v.nose + move;
+  const light = [[nose + 1, -270], [nose + 1, -242], [nose + 90, -222], [nose + 90, -290]]; // prettier-ignore
+  const place = `${(move * DYNAMIS_COS).toFixed(1)} ${(move * DYNAMIS_SIN).toFixed(1)}`;
+  const body = away
+    ? ""
+    : `${on && !boat ? dynamisShape(light, "headlight") : ""}<g class="vehicle" style="--paint:${v.color}" ` +
+      `transform="translate(${place})">${v.draw(on ? "lamp" : "lamp rest")}</g>`;
+  const [ax, ay] = dynamisIso(x + 7, y + 4, 24);
+  // The cable hangs at the charger, or goes to the vehicle.
+  const [bx, by] = plugged ? dynamisIso(v.plug[0] + move, v.plug[1], v.plug[2]) : dynamisIso(x + 8, y + 7, 9);
+  const cable = plugged
+    ? `Q${((ax + bx) / 2 + 3).toFixed(1)} ${(Math.max(ay, by) + 12).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`
+    : `q7 16 1 ${(by - ay).toFixed(1)}q-5 -4 -1 -11`;
+  const sign = [[x + 1.5, 25], [x + 6.5, 25], [x + 6.5, 30], [x + 1.5, 30]].map(([a, z]) => [a, y +
+    8, z]); // prettier-ignore
+  return (
+    `${body}${dynamisBlock(x, y, 0, x + 8, y + 8, 34)}` +
+    `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}${cable}" class="cable"/>` +
+    dynamisShape(sign, charging ? "ready busy" : plugged ? "ready" : "ready rest")
+  );
 }
 
 // --- src/card/holidays.js ---
@@ -6237,8 +7155,8 @@ const DYNAMIS_DECORATIONS = (() => {
     );
   };
 
-  /** A Christmas tree with lights and some snow. */
-  const tree = () => {
+  /** A Christmas tree with lights and some snow. At the houseboat it stands on the other side, because its boat is here. */
+  const tree = (home) => {
     const layer = ([w, low, high]) => {
       const half = low - (low - high) * 0.45;
       return (
@@ -6260,8 +7178,7 @@ const DYNAMIS_DECORATIONS = (() => {
       )
       .join(""); // prettier-ignore
     return stand(
-      140,
-      -226,
+      ...(home.water ? [-36, -228] : [140, -226]),
       `${shade(24, 9)}<path d="M-4 0V-12H4V0Z" fill="#6f5640"/>` +
         `${[[26, -10, -42], [21, -32, -62], [15, -52, -80]].map(layer).join("")}${lamps}` +
         `<path d="${STAR}" transform="translate(0 -83) scale(.88)" fill="#ffd60a"/>`,
@@ -6333,7 +7250,7 @@ const DYNAMIS_DECORATIONS = (() => {
       stem(`M${x} 0V${-h}M${x} ${(-h * 0.35).toFixed(1)}q5 -3 6 -8`) +
       `<path d="M${x - 5} ${-h - 7}L${x - 2.4} ${-h - 3}L${x} ${-h - 8}L${x + 2.4} ${-h - 3}L${x + 5} ${-h - 7}V${-h}A5 5 0 0 ` +
       `1 ${x - 5} ${-h}Z" fill="${color}"/>`;
-    const bed = [104, 122, 140, 158].map((x, i) =>
+    const bed = [88, 106, 124, 142].map((x, i) =>
       stand(x, -236, [-7, 0, 7].map((dx, k) => tulip(dx, 13 + ((i + k) % 3) * 4, colors[(i + k) % 5])).join(""), 1.05),
     );
     const bunch = [[-9, -22, 0], [0, -28, 2], [9, -22, 1], [-4, -18, 3], [5, -17, 4]].map(
@@ -6546,9 +7463,10 @@ const DYNAMIS_DECORATIONS = (() => {
         : look === "fireworks" || look === "rockets"
           ? fireworks(x + w, look === "fireworks")
           : "",
-    /** Around the home, and the snow in front of it. The battery stands in front of this, so its values stay readable. */
-    front: (look, home, [x, y, w, h]) =>
-      (around[look] ? around[look](home) : "") + (look === "snow" ? snow(x, y, w, h, 34, 71) : ""),
+    /** Around the home. */
+    front: (look, home) => (around[look] ? around[look](home) : ""),
+    /** The snow in front of the home. The battery stands in front of this, so its values stay readable. */
+    air: (look, [x, y, w, h]) => (look === "snow" ? snow(x, y, w, h, 34, 71) : ""),
     /** The grass, for a home on land. */
     lawn: (season) => shape([[-160, -446], [250, -446], [250, -224], [-160, -224]], `lawn-${season}`), // prettier-ignore
   };
@@ -6556,7 +7474,7 @@ const DYNAMIS_DECORATIONS = (() => {
 
 // --- src/card/wall.js ---
 
-// The wall display: the picture of the battery (see card/scene.js) with the charge, five values with their line of today,
+// The wall display: the picture of the battery (see card/scene.js) with the charge, six values with their line of today,
 // and the clock. It has no buttons. On a small or a high screen, the values stand below the picture. Mixed into
 // DynamisCard (see card/assemble.js).
 
@@ -6645,38 +7563,51 @@ class DynamisCardWall {
 
   /** What the picture shows, in words. */
   _wallWords(m) {
+    const b = this._bypass(m);
     const flows = [
       ["solar", m.pv],
       ["from_grid", m.acIn],
       ["from_battery", m.discharge],
       ["to_battery", m.charge],
       ["to_home", m.acOut],
-      ["t_bypass", m.bypass],
+      ["t_bypass", b.w],
     ].filter(([, w]) => this._flows(w));
     const packs = m.packs.map((p) => `${this._packShort(p)} ${this._num(p.soc)} %`);
-    return [...flows.map(([name, w]) => `${this._th(name)} ${this._num(Math.abs(w))} W`), ...packs].join(", ");
+    const bypass = b.off ? this._stateHtml("Disabled") : b.odd || b.text;
+    return [
+      ...flows.map(([name, w]) => `${this._th(name)} ${this._num(Math.abs(w))} W`),
+      ...(bypass ? [`${this._th("t_bypass")}: ${bypass}`] : []),
+      ...(b.cut ? [`${this._th("grid")}: ${this._th("no_flow")}`] : []),
+      ...packs,
+    ].join(", ");
   }
 
   /** The values of the parts, below the picture on a narrow card. */
   _wallValues(m) {
-    const watt = (w) => (w === null ? "–" : `${this._num(Math.abs(w))} W`);
-    const cell = (name, value, more, on, color) =>
-      `<div class="val"><span class="soft"><i class="on"${on ? ` style="--c:var(--${color})"` : ""}></i>${name}</span>` +
+    const cell = (name, value, more, on, color, look = "") =>
+      `<div class="val${look}"><span class="soft"><i class="on"${on ? ` style="--c:var(--${color})"` : ""}></i>${name}</span>` +
       `<b>${value}</b><small>${more || "&nbsp;"}</small></div>`;
-    const power = (name, w, more, color) => cell(this._th(name), watt(w), more, this._flows(w), color);
+    const power = (name, w, more, color) => cell(this._th(name), this._watt(w), more, this._flows(w), color);
     const inputs = m.mppt.map((x, i) => {
       const [value, more] = this._inputTexts(x, i);
       const none = this._noPanel(x, i);
       return cell(`MPPT ${x.n}`, value || "–", none ? this._stateHtml(x.event) : more, this._flows(x.power), "solar");
     });
     const inverter = this._inverter(m);
-    const [volt, hertz] = this._gridTexts();
-    const mode = this._txt("bypass_operating_mode");
+    const [volt, hertz] = this._gridTexts(m);
+    const b = this._bypass(m);
     const parts = [
       power("inverter", inverter.w, inverter.text, inverter.w > 0 ? "grid" : "home"),
       power("r_ac_output", m.acOut, volt, "home"),
-      power("grid", m.acIn, hertz, "grid"),
-      power("t_bypass", m.bypass, mode ? this._stateHtml(mode) : "", "home"),
+      power("grid", m.acIn, hertz || volt, "grid"),
+      cell(
+        this._th("t_bypass"),
+        this._watt(b.w),
+        b.odd || b.text,
+        b.flows,
+        b.color,
+        b.odd ? " odd" : b.off ? " idle" : "",
+      ),
     ];
     const packs = m.packs.map(
       (p) =>
@@ -6693,13 +7624,16 @@ class DynamisCardWall {
     return dynamisEsc(this._state(state));
   }
 
-  /** Five values with their line of today. Yesterday stands behind the charge. */
+  /** Six values with their line of today. Yesterday stands behind the charge. */
   _livesHtml(m) {
     const lines = (this._now24 && this._now24.lines) || {};
     const now = this._dayPart(Date.now());
     const color = m.state === "discharging" ? "home" : "green";
     const kwh = m.stored === null ? "–" : `${this._num(m.stored, 2)} kWh`;
-    const volt = m.packs[0].voltage;
+    // The voltage is the total of all packs, and the current their average, as in the traces of the battery.
+    const volt = this._total(m.packs.map((p) => p.voltage));
+    const amps = this._total(m.packs.map((p) => p.current));
+    const current = amps === null ? null : Math.abs(amps) / m.packs.length;
     const heat = this._val("transformer_temperature");
     const cell = (name, value, line) =>
       `<div class="live"><span class="soft">${name}</span><b>${value}</b>${line}</div>`;
@@ -6709,8 +7643,13 @@ class DynamisCardWall {
     return (
       cell(this._th("t_battery"), kwh, spark("soc", m.soc, "green", 0, 100, old)) +
       cell(this._th(m.state), watt(m.power), spark("power", m.power, color, 0)) +
-      cell(this._th("dc_voltage"), volt === null ? "–" : `${this._num(volt, 2)} V`, spark("volt", volt, "accent")) +
-      cell(this._th("loss"), watt(m.loss), spark("loss", m.loss, "label2", 0)) +
+      cell(this._th("c_voltage"), volt === null ? "–" : `${this._num(volt, 2)} V`, spark("volt", volt, "accent")) +
+      cell(
+        this._th("c_current"),
+        current === null ? "–" : `${this._num(current, 1)} A`,
+        spark("amps", current, color, 0),
+      ) +
+      cell(this._th("loss_short"), watt(m.loss), spark("loss", m.loss, "label2", 0)) +
       cell(
         this._th("r_transformer_temperature"),
         heat === null ? "–" : `${this._num(heat, 0)} °C`,
@@ -10226,6 +11165,8 @@ dynamisMix(
   DynamisCardSky,
   DynamisCardStreet,
   DynamisCardScene,
+  DynamisCardProportion,
+  DynamisCardBypass,
   DynamisCardHomes,
   DynamisCardHolidays,
   DynamisCardWall,
@@ -10305,10 +11246,13 @@ const DYNAMIS_ED_EN = {
     kiosk: "Use as wall display",
     show_clock: "Time",
     show_date: "Date",
+    real_size: "Size",
     home_type: "Home",
+    grid_type: "Grid",
+    grid_type_real_size: "Grid",
     roof_panels: "Solar panels on the roof",
     show_garden: "Garden",
-    show_car: "Electric car",
+    show_car: "Electric vehicle",
     light_at_night: "Light only at night",
     show_neighbors: "Lights of the neighbors",
     holidays: "Holidays",
@@ -10373,10 +11317,15 @@ const DYNAMIS_ED_EN = {
       "The battery in 3D, without buttons, on a screen of about 8 inches or larger. A smaller screen shows the views.",
     show_clock: "The time at the bottom right.",
     show_date: "The date below the time.",
+    real_size:
+      "In proportion, the battery and the solar panels have their real size, and the values of the battery stand in a list. Each size keeps its own grid.",
     home_type: "The building in the picture. Only your home follows the power.",
+    grid_type: "How the grid looks in the picture.",
+    grid_type_real_size: "The masts next to a station stand behind the home.",
     roof_panels: "In place of panels on the ground.",
-    show_garden: "Trees and grass that change with the season.",
-    show_car: "With a charging station. It does not show whether a car charges.",
+    show_garden: "Trees and grass that change with the season, and bushes.",
+    show_car:
+      "One that fits your home, with a charging station. A simulation with its own times to leave and to charge. It knows nothing about your real vehicle.",
     light_at_night: "Off: the windows have light when power goes to the home.",
     show_neighbors: "A simulation, for a building with more homes. It knows nothing about real neighbors.",
     holidays: "Decorations around the home, with motion or as a still picture.",
@@ -10427,6 +11376,15 @@ const DYNAMIS_ED_EN = {
     apartment: "Apartment building",
     apartment_luxury: "Luxury apartments",
     penthouse: "Penthouse",
+    // The two choices of `real_size`.
+    false: "Large battery",
+    true: "Everything in proportion",
+    lattice: "Lattice mast",
+    wintrack: "Wintrack mast",
+    pole: "Wooden pole",
+    station: "Transformer station",
+    station_lattice: "Station with lattice masts",
+    station_wintrack: "Station with Wintrack masts",
     animated: "With motion",
     still: "Still picture",
     off: "Off",
@@ -10496,7 +11454,7 @@ const DYNAMIS_ED_EN = {
     dashboard: ["Dashboard", "The street and the tiles"],
     traces: ["Traces", "Periods, charts, and their look"],
     limits: ["Warnings", "When a value turns orange"],
-    wall: ["Wall display", "The home, the lights, and the clock"],
+    wall: ["Wall display", "The picture, the home, and the grid"],
     holidays: ["Holidays", "Decorations on the wall display"],
   },
   group: {
@@ -10515,7 +11473,9 @@ const DYNAMIS_ED_EN = {
     cells: "Cells, charge, and health",
     heat: "Temperature",
     screen: "Screen",
+    picture: "Picture",
     home: "Your home",
+    grid: "Grid",
     around: "Around the home",
     lights: "Lights",
     motion: "Decorations",
@@ -10595,10 +11555,13 @@ const DYNAMIS_ED_NL = {
     kiosk: "Gebruik als wandscherm",
     show_clock: "Tijd",
     show_date: "Datum",
+    real_size: "Formaat",
     home_type: "Woning",
+    grid_type: "Stroomnet",
+    grid_type_real_size: "Stroomnet",
     roof_panels: "Zonnepanelen op het dak",
     show_garden: "Tuin",
-    show_car: "Elektrische auto",
+    show_car: "Elektrisch voertuig",
     light_at_night: "Alleen licht als het donker is",
     show_neighbors: "Lampen van de buren",
     holidays: "Feestdagen",
@@ -10662,10 +11625,15 @@ const DYNAMIS_ED_NL = {
       "De accu in 3D, zonder knoppen, op een scherm van ongeveer 8 inch of groter. Een kleiner scherm toont de weergaven.",
     show_clock: "De tijd rechtsonder.",
     show_date: "De datum onder de tijd.",
+    real_size:
+      "In verhouding hebben de accu en de zonnepanelen hun echte formaat, en staan de waarden van de accu in een lijst. Elk formaat onthoudt zijn eigen stroomnet.",
     home_type: "Het gebouw in het beeld. Alleen jouw woning volgt het vermogen.",
+    grid_type: "Hoe het stroomnet eruitziet in het beeld.",
+    grid_type_real_size: "De masten bij een huisje staan achter de woning.",
     roof_panels: "In plaats van panelen op de grond.",
-    show_garden: "Bomen en gras die veranderen met het seizoen.",
-    show_car: "Met een laadpaal. Toont niet of er een auto laadt.",
+    show_garden: "Bomen en gras die veranderen met het seizoen, en struiken.",
+    show_car:
+      "Passend bij je woning, met een laadpaal. Een simulatie met eigen tijden om te rijden en te laden. Weet niets van je echte voertuig.",
     light_at_night: "Uit: de ramen zijn verlicht als er vermogen naar huis gaat.",
     show_neighbors: "Een simulatie, voor een gebouw met meer woningen. Weet niets van echte buren.",
     holidays: "Versiering rond de woning, bewegend of als stil beeld.",
@@ -10716,6 +11684,15 @@ const DYNAMIS_ED_NL = {
     apartment: "Appartementencomplex",
     apartment_luxury: "Luxe appartementen",
     penthouse: "Penthouse",
+    // The two choices of `real_size`.
+    false: "Grote accu",
+    true: "Alles in verhouding",
+    lattice: "Vakwerkmast",
+    wintrack: "Wintrackmast",
+    pole: "Houten paal",
+    station: "Transformator\u00adhuisje",
+    station_lattice: "Huisje met vakwerk\u00admasten",
+    station_wintrack: "Huisje met Wintrack\u00admasten",
     animated: "Bewegend",
     still: "Stil beeld",
     off: "Uit",
@@ -10785,7 +11762,7 @@ const DYNAMIS_ED_NL = {
     dashboard: ["Dashboard", "De straat en de tegels"],
     traces: ["Verloop", "Periodes, grafieken en hun uiterlijk"],
     limits: ["Waarschuwingen", "Wanneer een waarde oranje wordt"],
-    wall: ["Wandscherm", "De woning, de lampen en de klok"],
+    wall: ["Wandscherm", "Het beeld, de woning en het stroomnet"],
     holidays: ["Feestdagen", "Versiering op het wandscherm"],
   },
   group: {
@@ -10804,7 +11781,9 @@ const DYNAMIS_ED_NL = {
     cells: "Cellen, lading en gezondheid",
     heat: "Temperatuur",
     screen: "Scherm",
+    picture: "Beeld",
     home: "Jouw woning",
+    grid: "Stroomnet",
     around: "Rond de woning",
     lights: "Lampen",
     motion: "Versiering",
@@ -10844,7 +11823,7 @@ const DYNAMIS_ED = {
 /**
  * The pages in the order in which somebody sets up the card. A row has the name of its option `k` and a type `t`:
  * - `bool` is a switch, `seg` a few choices next to each other, `select` a list, and `range` a slider for a percentage;
- * - `text` and `num` are fields, `homes` is a list with pictures, and `set` is a switch for every name of a list.
+ * - `text` and `num` are fields, `pictures` is a list with pictures, and `set` is a switch for every name of a list.
  *
  * A row with `dep` only shows while that option is on, or while it has one of the values `is`. It stands a little to the
  * right, below the option that it belongs to; with `apart` it is a row of its own.
@@ -11009,7 +11988,16 @@ const DYNAMIS_PAGES = [
           { k: "pixel_shift", t: "bool" },
         ],
       },
-      { id: "home", rows: [{ k: "home_type", t: "homes", o: Object.keys(DYNAMIS_HOMES) }] },
+      { id: "picture", rows: [{ k: "real_size", t: "pictures", o: ["false", "true"] }] },
+      { id: "home", rows: [{ k: "home_type", t: "pictures", o: Object.keys(DYNAMIS_HOMES) }] },
+      {
+        id: "grid",
+        rows: [
+          // Each size has its own grid.
+          { k: "grid_type", t: "pictures", o: DYNAMIS_GRIDS_NEAR, dep: "real_size", is: ["false"], apart: true },
+          { k: "grid_type_real_size", t: "pictures", o: Object.keys(DYNAMIS_GRIDS), dep: "real_size", apart: true },
+        ],
+      },
       {
         id: "around",
         rows: [
@@ -11046,6 +12034,37 @@ const DYNAMIS_PAGES = [
 const DYNAMIS_ROWS = Object.fromEntries(
   DYNAMIS_PAGES.flatMap((page) => page.groups.flatMap((group) => group.rows.map((row) => [row.k, row]))),
 );
+
+/** The pictures of the two sizes of the wall display: a part of the picture, and what is in it. */
+function dynamisSizePicture(real, home) {
+  const four = (get) => [0, 1, 2, 3].map(get).join("");
+  const level = (x1, x2, y, z) => `<path d="${dynamisWay([x1, y, z], [x1 + (x2 - x1) * 0.75, y, z])}" class="level"/>`;
+  const panel = (x, y, w, d, z) =>
+    dynamisShape([[x, y, z], [x + w, y, z], [x + w, y + d, z * 0.16], [x, y + d, z * 0.16]], "glass on"); // prettier-ignore
+  const html = real
+    ? four((i) => panel(dynamisRealPanelX(i), -160, 27, 32, 25)) +
+      `<g class="tiny">${four((i) => {
+        const z = i * DYNAMIS_MODULE;
+        return dynamisBlock(36, -216.4, z, 46, -211.6, z + 5.7) + level(37, 45, -211.6, z + 2.6);
+      })}</g>`
+    : four(
+        (i) => dynamisBlock(-100, -56, i * 54, 100, 56, i * 54 + 51) + (i < 3 ? level(-86, 86, 56, i * 54 + 20) : ""),
+      ) +
+      panel(dynamisPanelX(2), 128, 84, 86, 78) +
+      panel(dynamisPanelX(3), 128, 84, 86, 78);
+  return [real ? "500 24 660 420" : "262 36 880 560", `${home}<g class="thin">${html}</g>`];
+}
+
+/** The picture of a kind of the grid. The masts behind the home stand behind the station here. */
+function dynamisGridPicture(name) {
+  const { line } = DYNAMIS_GRIDS[name];
+  const masts = line ? [[-57, -77], [6, -140]].map(([x, y]) => DYNAMIS_MASTS[line](x, y, 92)) : []; // prettier-ignore
+  return [
+    // A station is smaller than a mast, so its picture is closer.
+    name === "station" ? "631 368 136 114" : "594 280 210 176",
+    `<g class="behind">${masts.join("")}</g>${dynamisGrid(name, 41, -41, 1, 150, false, false)}`,
+  ];
+}
 
 /** The icons of the pages, in the style of DYNAMIS_ICONS. */
 const DYNAMIS_PAGE_ICONS = {
@@ -11106,22 +12125,22 @@ h2{flex:1;margin:0;font-size:1.25rem;font-weight:600}h2[tabindex]:focus-visible{
 .ed .seg button{min-width:0;min-height:38px;padding:0 4px;font-size:var(--t-foot);line-height:1.2;white-space:normal}
 .seg.free{grid-auto-columns:auto}.seg.free .th{display:none}
 .ed .seg.free button{padding:0 8px}.seg.free button[aria-checked="true"]{background:var(--thumb);box-shadow:0 1px 3px rgba(0,0,0,.22)}
-.homes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.homes button{display:flex;flex-direction:column;gap:6px;padding:0;border:0;border-radius:12px;background:none;color:var(--label);
+.pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pics.two.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pics button{display:flex;flex-direction:column;gap:6px;padding:0;border:0;border-radius:12px;background:none;color:var(--label);
   font:inherit;font-size:.8125rem;line-height:1.25;text-align:center;cursor:pointer}
-.homes .scene{display:block;width:100%;height:auto;border:2px solid transparent;border-radius:12px;
+.pics .scene{display:block;width:100%;height:auto;border:2px solid transparent;border-radius:12px;
   background:radial-gradient(120% 100% at 50% 40%,var(--w-pool),var(--w-rim))}
-.homes button>span{padding:0 2px 4px;hyphens:auto;overflow-wrap:anywhere}
-.homes button[aria-checked="true"]{font-weight:600}.homes button[aria-checked="true"] .scene{border-color:var(--accent)}
+.pics button>span{padding:0 2px 4px;hyphens:auto;overflow-wrap:anywhere}
+.pics button[aria-checked="true"]{font-weight:600}.pics button[aria-checked="true"] .scene{border-color:var(--accent)}
 .all{display:flex;gap:18px}.all button{min-height:44px;padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
 .big{width:100%;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--fill);color:var(--label);
   font:inherit;font-size:var(--t-foot);font-weight:600;cursor:pointer}
 .foot{padding:4px 16px 0;text-align:center;font-size:.75rem;color:var(--label2)}
 @container (max-width:340px){.ed .seg button{padding:0 1px;font-size:.75rem}}
-@container (min-width:560px){.homes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container (min-width:560px){.pics{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (pointer:coarse){.ed .seg button{min-height:44px}}
 @media (prefers-contrast:more){.list.list>*+*{border-top-color:var(--label2)}.list{box-shadow:inset 0 0 0 1px var(--label2)}}
-@media (forced-colors:active){.seg.free button[aria-checked="true"],.homes button[aria-checked="true"]{outline:2px solid Highlight}
+@media (forced-colors:active){.seg.free button[aria-checked="true"],.pics button[aria-checked="true"]{outline:2px solid Highlight}
   .list,.back,.big,.find{border:1px solid CanvasText}}
 `;
 
@@ -11195,11 +12214,11 @@ class DynamisCardEditorPages {
   /** The frame, once. `_render` fills it and changes only what is different, so a field keeps its focus. */
   _build() {
     this._built = true;
-    // The pictures of the homes are always dark, as a wall display is.
+    // The pictures are always dark, as a wall display is.
     const colors = { ...DYNAMIS_TOK_WALL.dark, ...DYNAMIS_TOK_OUTSIDE.dark };
     const night = Object.entries(colors).map(([name, color]) => `--${name}:${color}`);
     this.shadowRoot.innerHTML =
-      `<style id="tok"></style><style>${DYNAMIS_EDITOR_CSS}.homes{${night.join(";")}}</style>` +
+      `<style id="tok"></style><style>${DYNAMIS_EDITOR_CSS}.pics{${night.join(";")}}</style>` +
       `<div class="ed" id="ed"></div>`;
     this._applyScheme();
     this._wire(this.shadowRoot);
@@ -11282,7 +12301,8 @@ class DynamisCardEditorPages {
 
   /** True when the texts hold every word of the search. */
   _fits(...texts) {
-    const all = texts.flat().join(" ").toLowerCase();
+    // A long name has places where it can break, which nobody types.
+    const all = texts.flat().join(" ").replaceAll("\u00ad", "").toLowerCase();
     return this._find
       .toLowerCase()
       .split(/\s+/)
@@ -11292,7 +12312,7 @@ class DynamisCardEditorPages {
 
   /**
    * The rows that fit the search, by their page. A row that needs another option gives way to that option while it is
-   * off. A list only shows the names that fit, and the pictures of the homes stay on their own page.
+   * off. A list only shows the names that fit, and the pictures stay on their own page.
    */
   _foundHtml() {
     const groups = DYNAMIS_PAGES.map((page) => {
@@ -11303,11 +12323,11 @@ class DynamisCardEditorPages {
           const names = this._names(row).map(({ name, part }) => `${part} ${name}`);
           const about = [this._e("label", row.k), this._e("hint", row.k) || "", title, this._e("group", group.id)];
           if (!this._fits(...about, ...names)) continue;
-          if (row.t === "homes") rows.set(row.k, this._linkHtml(page));
+          if (row.t === "pictures") rows.set(row.k, this._linkHtml(page));
           else {
             let show = row;
             while (this._idle(show)) show = DYNAMIS_ROWS[show.dep];
-            if (show.t === "homes") rows.set(show.k, this._linkHtml(page));
+            if (show.t === "pictures") rows.set(show.k, this._linkHtml(page));
             else
               rows.set(
                 show.k,
@@ -11386,10 +12406,10 @@ class DynamisCardEditorForm {
           `<span class="th"></span>${list.map((o) => radio(o, name(o))).join("")}</div>`
         );
       }
-      case "homes":
+      case "pictures":
         return (
-          `<div class="homes" role="radiogroup" ${about} data-g="${r.k}">` +
-          `${r.o.map((o) => radio(o, `${this._homeHtml(o)}<span>${name(o)}</span>`)).join("")}</div>`
+          `<div class="pics${r.o.length === 2 ? " two" : ""}" role="radiogroup" ${about} data-g="${r.k}">` +
+          `${r.o.map((o) => radio(o, `${this._pictureHtml(r.k, o)}<span>${name(o)}</span>`)).join("")}</div>`
         );
       case "select":
         return (
@@ -11418,13 +12438,16 @@ class DynamisCardEditorForm {
     );
   }
 
-  /** The picture of a home, drawn with the same code as on the wall display. */
-  _homeHtml(name) {
-    const home = DYNAMIS_HOMES[name];
-    return (
-      `<svg class="scene" viewBox="${DYNAMIS_HOME_BOX}" aria-hidden="true">` +
-      `${home.draw("pane on", () => "pane")}</svg>`
-    );
+  /** The picture of a choice, drawn with the same code as on the wall display. */
+  _pictureHtml(key, name) {
+    const home = (type) => DYNAMIS_HOMES[type].draw("pane on", () => "pane");
+    const [box, html] =
+      key === "home_type"
+        ? [DYNAMIS_HOME_BOX, home(name)]
+        : key === "real_size"
+          ? dynamisSizePicture(name === "true", home(this._val("home_type")))
+          : dynamisGridPicture(name);
+    return `<svg class="scene" viewBox="${box}" aria-hidden="true">${html}</svg>`;
   }
 
   /** The names of a list, as `{ o, name, part }`. The charts stand in the parts of the traces. */
@@ -11532,7 +12555,9 @@ class DynamisCardEditorSync {
   }
 
   /** Saves an option. A default is not saved, so the config only has what the user changed. */
-  _set(key, val) {
+  _set(key, value) {
+    // The pictures of a switch give a text.
+    const val = typeof DYNAMIS_DEFAULTS[key] === "boolean" ? String(value) === "true" : value;
     const c = { ...this._config };
     if (val === undefined || val === "" || String(val) === String(DYNAMIS_DEFAULTS[key])) delete c[key];
     else c[key] = val;

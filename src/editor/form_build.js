@@ -37,10 +37,10 @@ class DynamisCardEditorForm {
           `<span class="th"></span>${list.map((o) => radio(o, name(o))).join("")}</div>`
         );
       }
-      case "homes":
+      case "pictures":
         return (
-          `<div class="homes" role="radiogroup" ${about} data-g="${r.k}">` +
-          `${r.o.map((o) => radio(o, `${this._homeHtml(o)}<span>${name(o)}</span>`)).join("")}</div>`
+          `<div class="pics${r.o.length === 2 ? " two" : ""}" role="radiogroup" ${about} data-g="${r.k}">` +
+          `${r.o.map((o) => radio(o, `${this._pictureHtml(r.k, o)}<span>${name(o)}</span>`)).join("")}</div>`
         );
       case "select":
         return (
@@ -69,13 +69,16 @@ class DynamisCardEditorForm {
     );
   }
 
-  /** The picture of a home, drawn with the same code as on the wall display. */
-  _homeHtml(name) {
-    const home = DYNAMIS_HOMES[name];
-    return (
-      `<svg class="scene" viewBox="${DYNAMIS_HOME_BOX}" aria-hidden="true">` +
-      `${home.draw("pane on", () => "pane")}</svg>`
-    );
+  /** The picture of a choice, drawn with the same code as on the wall display. */
+  _pictureHtml(key, name) {
+    const home = (type) => DYNAMIS_HOMES[type].draw("pane on", () => "pane");
+    const [box, html] =
+      key === "home_type"
+        ? [DYNAMIS_HOME_BOX, home(name)]
+        : key === "real_size"
+          ? dynamisSizePicture(name === "true", home(this._val("home_type")))
+          : dynamisGridPicture(name);
+    return `<svg class="scene" viewBox="${box}" aria-hidden="true">${html}</svg>`;
   }
 
   /** The names of a list, as `{ o, name, part }`. The charts stand in the parts of the traces. */

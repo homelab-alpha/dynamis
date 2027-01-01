@@ -24,6 +24,23 @@ function dynamisShadow(x1, y1, x2, y2) {
   const flat = `matrix(${DYNAMIS_COS} ${DYNAMIS_SIN} ${-DYNAMIS_COS} ${DYNAMIS_SIN} ${place})`;
   return `<ellipse transform="${flat}" rx="${(x2 - x1) * 0.72}" ry="${(y2 - y1) * 0.72}" fill="url(#w-shade)"/>`;
 }
+/**
+ * A line over the floor through two or three points, with a round turn. `far` is its length up to the end. A line that
+ * joins another one has a `branch`: the part up to the end of its turn.
+ */
+function dynamisLane(points, round) {
+  const [a, b, c] = points.map(([x, y]) => dynamisIso(x, y));
+  const far = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
+  const text = (p) => p.map((v) => v.toFixed(1)).join(" ");
+  if (!c) return { d: `M${text(a)}L${text(b)}`, far: far(a, b) };
+  const turn = Math.min(round, far(a, b) * 0.8, far(b, c) * 0.8);
+  const toward = (p, q) => p.map((v, k) => v + ((q[k] - v) * turn) / far(p, q));
+  const [from, to] = [toward(b, a), toward(b, c)];
+  const branch = `M${text(a)}L${text(from)}Q${text(b)} ${text(to)}`;
+  // The length of the turn is between the straight line and the two sides of the corner.
+  const curve = (2 * far(from, to) + 2 * turn) / 3;
+  return { d: `${branch}L${text(c)}`, branch, far: far(a, from) + curve + far(to, c) };
+}
 /** The line y of the front of the home. */
 const DYNAMIS_FRONT = -288;
 /** The place of a solar panel on the floor, for the inputs 0 to 3. */
@@ -38,25 +55,53 @@ class DynamisCardScene {
   _scene(m, names, part) {
     const [left, , wide] = part;
     const c = this._config;
-    const busy = (w) => this._flows(w);
     const outside = this._outside();
     const feast = this._feast(outside);
     const home = this._home();
-    const { behind, front, lawn } = DYNAMIS_DECORATIONS;
+    const { behind, front, air, lawn } = DYNAMIS_DECORATIONS;
     const feasts = (html) => `<g class="${c.holidays === "still" ? "feast still" : "feast"}">${html}</g>`;
     let grid = "";
     for (let i = -720; i <= 720; i += 60) grid += dynamisWay([i, -720], [i, 720]) + dynamisWay([-720, i], [720, i]);
-    const panels = c.roof_panels ? [] : m.mppt.map((x, i) => this._panelHtml(i, busy(x.power), this._noPanel(x, i)));
+    const real = c.real_size;
+    const { x, y, z } = DYNAMIS_REAL;
+    const place = `<g${real ? ` transform="translate(${x} ${y}) scale(${z})"` : ""}>`;
+    const { line } = DYNAMIS_GRIDS[this._gridLook()];
+    // The children walk a bit further back when the small battery stands on their way.
+    const walk = real && ["kings", "lanterns"].includes(feast);
+    const around = walk ? `<g transform="translate(-48 -27)">${front(feast, home)}</g>` : front(feast, home);
     return (
       `<defs><radialGradient id="w-fade"><stop offset=".2" stop-color="#fff"/><stop offset="1" stop-color="#fff" ` +
       `stop-opacity="0"/></radialGradient><radialGradient id="w-shade"><stop offset=".45" stop-opacity=".34"/>` +
       `<stop offset="1" stop-opacity="0"/></radialGradient><mask id="w-floor"><ellipse cx="628" cy="440" rx="640" ` +
       `ry="300" fill="url(#w-fade)"/></mask></defs><path d="${grid}" class="floor" mask="url(#w-floor)"/>` +
-      `${feasts(behind(feast, part))}<g>${c.show_garden && !home.water && feast !== "snow" ? lawn(outside.season) : ""}</g>` +
-      `<g>${this._lightsHtml(m)}</g><g class="${feast === "snow" ? "home snowy" : "home"}">${this._homeHtml(m, outside)}</g>` +
-      `${feasts(front(feast, home, part))}<g>${this._towerHtml(m)}</g><g>${panels.join("")}</g>` +
-      `<g>${this._mastHtml(busy(m.acIn))}${this._socketHtml()}</g>` +
-      (names ? `<g>${this._namesHtml(m, left, left + wide)}</g>` : "")
+      `${feasts(behind(feast, part))}${place}<g>${real && line ? dynamisHighVoltage(line) : ""}</g>` +
+      `<g>${c.show_garden && !home.water && feast !== "snow" ? lawn(outside.season) : ""}</g>` +
+      `<g class="lights${real ? " slim" : ""}">${real ? this._realLights(m) : this._lightsHtml(m)}</g>` +
+      `<g class="${feast === "snow" ? "home snowy" : "home"}">${this._homeHtml(m, outside)}</g>` +
+      `${feasts(around)}</g>${feasts(air(feast, part))}` +
+      `${place}${real ? this._realParts(m) : this._partsHtml(m)}</g>` +
+      (names ? `<g>${real ? this._realNames(m, left, left + wide) : this._namesHtml(m, left, left + wide)}</g>` : "")
+    );
+  }
+
+  /** The kind of the grid for the picture that shows: each of the two sizes has its own. */
+  _gridLook() {
+    return this._config[this._config.real_size ? "grid_type_real_size" : "grid_type"];
+  }
+
+  /** The battery, the solar panels, the grid, and the bypass around it. */
+  _partsHtml(m) {
+    const b = this._bypass(m);
+    const panels = this._config.roof_panels
+      ? []
+      : m.mppt.map((x, i) => this._panelHtml(i, this._flows(x.power), this._noPanel(x, i)));
+    const near = { edge: dynamisIso(52, 235)[0], side: -1, space: DYNAMIS_BYPASS_SPACE, floor: b.micro ? 595 : 592 };
+    // The bypass stands free from the battery and the solar panels, also with something next to it.
+    return (
+      `<g>${this._towerHtml(m)}</g><g>${panels.join("")}</g>` +
+      `<g>${dynamisGrid(this._gridLook(), 292, -10, 1.35, 190, this._flows(m.acIn), b.cut)}</g>` +
+      `<g>${dynamisShadow(52, 209, 92, 241)}${dynamisBlock(52, 205, 0, 88, 235, 46)}` +
+      `${this._socketHtml(b, [70, 235, 24], 1, false)}${this._thingHtml(b, near, [70, 235 + DYNAMIS_PLUG, 24], 1)}</g>`
     );
   }
 
@@ -69,32 +114,63 @@ class DynamisCardScene {
   /** The light on the floor, from the source of the power to where it goes. */
   _lightsHtml(m) {
     const x0 = (i) => dynamisPanelX(i) + 42;
+    const one = (...points) => [{ points }];
+    const b = this._bypass(m);
+    const socket = [[70, 56], [70, 206]]; // prettier-ignore
     // Panels on the roof have one line, from the home.
-    const solar = this._config.roof_panels
-      ? [this._lightHtml([[58, DYNAMIS_FRONT], [58, -56]], m.pv, "solar")]
-      : [
-          ...m.mppt.map((x, i) => this._lightHtml([[x0(i), 128], [x0(i), 0]], x.power, "solar")),
-          this._lightHtml([[x0(0), 0], [-100, 0]], m.pv, "solar"),
-        ]; // prettier-ignore
-    return [
-      ...solar,
-      this._lightHtml([[30, -56], [30, DYNAMIS_FRONT]], m.acOut, "home"),
-      this._lightHtml([[292, -10], [100, -10]], m.acIn, "grid"),
-      this._lightHtml([[52, 56], [52, 176]], m.bypass, "home"),
-    ].join(""); // prettier-ignore
+    const sun = this._config.roof_panels
+      ? one([58, DYNAMIS_FRONT], [58, -56])
+      : this._sunLanes(m, (i) => [[x0(i), 128], [x0(i), 0], [-100, 0]]); // prettier-ignore
+    return (
+      this._lightHtml(sun, m.pv, "solar") +
+      this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.acOut, "home") +
+      this._lightHtml(one([292, -10], [100, -10]), m.acIn, "grid") +
+      this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color)
+    );
   }
 
-  /** A line of light. It is thicker with more power, and it runs back with a negative power. Without power it is gray. */
-  _lightHtml(points, watt, color) {
-    const d = dynamisWay(...points);
-    const groove = `<path d="${d}" class="groove"/>`;
-    if (!this._flows(watt)) return `<g>${groove}</g>`;
-    const px = dynamisClamp(Math.abs(watt) / 220, 2.5, 7);
-    const line = (cls, w) => `<path d="${d}" class="${cls}" stroke-width="${w.toFixed(1)}"/>`;
+  /** The lines of the solar inputs. Only inputs with power have light, or all of them when their power is not known. */
+  _sunLanes(m, points) {
+    const known = m.mppt.some((x) => this._flows(x.power));
+    return m.mppt.map((x, i) => ({ on: !known || this._flows(x.power), points: points(i) }));
+  }
+
+  /**
+   * A line of light with a lane for each source, which all go to the same end. It has one thickness everywhere, which grows
+   * with the power, and the lights of all lanes move as one where they come together (see `_moveLight`). With a negative
+   * power the light runs back. Without power the line is gray.
+   */
+  _lightHtml(lanes, watt, color) {
+    const turn = this._config.real_size ? 10 : 24;
+    const list = lanes.map(({ on = true, points }) => ({
+      on,
+      ...dynamisLane(watt < 0 ? [...points].reverse() : points, turn),
+    }));
+    const groove = `<path d="${list.map((l) => l.d).join("")}" class="groove"/>`;
+    const lit = this._flows(watt) ? list.filter((l) => l.on) : [];
+    if (!lit.length) return `<g>${groove}</g>`;
+    const px = dynamisClamp(Math.abs(watt) / 220, 2.5, 7) * (this._config.real_size ? 0.6 : 1);
+    const line = (cls, w) =>
+      `<path d="${lit.map((l) => l.d).join("")}" class="${cls}" stroke-width="${w.toFixed(1)}"/>`;
+    // The first lane with light is the longest. The others stop where they meet it, so no light is there twice.
+    const run = (cls, ahead) =>
+      lit
+        .map(
+          ({ d, branch, far }, k) =>
+            `<path d="${(k && branch) || d}" class="${cls}" style="--o:${(ahead - far).toFixed(1)}px" ` +
+            `stroke-width="${(px * 0.7).toFixed(1)}"/>`,
+        )
+        .join("");
     return (
-      `<g style="--c:var(--${color})">${groove}${line("glow", px * 3.4)}${line("beam", px)}` +
-      `${line(watt > 0 ? "pulse" : "pulse back", Math.max(2.5, px * 0.8))}</g>`
+      `<g style="--c:var(--${color})">${groove}${line("glow wide", px * 3.6)}${line("glow", px * 2.1)}` +
+      `${line("beam", px)}${run("pulse tail", 26)}${run("pulse", 0)}</g>`
     );
+  }
+
+  /** All lights start at the same moment. A light that is new would otherwise run out of step with the others. */
+  _moveLight() {
+    for (const el of this._el.main.querySelectorAll(".scene .pulse"))
+      for (const motion of el.getAnimations ? el.getAnimations() : []) if (motion.startTime !== 0) motion.startTime = 0;
   }
 
   /** The battery: a tower with the inverter and the main unit on top of the packs. */
@@ -151,38 +227,26 @@ class DynamisCardScene {
     );
   }
 
-  /** The grid: a mast. */
-  _mastHtml(on) {
-    const [x, y] = [292, -10];
-    const corners = (z, r) => [[x - r, y - r, z], [x + r, y - r, z], [x + r, y + r, z], [x - r, y + r, z]]; // prettier-ignore
-    const [low, waist] = [corners(0, 17), corners(126, 6)];
-    const legs = low.map((p, k) => dynamisWay(p, waist[k], [x, y, 188]) + dynamisWay(p, waist[(k + 1) % 4]));
-    const arms = [[128, 46], [156, 34]].map(([z, r]) => dynamisWay([x, y - r, z], [x, y + r, z])); // prettier-ignore
-    const [cx, cy] = dynamisIso(x, y).map((v) => v.toFixed(1));
-    return (
-      `<g><ellipse cx="${cx}" cy="${cy}" rx="34" ry="17" class="${on ? "base on" : "base"}"/>` +
-      `<path d="${legs.join("")}${arms.join("")}" class="mast"/></g>`
-    );
-  }
-
-  /** The bypass: a post with a socket. */
-  _socketHtml() {
-    const pin = (x) => dynamisWay([x, 190, 28], [x, 190, 18]);
-    return `<g>${dynamisShadow(34, 164, 74, 196)}${dynamisBlock(34, 160, 0, 70, 190, 46)}<path d="${pin(46)}${pin(58)}" class="plug"/></g>`;
-  }
-
   /** What the inverter does with the power between the battery and the grid: the power, and a text. */
   _inverter(m) {
     const w = m.acIn === null || m.acOut === null ? null : m.acIn - m.acOut;
     return { w, text: this._th(!this._flows(w) ? "no_flow" : w > 0 ? "ac_dc" : "dc_ac") };
   }
 
-  /** The values next to the parts, between the left and the right side of the picture. */
-  _namesHtml(m, left, right) {
-    const watt = (w) => (w === null ? "–" : `${this._num(Math.abs(w))} W`);
-    const say = (x, y, name, value, more, end) =>
-      `<g class="${end ? "say end" : "say"}"><text x="${x}" y="${y}">${name}</text><text x="${x}" y="${y + 35}" ` +
-      `class="big">${value}</text>${more ? `<text x="${x}" y="${y + 58}">${more}</text>` : ""}</g>`;
+  _watt(w) {
+    return w === null ? "–" : `${this._num(Math.abs(w))} W`;
+  }
+
+  /** A value next to a part: its name, the value, and a second line. */
+  _say(x, y, name, value, more, look = "") {
+    return (
+      `<g class="say${look}"><text x="${x}" y="${y}">${name}</text><text x="${x}" y="${y + 35}" class="big">${value}</text>` +
+      `${more ? `<text x="${x}" y="${y + 58}">${more}</text>` : ""}</g>`
+    );
+  }
+
+  /** The solar power with its inputs. */
+  _solarNames(m, left) {
     const inputs = m.mppt.map((x, i) => {
       const y = 122 + i * 25;
       const [a, power, more] = [left + 40, ...this._inputTexts(x, i)];
@@ -192,17 +256,37 @@ class DynamisCardScene {
         `<text x="${a + 224}" y="${y}" class="volt">${more}</text></g>`
       );
     });
+    return this._say(left + 40, 52, this._th("solar"), this._watt(m.pv), "") + inputs.join("");
+  }
+
+  _outName(m, right) {
+    return this._say(right - 40, 52, this._th("r_ac_output"), this._watt(m.acOut), this._gridTexts(m)[0], " end");
+  }
+
+  _gridName(m, x, y) {
+    const more = this._gridTexts(m).filter(Boolean).join(", ");
+    return this._say(x.toFixed(1), y, this._th("grid"), this._watt(m.acIn), more, " end");
+  }
+
+  /** The bypass is dim while it is off, and orange with too much power. */
+  _bypassName(m, x, y) {
+    const b = this._bypass(m);
+    const look = b.odd ? " odd" : b.off ? " idle" : "";
+    return this._say(x.toFixed(1), y, this._th("t_bypass"), this._watt(b.w), b.odd || b.text, look);
+  }
+
+  /** The values next to the parts, between the left and the right side of the picture. */
+  _namesHtml(m, left, right) {
     const [tx, ty] = dynamisIso(-100, 56, m.packs.length * Math.min(54, 250 / m.packs.length) + 58);
     const inverter = this._inverter(m);
-    const [volt, hertz] = this._gridTexts();
     return (
-      `${say(left + 40, 52, this._th("solar"), watt(m.pv), "")}${inputs.join("")}` +
+      `${this._solarNames(m, left)}` +
       `<path d="M${tx.toFixed(1)} ${ty.toFixed(1)}V${Math.min(ty - 16, 92).toFixed(1)}H456" class="lead"/>` +
       `<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="3" class="spot"/>` +
-      say(446, 60, this._th("inverter"), watt(inverter.w), inverter.text, true) +
-      say(right - 40, 52, this._th("r_ac_output"), watt(m.acOut), volt, true) +
-      say(right - 40, 500, this._th("grid"), watt(m.acIn), [volt, hertz].filter(Boolean).join(", "), true) +
-      say((dynamisIso(52, 175)[0] + 44).toFixed(1), 590, this._th("t_bypass"), watt(m.bypass), "", false)
+      this._say(446, 60, this._th("inverter"), this._watt(inverter.w), inverter.text, " end") +
+      this._outName(m, right) +
+      this._gridName(m, right - 40, 500) +
+      this._bypassName(m, dynamisIso(88, 205)[0] + 16, 585)
     );
   }
 
@@ -216,8 +300,9 @@ class DynamisCardScene {
     ];
   }
 
-  /** The voltage and the frequency of the grid. An unknown value is empty. */
-  _gridTexts() {
+  /** The voltage and the frequency of the grid. An unknown value is empty. During a power cut it says so. */
+  _gridTexts(m) {
+    if (this._bypass(m).cut) return [this._th("no_flow"), ""];
     const [volt, hertz] = [this._val("grid_voltage"), this._val("grid_frequency")];
     return [volt === null ? "" : `${this._num(volt, 1)} V`, hertz === null ? "" : `${this._num(hertz, 2)} Hz`];
   }

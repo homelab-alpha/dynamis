@@ -3,7 +3,7 @@
 /**
  * The pages in the order in which somebody sets up the card. A row has the name of its option `k` and a type `t`:
  * - `bool` is a switch, `seg` a few choices next to each other, `select` a list, and `range` a slider for a percentage;
- * - `text` and `num` are fields, `homes` is a list with pictures, and `set` is a switch for every name of a list.
+ * - `text` and `num` are fields, `pictures` is a list with pictures, and `set` is a switch for every name of a list.
  *
  * A row with `dep` only shows while that option is on, or while it has one of the values `is`. It stands a little to the
  * right, below the option that it belongs to; with `apart` it is a row of its own.
@@ -168,7 +168,16 @@ const DYNAMIS_PAGES = [
           { k: "pixel_shift", t: "bool" },
         ],
       },
-      { id: "home", rows: [{ k: "home_type", t: "homes", o: Object.keys(DYNAMIS_HOMES) }] },
+      { id: "picture", rows: [{ k: "real_size", t: "pictures", o: ["false", "true"] }] },
+      { id: "home", rows: [{ k: "home_type", t: "pictures", o: Object.keys(DYNAMIS_HOMES) }] },
+      {
+        id: "grid",
+        rows: [
+          // Each size has its own grid.
+          { k: "grid_type", t: "pictures", o: DYNAMIS_GRIDS_NEAR, dep: "real_size", is: ["false"], apart: true },
+          { k: "grid_type_real_size", t: "pictures", o: Object.keys(DYNAMIS_GRIDS), dep: "real_size", apart: true },
+        ],
+      },
       {
         id: "around",
         rows: [
@@ -205,6 +214,37 @@ const DYNAMIS_PAGES = [
 const DYNAMIS_ROWS = Object.fromEntries(
   DYNAMIS_PAGES.flatMap((page) => page.groups.flatMap((group) => group.rows.map((row) => [row.k, row]))),
 );
+
+/** The pictures of the two sizes of the wall display: a part of the picture, and what is in it. */
+function dynamisSizePicture(real, home) {
+  const four = (get) => [0, 1, 2, 3].map(get).join("");
+  const level = (x1, x2, y, z) => `<path d="${dynamisWay([x1, y, z], [x1 + (x2 - x1) * 0.75, y, z])}" class="level"/>`;
+  const panel = (x, y, w, d, z) =>
+    dynamisShape([[x, y, z], [x + w, y, z], [x + w, y + d, z * 0.16], [x, y + d, z * 0.16]], "glass on"); // prettier-ignore
+  const html = real
+    ? four((i) => panel(dynamisRealPanelX(i), -160, 27, 32, 25)) +
+      `<g class="tiny">${four((i) => {
+        const z = i * DYNAMIS_MODULE;
+        return dynamisBlock(36, -216.4, z, 46, -211.6, z + 5.7) + level(37, 45, -211.6, z + 2.6);
+      })}</g>`
+    : four(
+        (i) => dynamisBlock(-100, -56, i * 54, 100, 56, i * 54 + 51) + (i < 3 ? level(-86, 86, 56, i * 54 + 20) : ""),
+      ) +
+      panel(dynamisPanelX(2), 128, 84, 86, 78) +
+      panel(dynamisPanelX(3), 128, 84, 86, 78);
+  return [real ? "500 24 660 420" : "262 36 880 560", `${home}<g class="thin">${html}</g>`];
+}
+
+/** The picture of a kind of the grid. The masts behind the home stand behind the station here. */
+function dynamisGridPicture(name) {
+  const { line } = DYNAMIS_GRIDS[name];
+  const masts = line ? [[-57, -77], [6, -140]].map(([x, y]) => DYNAMIS_MASTS[line](x, y, 92)) : []; // prettier-ignore
+  return [
+    // A station is smaller than a mast, so its picture is closer.
+    name === "station" ? "631 368 136 114" : "594 280 210 176",
+    `<g class="behind">${masts.join("")}</g>${dynamisGrid(name, 41, -41, 1, 150, false, false)}`,
+  ];
+}
 
 /** The icons of the pages, in the style of DYNAMIS_ICONS. */
 const DYNAMIS_PAGE_ICONS = {

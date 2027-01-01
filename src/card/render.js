@@ -79,6 +79,7 @@ class DynamisCardRender {
       });
       this._markChart();
     }
+    if (wall) this._moveLight();
     if (view === "api") this._syncSegs(this._el.main, this._apiChoice());
     // The keys and the help have no moment of the last change either, and a wall display has a clock.
     const at = ["wall", "api", "help"].includes(view) ? null : this._updated();

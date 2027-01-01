@@ -30,7 +30,11 @@ card/today.js
 card/sky.js
 card/street.js
 card/scene.js
+card/grid.js
+card/bypass.js
+card/proportion.js
 card/homes.js
+card/vehicles.js
 card/holidays.js
 card/decorations.js
 card/wall.js

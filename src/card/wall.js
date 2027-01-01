@@ -1,4 +1,4 @@
-// The wall display: the picture of the battery (see card/scene.js) with the charge, five values with their line of today,
+// The wall display: the picture of the battery (see card/scene.js) with the charge, six values with their line of today,
 // and the clock. It has no buttons. On a small or a high screen, the values stand below the picture. Mixed into
 // DynamisCard (see card/assemble.js).
 
@@ -87,38 +87,51 @@ class DynamisCardWall {
 
   /** What the picture shows, in words. */
   _wallWords(m) {
+    const b = this._bypass(m);
     const flows = [
       ["solar", m.pv],
       ["from_grid", m.acIn],
       ["from_battery", m.discharge],
       ["to_battery", m.charge],
       ["to_home", m.acOut],
-      ["t_bypass", m.bypass],
+      ["t_bypass", b.w],
     ].filter(([, w]) => this._flows(w));
     const packs = m.packs.map((p) => `${this._packShort(p)} ${this._num(p.soc)} %`);
-    return [...flows.map(([name, w]) => `${this._th(name)} ${this._num(Math.abs(w))} W`), ...packs].join(", ");
+    const bypass = b.off ? this._stateHtml("Disabled") : b.odd || b.text;
+    return [
+      ...flows.map(([name, w]) => `${this._th(name)} ${this._num(Math.abs(w))} W`),
+      ...(bypass ? [`${this._th("t_bypass")}: ${bypass}`] : []),
+      ...(b.cut ? [`${this._th("grid")}: ${this._th("no_flow")}`] : []),
+      ...packs,
+    ].join(", ");
   }
 
   /** The values of the parts, below the picture on a narrow card. */
   _wallValues(m) {
-    const watt = (w) => (w === null ? "–" : `${this._num(Math.abs(w))} W`);
-    const cell = (name, value, more, on, color) =>
-      `<div class="val"><span class="soft"><i class="on"${on ? ` style="--c:var(--${color})"` : ""}></i>${name}</span>` +
+    const cell = (name, value, more, on, color, look = "") =>
+      `<div class="val${look}"><span class="soft"><i class="on"${on ? ` style="--c:var(--${color})"` : ""}></i>${name}</span>` +
       `<b>${value}</b><small>${more || "&nbsp;"}</small></div>`;
-    const power = (name, w, more, color) => cell(this._th(name), watt(w), more, this._flows(w), color);
+    const power = (name, w, more, color) => cell(this._th(name), this._watt(w), more, this._flows(w), color);
     const inputs = m.mppt.map((x, i) => {
       const [value, more] = this._inputTexts(x, i);
       const none = this._noPanel(x, i);
       return cell(`MPPT ${x.n}`, value || "–", none ? this._stateHtml(x.event) : more, this._flows(x.power), "solar");
     });
     const inverter = this._inverter(m);
-    const [volt, hertz] = this._gridTexts();
-    const mode = this._txt("bypass_operating_mode");
+    const [volt, hertz] = this._gridTexts(m);
+    const b = this._bypass(m);
     const parts = [
       power("inverter", inverter.w, inverter.text, inverter.w > 0 ? "grid" : "home"),
       power("r_ac_output", m.acOut, volt, "home"),
-      power("grid", m.acIn, hertz, "grid"),
-      power("t_bypass", m.bypass, mode ? this._stateHtml(mode) : "", "home"),
+      power("grid", m.acIn, hertz || volt, "grid"),
+      cell(
+        this._th("t_bypass"),
+        this._watt(b.w),
+        b.odd || b.text,
+        b.flows,
+        b.color,
+        b.odd ? " odd" : b.off ? " idle" : "",
+      ),
     ];
     const packs = m.packs.map(
       (p) =>
@@ -135,13 +148,16 @@ class DynamisCardWall {
     return dynamisEsc(this._state(state));
   }
 
-  /** Five values with their line of today. Yesterday stands behind the charge. */
+  /** Six values with their line of today. Yesterday stands behind the charge. */
   _livesHtml(m) {
     const lines = (this._now24 && this._now24.lines) || {};
     const now = this._dayPart(Date.now());
     const color = m.state === "discharging" ? "home" : "green";
     const kwh = m.stored === null ? "–" : `${this._num(m.stored, 2)} kWh`;
-    const volt = m.packs[0].voltage;
+    // The voltage is the total of all packs, and the current their average, as in the traces of the battery.
+    const volt = this._total(m.packs.map((p) => p.voltage));
+    const amps = this._total(m.packs.map((p) => p.current));
+    const current = amps === null ? null : Math.abs(amps) / m.packs.length;
     const heat = this._val("transformer_temperature");
     const cell = (name, value, line) =>
       `<div class="live"><span class="soft">${name}</span><b>${value}</b>${line}</div>`;
@@ -151,8 +167,13 @@ class DynamisCardWall {
     return (
       cell(this._th("t_battery"), kwh, spark("soc", m.soc, "green", 0, 100, old)) +
       cell(this._th(m.state), watt(m.power), spark("power", m.power, color, 0)) +
-      cell(this._th("dc_voltage"), volt === null ? "–" : `${this._num(volt, 2)} V`, spark("volt", volt, "accent")) +
-      cell(this._th("loss"), watt(m.loss), spark("loss", m.loss, "label2", 0)) +
+      cell(this._th("c_voltage"), volt === null ? "–" : `${this._num(volt, 2)} V`, spark("volt", volt, "accent")) +
+      cell(
+        this._th("c_current"),
+        current === null ? "–" : `${this._num(current, 1)} A`,
+        spark("amps", current, color, 0),
+      ) +
+      cell(this._th("loss_short"), watt(m.loss), spark("loss", m.loss, "label2", 0)) +
       cell(
         this._th("r_transformer_temperature"),
         heat === null ? "–" : `${this._num(heat, 0)} °C`,

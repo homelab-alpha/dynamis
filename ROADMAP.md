@@ -332,6 +332,8 @@ Standard and Advanced, and a wall display with its own design.
 - [x] Wall display (`kiosk`): the battery and the home in three dimensions, with
       light in the direction of the power.
 - [x] Wall display: a choice of homes, and decorations on holidays.
+- [x] Wall display: everything in proportion, the states of the bypass, and a
+      choice of the grid.
 - [x] Traces: a chart for every value, with a list to choose from.
 - [x] A list of what stands out and why, and clear messages when something is
       wrong.

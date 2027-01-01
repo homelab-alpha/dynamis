@@ -338,27 +338,36 @@ ha-card:has([data-mode="wall"]){border-radius:0;--ha-card-border-radius:0}
 .wall>*{transform:translate(var(--sx,0px),var(--sy,0px));transition:transform 1.2s ease}
 .scene{display:block;flex:1 1 0;min-height:0;width:100%}
 ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
-.scene :is(.groove,.glow,.beam,.pulse,.track,.level,.led,.vent,.lattice,.leg,.cross,.mast,.lead,.key){fill:none}
+.scene :is(.groove,.glow,.beam,.pulse,.led,.vent,.cross,.lead,.key,.gone){fill:none}
 .scene .groove{stroke:var(--w-groove);stroke-width:3}
-.scene :is(.glow,.beam){stroke:var(--c)}.scene .glow{stroke-opacity:.2;stroke-linecap:round}.scene .beam{stroke-opacity:.75}
-.scene .pulse{stroke:#fff;stroke-opacity:.95;stroke-linecap:round;stroke-dasharray:14 66;animation:beam 2.4s linear infinite}
-.scene .back{animation-direction:reverse}@keyframes beam{to{stroke-dashoffset:-160}}
-.scene :is(.track,.level){stroke-width:4;stroke:var(--w-track)}.scene .level{stroke:var(--lamp)}
+.scene :is(.glow,.beam){stroke:var(--c)}.scene .glow{stroke-opacity:.16;stroke-linecap:round}.scene .glow.wide{stroke-opacity:.1}.scene .beam{stroke-opacity:.75}
+.scene .pulse{stroke:#fff;stroke-opacity:.95;stroke-linecap:round;stroke-dasharray:10 70;stroke-dashoffset:var(--o);
+  animation:beam 2.4s linear infinite}.scene .pulse.tail{stroke-opacity:.38;stroke-dasharray:36 44}
+@keyframes beam{from{stroke-dashoffset:var(--o)}to{stroke-dashoffset:calc(var(--o) - 160px)}}
 .scene .led{stroke:var(--c);stroke-width:3}.scene .vent{stroke:var(--w-vent);stroke-width:1.5}
-.scene .glass{fill:var(--w-glass);stroke:var(--w-frame);stroke-width:2}.scene .glass.on{fill:var(--w-sun)}
-.scene .lattice{stroke:#fff;stroke-opacity:.28;stroke-width:1.2}.scene .leg{stroke:var(--w-leg);stroke-width:3}
 .scene .cross{stroke:#fff;stroke-opacity:.75;stroke-width:3;stroke-linecap:round}
-.scene .mast{stroke:var(--w-mast);stroke-width:2;stroke-linecap:round}
-.scene .base{fill:var(--w-groove);opacity:.6}.scene .base.on{fill:var(--grid);opacity:.45}
-.scene .plug{stroke:var(--label);stroke-width:3;stroke-linecap:round}
+.scene .gone{stroke:var(--orange);stroke-width:3.4;stroke-linecap:round}.scene .dead{opacity:.45}
+.scene .plate{fill:var(--w-plate)}.scene .hole{fill:var(--w-hole)}.scene .pin{fill:var(--w-pin)}.scene .socket.off{opacity:.38}
+.scene .plug{fill:var(--w-plug)}.scene .plug.front{fill:var(--w-plug-front)}
+.scene :is(.shade,.gleam){fill:var(--w-lit)}.scene .gleam{opacity:.16}
 .scene .branch{stroke:var(--o-branch);stroke-width:2.4}.scene .cable{stroke:var(--o-cable);stroke-width:2}
 .scene .pole{stroke:var(--o-pole);stroke-width:3}.scene .iron{stroke:var(--o-iron)}
-.scene .lamp{fill:var(--o-beam)}
+.scene .lamp{fill:var(--o-beam)}.scene .lamp.rest{fill:var(--o-lamp-off)}.scene .headlight{fill:#ffe9a8;opacity:.16}
+.vehicle .b1{fill:color-mix(in oklab,var(--paint) 78%,var(--o-car-top))}.vehicle .b2{fill:color-mix(in oklab,var(--paint) 78%,var(--o-car-front))}
+.vehicle .b3{fill:color-mix(in oklab,var(--paint) 66%,var(--o-car-side))}.vehicle .b4{fill:color-mix(in oklab,var(--paint) 90%,var(--o-car-slope))}
+.vehicle .edge{stroke:color-mix(in oklab,var(--paint) var(--o-car-edge),var(--w-edge));stroke-width:.8}
+.scene .screen{fill:var(--o-screen)}.scene .screen.clear{fill-opacity:.55}.scene .hub{fill:var(--o-hub-light)}
+.vehicle .wheel{stroke-width:1}.vehicle .seat{fill:var(--o-seat)}.vehicle .leather .b2{fill:var(--o-leather)}
+.vehicle :is(.b1,.b4).box{fill:var(--o-box)}.vehicle .b2.box{fill:var(--o-box-front)}.vehicle .b3.box{fill:var(--o-box-side)}
+.vehicle :is(.bar,.seam){fill:none;stroke:var(--o-iron);stroke-width:1.8;stroke-linecap:round}.vehicle .saddle{stroke-width:3.6}
+.vehicle .seam{stroke-width:.8;stroke-opacity:.6}.vehicle .stripe{fill:var(--o-stripe)}.vehicle .wake{fill:var(--o-wake)}
 .scene .wheel{fill:var(--o-wheel);stroke:var(--o-hub);stroke-width:1.5}.scene .ready{fill:var(--lamp)}
+.scene .ready.rest{fill:var(--o-charger-off)}.scene .ready.busy{animation:charge 1.8s ease-in-out infinite}@keyframes charge{50%{opacity:.25}}
+.bush{fill:var(--o-bush)}.bush .shine{fill:var(--o-bush-light)}.snowy .bush .shine{fill:var(--o-snow)}
 .leaf-spring{fill:var(--o-spring)}.leaf-summer{fill:var(--o-summer)}.leaf-autumn{fill:var(--o-autumn)}
 .scene [class^="lawn"]{opacity:.55}.lawn-winter{fill:var(--o-grass-winter)}.lawn-spring{fill:var(--o-grass-spring)}
 .lawn-summer{fill:var(--o-grass-summer)}.lawn-autumn{fill:var(--o-grass-autumn)}
-.scene .thin .glass{stroke-width:1.2}.scene .thin .cross{stroke-width:2}
+.scene .thin .cross{stroke-width:2}
 .scene .pane.near{fill:var(--o-near)}.scene .pane.tv{fill:var(--o-tv);animation:tv 5s steps(1) infinite}
 @keyframes tv{0%,66%{opacity:1}18%{opacity:.82}31%{opacity:.95}47%{opacity:.76}83%{opacity:.86}}
 /* The holidays. Every motion also has a still picture. */
@@ -403,6 +412,8 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .scene text{font-size:15px;fill:var(--label2)}.scene :is(.end text,.end,.watt,.volt){text-anchor:end}
 .scene .big{font-size:32px;font-weight:500;letter-spacing:-.03em;fill:var(--label)}
 .scene .watt{font-size:16px;font-weight:600;fill:var(--label)}
+.scene .say :is(.track,.level){stroke-linecap:round}.scene .idle .big{fill:var(--label2)}
+.scene .say.odd :is(.big,text:last-child){fill:var(--orange)}
 .scene text.on{font-size:16px;fill:var(--label)}.scene text.on.end{font-size:19px;font-weight:600}
 .w-strip{display:grid;grid-template-columns:auto minmax(0,1fr) auto;flex:none;height:calc(9.4 * var(--u));
   border-top:1px solid var(--sep)}
@@ -413,8 +424,8 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .w-when{font-size:calc(1.45 * var(--u));font-weight:600;line-height:1.3;letter-spacing:-.015em}
 .w-more{display:flex;flex-direction:column;color:var(--label2)}.w-more .hw{white-space:nowrap}
 /* A long name takes room from the others when it does not fit, as in a wide font. */
-.lives{display:grid;grid-template-columns:repeat(5,minmax(min-content,1fr))}
-.live{display:grid;grid-template-columns:minmax(min-content,1fr);align-content:center;gap:1px;padding:0 calc(.95 * var(--u));
+.lives{display:grid;grid-template-columns:repeat(6,minmax(min-content,1fr))}
+.live{display:grid;grid-template-columns:minmax(min-content,1fr);align-content:center;gap:1px;padding:0 calc(.65 * var(--u));
   font-size:calc(1.05 * var(--u));white-space:nowrap;border-inline-start:1px solid var(--sep)}
 .live b{font-size:calc(1.5 * var(--u));font-weight:600;letter-spacing:-.02em}
 .live svg{display:block;width:100%;height:calc(2.7 * var(--u));margin-top:calc(.35 * var(--u))}
@@ -438,10 +449,11 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .val .soft{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .val i{flex:none;width:.57em;height:.57em;border-radius:.2em;background:var(--c,var(--w-groove))}
 .val b{font-size:1.43em;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+.val.idle b{color:var(--label2)}.val.odd :is(b,small){color:var(--orange)}
 .val small{font-size:.93em;font-weight:400;letter-spacing:0;color:var(--label2)}
 .small .lives{grid-template-columns:repeat(6,minmax(0,1fr))}
 .small .live{grid-column:span 2;padding:.93em 1.28em .86em;border:0;font-size:var(--v)}
-.small .live:nth-child(n+4){grid-column:span 3}.small .live b{font-size:1.43em}.small .live svg{height:3em;margin-top:.43em}
+.small .live b{font-size:1.43em}.small .live svg{height:3em;margin-top:.43em}
 @container (max-width:560px){.wall.small{--u:2.3cqw}.small .scene text{display:none}
   .small .w-top{flex-wrap:wrap;gap:6px 0;padding-inline:14px}.small .w-main{display:contents}
   .small .w-clock{order:2;margin-inline-start:auto;padding:0}.small .w-say{order:3;flex:1 0 100%;white-space:normal}

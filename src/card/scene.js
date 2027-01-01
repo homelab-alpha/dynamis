@@ -47,13 +47,19 @@ const DYNAMIS_FRONT = -288;
 const dynamisPanelX = (i) => -442 + i * 96;
 /** The part of the floor that a picture shows without the values next to it: x, y, width, and height. */
 const DYNAMIS_SCENE_SMALL = [38, 24, 1130, 600];
+/** On a small screen, the weather goes on behind the charge and the clock, up to this far above the picture. */
+const DYNAMIS_ABOVE = 360;
 /** How far the picture moves to the right with the panels on the roof, on a small and on a wide screen. */
 const DYNAMIS_ASIDE = [92, 110];
 
 class DynamisCardScene {
   /** The picture, as the content of an SVG. With `names` it has the values too, between `left` and `left + wide`. */
   _scene(m, names, part) {
-    const [left, , wide] = part;
+    const [left, up, wide, high] = part;
+    // Without the names, the picture stands below the charge and the clock, and its sky goes on behind them.
+    const above = names ? 0 : DYNAMIS_ABOVE;
+    const open = [left, up - above, wide, high + above];
+    const more = (count) => Math.round((count * open[3]) / high);
     const c = this._config;
     const outside = this._outside();
     const feast = this._feast(outside);
@@ -74,7 +80,7 @@ class DynamisCardScene {
     const sky = (html) => `<g class="${weather && weather.still ? "sky-real still" : "sky-real"}">${html}</g>`;
     const flakes = (shift) => {
       if (!weather || !weather.snow) return "";
-      return DYNAMIS_DECORATIONS.snow(...part, Math.round(34 * weather.snow), shift);
+      return DYNAMIS_DECORATIONS.snow(...open, more(34 * weather.snow), shift);
     };
     const field = '<ellipse cx="628" cy="440" rx="640" ry="300" fill="url(#w-fade)" class="field"/>';
     const around = walk ? `<g transform="translate(-48 -27)">${front(feast, home)}</g>` : front(feast, home);
@@ -83,13 +89,13 @@ class DynamisCardScene {
       `stop-opacity="0"/></radialGradient><radialGradient id="w-shade"><stop offset=".45" stop-opacity=".34"/>` +
       `<stop offset="1" stop-opacity="0"/></radialGradient><mask id="w-floor"><ellipse cx="628" cy="440" rx="640" ` +
       `ry="300" fill="url(#w-fade)"/></mask></defs><path d="${grid}" class="floor" mask="url(#w-floor)"/>` +
-      `${sky(weather ? DYNAMIS_OUTDOORS.behind(weather, real, part) + (weather.snow ? field : "") + flakes(5) : "")}` +
-      `${feasts(behind(feast, part))}${place}<g>${real && line ? dynamisHighVoltage(line) : ""}</g>` +
+      `${sky(weather ? DYNAMIS_OUTDOORS.behind(weather, real, part, open) + (weather.snow ? field : "") + flakes(5) : "")}` +
+      `${feasts(behind(feast, open, more(34)))}${place}<g>${real && line ? dynamisHighVoltage(line, !names) : ""}</g>` +
       `<g>${c.show_garden && !home.water && !white ? lawn(outside.season) : ""}</g>` +
       `<g class="lights${real ? " slim" : ""}">${real ? this._realLights(m) : this._lightsHtml(m)}</g>` +
       `<g class="${white ? "home snowy" : "home"}">${this._homeHtml(m, outside)}</g>` +
-      `${feasts(around)}</g>${feasts(air(feast, part))}` +
-      `${sky(weather ? flakes(71) + DYNAMIS_OUTDOORS.front(weather, part) : "")}` +
+      `${feasts(around)}</g>${feasts(air(feast, open, more(34)))}` +
+      `${sky(weather ? flakes(71) + DYNAMIS_OUTDOORS.front(weather, part, open) : "")}` +
       `${place}${real ? this._realParts(m) : this._partsHtml(m)}</g>` +
       (names ? `<g>${real ? this._realNames(m, left, left + wide) : this._namesHtml(m, left, left + wide)}</g>` : "")
     );

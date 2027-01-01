@@ -458,9 +458,9 @@ const DYNAMIS_DECORATIONS = (() => {
 
   return {
     /** Behind the home, for the part of the picture [x, y, width, height]: snow on the floor and in the air, or fireworks. */
-    behind: (look, [x, y, w, h]) =>
+    behind: (look, [x, y, w, h], flakes) =>
       look === "snow"
-        ? `<ellipse cx="628" cy="440" rx="640" ry="300" fill="url(#w-fade)" class="field"/>${snow(x, y, w, h, 34, 5)}`
+        ? `<ellipse cx="628" cy="440" rx="640" ry="300" fill="url(#w-fade)" class="field"/>${snow(x, y, w, h, flakes, 5)}`
         : look === "fireworks" || look === "rockets"
           ? fireworks(x + w, look === "fireworks")
           : "",
@@ -469,7 +469,7 @@ const DYNAMIS_DECORATIONS = (() => {
     /** Around the home. */
     front: (look, home) => (around[look] ? around[look](home) : ""),
     /** The snow in front of the home. The battery stands in front of this, so its values stay readable. */
-    air: (look, [x, y, w, h]) => (look === "snow" ? snow(x, y, w, h, 34, 71) : ""),
+    air: (look, [x, y, w, h], flakes) => (look === "snow" ? snow(x, y, w, h, flakes, 71) : ""),
     /** The grass, for a home on land. */
     lawn: (season) => shape([[-160, -446], [250, -446], [250, -224], [-160, -224]], `lawn-${season}`), // prettier-ignore
   };

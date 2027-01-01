@@ -202,6 +202,8 @@ const DYNAMIS_ED_NL = {
     christmas: "Kerst",
     battery_voltage: "Spanning",
     battery_current: "Stroom",
+    battery_soc: "SoC",
+    battery_solar: "Zon",
     power: "Vermogen",
     charge: "Energie",
     pack_cells: "Celspanning",

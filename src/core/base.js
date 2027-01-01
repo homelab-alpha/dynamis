@@ -97,7 +97,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.19";
+const DYNAMIS_VERSION = "0.13.0.20";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -116,7 +116,7 @@ const DYNAMIS_CHART_STYLES = ["auto", "bars", "line"];
  * for each pack, and `compare` has all packs in one chart. A chart of one pack has its number behind its name: `pack_soc-1`.
  */
 const DYNAMIS_TRACE_PARTS = {
-  battery: ["battery_voltage", "battery_current", "power", "charge"],
+  battery: ["battery_voltage", "battery_current", "power", "battery_soc", "battery_solar", "charge"],
   pack: ["pack_cells", "pack_voltage", "pack_current", "pack_power", "pack_soc", "pack_soh", "pack_dod"],
   compare: [
     "voltage",
@@ -139,6 +139,8 @@ const DYNAMIS_TRACES = Object.values(DYNAMIS_TRACE_PARTS).flat();
 const DYNAMIS_TRACE_TITLES = {
   battery_voltage: "c_voltage",
   battery_current: "c_current",
+  battery_soc: "c_soc",
+  battery_solar: "c_solar",
   pack_cells: "c_cells",
   pack_voltage: "c_voltage",
   pack_current: "c_current",
@@ -167,6 +169,10 @@ const DYNAMIS_TRACE_FIELDS = {
 const DYNAMIS_STOP = 5;
 /** A chart this many pixels outside the screen already loads and draws. */
 const DYNAMIS_NEAR_PX = 500;
+/** After a choice in the list, the page stays at that place until this long after the last values. */
+const DYNAMIS_SETTLE_MS = 300;
+/** What the user does to scroll, or to choose something else. */
+const DYNAMIS_USER_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"];
 const DYNAMIS_LINE_SIZES = ["small", "medium", "large"];
 /** Display modes for desktop, laptop, tablet, and smartphone. A wall display has its own, `wall`. */
 const DYNAMIS_DISPLAY = ["auto", "compact", "regular"];

@@ -243,9 +243,7 @@ class DynamisCardDashboard {
   _openChart(id) {
     this._ui.view = "traces";
     if (!this._chartOn(id)) this._ui.charts = { ...this._ui.charts, [id.split("-")[0]]: true };
-    this._ui.part = (this._traceParts().find((p) => p.charts.includes(id)) || {}).id;
     this._update();
-    this._showPart();
     this._jump(id);
     const chart = this._el.main.querySelector(`[data-chart="${id}"]`);
     if (chart) chart.focus({ preventScroll: true });

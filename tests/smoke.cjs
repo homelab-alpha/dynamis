@@ -14,7 +14,7 @@ const NOW = "2026-12-27T10:45:00+01:00";
 /** All extra views, which are off by default. */
 const EXTRA = { show_data: true, show_api: true, show_help: true };
 const DATA = { view: "data", show_data: true };
-/** Opens a part of the traces, such as `compare`. */
+/** Goes to a part of the traces, such as `compare`. */
 async function openPart(page, id) {
   await page.evaluate((p) => window.card.shadowRoot.querySelector(`[data-part="${p}"]`).click(), id);
   await page.waitForTimeout(150);
@@ -1668,9 +1668,11 @@ async function testTraces() {
     );
   await withCard("traces", TRACES, time, 1100, async (page) => {
     const names = await page.evaluate(() =>
-      [...window.card.shadowRoot.querySelectorAll(".tc h3")].map((e) => e.firstChild.textContent.trim()).join(),
+      [...window.card.shadowRoot.querySelectorAll('[data-tp="battery"] h3')]
+        .map((e) => e.firstChild.textContent.trim())
+        .join(),
     );
-    check("the traces start with the whole battery", names === "Voltage,Current,Power,Energy", names);
+    check("the traces start with the whole battery", names === "Voltage,Current,Power,SoC,Solar,Energy", names);
     check("a day has steps of 15 minutes", (await when(page)) === "Today · latest 14:15 – 14:30", await when(page));
     check("the buttons show the period", (await text(page, ".cbtn")) === "Today");
     check("the time of the latest values stands next to them", (await moment(page)) === "Latest: 14:15 – 14:30");
@@ -1688,7 +1690,10 @@ async function testTraces() {
     );
     const product = (20.26 * parseFloat(first.battery_current.slice(9))) / parseFloat(first.power.slice(9));
     check("together they give the power", Math.abs(product - 1) < 0.02, String(product));
-    check("the energy since midnight", /^Charged 3\.\d\d kWh,Discharged 0\.00 kWh$/.test(first.charge), first.charge);
+    await page.evaluate(() => window.card.shadowRoot.querySelector('[data-jump="charge"]').click());
+    await page.waitForTimeout(150);
+    const { charge } = await values(page);
+    check("the energy since midnight", /^Charged 3\.\d\d kWh,Discharged 0\.00 kWh$/.test(charge), charge);
     const asks = () =>
       page.evaluate(() => window.statAsks.map((a) => `${a.period} ${a.types} ${a.statistic_ids.length}`).join());
     const loaded = () => page.evaluate(() => [...window.card._trace.loaded].join());
@@ -1717,7 +1722,7 @@ async function testTraces() {
     check("the list marks the chart on the screen", /^(temperature|mos|heating)$/.test(await spy()), await spy());
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(80);
-    check("and goes back with the page", (await spy()) === "voltage", await spy());
+    check("and goes back with the page", (await spy()) === "battery_voltage", await spy());
     await openPart(page, "battery");
     const want = await asks();
     await setStates(page, { battery_power: -500 });
@@ -1935,6 +1940,7 @@ async function testTraces() {
     async (page) => {
       const tiles = () =>
         page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".tc")].map((e) => e.dataset.tile).join());
+      check("a part without charts is not on the page", (await count(page, ".tp")) === 1);
       await openPart(page, "compare");
       check("the option chooses the charts", (await tiles()) === "cell_1,soc", await tiles());
       await act(page, '[data-show="mos"]');
@@ -1950,15 +1956,18 @@ async function testTraces() {
       const main = await text(page, "#main");
       check(
         "without charts the card says so",
-        main.includes("All charts of this part are off.") && !main.includes("Loading"),
+        main.includes("All charts are off. Turn one on in the list.") && !main.includes("Loading"),
         main.slice(-120),
       );
       await open(page, "dashboard");
       await page.evaluate(() => window.card.shadowRoot.querySelector('[data-f="m:soh:1"]').click());
       await page.waitForTimeout(80);
-      check("a value on the Dashboard turns its chart on", (await tiles()) === "pack_soh-1", await tiles());
-      await openPart(page, "pack-2");
-      check("a chart of a pack counts for all packs", (await tiles()) === "pack_soh-2", await tiles());
+      check("a value on the Dashboard turns its chart on", (await tiles()).includes("pack_soh-1"), await tiles());
+      check(
+        "a chart of a pack counts for all packs",
+        (await tiles()) === "pack_soh-0,pack_soh-1,pack_soh-2",
+        await tiles(),
+      );
     },
   );
   await withCard("parts of the traces", TRACES, time, 1100, async (page) => {
@@ -1971,9 +1980,16 @@ async function testTraces() {
       (await list()) === "Battery,Main,Pack 1,Pack 2,Compare packs,MPPT,Temperature",
       await list(),
     );
-    check("the packs to hide are only there to compare", (await count(page, ".pk")) === 0);
+    const packs = await page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".pks")].map((e) => e.closest(".tp").dataset.tp).join(),
+    );
+    check("the packs to hide are only there to compare", packs === "compare", packs);
+    const heads = await page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".tp h2")].map((e) => e.textContent).join(),
+    );
+    check("all parts stand below each other with their names", heads === (await list()), heads);
     for (const [id, want] of [
-      ["battery", "Voltage,Current,Power,Energy"],
+      ["battery", "Voltage,Current,Power,SoC,Solar,Energy"],
       ["pack-1", "Cell voltage,Voltage,Current,Power,SoC,SoH,DoD"],
       ["compare", "Voltage,Cell 1,Cell 2,Current,Power,SoC,SoH,DoD,Battery,MOS,Heating"],
       ["mppt", "Total,Voltage,Current,Power"],
@@ -1981,13 +1997,13 @@ async function testTraces() {
     ]) {
       await openPart(page, id);
       check(`the charts of ${id}`, (await names()) === want, await names());
-      const empty = await page.evaluate(() => {
-        const first = window.card.shadowRoot.querySelector(".tc");
+      const empty = await page.evaluate((part) => {
+        const first = window.card.shadowRoot.querySelector(`[data-tp="${part}"] .tc`);
         return [
           first.querySelectorAll(".li").length > 0,
           /undefined|NaN/.test(window.card.shadowRoot.innerHTML),
         ].join();
-      });
+      }, id);
       check(`${id} draws its values`, empty === "true,false", empty);
     }
     const heat = await values(page);
@@ -2023,10 +2039,103 @@ async function testTraces() {
     await openPart(page, "compare");
     const top = await page.evaluate(() => {
       const at = (q) => window.card.shadowRoot.querySelector(q).getBoundingClientRect();
-      return at(".tc").top - at("#ctl").bottom;
+      return at('[data-tp="compare"]').top - at("#ctl").bottom;
     });
-    check("another part starts at its first chart", top >= 0 && top < 40, String(top));
+    check("another part starts at its name", top >= 0 && top < 40, String(top));
+    // The list goes along with the page.
+    const seen = await page.evaluate(async () => {
+      const root = window.card.shadowRoot;
+      const list = [];
+      window.scrollTo(0, 0);
+      for (let y = 0; y <= document.documentElement.scrollHeight; y += 300) {
+        window.scrollTo(0, y);
+        await new Promise((done) => setTimeout(done, 40));
+        const now = root.querySelector('[aria-expanded="true"]').dataset.part;
+        if (now !== list[list.length - 1]) list.push(now);
+      }
+      return list.join();
+    });
+    check("scrolling opens one part after another", seen === "battery,pack-0,pack-1,pack-2,compare,mppt,heat", seen);
   });
+  await withCard("charge and sun of the battery", TRACES, time, 1100, async (page) => {
+    const got = await values(page);
+    check("the charge of the battery has two decimals", /^Total \d\d\.\d\d %$/.test(got.battery_soc), got.battery_soc);
+    check("the sun of the battery is the total", /^Total 7\d\d W$/.test(got.battery_solar), got.battery_solar);
+    await open(page, "dashboard");
+    await page.evaluate(() =>
+      window.card.shadowRoot.querySelector('#sum [data-go],#sum button[data-go="battery_soc"]').click(),
+    );
+    await page.waitForTimeout(80);
+    const on = await page.evaluate(() => window.card.shadowRoot.activeElement?.dataset.chart);
+    check("the street opens the charge of the battery", on === "battery_soc", on);
+    const whole = await page.evaluate(() => {
+      const card = window.card;
+      const span = card._span();
+      const row = (mean) => [{ start: card._starts(span, "15min")[4], mean }];
+      const list = (rows) => card._traceData(span, "15min", [0], rows).s.battery_soc[4];
+      const names = ["battery_soc_high_precision", "battery_soc_total"];
+      return [list({ [names[0]]: row(51.25), [names[1]]: row(51) }), list({ [names[1]]: row(51) })].join();
+    });
+    check("without the precise sensor the charge has whole numbers", whole === "51.25,51", whole);
+  });
+  await withCard("parts on a narrow card", TRACES, time, 402, async (page) => {
+    const place = () =>
+      page.evaluate(() => {
+        const root = window.card.shadowRoot;
+        const r = (q) => root.querySelector(q).getBoundingClientRect();
+        const open = root.querySelector('[aria-expanded="true"]');
+        const [nav, b] = [r(".rail"), open.getBoundingClientRect()];
+        return {
+          part: open.dataset.part,
+          head: Math.round(nav.top - r("#head").bottom),
+          seen: b.left >= nav.left && b.right <= nav.right,
+          name: Math.round(r(`[data-tp="${open.dataset.part}"]`).top - nav.bottom),
+        };
+      });
+    for (const id of ["compare", "heat", "pack-1"]) {
+      await openPart(page, id);
+      const got = await place();
+      check(
+        `the row with the parts stays on top at ${id}`,
+        got.part === id && Math.abs(got.head) <= 2 && got.seen && got.name >= 0 && got.name < 30,
+        JSON.stringify(got),
+      );
+    }
+  });
+  for (const safari of [false, true]) {
+    const name = safari ? "a browser that does not keep the page in place" : "a browser that keeps the page in place";
+    await withCard(name, TRACES, time, 402, async (page) => {
+      const got = await page.evaluate(async (without) => {
+        const root = window.card.shadowRoot;
+        const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+        if (without) {
+          document.documentElement.style.overflowAnchor = "none";
+          const { supports } = CSS;
+          CSS.supports = (...a) => a[0] !== "overflow-anchor" && supports.apply(CSS, a);
+        }
+        const name = (id) => root.querySelector(`[data-tp="${id}"]`).getBoundingClientRect().top;
+        const low = () => root.querySelector(".rail").getBoundingClientRect().bottom;
+        // The charts of the sun get higher when they know their inputs.
+        root.querySelector('[data-part="mppt"]').click();
+        await wait(600);
+        const jump = Math.round(name("mppt") - low());
+        // Then the charts above the screen load one by one, and what the user reads stays where it is.
+        let most = 0;
+        document.dispatchEvent(new Event("wheel"));
+        for (let n = 0; n < 50; n += 1) {
+          const line = low() + 5;
+          const tile = [...root.querySelectorAll(".tc")].find((e) => e.getBoundingClientRect().top > line);
+          const from = tile.getBoundingClientRect().top;
+          window.scrollBy(0, -60);
+          await wait(40);
+          most = Math.max(most, Math.abs(tile.getBoundingClientRect().top - from - 60));
+        }
+        return { jump, most: Math.round(most) };
+      }, safari);
+      check(`${name}: a chosen part stays on top while it loads`, got.jump >= 0 && got.jump < 30, JSON.stringify(got));
+      check(`${name}: nothing jumps while scrolling back`, got.most <= 2, JSON.stringify(got));
+    });
+  }
   await withCard("buttons of the traces", { view: "traces" }, time, 1100, async (page) => {
     const extra = await count(page, '.rc,[data-k="chart_style"]');
     check("checkboxes and the button for bars are off by default", extra === 0, String(extra));
@@ -2035,7 +2144,7 @@ async function testTraces() {
     const got = await page.evaluate(() =>
       [...window.card.shadowRoot.querySelectorAll(".rp,.tc h3")].map((e) => e.firstChild.textContent.trim()).join(),
     );
-    check("a part without charts is not in the list", got === "Compare packs,MPPT,Cell 1", got);
+    check("a part without charts is not in the list", got === "Compare packs,MPPT,Cell 1,Solar", got);
   });
   await withCard("no charts", { ...TRACES, traces: [] }, time, 1100, async (page) => {
     const main = await text(page, "#main");
@@ -2134,7 +2243,7 @@ async function testTraces() {
     });
     check(
       "all charts zoom together, with one bar",
-      axes.bars === 1 && axes.times.length === 4 && new Set(axes.times).size === 1 && !axes.times[0].includes("22"),
+      axes.bars === 1 && axes.times.length >= 4 && new Set(axes.times).size === 1 && !axes.times[0].includes("22"),
       JSON.stringify(axes),
     );
     const apart = await page.evaluate(() => {
@@ -2486,11 +2595,17 @@ async function testCharts() {
         return is;
       };
       const high = Math.min(...all());
-      for (const y of [1400, 300, 9999]) {
-        window.scrollTo(0, y);
-        await wait();
-        card._update();
-      }
+      const go = async () => {
+        for (const y of [1400, 300, 9999]) {
+          window.scrollTo(0, y);
+          await wait();
+          card._update();
+        }
+      };
+      // The first time, the charts of the sun find out which inputs have a panel.
+      await go();
+      changed.length = 0;
+      await go();
       const before = changed.includes("main");
       const at = window.scrollY;
       // A chart above the screen goes away, so the page does change.
@@ -2624,7 +2739,7 @@ async function testCharts() {
       const line = await page.evaluate(() => {
         const g = window.card._geo.charts.temperature;
         const ref = window.card.shadowRoot.querySelector('[data-chart="temperature"] .ref').getAttribute("d");
-        const text = [...window.card.shadowRoot.querySelectorAll(".tc:last-child .lg b")].pop().textContent;
+        const text = [...window.card.shadowRoot.querySelectorAll('[data-tile="temperature"] .lg b')].pop().textContent;
         return Math.abs(g.y(parseFloat(text)) - Number(ref.split(" ")[1].split("H")[0])) < 1.5;
       });
       check("that value is the place of the line", line);
@@ -2656,7 +2771,7 @@ async function testCharts() {
           const { top, bottom } = card._geo.charts[["cell_1", "temperature"][n]];
           return at >= top && at <= bottom;
         });
-        const value = [...card.shadowRoot.querySelectorAll(".tc:last-child .lg b")].pop().textContent;
+        const value = [...card.shadowRoot.querySelectorAll('[data-tile="temperature"] .lg b')].pop().textContent;
         card._applyZoom(0, 1);
         await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
         return `${inside.join()} ${value}`;
@@ -2688,7 +2803,7 @@ async function testCharts() {
   await withCard("no controls", { ...TRACES, show_controls: false }, time, 1100, async (page) => {
     check(
       "all buttons can be off",
-      (await count(page, "#ctl button,.rail button")) === 0 && (await count(page, ".tc")) === 45,
+      (await count(page, "#ctl button,.rail button")) === 0 && (await count(page, ".tc")) === 47,
     );
   });
 }
@@ -3658,7 +3773,7 @@ async function testEditor() {
   await act('[data-d="traces"][data-v="voltage"]');
   check(
     "the editor turns charts on and off",
-    all === 29 && left === 28 && (await last()).traces === undefined,
+    all === 31 && left === 30 && (await last()).traces === undefined,
     `${all} ${left}`,
   );
   const groups = await page.evaluate(() =>

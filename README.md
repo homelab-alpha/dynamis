@@ -453,9 +453,9 @@ as MOSFET, MPPT, and reserve. The filter finds a word, also in its explanation.
 
 A warning, such as an event of the inverter, shows in the header of every view.
 
-Select a value on the Dashboard to open its chart in the traces. A value without
-a chart, such as the power from the grid, opens the history of its sensor in
-Home Assistant. So does a value in a table.
+Select a value on the Dashboard to go to its chart in the traces. A value
+without a chart, such as the power from the grid, opens the history of its
+sensor in Home Assistant. So does a value in a table.
 
 ### API Reference
 
@@ -514,20 +514,22 @@ it, such as 26010 in 26000–26047. The card cannot start in **API** or **Help**
 
 ### Traces
 
-The traces show the past in charts below each other, on one time axis. Choose a
-part of the battery in the list, and only its charts show. The period, the zoom,
-and the chosen moment stay when you choose another part. The names and the
-values stand above each chart: the latest ones, or those of the moment that you
-choose. After zooming in, they are those of the last step that shows.
+The traces show the past in charts below each other, on one time axis. The parts
+of the battery follow each other on one page, so you can scroll through all of
+them. The list goes along and opens the part that you see. Select another part
+in the list to go to it. The period, the zoom, and the chosen moment are the
+same for all parts. The names and the values stand above each chart: the latest
+ones, or those of the moment that you choose. After zooming in, they are those
+of the last step that shows.
 
-| Part                | Charts                                                                                                      |
-| :------------------ | :---------------------------------------------------------------------------------------------------------- |
-| **Battery**         | The voltage of all packs together, their average current, the power, and the energy since midnight          |
-| **Main**            | Both cells, the voltage, the current, the power of the battery and its heating, SoC, SoH, and DoD           |
-| **Pack 1** to **5** | The same as Main, for each battery pack                                                                     |
-| **Compare packs**   | Every value with a line for each pack: voltages, current, power, SoC, SoH, DoD, and temperatures            |
-| **MPPT**            | The solar inputs that gave power, on top of each other, and the voltage, the current, and the power of each |
-| **Temperature**     | The battery, the MOSFETs, and the heating of each pack, the solar inputs, and the transformer               |
+| Part                | Charts                                                                                                                                           |
+| :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Battery**         | The voltage of all packs together, their average current, the power, the exact SoC, the total of the solar inputs, and the energy since midnight |
+| **Main**            | Both cells, the voltage, the current, the power of the battery and its heating, SoC, SoH, and DoD                                                |
+| **Pack 1** to **5** | The same as Main, for each battery pack                                                                                                          |
+| **Compare packs**   | Every value with a line for each pack: voltages, current, power, SoC, SoH, DoD, and temperatures                                                 |
+| **MPPT**            | The solar inputs that gave power, on top of each other, and the voltage, the current, and the power of each                                      |
+| **Temperature**     | The battery, the MOSFETs, and the heating of each pack, the solar inputs, and the transformer                                                    |
 
 The power of the battery comes from its own sensor, as on the Dashboard. The
 battery reports no power for a pack, so that is its voltage times its current.
@@ -539,9 +541,10 @@ moment, except in steps of a day or longer.
 
 **Choose what you see.** A wide card has the list of the parts on the left, with
 the charts of the open part below its name. Select a chart to go to it. On a
-narrow card, the parts stand in a row above the charts. In **Compare packs**,
-the buttons **Main** and **1** to **5** hide or show a pack until you load the
-page again.
+narrow card, the parts stand in a row that stays at the top of the screen. Next
+to the name **Compare packs**, the buttons **Main** and **1** to **5** hide or
+show a pack until you load the page again. Only the charts near the screen ask
+Home Assistant for their values.
 
 To keep a choice of charts, use the visual editor or the option `traces`. With
 `show_checkboxes`, the list also has a checkbox for each chart, which counts
@@ -560,7 +563,7 @@ traces:
 
 | Part               | Names                                                                                                         |
 | :----------------- | :------------------------------------------------------------------------------------------------------------ |
-| **Battery**        | `battery_voltage`, `battery_current`, `power`, `charge`                                                       |
+| **Battery**        | `battery_voltage`, `battery_current`, `power`, `battery_soc`, `battery_solar`, `charge`                       |
 | **Main and packs** | `pack_cells`, `pack_voltage`, `pack_current`, `pack_power`, `pack_soc`, `pack_soh`, `pack_dod`                |
 | **Compare packs**  | `voltage`, `cell_1`, `cell_2`, `current`, `power_packs`, `soc`, `soh`, `dod`, `temperature`, `mos`, `heating` |
 | **MPPT**           | `solar`, `mppt_voltage`, `mppt_current`, `mppt_power`                                                         |

@@ -63,14 +63,20 @@ class DynamisCardRender {
       api: () => this._apiHtml(),
       help: () => this._helpHtml(),
     }[view]();
-    // New charts have to be drawn again, also when they are the same as before.
-    if (this._put("main", main))
-      for (const key of Object.keys(this._html)) if (key.startsWith("c_")) delete this._html[key];
-    if (traces) {
-      // The buttons stay below the header, and the list of the charts below the buttons.
+    const put = () => {
+      // New charts have to be drawn again, also when they are the same as before.
+      if (this._put("main", main))
+        for (const key of Object.keys(this._html)) if (key.startsWith("c_")) delete this._html[key];
+    };
+    if (!traces) put();
+    else {
+      // The buttons stay below the header, and the list of the parts below the buttons. See also `_markChart`.
       this._el.root.style.setProperty("--hh", `${this._el.head.offsetHeight}px`);
       this._el.root.style.setProperty("--bh", `${this._el.ctl.offsetHeight}px`);
-      this._drawTraces();
+      this._keepPlace(() => {
+        put();
+        this._drawTraces();
+      });
       this._markChart();
     }
     if (view === "api") this._syncSegs(this._el.main, this._apiChoice());

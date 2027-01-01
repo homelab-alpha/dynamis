@@ -116,9 +116,9 @@ const DYNAMIS_OUTDOORS = (() => {
   };
 
   /** Lightning behind the home: one soft flash in nine seconds, and never more, because flashes can be harmful. */
-  const lightning = ([x, y, wide, high]) =>
+  const lightning = ([, top], [x, y, wide, high]) =>
     `<rect x="${x}" y="${y}" width="${wide}" height="${high}" class="flash" style="${move(9)}"/>` +
-    `<path transform="translate(722 ${y + 84})" d="M0 0L-26 46H-6L-22 92L18 34H-2L14 0Z" class="strike" style="${move(9)}"/>`;
+    `<path transform="translate(722 ${top + 84})" d="M0 0L-26 46H-6L-22 92L18 34H-2L14 0Z" class="strike" style="${move(9)}"/>`;
 
   /** Lines of strong wind over the floor. */
   const gusts = (w) =>
@@ -130,12 +130,16 @@ const DYNAMIS_OUTDOORS = (() => {
       )
       .join(""); // prettier-ignore
 
+  /** `part` is the picture, and `open` the same with the sky that goes on above it. Both have as many drops for their size. */
+  const drops = (w, part, open, most, shift) => falling(w, open, (most * open[3]) / part[3], shift);
+
   return {
     /** Behind the home. */
-    behind: (w, real, part) => clouds(w, real, part) + (w.flash ? lightning(part) : "") + falling(w, part, 100, 1),
+    behind: (w, real, part, open) =>
+      clouds(w, real, part) + (w.flash ? lightning(part, open) : "") + drops(w, part, open, 100, 1),
     /** In front of the home. Nothing falls over the battery, so its values stay clear. */
-    front: (w, part) =>
-      (w.rain ? rings() : "") + falling(w, part, 70, 2) + (w.fog ? fog() : "") + (w.least ? gusts(w) : ""),
+    front: (w, part, open) =>
+      (w.rain ? rings() : "") + drops(w, part, open, 70, 2) + (w.fog ? fog() : "") + (w.least ? gusts(w) : ""),
   };
 })();
 

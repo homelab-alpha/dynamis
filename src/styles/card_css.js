@@ -460,8 +460,8 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .wall .tile.msg h3{font-size:calc(3.2 * var(--u))}.wall .msg p{font-size:calc(1.6 * var(--u))}
 .wall .msg .ic{width:calc(6 * var(--u));height:calc(6 * var(--u))}
 .wall.small{--u:1.75cqw;--v:clamp(.875rem,1.75cqw,3rem);height:auto;min-height:max(100cqw,var(--h) - var(--safe-area-inset-bottom,0px))}
-.small .scene{flex:1 0 auto;aspect-ratio:1130/600}
-.small .w-top{display:flex;align-items:center;justify-content:space-between;padding-top:calc(1.6 * var(--u))}
+.small .scene{flex:1 0 auto;aspect-ratio:1130/600;overflow:visible}
+.small .w-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;padding-top:calc(1.6 * var(--u))}
 .small .w-main{min-width:0}.small .w-clock{border:0}
 .vals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.vals.packs{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
 .small :is(.vals,.lives){gap:1px;padding-top:1px;background:var(--sep)}

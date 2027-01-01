@@ -90,11 +90,24 @@ function dynamisStation(x, y, size) {
 
 /**
  * The high voltage: masts with wires that hang a bit. It comes along the side of the home, and then turns away to run
- * behind it. So a mast never stands in a home, with only its feet in sight.
+ * behind it. So a mast never stands in a home, with only its feet in sight. On a `small` screen it comes from the left at one
+ * height, because the charge and the clock stand above the picture.
  */
-function dynamisHighVoltage(kind) {
+function dynamisHighVoltage(kind, small) {
   const h = 118;
-  const places = [[-760, -345], [-582, -345], [-404, -345], [-226, -345], [-30, -480], [170, -640], [370, -800]]; // prettier-ignore
+  const start = small
+    ? [
+        [-604, 33],
+        [-478, -93],
+        [-352, -219],
+      ]
+    : [
+        [-760, -345],
+        [-582, -345],
+        [-404, -345],
+      ];
+  // prettier-ignore
+  const places = [...start, [-226, -345], [-30, -480], [170, -640], [370, -800]]; // prettier-ignore
   // The ends of the arms, where the wires hang: how far from the middle and how high, for a mast with height 1.
   // prettier-ignore
   const ends = {

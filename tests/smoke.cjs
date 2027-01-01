@@ -3366,6 +3366,34 @@ async function testWeather() {
     const got = await wall(page);
     check("on Christmas it always snows", got.drops === 0 && got.white === 1 && got.drawn === 0, JSON.stringify(got));
   });
+  // On a small screen, the weather goes on behind the charge and the clock, and the masts stay below them.
+  const high = { ...day, weather: entity("pouring") };
+  await withWall(
+    "weather on a high tablet",
+    { real_size: true, grid_type_real_size: "station_lattice" },
+    high,
+    [820, 1180],
+    async (page) => {
+      const got = await page.evaluate(() => {
+        const root = window.card.shadowRoot;
+        const box = (sel) => root.querySelector(sel).getBoundingClientRect();
+        const masts = [...root.querySelectorAll(".behind .mast")].map((e) => e.getBoundingClientRect());
+        const shown = masts.filter((r) => r.right > 0 && r.left < innerWidth);
+        const top = root.elementFromPoint(box(".w-soc").left + 20, box(".w-soc").top + 20);
+        return {
+          rain: box(".drops").top <= 0,
+          masts: shown.length >= 6 && shown.every((r) => r.top >= box(".w-top").bottom - 2),
+          text: !!top.closest(".w-top"),
+          wide: document.documentElement.scrollWidth <= innerWidth,
+        };
+      });
+      check(
+        "the rain falls behind the charge, and no mast stands there",
+        Object.values(got).every(Boolean),
+        JSON.stringify(got),
+      );
+    },
+  );
   for (const [width, height] of [
     [820, 1180],
     [960, 600],
@@ -3518,7 +3546,7 @@ async function testScene() {
   // The masts behind the home never stand in it, or only their feet would show.
   const inside = await page.evaluate(() => {
     const base = /class="mast/;
-    const html = window.eval("dynamisHighVoltage")("lattice");
+    const html = [false, true].map((small) => window.eval("dynamisHighVoltage")("lattice", small)).join("");
     const iso = window.eval("dynamisIso");
     const feet = [...html.matchAll(/<path d="M([\d.-]+) ([\d.-]+)L/g)].map((m) => [Number(m[1]), Number(m[2])]);
     // Back from the picture to the floor.
@@ -3530,7 +3558,7 @@ async function testScene() {
     const hit = places.filter(([x, y]) =>
       homes.some(([x1, y1, x2, y2]) => x > x1 - 15 && x < x2 + 15 && y > y1 - 15 && y < y2 + 15),
     );
-    return `${base.test(html)} ${places.length >= 7} ${hit.length}`;
+    return `${base.test(html)} ${places.length >= 14} ${hit.length}`;
   });
   check("no mast stands in a home", inside === "true true 0", inside);
   check("every kind of the grid is different", looks.size === 10, String(looks.size));

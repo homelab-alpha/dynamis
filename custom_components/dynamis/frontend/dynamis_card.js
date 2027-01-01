@@ -114,7 +114,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.23";
+const DYNAMIS_VERSION = "0.13.0.24";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -3633,8 +3633,8 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .wall .tile.msg h3{font-size:calc(3.2 * var(--u))}.wall .msg p{font-size:calc(1.6 * var(--u))}
 .wall .msg .ic{width:calc(6 * var(--u));height:calc(6 * var(--u))}
 .wall.small{--u:1.75cqw;--v:clamp(.875rem,1.75cqw,3rem);height:auto;min-height:max(100cqw,var(--h) - var(--safe-area-inset-bottom,0px))}
-.small .scene{flex:1 0 auto;aspect-ratio:1130/600}
-.small .w-top{display:flex;align-items:center;justify-content:space-between;padding-top:calc(1.6 * var(--u))}
+.small .scene{flex:1 0 auto;aspect-ratio:1130/600;overflow:visible}
+.small .w-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;padding-top:calc(1.6 * var(--u))}
 .small .w-main{min-width:0}.small .w-clock{border:0}
 .vals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.vals.packs{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
 .small :is(.vals,.lives){gap:1px;padding-top:1px;background:var(--sep)}
@@ -5472,13 +5472,19 @@ const DYNAMIS_FRONT = -288;
 const dynamisPanelX = (i) => -442 + i * 96;
 /** The part of the floor that a picture shows without the values next to it: x, y, width, and height. */
 const DYNAMIS_SCENE_SMALL = [38, 24, 1130, 600];
+/** On a small screen, the weather goes on behind the charge and the clock, up to this far above the picture. */
+const DYNAMIS_ABOVE = 360;
 /** How far the picture moves to the right with the panels on the roof, on a small and on a wide screen. */
 const DYNAMIS_ASIDE = [92, 110];
 
 class DynamisCardScene {
   /** The picture, as the content of an SVG. With `names` it has the values too, between `left` and `left + wide`. */
   _scene(m, names, part) {
-    const [left, , wide] = part;
+    const [left, up, wide, high] = part;
+    // Without the names, the picture stands below the charge and the clock, and its sky goes on behind them.
+    const above = names ? 0 : DYNAMIS_ABOVE;
+    const open = [left, up - above, wide, high + above];
+    const more = (count) => Math.round((count * open[3]) / high);
     const c = this._config;
     const outside = this._outside();
     const feast = this._feast(outside);
@@ -5499,7 +5505,7 @@ class DynamisCardScene {
     const sky = (html) => `<g class="${weather && weather.still ? "sky-real still" : "sky-real"}">${html}</g>`;
     const flakes = (shift) => {
       if (!weather || !weather.snow) return "";
-      return DYNAMIS_DECORATIONS.snow(...part, Math.round(34 * weather.snow), shift);
+      return DYNAMIS_DECORATIONS.snow(...open, more(34 * weather.snow), shift);
     };
     const field = '<ellipse cx="628" cy="440" rx="640" ry="300" fill="url(#w-fade)" class="field"/>';
     const around = walk ? `<g transform="translate(-48 -27)">${front(feast, home)}</g>` : front(feast, home);
@@ -5508,13 +5514,13 @@ class DynamisCardScene {
       `stop-opacity="0"/></radialGradient><radialGradient id="w-shade"><stop offset=".45" stop-opacity=".34"/>` +
       `<stop offset="1" stop-opacity="0"/></radialGradient><mask id="w-floor"><ellipse cx="628" cy="440" rx="640" ` +
       `ry="300" fill="url(#w-fade)"/></mask></defs><path d="${grid}" class="floor" mask="url(#w-floor)"/>` +
-      `${sky(weather ? DYNAMIS_OUTDOORS.behind(weather, real, part) + (weather.snow ? field : "") + flakes(5) : "")}` +
-      `${feasts(behind(feast, part))}${place}<g>${real && line ? dynamisHighVoltage(line) : ""}</g>` +
+      `${sky(weather ? DYNAMIS_OUTDOORS.behind(weather, real, part, open) + (weather.snow ? field : "") + flakes(5) : "")}` +
+      `${feasts(behind(feast, open, more(34)))}${place}<g>${real && line ? dynamisHighVoltage(line, !names) : ""}</g>` +
       `<g>${c.show_garden && !home.water && !white ? lawn(outside.season) : ""}</g>` +
       `<g class="lights${real ? " slim" : ""}">${real ? this._realLights(m) : this._lightsHtml(m)}</g>` +
       `<g class="${white ? "home snowy" : "home"}">${this._homeHtml(m, outside)}</g>` +
-      `${feasts(around)}</g>${feasts(air(feast, part))}` +
-      `${sky(weather ? flakes(71) + DYNAMIS_OUTDOORS.front(weather, part) : "")}` +
+      `${feasts(around)}</g>${feasts(air(feast, open, more(34)))}` +
+      `${sky(weather ? flakes(71) + DYNAMIS_OUTDOORS.front(weather, part, open) : "")}` +
       `${place}${real ? this._realParts(m) : this._partsHtml(m)}</g>` +
       (names ? `<g>${real ? this._realNames(m, left, left + wide) : this._namesHtml(m, left, left + wide)}</g>` : "")
     );
@@ -5838,11 +5844,24 @@ function dynamisStation(x, y, size) {
 
 /**
  * The high voltage: masts with wires that hang a bit. It comes along the side of the home, and then turns away to run
- * behind it. So a mast never stands in a home, with only its feet in sight.
+ * behind it. So a mast never stands in a home, with only its feet in sight. On a `small` screen it comes from the left at one
+ * height, because the charge and the clock stand above the picture.
  */
-function dynamisHighVoltage(kind) {
+function dynamisHighVoltage(kind, small) {
   const h = 118;
-  const places = [[-760, -345], [-582, -345], [-404, -345], [-226, -345], [-30, -480], [170, -640], [370, -800]]; // prettier-ignore
+  const start = small
+    ? [
+        [-604, 33],
+        [-478, -93],
+        [-352, -219],
+      ]
+    : [
+        [-760, -345],
+        [-582, -345],
+        [-404, -345],
+      ];
+  // prettier-ignore
+  const places = [...start, [-226, -345], [-30, -480], [170, -640], [370, -800]]; // prettier-ignore
   // The ends of the arms, where the wires hang: how far from the middle and how high, for a mast with height 1.
   // prettier-ignore
   const ends = {
@@ -7596,9 +7615,9 @@ const DYNAMIS_DECORATIONS = (() => {
 
   return {
     /** Behind the home, for the part of the picture [x, y, width, height]: snow on the floor and in the air, or fireworks. */
-    behind: (look, [x, y, w, h]) =>
+    behind: (look, [x, y, w, h], flakes) =>
       look === "snow"
-        ? `<ellipse cx="628" cy="440" rx="640" ry="300" fill="url(#w-fade)" class="field"/>${snow(x, y, w, h, 34, 5)}`
+        ? `<ellipse cx="628" cy="440" rx="640" ry="300" fill="url(#w-fade)" class="field"/>${snow(x, y, w, h, flakes, 5)}`
         : look === "fireworks" || look === "rockets"
           ? fireworks(x + w, look === "fireworks")
           : "",
@@ -7607,7 +7626,7 @@ const DYNAMIS_DECORATIONS = (() => {
     /** Around the home. */
     front: (look, home) => (around[look] ? around[look](home) : ""),
     /** The snow in front of the home. The battery stands in front of this, so its values stay readable. */
-    air: (look, [x, y, w, h]) => (look === "snow" ? snow(x, y, w, h, 34, 71) : ""),
+    air: (look, [x, y, w, h], flakes) => (look === "snow" ? snow(x, y, w, h, flakes, 71) : ""),
     /** The grass, for a home on land. */
     lawn: (season) => shape([[-160, -446], [250, -446], [250, -224], [-160, -224]], `lawn-${season}`), // prettier-ignore
   };
@@ -7733,9 +7752,9 @@ const DYNAMIS_OUTDOORS = (() => {
   };
 
   /** Lightning behind the home: one soft flash in nine seconds, and never more, because flashes can be harmful. */
-  const lightning = ([x, y, wide, high]) =>
+  const lightning = ([, top], [x, y, wide, high]) =>
     `<rect x="${x}" y="${y}" width="${wide}" height="${high}" class="flash" style="${move(9)}"/>` +
-    `<path transform="translate(722 ${y + 84})" d="M0 0L-26 46H-6L-22 92L18 34H-2L14 0Z" class="strike" style="${move(9)}"/>`;
+    `<path transform="translate(722 ${top + 84})" d="M0 0L-26 46H-6L-22 92L18 34H-2L14 0Z" class="strike" style="${move(9)}"/>`;
 
   /** Lines of strong wind over the floor. */
   const gusts = (w) =>
@@ -7747,12 +7766,16 @@ const DYNAMIS_OUTDOORS = (() => {
       )
       .join(""); // prettier-ignore
 
+  /** `part` is the picture, and `open` the same with the sky that goes on above it. Both have as many drops for their size. */
+  const drops = (w, part, open, most, shift) => falling(w, open, (most * open[3]) / part[3], shift);
+
   return {
     /** Behind the home. */
-    behind: (w, real, part) => clouds(w, real, part) + (w.flash ? lightning(part) : "") + falling(w, part, 100, 1),
+    behind: (w, real, part, open) =>
+      clouds(w, real, part) + (w.flash ? lightning(part, open) : "") + drops(w, part, open, 100, 1),
     /** In front of the home. Nothing falls over the battery, so its values stay clear. */
-    front: (w, part) =>
-      (w.rain ? rings() : "") + falling(w, part, 70, 2) + (w.fog ? fog() : "") + (w.least ? gusts(w) : ""),
+    front: (w, part, open) =>
+      (w.rain ? rings() : "") + drops(w, part, open, 70, 2) + (w.fog ? fog() : "") + (w.least ? gusts(w) : ""),
   };
 })();
 

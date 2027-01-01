@@ -223,7 +223,8 @@ The street shows the charge of today, with a house for each hour.
   of the source. A full bar is the total, 100%, or the highest value of today;
   the text next to it says which one.
 - A part of 0 W stays visible, so a tile keeps its height while the power
-  changes.
+  changes. The one exception is a device on the bypass: it only has a part while
+  it takes power.
 - The best angle of the panels is a drawing of a panel at that angle, with the
   number below it. The angle of the present season has a background.
 

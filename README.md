@@ -432,8 +432,10 @@ there. Turn on **Data**, **API**, and **Help** in the visual editor, or with
 - the street of today: a house for each hour, as high as the charge of that
   hour. Two lit windows are 10%. The faint green houses are the hours to come,
   and the dark street behind it is yesterday;
-- the sun by day, and the moon at night;
-- the power that goes in and out, each with its total;
+- the sun by day and the moon at night, with the real [weather](#weather) when
+  Home Assistant has a weather sensor;
+- the power that goes in and out, each with its total. A device on the
+  [bypass](#bypass) has a part of its own while it takes power;
 - a tile for the main battery and for each battery pack, with the voltage of
   both cells, the state of charge (SoC), the health (SoH), the depth of
   discharge (DoD), and three temperatures;
@@ -755,28 +757,28 @@ charges at its own times.
 On a holiday, the wall display has decorations. With `holidays: still` they do
 not move, and with `off` there are none.
 
-| Name              | Holiday          | When                                                   |
-| :---------------- | :--------------- | :----------------------------------------------------- |
-| `new_year`        | New Year         | December 31 from 18:00 to January 1 at 3:00            |
-| `epiphany`        | Epiphany         | January 6 from 17:00                                   |
-| `carnival`        | Carnival         | Sunday to Tuesday, seven weeks before Easter           |
-| `valentines_day`  | Valentine's Day  | February 14                                            |
-| `good_friday`     | Good Friday      | Two days before Easter Sunday                          |
-| `easter`          | Easter           | Easter Sunday and Monday                               |
-| `kings_day`       | King's Day       | April 27, or April 26 when April 27 is a Sunday        |
-| `remembrance_day` | Remembrance Day  | May 4 from 18:00 to sunset                             |
-| `liberation_day`  | Liberation Day   | May 5, from sunrise to sunset                          |
-| `ascension_day`   | Ascension Day    | 39 days after Easter Sunday                            |
-| `mothers_day`     | Mother's Day     | The second Sunday of May                               |
-| `pentecost`       | Pentecost        | Sunday and Monday, seven weeks after Easter            |
-| `fathers_day`     | Father's Day     | The third Sunday of June                               |
-| `veterans_day`    | Veterans' Day    | The last Saturday of June, from sunrise to sunset      |
-| `princes_day`     | Budget Day       | The third Tuesday of September, from sunrise to sunset |
-| `animal_day`      | World Animal Day | October 4                                              |
-| `halloween`       | Halloween        | October 31 from sunset                                 |
-| `saint_martin`    | Saint Martin     | November 11 from 17:00 to 21:00                        |
-| `sinterklaas`     | Sinterklaas      | December 5 from 17:00                                  |
-| `christmas`       | Christmas        | December 24 from 17:00 to the end of December 26       |
+| Name              | Holiday          | When                                                                    |
+| :---------------- | :--------------- | :---------------------------------------------------------------------- |
+| `new_year`        | New Year         | December 31 from 18:00 to January 1 at 3:00                             |
+| `epiphany`        | Epiphany         | January 6 from 17:00                                                    |
+| `carnival`        | Carnival         | Sunday to Tuesday, seven weeks before Easter                            |
+| `valentines_day`  | Valentine's Day  | February 14                                                             |
+| `good_friday`     | Good Friday      | Two days before Easter Sunday                                           |
+| `easter`          | Easter           | Easter Sunday and Monday                                                |
+| `kings_day`       | King's Day       | April 27, or April 26 when April 27 is a Sunday, from sunrise to sunset |
+| `remembrance_day` | Remembrance Day  | May 4 from 18:00 to sunset                                              |
+| `liberation_day`  | Liberation Day   | May 5, from sunrise to sunset                                           |
+| `ascension_day`   | Ascension Day    | 39 days after Easter Sunday                                             |
+| `mothers_day`     | Mother's Day     | The second Sunday of May                                                |
+| `pentecost`       | Pentecost        | Sunday and Monday, seven weeks after Easter                             |
+| `fathers_day`     | Father's Day     | The third Sunday of June                                                |
+| `veterans_day`    | Veterans' Day    | The last Saturday of June, from sunrise to sunset                       |
+| `princes_day`     | Budget Day       | The third Tuesday of September, from sunrise to sunset                  |
+| `animal_day`      | World Animal Day | October 4                                                               |
+| `halloween`       | Halloween        | October 31 from sunset                                                  |
+| `saint_martin`    | Saint Martin     | November 11 from 17:00 to 21:00                                         |
+| `sinterklaas`     | Sinterklaas      | December 5 from 17:00                                                   |
+| `christmas`       | Christmas        | December 24 from 17:00 to the end of December 26                        |
 
 In the Netherlands all of them are on. In another country only New Year, Easter,
 and Christmas are on. The card reads the country from the settings of Home
@@ -1494,6 +1496,7 @@ dynamis/
 │   ├── build_order.txt                          # The order in which the build joins the files
 │   └── register.js                              # Registers the card in Home Assistant
 ├── tests/                                       # Browser test with a simulated battery
+│   ├── helpers/                                 # The simulated battery and Home Assistant
 │   └── integration/                             # Tests of the integration
 │
 ├── .editorconfig                                # Editor settings (indent, line endings)

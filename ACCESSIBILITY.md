@@ -55,14 +55,19 @@ This is a goal, not a claim of verified conformance.
 ### Dynamis card (`dynamis`)
 
 - ARIA labels and states on interactive elements.
-- Tables with the present values in the data view, as an alternative to the
-  diagrams.
+- Tables with the present values in the view Data, as an alternative to the
+  tiles and the pictures. The option `show_data` turns this view on.
+- The street of today and the wall display have a text with the same message for
+  screen readers, such as the charge and the direction of the power.
+- A value that stands out has a warning sign and a text with the reason, so it
+  does not rely on its color.
 - Charts that work with the keyboard: the arrow keys choose a moment, which a
   screen reader can read out, and the keys +, -, and 0 zoom.
 - Arrow keys, Home, and End in the option groups.
 - Larger buttons on touchscreens.
 - Support for user preferences such as reduced motion, increased contrast, and
-  forced colors.
+  forced colors. The decorations on holidays and the weather in the picture also
+  have an option to stand still, or to turn them off.
 - Interface in English and Dutch.
 
 ## Supported environments
@@ -90,8 +95,6 @@ VoiceOver, or TalkBack.
   also available in a data table.
 - The contrast of custom Home Assistant themes in the Kairos card has not been
   checked.
-- In the data view of the Dynamis card, only the color orange marks a value that
-  stands out.
 - Not all content has been reviewed against WCAG 2.2.
 - Third-party software and embedded content are outside our control.
 

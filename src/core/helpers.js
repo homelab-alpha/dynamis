@@ -70,6 +70,13 @@ function dynamisMix(target, ...mixins) {
   }
 }
 
+/** Whether most people are free on a day, in days since 1970: a weekend, Christmas, or New Year's Day. */
+function dynamisFreeDay(day) {
+  const date = new Date(day * 86400000);
+  const key = `${date.getUTCMonth() + 1}-${date.getUTCDate()}`;
+  return [0, 6].includes(date.getUTCDay()) || ["12-25", "12-26", "1-1"].includes(key);
+}
+
 /** Limits a number to a range. */
 function dynamisClamp(v, lo, hi) {
   return Math.min(hi, Math.max(lo, v));

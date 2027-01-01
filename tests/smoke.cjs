@@ -3808,6 +3808,22 @@ async function testHomes() {
   check("some of them have light in the evening", sum(dusk) > 10 && sum(dusk) < 60, String(sum(dusk)));
   check("their lights stay the same when the card draws again", dusk === again);
   check("at night almost all are dark", sum(late) <= 3, String(sum(late)));
+  // More neighbors are at home on a free day: at dusk on New Year's Day, and on a Tuesday of the same week.
+  const atDusk = async (time) => {
+    let all = 0;
+    for (const home_type of shared) {
+      await page.clock.setFixedTime(new Date(time));
+      await set({ home_type, show_neighbors: true });
+      all += await count(page, ".pane.near");
+    }
+    return all;
+  };
+  const [holiday, working] = [await atDusk("2027-01-01T16:50:00+01:00"), await atDusk("2027-01-05T16:50:00+01:00")];
+  check(
+    "at dusk, more neighbors have light on a free day than on a working day",
+    working > 0 && holiday > 2 * working,
+    `${holiday} ${working}`,
+  );
   await set({ ...tower, show_neighbors: false });
   check("without the option the neighbors are dark", (await count(page, ".pane.near")) === 0);
   check("homes: no page errors", errors.length === 0, errors.join(" | "));

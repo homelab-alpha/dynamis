@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - docs(design): write own design guidelines [014d5ab](https://github.com/homelab-alpha/dynamis/commit/014d5ab5d466133f809dd196e51561b0471f501e) by [@homelab-alpha](https://github.com/homelab-alpha)
 - docs: describe the new dashboard [fea9312](https://github.com/homelab-alpha/dynamis/commit/fea93126a8463d6bd95cdef0af122f690d2bfe5b) by [@homelab-alpha](https://github.com/homelab-alpha)
+- docs(claude): say where to find what [d08e109](https://github.com/homelab-alpha/dynamis/commit/d08e1094640c2a3b02325953ba62877d8aad506b) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ### Fixed
 

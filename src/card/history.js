@@ -27,6 +27,8 @@ class DynamisCardHistory {
       battery_voltage: () => pack("voltage"),
       battery_current: () => pack("current"),
       power: () => ["battery_power"],
+      battery_soc: () => ["backup_reserve_soc", "battery_soc_high_precision", "battery_soc_total"],
+      battery_solar: () => ["pv_output", total("solar")],
       charge: () => [total("charged"), total("discharged")],
       pack_cells: cells,
       pack_voltage: () => one("voltage"),
@@ -139,9 +141,8 @@ class DynamisCardHistory {
     const known = this._past.get(key);
     if (known) this._trace = known.data;
     const packs = this._packs();
-    // The charts of another part keep what they have, until that part opens again.
-    const shown = this._shown();
-    const charts = new Set(shown.filter((id) => this._near.has(id) || (known && known.charts.has(id))));
+    // The charts further away keep what they have, until they come near the screen again.
+    const charts = new Set(this._shown().filter((id) => this._near.has(id)));
     // A chart is ready at once when another chart already loaded all its sensors.
     if (known)
       for (const id of charts)
@@ -298,6 +299,9 @@ class DynamisCardHistory {
     [s.peak_in, s.peak_out] = peaks("battery_power");
     s.solar = mean("pv_output");
     s.reserve = mean("backup_reserve_soc");
+    // Without the precise sensor, the charge has whole numbers.
+    const precise = mean("battery_soc_high_precision");
+    s.battery_soc = precise.some((v) => v !== null) ? precise : mean("battery_soc_total");
     for (const n of [1, 2, 3, 4]) s[`mppt_${n}`] = mean(`mppt_${n}_power`);
     for (const [name, [sensor, , factor]] of Object.entries(DYNAMIS_CALENDAR)) {
       const change = list(

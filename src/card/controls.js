@@ -67,7 +67,7 @@ class DynamisCardControls {
     this._syncPeriod();
   }
 
-  /** The controls of the traces: the period, the step, and the chart type, the moment, and below them the packs. */
+  /** The controls of the traces: the period, the step, and the chart type, and the moment. */
   _traceControls(seg) {
     const c = this._config;
     const buttons = c.show_controls;
@@ -87,19 +87,6 @@ class DynamisCardControls {
           ])
         : "",
     ]; // prettier-ignore
-    const packs = this._packs();
-    const part = this._part();
-    const key = (i) => this._legendKey({ c: `p${i}`, dash: DYNAMIS_DASH[i] });
-    const chips = packs.map(
-      (i) =>
-        `<button type="button" class="pk" data-pack="${i}" data-f="pk:${i}" aria-pressed="${!this._hidden.has(i)}" ` +
-        `aria-label="${dynamisEsc(this._packTitle(i))}">${key(i)}${i || this._th("main")}</button>`,
-    );
-    // Only the charts with all packs can hide a pack.
-    const group =
-      buttons && part && part.id === "compare"
-        ? `<div class="pks" role="group" aria-label="${this._th("t_packs")}">${chips.join("")}</div>`
-        : "";
-    return `<div class="when">${parts.join("")}${buttons ? "" : heading}<span class="moment" id="moment" data-keep></span>${group}</div>`;
+    return `<div class="when">${parts.join("")}${buttons ? "" : heading}<span class="moment" id="moment" data-keep></span></div>`;
   }
 }

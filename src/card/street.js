@@ -50,7 +50,7 @@ class DynamisCardStreet {
       this._press(
         "street",
         "street",
-        this._opens("battery_soc_high_precision", m.packs.length > 1 ? "soc" : "pack_soc-0"),
+        this._opens("battery_soc_high_precision", "battery_soc"),
         `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${this._streetSvg(m, W, H)}</svg>`,
         ` aria-label="${this._th("street_name")}"`,
       ) +

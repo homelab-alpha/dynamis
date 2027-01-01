@@ -203,6 +203,8 @@ const DYNAMIS_ED_EN = {
     christmas: "Christmas",
     battery_voltage: "Voltage",
     battery_current: "Current",
+    battery_soc: "SoC",
+    battery_solar: "Solar",
     power: "Power",
     charge: "Energy",
     pack_cells: "Cell voltage",

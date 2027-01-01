@@ -111,7 +111,7 @@ const DYNAMIS_I18N_EN = {
   about_soh: "state of health",
   about_dod: "depth of discharge",
   about_limits: "reserve {r} %, stops at {s} %",
-  tr_off: "All charts of this part are off. Turn one on in the list.",
+  tr_off: "All charts are off. Turn one on in the list.",
   tr_off_editor: "All charts are off. Turn one on in the visual editor.",
   traces_hint:
     "Point at a chart to read one moment in all charts. Drag over a chart to zoom in, and double-click to see everything again.",

@@ -19,6 +19,7 @@ class DynamisCard extends HTMLElement {
     this._near = new Set();
     this._hidden = new Set();
     this._topChart = "";
+    this._aim = null;
     this._version = this._pause = 0;
     this._trace = this._drawn = this._geo = this._series = null;
     this._failed = false;
@@ -61,11 +62,13 @@ class DynamisCard extends HTMLElement {
       this._scrollRaf = requestAnimationFrame(() => {
         this._scrollRaf = 0;
         if (this._el.root.dataset.view !== "traces") return;
-        this._drawTraces();
+        this._keepPlace(() => this._drawTraces());
         this._markChart();
       });
     };
     this._scrollRaf = 0;
+    // Whoever scrolls leaves the part that was chosen in the list.
+    this._onUser = () => (this._aim = null);
     this._onWindow = () => this._isWall() && this._onResize();
     this.attachShadow({ mode: "open" });
     this._buildShell();
@@ -197,6 +200,8 @@ class DynamisCard extends HTMLElement {
     }
     // The page of Home Assistant or a part of it scrolls. Both tell it here.
     document.addEventListener("scroll", this._onScroll, { capture: true, passive: true });
+    for (const name of DYNAMIS_USER_EVENTS)
+      document.addEventListener(name, this._onUser, { capture: true, passive: true });
     if (window.matchMedia) {
       this._mql = window.matchMedia("(prefers-color-scheme: dark)");
       if (this._mql.addEventListener) this._mql.addEventListener("change", this._onScheme);
@@ -212,6 +217,7 @@ class DynamisCard extends HTMLElement {
     window.removeEventListener("resize", this._onResize);
     window.removeEventListener("resize", this._onWindow);
     document.removeEventListener("scroll", this._onScroll, { capture: true });
+    for (const name of DYNAMIS_USER_EVENTS) document.removeEventListener(name, this._onUser, { capture: true });
     if (this._scrollRaf) cancelAnimationFrame(this._scrollRaf);
     this._scrollRaf = 0;
     if (this._mql && this._mql.removeEventListener) this._mql.removeEventListener("change", this._onScheme);

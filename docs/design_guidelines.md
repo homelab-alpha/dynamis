@@ -249,9 +249,15 @@ The street shows the charge of today, with a house for each hour.
 
 ## Traces
 
-- The list has the parts of the battery, and only the charts of the open part
-  show. So no page is longer than the charts of one part. The name of a chart is
-  its value, and the list says of which part it is.
+- The parts of the battery stand below each other on one page, each with its
+  name above its charts. So a thumb on a smartphone is enough to see everything.
+  The name of a chart is its value, and the name above it says of which part it
+  is.
+- The list goes along with the page and opens the part that is on the screen. A
+  choice in the list scrolls to that part. On a narrow card, the list is a row
+  that stays below the header.
+- The page never moves by itself: not with new values, and not when a chart gets
+  higher because its values need a second line (`_keepPlace`).
 - Every chart stands in a tile of its own. All charts have the same height, 168
   px, or 138 px in compact, and the same left and right edge. So one moment is
   at the same place in all of them.

@@ -1,5 +1,5 @@
-// The traces: a tile for every chart, below each other on one time axis, with one cursor and one zoom, and a list of the
-// charts next to them. Mixed into DynamisCard (see card/assemble.js).
+// The traces: all parts of the battery below each other, each with a tile for every chart. They have one time axis, one
+// cursor, and one zoom. The list next to them goes along with the page. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardTraces {
   /** The key of a value above a chart: a block, or a line with its dashes. */
@@ -25,9 +25,9 @@ class DynamisCardTraces {
   }
 
   /**
-   * The list of the parts of the battery. The open part has its charts below it: a button to go to a chart, and with the
-   * option `show_checkboxes` a box to turn it on or off. `_markChart` marks the chart on the screen. It is not a part of
-   * this HTML, or the whole page would change after each scroll.
+   * The list of the parts of the battery. The part on the screen has its charts below it: a button to go to a chart, and
+   * with the option `show_checkboxes` a box to turn it on or off. `_markChart` puts the list on the page, apart from the
+   * charts, or the whole page would change after each scroll.
    */
   _railHtml() {
     const open = this._part();
@@ -52,12 +52,23 @@ class DynamisCardTraces {
         `${dynamisEsc(p.name)}</button>${here ? p.charts.map(chart).join("") : ""}`
       );
     });
-    return `<nav class="rail" aria-label="${this._th("charts")}">${rows.join("")}</nav>`;
+    return rows.join("");
+  }
+
+  /** The buttons that hide a pack, or show it again, in the charts with all packs. */
+  _packButtons() {
+    const key = (i) => this._legendKey({ c: `p${i}`, dash: DYNAMIS_DASH[i] });
+    const buttons = this._packs().map(
+      (i) =>
+        `<button type="button" class="pk" data-pack="${i}" data-f="pk:${i}" aria-pressed="${!this._hidden.has(i)}" ` +
+        `aria-label="${dynamisEsc(this._packTitle(i))}">${key(i)}${i || this._th("main")}</button>`,
+    );
+    return `<div class="pks" role="group" aria-label="${this._th("t_packs")}">${buttons.join("")}</div>`;
   }
 
   /**
-   * The frame of the traces: a tile with the values and the chart, one for each chart. `_drawTraces` fills it, so it
-   * changes only with the part, the charts, the packs, the inputs, and the language.
+   * The frame of the traces: every part with its name, and a tile with the values and the chart for each of its charts.
+   * `_drawTraces` fills it, so it changes only with the charts, the packs, the inputs, and the language.
    */
   _tracesHtml() {
     const d = this._trace || this._emptyTrace();
@@ -69,44 +80,114 @@ class DynamisCardTraces {
       );
     };
     const buttons = this._config.show_controls;
-    // Without the buttons all parts stand below each other, each with its name.
-    const charts = this._openParts().map(
-      (p) =>
-        (buttons ? "" : `<h2 class="cap">${dynamisEsc(p.name)}</h2>`) +
-        p.charts
-          .filter((id) => this._chartOn(id))
-          .map(tile)
-          .join(""),
-    );
+    const parts = this._traceParts().map((p) => {
+      const tiles = p.charts.filter((id) => this._chartOn(id)).map(tile);
+      const packs = buttons && p.id === "compare" ? this._packButtons() : "";
+      return tiles.length
+        ? `<section class="tp" data-tp="${p.id}"><div class="tph"><h2 class="cap">${dynamisEsc(p.name)}</h2>${packs}</div>${tiles.join("")}</section>`
+        : "";
+    });
+    const list = `<nav class="rail" aria-label="${this._th("charts")}" data-keep></nav>`;
     const some = this._shown().length > 0;
     const none = some ? "" : `<p class="an">${this._th(this._hasBoxes() ? "tr_off" : "tr_off_editor")}</p>`;
     return (
-      `<div class="tr${buttons ? "" : " alone"}">${buttons ? this._railHtml() : ""}` +
+      `<div class="tr${buttons ? "" : " alone"}">${buttons ? list : ""}` +
       `<div class="traces"><p class="note" id="tnote" role="status">${dynamisIcon("warn")}<span data-keep></span></p>` +
-      `<div class="plot" id="plot" role="group" aria-label="${this._th("traces_name")}">${charts.join("")}</div>${none}${this._zoomHtml()}` +
+      `<div class="plot" id="plot" role="group" aria-label="${this._th("traces_name")}">${parts.join("")}</div>${none}${this._zoomHtml()}` +
       `${some ? `<p class="hint">${this._th("traces_hint")}</p>` : ""}` +
       `<p class="sr" id="thelp">${this._th("traces_help")}</p><p class="sr" id="say" aria-live="polite"></p></div></div>`
     );
   }
 
-  /** Opens another part, from its first chart. The period, the zoom, and the chosen moment stay. */
+  /** Goes to a part. A part without charts is not on the page, so that one only opens in the list. */
   _openPart(id) {
+    if (this._scrollTo(`[data-tp="${id}"]`)) return;
     this._ui.part = id;
-    this._update();
-    this._showPart();
-    const first = this._el.main.querySelector(".tc");
-    if (first && first.getBoundingClientRect().top < this._el.ctl.getBoundingClientRect().bottom) {
-      first.scrollIntoView({ block: "start" });
-      this._onScroll();
+    this._putRail();
+  }
+
+  /** Scrolls to a part or a chart, and stays there while its values load. See `_keepPlace`. */
+  _scrollTo(selector) {
+    const el = this._el.main.querySelector(selector);
+    if (!el) return false;
+    this._aim = { selector, until: Date.now() + DYNAMIS_SETTLE_MS };
+    el.scrollIntoView({ block: "start" });
+    this._onScroll();
+    return true;
+  }
+
+  /**
+   * Draws without moving the page. A chart gets higher when its values need a second line, and then everything below it
+   * goes down. Most browsers keep the page in place themselves, but Safari and the app on a Mac do not. After a choice
+   * in the list, the chosen part stays on top until its values are there, or until the user scrolls.
+   */
+  _keepPlace(draw) {
+    const line = this._stuck();
+    const goal = () => this._aim && this._el.main.querySelector(this._aim.selector);
+    // The bar at the side of a page tells nothing when it scrolls, but then the chosen part is far away.
+    if (goal() && Math.abs(goal().getBoundingClientRect().top - line) > window.innerHeight / 2) this._aim = null;
+    const own = window.CSS && CSS.supports("overflow-anchor", "auto");
+    const seen = own || this._aim ? null : this._tiles().find((el) => el.getBoundingClientRect().bottom > line);
+    const top = seen && seen.getBoundingClientRect().top;
+    draw();
+    const aim = this._aim;
+    if (aim) {
+      const el = goal();
+      const now = Date.now();
+      if (this._waiting()) aim.until = now + DYNAMIS_SETTLE_MS;
+      if (el && now <= aim.until) el.scrollIntoView({ block: "start" });
+      else this._aim = null;
+    } else if (seen && line > 0) {
+      const el = this._el.main.querySelector(`[data-tile="${seen.dataset.tile}"]`);
+      const moved = el ? el.getBoundingClientRect().top - top : 0;
+      if (Math.abs(moved) >= 1) this._scroller().scrollTop += moved;
     }
   }
 
-  /** Brings the open part in sight. On a narrow card the parts stand next to each other. */
-  _showPart() {
+  /** All charts on the page. */
+  _tiles() {
+    return [...this._el.main.querySelectorAll(".tc")];
+  }
+
+  /** True while a chart near the screen has no values yet. */
+  _waiting() {
+    return !this._failed && (!this._trace || [...this._near].some((id) => !this._trace.loaded.has(id)));
+  }
+
+  /** What scrolls: the page, or the part of Home Assistant that the card is in. */
+  _scroller() {
+    for (let el = this; el; el = el.assignedSlot || el.parentNode || el.host) {
+      if (!(el instanceof Element) || el.scrollHeight <= el.clientHeight) continue;
+      if (/auto|scroll/.test(getComputedStyle(el).overflowY)) return el;
+    }
+    return document.scrollingElement;
+  }
+
+  /** Puts the list of the parts on the page, with the open part in sight when they stand next to each other. */
+  _putRail() {
     const nav = this._el.main.querySelector(".rail");
-    const b = nav && nav.querySelector('[aria-expanded="true"]');
+    if (!nav) return;
+    if (!nav.firstElementChild) delete this._html.rail;
+    this._el.rail = nav;
+    if (!this._put("rail", this._railHtml())) return;
+    const row = this._railRow();
+    this._el.root.style.setProperty("--rh", `${row ? nav.offsetHeight : 0}px`);
+    const b = nav.querySelector('[aria-expanded="true"]');
     if (b && nav.scrollWidth > nav.clientWidth)
       nav.scrollLeft = b.offsetLeft - nav.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2;
+  }
+
+  /** Whether the parts stand next to each other above the charts, on a narrow card. */
+  _railRow() {
+    const nav = this._el.main.querySelector(".rail");
+    return !!nav && getComputedStyle(nav).display === "flex";
+  }
+
+  /** The place on the screen below everything that stays on top: the header, the buttons, and the row with the parts. */
+  _stuck() {
+    const nav = this._railRow() ? this._el.main.querySelector(".rail") : null;
+    const all = [this._el.head, this._el.ctl, nav].filter((el) => el && el.offsetHeight);
+    return Math.max(0, ...all.map((el) => el.getBoundingClientRect().bottom));
   }
 
   /**
@@ -128,9 +209,7 @@ class DynamisCardTraces {
 
   /** Goes to a chart. */
   _jump(id) {
-    const tile = this._el.main.querySelector(`[data-tile="${id}"]`);
-    if (tile) tile.scrollIntoView({ block: "start" });
-    this._onScroll();
+    this._scrollTo(`[data-tile="${id}"]`);
   }
 
   /** The charts that are on the screen or close to it load their values and draw. True when there is another one. */
@@ -146,12 +225,14 @@ class DynamisCardTraces {
     return more;
   }
 
-  /** Marks the chart at the top of the screen in the list of charts. */
+  /** Opens the part at the top of the screen in the list, and marks the chart there. */
   _markChart() {
-    const line = this._el.ctl.getBoundingClientRect().bottom + 60;
-    const tiles = [...this._el.main.querySelectorAll(".tc")];
-    const passed = tiles.filter((t) => t.getBoundingClientRect().top <= line);
-    const now = passed[passed.length - 1] || tiles[0];
+    const line = this._stuck() + 70;
+    const top = (list) => list.filter((el) => el.getBoundingClientRect().top <= line).pop() || list[0];
+    const part = top([...this._el.main.querySelectorAll(".tp")]);
+    if (part) this._ui.part = part.dataset.tp;
+    this._putRail();
+    const now = part && top([...part.querySelectorAll(".tc")]);
     this._topChart = now ? now.dataset.tile : "";
     this._el.main.querySelectorAll("[data-jump]").forEach((b) => {
       const on = b.dataset.jump === this._topChart;
@@ -499,7 +580,7 @@ class DynamisCardTraces {
   /** The number of a value above a chart, as text with its unit. A full battery is 100, as above the street. */
   _legendValue(c, x, i) {
     const v = i < 0 ? null : x.get(i);
-    return `${["soc", "pack_soc"].includes(c.kind) ? this._charge(v, c.dec) : this._num(v, c.dec)} ${c.unit}`;
+    return `${["soc", "pack_soc", "battery_soc"].includes(c.kind) ? this._charge(v, c.dec) : this._num(v, c.dec)} ${c.unit}`;
   }
 
   /** Why a value of a pack stands out at a step, compared with the other packs at the same step. */

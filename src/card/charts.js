@@ -32,20 +32,15 @@ class DynamisCardCharts {
     return this._hasBoxes() ? parts : parts.filter((p) => p.charts.some((id) => this._chartOn(id)));
   }
 
-  /** The part that is open. Without a choice, it is the first one. */
+  /** The part that is on the screen, see `_markChart`. Before that it is the first one. */
   _part() {
     const parts = this._traceParts();
     return parts.find((p) => p.id === this._ui.part) || parts[0] || null;
   }
 
-  /** The parts that show: the open one, or all of them without the buttons to choose one. */
-  _openParts() {
-    return this._config.show_controls ? [this._part()].filter(Boolean) : this._traceParts();
-  }
-
-  /** The names of the charts that show. */
+  /** The names of the charts that show: those of all parts, below each other. */
   _shown() {
-    return this._openParts().flatMap((p) => p.charts.filter((id) => this._chartOn(id)));
+    return this._traceParts().flatMap((p) => p.charts.filter((id) => this._chartOn(id)));
   }
 
   /** The full name of a chart, and its short name in the list of charts. */
@@ -81,6 +76,8 @@ class DynamisCardCharts {
       battery_voltage: () => this._oneLine(d.s.battery_voltage, { ...volt, span: 0.06, about: "all_voltage" }),
       battery_current: () => this._flowChart(d, style, "battery_amps", { unit: "A", dec: 1, about: "all_current" }),
       power: () => this._flowChart(d, style, "power", { unit: "W", dec: 0, about: "power" }),
+      battery_soc: () => this._levelChart(d, "soc", "all"),
+      battery_solar: () => this._solarChart(d, style, true),
       charge: () => this._chargeChart(d, style),
       pack_cells: () => this._cellsChart(d, i),
       pack_voltage: () => this._oneLine(d.s[`voltage_${i}`], { ...volt, span: 0.02, about: "temperature", i }),
@@ -203,11 +200,11 @@ class DynamisCardCharts {
     return this._linesChart(lines, { ...options, about: "each_input" });
   }
 
-  /** The sun: every input that gave power on top of each other, or with `show_mppt` off only the total. */
-  _solarChart(d, style) {
+  /** The sun: every input that gave power on top of each other. With `whole` or with `show_mppt` off, only the total. */
+  _solarChart(d, style, whole = false) {
     const { s, energy } = d;
     const total = energy ? s.solar_kwh : s.solar;
-    const inputs = this._config.show_mppt ? d.inputs : [];
+    const inputs = this._config.show_mppt && !whole ? d.inputs : [];
     const own = (n) => s[`${energy ? "mppt_kwh" : "mppt"}_${n}`];
     const stack = inputs.map((n) => ({ v: s[`mppt_top_${n}`], base: s[`mppt_base_${n}`], c: `m${n}` }));
     return {
@@ -219,7 +216,7 @@ class DynamisCardCharts {
       legend: [
         inputs.length
           ? { name: this._t("total"), get: (i) => total[i] }
-          : { name: this._t("c_solar"), c: "solar", box: true, get: (i) => total[i] },
+          : { name: this._t(whole ? "total" : "c_solar"), c: "solar", box: true, get: (i) => total[i] },
         ...inputs.map((n) => ({ name: `MPPT ${n}`, c: `m${n}`, box: true, get: (i) => own(n)[i] })),
       ],
     };
@@ -268,16 +265,18 @@ class DynamisCardCharts {
 
   /**
    * The SoC or the DoD of all packs, or of pack `i`, with a dotted line at the reserve, and one at the charge at which the
-   * battery always stops.
+   * battery always stops. With `all` for `i` it is the precise SoC of the whole battery.
    */
   _levelChart(d, field, i) {
     const turn = (v) => (field === "dod" && v !== null ? 100 - v : v);
     const reserve = this._val("backup_reserve_soc");
     const options = { unit: "%", dec: 1, fixed: [0, 100], about: field };
     const chart =
-      i === undefined
-        ? this._packChart(d, field, options)
-        : this._oneLine(d.s[`${field}_${i}`], { ...options, i, odd: field, c: field === "dod" ? "home" : "green" });
+      i === "all"
+        ? this._oneLine(d.s.battery_soc, { ...options, dec: 2, c: "green" })
+        : i === undefined
+          ? this._packChart(d, field, options)
+          : this._oneLine(d.s[`${field}_${i}`], { ...options, i, odd: field, c: field === "dod" ? "home" : "green" });
     const about = this._t(`about_${field}`);
     const limits = this._t("about_limits", { r: this._num(turn(reserve)), s: this._num(turn(DYNAMIS_STOP)) });
     return {

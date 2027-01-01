@@ -111,7 +111,7 @@ const DYNAMIS_I18N_NL = {
   about_soh: "gezondheid",
   about_dod: "ontladingsdiepte",
   about_limits: "reserve {r} %, stopt bij {s} %",
-  tr_off: "Alle grafieken van dit onderdeel staan uit. Zet er een aan in de lijst.",
+  tr_off: "Alle grafieken staan uit. Zet er een aan in de lijst.",
   tr_off_editor: "Alle grafieken staan uit. Zet er een aan in de visuele editor.",
   traces_hint:
     "Wijs een grafiek aan om één moment in alle grafieken te lezen. Sleep over een grafiek om in te zoomen, en dubbelklik om alles weer te zien.",

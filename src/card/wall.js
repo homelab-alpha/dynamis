@@ -74,14 +74,15 @@ class DynamisCardWall {
 
   _wallClock() {
     const c = this._config;
-    if (!c.show_clock && !c.show_date) return "";
+    const weather = this._wallWeather();
+    if (!c.show_clock && !c.show_date && !weather) return "";
     const now = new Date();
     // A small AM or PM behind the time.
     const [, time, half] = this._time(now).match(/^(.*?)(?:\s([AP]M))?$/i);
     const date = this._date("wall", now, { weekday: "long", month: "long", day: "numeric" });
     return (
       `<div class="w-clock">${c.show_clock ? `<div class="w-time">${time}${half ? `<small>${half}</small>` : ""}</div>` : ""}` +
-      `${c.show_date ? `<div class="w-date">${dynamisEsc(date)}</div>` : ""}</div>`
+      `${c.show_date ? `<div class="w-date">${dynamisEsc(date)}</div>` : ""}${weather}</div>`
     );
   }
 

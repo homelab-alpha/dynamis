@@ -77,6 +77,10 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 .say{flex:1 1 230px}.say .soft span{white-space:nowrap}
 .sky{flex:none;width:44px;height:44px}.sky svg{display:block}
 .sky .moon{fill:var(--moon)}
+.sky :is(.drop,.haze){fill:none;stroke:var(--c-drop);stroke-width:1.8;stroke-linecap:round}.sky .haze{stroke:var(--c-haze)}
+.sky .flake{fill:var(--c-flake)}.sky .bolt{fill:var(--c-bolt)}
+.skybox{display:flex;flex:none;align-items:center;gap:10px}
+.wx{display:grid;position:relative;line-height:1.25;white-space:nowrap}.wx b{font-size:var(--t-when);font-weight:600}
 .cloud{stroke:var(--c-line);stroke-width:.06;paint-order:stroke}
 .thin{fill:var(--c-thin)}.gray{fill:var(--c-gray)}.far{fill:var(--c-far)}.dark{fill:var(--c-dark)}
 .facts{display:flex;flex-wrap:wrap;gap:10px 34px;text-align:end}
@@ -97,9 +101,11 @@ button.street{cursor:pointer;-webkit-tap-highlight-color:transparent}button.stre
 @container (min-width:641px) and (max-width:980px){.ht0{gap:10px 26px}.say{flex-basis:165px}
   .facts{flex:1 0 100%;gap:10px 40px;text-align:start}}
 @container (max-width:640px){.soc{font-size:3.75rem}.ht0{gap:8px 20px;padding:14px 16px 0}.soc{flex:1}
-  .sky{order:1}.say{flex:1 0 100%;order:2}
+  .ht0>:is(.sky,.skybox){order:1}.say{flex:1 0 100%;order:2}
   .facts{order:3;flex:1 0 100%;justify-content:space-between;gap:10px 14px;text-align:start}
   .facts .wn{font-size:var(--t-value)}}
+/* The weather has a line of its own, so nothing moves when its name gets longer. */
+@container (max-width:440px){.ht0>.skybox{flex:1 0 100%}}
 @container (max-width:400px){.facts{display:grid;grid-template-columns:repeat(3,auto);gap:8px}
   .facts .soft{font-size:var(--t-foot)}.facts .wn{font-size:var(--t-row)}}
 
@@ -372,7 +378,7 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 @keyframes tv{0%,66%{opacity:1}18%{opacity:.82}31%{opacity:.95}47%{opacity:.76}83%{opacity:.86}}
 /* The holidays. Every motion also has a still picture. */
 .snowy .b1{fill:var(--o-snow)}.snowy .rf{fill:var(--o-snow-roof)}.snowy .rs{fill:var(--o-snow-side)}
-.feast .field{opacity:.16}.flakes{fill:var(--o-flake);fill-opacity:.85}.flakes>*{animation:snow linear infinite}
+.field{opacity:.16}.flakes{fill:var(--o-flake);fill-opacity:.85}.flakes>*{animation:snow linear infinite}
 @keyframes snow{0%{transform:translate(0,var(--up))}
   50%{transform:translate(var(--side),calc((var(--up) + var(--down)) / 2))}100%{transform:translate(0,var(--down))}}
 .rocket,.burst{fill:none;stroke-width:2.6;stroke-linecap:round}
@@ -406,6 +412,20 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .flap{animation:flap ease-in-out infinite alternate}@keyframes flap{to{transform:scaleY(.45)}}
 .wag{transform-origin:-12px -18px;animation:wag ease-in-out infinite alternate}
 @keyframes wag{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+/* The real weather. */
+.clouds{fill:var(--o-cloud);opacity:.3}.clouds.storm{opacity:.42}.drift{animation:drift linear infinite}
+@keyframes drift{from{transform:translateX(var(--from));opacity:0}14%,86%{opacity:1}to{transform:translateX(var(--to));opacity:0}}
+.scene :is(.drops,.stones,.ring,.gust){fill:none;stroke:var(--o-rain);stroke-linecap:round}
+.drops{stroke-width:1.4;stroke-opacity:.5;animation:fall linear infinite}
+.scene .stones{stroke:var(--o-hail);stroke-width:4.4;stroke-opacity:.8;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(var(--sx),var(--sy))}}
+.ring{stroke-width:1.2;opacity:.35;animation:ring ease-out infinite}
+@keyframes ring{from{transform:scale(.1);opacity:.7}70%,to{transform:scale(1);opacity:0}}
+.fog{opacity:.27;animation:mist ease-in-out infinite alternate}
+.flash{fill:var(--o-flash);opacity:0;animation:flash linear infinite}@keyframes flash{0%,90%,100%{opacity:0}92%{opacity:.13}}
+.strike{fill:var(--o-strike);animation:strike linear infinite}@keyframes strike{0%,90%,100%{opacity:0}91%,95%{opacity:1}}
+.scene .gust{stroke:var(--o-gust);stroke-width:1.8;stroke-dasharray:34 166;stroke-dashoffset:-30;opacity:.5;animation:gust ease-in-out infinite}
+@keyframes gust{from{stroke-dashoffset:34;opacity:0}20%,70%{opacity:.6}to{stroke-dashoffset:-100;opacity:0}}
 .still *,.half .cloth{animation:none!important}
 .scene .lead{stroke:var(--label2);stroke-width:1.2}.scene .spot{fill:var(--label2)}
 .scene .key{stroke:var(--w-groove);stroke-width:4;stroke-linecap:round}.scene .key.on{stroke:var(--solar)}
@@ -434,7 +454,8 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .w-clock{display:flex;flex-direction:column;justify-content:center;gap:calc(.5 * var(--u));padding:0 calc(1.8 * var(--u));
   text-align:end;white-space:nowrap;border-inline-start:1px solid var(--sep)}
 .w-time{font-size:calc(4.2 * var(--u));font-weight:300;line-height:1;letter-spacing:-.03em}
-.w-time small{margin-inline-start:.25em;font-size:.38em;font-weight:500;letter-spacing:0}.w-date{color:var(--label2)}
+.w-time small{margin-inline-start:.25em;font-size:.38em;font-weight:500;letter-spacing:0}.w-clock:has(.w-out){gap:calc(.2 * var(--u))}.w-clock:has(.w-out) .w-time{font-size:calc(3.9 * var(--u))}
+.w-date,.w-out{color:var(--label2)}.w-out b{color:var(--label);font-weight:600}
 .wall .tile.msg{margin:auto;max-width:60%;background:none;gap:calc(1 * var(--u))}
 .wall .tile.msg h3{font-size:calc(3.2 * var(--u))}.wall .msg p{font-size:calc(1.6 * var(--u))}
 .wall .msg .ic{width:calc(6 * var(--u));height:calc(6 * var(--u))}
@@ -458,7 +479,7 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
   .small .w-top{flex-wrap:wrap;gap:6px 0;padding-inline:14px}.small .w-main{display:contents}
   .small .w-clock{order:2;margin-inline-start:auto;padding:0}.small .w-say{order:3;flex:1 0 100%;white-space:normal}
   .small .w-more{flex-direction:row;flex-wrap:wrap;gap:0 14px;font-size:var(--t-label)}.small .w-when{font-size:1rem}
-  .small .w-date{font-size:var(--t-c1)}.vals{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .small :is(.w-date,.w-out){font-size:var(--t-c1)}.vals{grid-template-columns:repeat(2,minmax(0,1fr))}
   .vals.packs .val{align-items:center;padding:10px 6px}.packs .meter{width:100%}
   .small .live{padding:11px 12px}.small .live b,.packs b{font-size:var(--t-value)}}
 

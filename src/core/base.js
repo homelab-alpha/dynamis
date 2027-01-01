@@ -34,6 +34,10 @@
  *                              the efficiency and life.
  *     show_energy_chart        The bars above the energy of today (true by default).
  *     show_panel_angle         The best angle of the solar panels in each season (false by default).
+ *   Weather
+ *     show_weather             The real weather and the temperature, next to the charge and below the clock of the wall
+ *                              display (true by default). Without the entity there is none.
+ *     weather_entity           The weather entity of Home Assistant, `weather.buienradar` by default.
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     traces                   all (default), or a list of the charts that show, with the names in DYNAMIS_TRACE_PARTS.
  *     show_checkboxes          A checkbox for each chart in the list next to the charts (false by default).
@@ -85,6 +89,8 @@
  *     show_clock, show_date    The time and the date on it (true by default).
  *     real_size                Everything in proportion: the home is the largest part, and the battery has its real size next
  *                              to it (false by default: a large battery with its values).
+ *     weather_effects          The weather in the picture with a large battery: animated | still | off (default).
+ *     weather_effects_real_size  The same with real_size: animated (default) | still | off.
  *     home_type                The home: modern (default) | detached | semi_detached | terraced | canal_house | bungalow |
  *                              villa | farmhouse | tiny_house | houseboat | apartment | apartment_luxury | penthouse.
  *     grid_type                The grid: lattice (default) | wintrack | pole | station.
@@ -103,7 +109,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.21";
+const DYNAMIS_VERSION = "0.13.0.22";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -218,6 +224,8 @@ const DYNAMIS_MOTION = ["animated", "still", "off"];
 const DYNAMIS_PACKS = ["auto", "0", "1", "2", "3", "4", "5"];
 /** The first part of a sensor entity id: `sensor.` and lowercase letters, digits, and underscores. */
 const DYNAMIS_PREFIX = /^sensor\.[a-z0-9_]+$/;
+/** The id of a weather entity. */
+const DYNAMIS_WEATHER_ID = /^weather\.[a-z0-9_]+$/;
 /**
  * How long the card keeps the last value of a sensor that became unavailable. The battery sometimes misses one
  * request; without this the card would blink.

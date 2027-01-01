@@ -68,17 +68,28 @@ class DynamisCardScene {
     const { line } = DYNAMIS_GRIDS[this._gridLook()];
     // The children walk a bit further back when the small battery stands on their way.
     const walk = real && ["kings", "lanterns"].includes(feast);
+    // On Christmas it always snows. On other days the real weather shows.
+    const weather = feast === "snow" ? null : this._weatherEffects();
+    const white = feast === "snow" || !!(weather && weather.snow);
+    const sky = (html) => `<g class="${weather && weather.still ? "sky-real still" : "sky-real"}">${html}</g>`;
+    const flakes = (shift) => {
+      if (!weather || !weather.snow) return "";
+      return DYNAMIS_DECORATIONS.snow(...part, Math.round(34 * weather.snow), shift);
+    };
+    const field = '<ellipse cx="628" cy="440" rx="640" ry="300" fill="url(#w-fade)" class="field"/>';
     const around = walk ? `<g transform="translate(-48 -27)">${front(feast, home)}</g>` : front(feast, home);
     return (
       `<defs><radialGradient id="w-fade"><stop offset=".2" stop-color="#fff"/><stop offset="1" stop-color="#fff" ` +
       `stop-opacity="0"/></radialGradient><radialGradient id="w-shade"><stop offset=".45" stop-opacity=".34"/>` +
       `<stop offset="1" stop-opacity="0"/></radialGradient><mask id="w-floor"><ellipse cx="628" cy="440" rx="640" ` +
       `ry="300" fill="url(#w-fade)"/></mask></defs><path d="${grid}" class="floor" mask="url(#w-floor)"/>` +
+      `${sky(weather ? DYNAMIS_OUTDOORS.behind(weather, real, part) + (weather.snow ? field : "") + flakes(5) : "")}` +
       `${feasts(behind(feast, part))}${place}<g>${real && line ? dynamisHighVoltage(line) : ""}</g>` +
-      `<g>${c.show_garden && !home.water && feast !== "snow" ? lawn(outside.season) : ""}</g>` +
+      `<g>${c.show_garden && !home.water && !white ? lawn(outside.season) : ""}</g>` +
       `<g class="lights${real ? " slim" : ""}">${real ? this._realLights(m) : this._lightsHtml(m)}</g>` +
-      `<g class="${feast === "snow" ? "home snowy" : "home"}">${this._homeHtml(m, outside)}</g>` +
+      `<g class="${white ? "home snowy" : "home"}">${this._homeHtml(m, outside)}</g>` +
       `${feasts(around)}</g>${feasts(air(feast, part))}` +
+      `${sky(weather ? flakes(71) + DYNAMIS_OUTDOORS.front(weather, part) : "")}` +
       `${place}${real ? this._realParts(m) : this._partsHtml(m)}</g>` +
       (names ? `<g>${real ? this._realNames(m, left, left + wide) : this._namesHtml(m, left, left + wide)}</g>` : "")
     );

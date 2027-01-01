@@ -47,6 +47,20 @@ class DynamisCardEditorForm {
           `<div class="sl"><select data-s="${r.k}" ${about}>` +
           `${r.o.map((o) => `<option value="${o}">${name(o)}</option>`).join("")}</select>${dynamisIcon("down")}</div>`
         );
+      case "weather": {
+        const now = this._val(r.k);
+        const all = this._weathers();
+        const states = (this._hass && this._hass.states) || {};
+        const item = (id) => {
+          const own = ((states[id] || {}).attributes || {}).friendly_name;
+          return `<option value="${dynamisEsc(id)}">${dynamisEsc(own ? `${own} (${id})` : id)}</option>`;
+        };
+        const gone = `<p class="gone" role="status">${dynamisEsc(this._e("ui", "no_weather"))}</p>`;
+        return (
+          `<div class="sl"><select data-s="${r.k}" ${about}>${[...(all.includes(now) ? [] : [now]), ...all].map(item).join("")}` +
+          `</select>${dynamisIcon("down")}</div>${all.includes(now) ? "" : gone}`
+        );
+      }
       case "range":
         return `<input type="range" min="0" max="100" step="${this._val(r.k) % 5 ? 1 : 5}" data-r="${r.k}" ${about}>`;
       case "num": {
@@ -60,6 +74,13 @@ class DynamisCardEditorForm {
       default:
         return `<input type="text" data-t="${r.k}" ${about}${wrong} autocapitalize="off" spellcheck="false">`;
     }
+  }
+
+  /** The weather entities of Home Assistant. */
+  _weathers() {
+    return Object.keys((this._hass && this._hass.states) || {})
+      .filter((id) => DYNAMIS_WEATHER_ID.test(id))
+      .sort();
   }
 
   _switchHtml(attributes) {

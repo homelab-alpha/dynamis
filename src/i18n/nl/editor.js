@@ -53,6 +53,10 @@ const DYNAMIS_ED_NL = {
     color_scheme: "Kleurenschema",
     display_mode_desktop: "Weergavemodus op desktop / laptop",
     display_mode_touch: "Weergavemodus op tablet / smartphone",
+    show_weather: "Echt weer",
+    weather_entity: "Weersensor",
+    weather_effects: "Weer in het beeld",
+    weather_effects_real_size: "Weer in het beeld",
     kiosk: "Gebruik als wandscherm",
     show_clock: "Tijd",
     show_date: "Datum",
@@ -122,12 +126,16 @@ const DYNAMIS_ED_NL = {
     color_scheme: "Automatisch volgt het thema van Home Assistant.",
     display_mode_desktop: "Automatisch is compact op een smalle kaart en anders normaal.",
     display_mode_touch: "Automatisch is compact op een smalle kaart en anders normaal.",
+    show_weather: "Het weer en de temperatuur, op het dashboard en het wandscherm.",
+    weather_entity: "Elke weersensor van Home Assistant werkt.",
+    weather_effects: "Wolken, regen, sneeuw en mist. De temperatuur staat altijd onder de klok.",
+    weather_effects_real_size: "Wolken, regen, sneeuw en mist. De temperatuur staat altijd onder de klok.",
     kiosk:
       "De accu in 3D, zonder knoppen, op een scherm van ongeveer 8 inch of groter. Een kleiner scherm toont de weergaven.",
     show_clock: "De tijd rechtsonder.",
     show_date: "De datum onder de tijd.",
     real_size:
-      "In verhouding hebben de accu en de zonnepanelen hun echte formaat, en staan de waarden van de accu in een lijst. Elk formaat onthoudt zijn eigen stroomnet.",
+      "In verhouding hebben de accu en de zonnepanelen hun echte formaat, en staan de waarden van de accu in een lijst. Elk formaat onthoudt zijn eigen weer en stroomnet.",
     home_type: "Het gebouw in het beeld. Alleen jouw woning volgt het vermogen.",
     grid_type: "Hoe het stroomnet eruitziet in het beeld.",
     grid_type_real_size: "De masten bij een huisje staan achter de woning.",
@@ -259,7 +267,7 @@ const DYNAMIS_ED_NL = {
   /** The pages with their names, and what they are about. */
   page: {
     battery: ["Accu", "Sensoren, packs en zonnepanelen"],
-    general: ["Algemeen", "Weergaven, kleuren, tijd en knoppen"],
+    general: ["Algemeen", "Weergaven, kleuren, tijd en weer"],
     dashboard: ["Dashboard", "De straat en de tegels"],
     traces: ["Verloop", "Periodes, grafieken en hun uiterlijk"],
     limits: ["Waarschuwingen", "Wanneer een waarde oranje wordt"],
@@ -272,6 +280,7 @@ const DYNAMIS_ED_NL = {
     views: "Weergaven",
     look: "Kleuren en formaat",
     time: "Tijd",
+    weather: "Weer",
     header: "Kop",
     buttons: "Knoppen",
     street: "Straat",
@@ -293,6 +302,7 @@ const DYNAMIS_ED_NL = {
   ui: {
     find: "Zoek in alle instellingen",
     none: "Geen instelling gevonden.",
+    no_weather: "Home Assistant heeft deze sensor niet, dus er is geen weer te zien.",
     back: "Terug",
     changed: "{n} gewijzigd",
     reset: "Zet deze pagina terug",

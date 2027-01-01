@@ -24,6 +24,9 @@ const DYNAMIS_DEFAULTS = {
   show_stats: true,
   show_energy_chart: true,
   show_panel_angle: false,
+  // Weather
+  show_weather: true,
+  weather_entity: "weather.buienradar",
   // Traces
   traces: "all",
   show_checkboxes: false,
@@ -69,6 +72,8 @@ const DYNAMIS_DEFAULTS = {
   show_clock: true,
   show_date: true,
   real_size: false,
+  weather_effects: "off",
+  weather_effects_real_size: "animated",
   home_type: "modern",
   grid_type: "lattice",
   grid_type_real_size: "station",

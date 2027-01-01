@@ -111,7 +111,8 @@ class DynamisCardEditorSync {
   }
 
   /** Whether a row has no effect, because the option above it is off or has another value, or has no effect itself. */
-  _idle({ dep, is }) {
+  _idle({ dep, is, also }) {
+    if (also && !this._val(also)) return true;
     if (!dep) return false;
     const value = this._val(dep);
     return !(is ? is.includes(String(value)) : value) || this._idle(DYNAMIS_ROWS[dep]);

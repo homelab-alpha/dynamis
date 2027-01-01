@@ -18,6 +18,7 @@ dynamisMix(
   DynamisCardBypass,
   DynamisCardHomes,
   DynamisCardHolidays,
+  DynamisCardWeather,
   DynamisCardWall,
   DynamisCardDashboard,
   DynamisCardAttention,

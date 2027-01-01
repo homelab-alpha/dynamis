@@ -53,6 +53,10 @@ const DYNAMIS_ED_EN = {
     color_scheme: "Color scheme",
     display_mode_desktop: "Display mode on desktop / laptop",
     display_mode_touch: "Display mode on tablet / smartphone",
+    show_weather: "Real weather",
+    weather_entity: "Weather sensor",
+    weather_effects: "Weather in the picture",
+    weather_effects_real_size: "Weather in the picture",
     kiosk: "Use as wall display",
     show_clock: "Time",
     show_date: "Date",
@@ -123,12 +127,16 @@ const DYNAMIS_ED_EN = {
     color_scheme: "Automatic follows the Home Assistant theme.",
     display_mode_desktop: "Automatic is compact on a narrow card and regular otherwise.",
     display_mode_touch: "Automatic is compact on a narrow card and regular otherwise.",
+    show_weather: "The weather and the temperature, on the Dashboard and the wall display.",
+    weather_entity: "Every weather sensor of Home Assistant works.",
+    weather_effects: "Clouds, rain, snow, and fog. The temperature always stands below the clock.",
+    weather_effects_real_size: "Clouds, rain, snow, and fog. The temperature always stands below the clock.",
     kiosk:
       "The battery in 3D, without buttons, on a screen of about 8 inches or larger. A smaller screen shows the views.",
     show_clock: "The time at the bottom right.",
     show_date: "The date below the time.",
     real_size:
-      "In proportion, the battery and the solar panels have their real size, and the values of the battery stand in a list. Each size keeps its own grid.",
+      "In proportion, the battery and the solar panels have their real size, and the values of the battery stand in a list. Each size keeps its own weather and grid.",
     home_type: "The building in the picture. Only your home follows the power.",
     grid_type: "How the grid looks in the picture.",
     grid_type_real_size: "The masts next to a station stand behind the home.",
@@ -260,7 +268,7 @@ const DYNAMIS_ED_EN = {
   /** The pages with their names, and what they are about. */
   page: {
     battery: ["Battery", "Sensors, packs, and solar panels"],
-    general: ["General", "Views, colors, time, and buttons"],
+    general: ["General", "Views, colors, time, and weather"],
     dashboard: ["Dashboard", "The street and the tiles"],
     traces: ["Traces", "Periods, charts, and their look"],
     limits: ["Warnings", "When a value turns orange"],
@@ -273,6 +281,7 @@ const DYNAMIS_ED_EN = {
     views: "Views",
     look: "Colors and size",
     time: "Time",
+    weather: "Weather",
     header: "Header",
     buttons: "Buttons",
     street: "Street",
@@ -294,6 +303,7 @@ const DYNAMIS_ED_EN = {
   ui: {
     find: "Search all settings",
     none: "No setting found.",
+    no_weather: "Home Assistant does not have this sensor, so no weather shows.",
     back: "Back",
     changed: "{n} changed",
     reset: "Reset this page",

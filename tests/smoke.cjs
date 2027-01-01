@@ -3173,6 +3173,216 @@ async function testWall() {
   await still.browser.close();
 }
 
+/** The real weather on the Dashboard and on the wall display. */
+async function testWeather() {
+  const ID = "weather.buienradar";
+  const NL = { country: "NL" };
+  const entity = (state, more = {}) => ({
+    [ID]: {
+      state,
+      attributes: {
+        temperature: 4.5,
+        apparent_temperature: 0.1,
+        temperature_unit: "°C",
+        wind_speed: 22.68,
+        wind_speed_unit: "km/h",
+        wind_bearing: 137,
+        ...more,
+      },
+    },
+  });
+  const show = async (page, list) => {
+    await page.evaluate((x) => window.setWeather(x), list);
+    await page.waitForTimeout(60);
+  };
+  const read = (page) =>
+    page.evaluate(() => {
+      const root = window.card.shadowRoot;
+      const one = (sel) => root.querySelector(sel);
+      const words = (e) => (e ? [...e.children].map((x) => x.textContent).join(" ") : "");
+      return {
+        text: words(one(".wx")),
+        title: one(".skybox") ? one(".skybox").title : "",
+        icon: one(".sky svg") ? one(".sky svg").getAttribute("aria-label") : "",
+        clouds: root.querySelectorAll(".sky .cloud").length,
+        falls: [".drop", ".flake", ".haze", ".bolt"].map((x) => (one(`.sky ${x}`) ? 1 : 0)).join(""),
+        bad: /NaN|undefined/.test(root.innerHTML),
+      };
+    });
+  const day = { now: "2027-01-05T13:00:00+01:00", home: NL };
+  await withCard("weather on the Dashboard", {}, day, 1100, async (page) => {
+    const before = await read(page);
+    check(
+      "without the entity there is no weather",
+      before.text === "" && before.icon === "Sunny",
+      JSON.stringify(before),
+    );
+    const foot = () => text(page, "#foot");
+    const changed = await foot();
+    await page.clock.setFixedTime(new Date("2027-01-05T13:20:00+01:00"));
+    await show(page, entity("cloudy"));
+    const got = await read(page);
+    check("the temperature and the weather stand next to the charge", got.text.startsWith("4.5 °C Cloudy"), got.text);
+    check("with how it feels and the wind", got.title === "Feels like 0.1 °C, Wind 23 km/h", got.title);
+    check("the picture follows the weather", got.icon === "Cloudy" && got.clouds === 1, JSON.stringify(got));
+    check("the weather is no change of the battery", (await foot()) === changed, await foot());
+    for (const [state, name, clouds, falls] of [
+      ["sunny", "Sunny", 0, "0000"],
+      ["partlycloudy", "Partly cloudy", 1, "0000"],
+      ["fog", "Fog", 1, "0010"],
+      ["rainy", "Rain", 2, "1000"],
+      ["pouring", "Heavy rain", 2, "1000"],
+      ["snowy", "Snow", 2, "0100"],
+      ["snowy-rainy", "Sleet", 2, "1100"],
+      ["hail", "Hail", 2, "0100"],
+      ["lightning", "Thunder", 2, "0001"],
+      ["lightning-rainy", "Thunderstorm", 2, "1001"],
+      ["windy", "Windy", 1, "0010"],
+      ["windy-variant", "Windy and cloudy", 1, "0010"],
+      ["exceptional", "Extreme weather", 2, "0010"],
+      ["clear-night", "Clear", 0, "0000"],
+    ]) {
+      await show(page, entity(state));
+      const now = await read(page);
+      check(
+        `weather: ${state}`,
+        !now.bad && now.icon === name && now.clouds === clouds && now.falls === falls,
+        JSON.stringify(now),
+      );
+    }
+    await show(page, entity("rainy", { temperature: null, apparent_temperature: undefined, wind_speed: null }));
+    const bare = await read(page);
+    check("without a temperature the weather has its name", bare.text === "Rain" && !bare.bad, JSON.stringify(bare));
+    for (const state of ["unavailable", "unknown", "raining cats"]) {
+      await show(page, entity(state));
+      check(`no weather shows while it is ${state}`, (await read(page)).text === "", JSON.stringify(await read(page)));
+    }
+    await show(page, entity("rainy"));
+    await page.evaluate(() => window.card.setConfig({ show_weather: false }));
+    check("the weather can be off", (await read(page)).text === "");
+    await page.evaluate(() => window.card.setConfig({ show_sun: false }));
+    const plain = await read(page);
+    check(
+      "without the sun the words stay",
+      plain.text.startsWith("4.5 °C Rain") && plain.icon === "",
+      JSON.stringify(plain),
+    );
+    await page.evaluate(() => window.card.setConfig({ weather_entity: "weather.home" }));
+    check("another entity does not count", (await read(page)).text === "");
+  });
+  // In the evening of December 24, 2026 the moon is full, and on January 5, 2027 there is no moon.
+  for (const [name, now, state, icon, moon] of [
+    ["clear with a moon", "2026-12-24T22:00:00+01:00", "clear-night", "Helder, Volle maan", 1],
+    ["some clouds and a moon", "2026-12-24T22:00:00+01:00", "partlycloudy", "Half bewolkt, Volle maan", 1],
+    ["clouds cover the moon", "2026-12-24T22:00:00+01:00", "rainy", "Regen, Volle maan", 0],
+    ["clouds without a moon", "2027-01-05T21:00:00+01:00", "cloudy", "Bewolkt", 0],
+    ["clear without a moon", "2027-01-05T21:00:00+01:00", "clear-night", "", 0],
+  ]) {
+    const options = { now, home: NL, language: "nl", weather: entity(state) };
+    await withCard(`weather at night, ${name}`, {}, options, 1100, async (page) => {
+      const got = await read(page);
+      const moons = await page.evaluate(() => window.card.shadowRoot.querySelectorAll(".sky .moon").length);
+      check(`at night: ${name}`, got.icon === icon && moons === moon, `${JSON.stringify(got)} ${moons}`);
+    });
+  }
+  // The wall display.
+  const wall = (page) =>
+    page.evaluate(() => {
+      const root = window.card.shadowRoot;
+      const count = (sel) => root.querySelectorAll(`.scene ${sel}`).length;
+      const running = root.getAnimations({ subtree: true }).filter((a) => a.effect.target.closest(".sky-real"));
+      return {
+        clock: root.querySelector(".w-out") ? root.querySelector(".w-out").textContent : "",
+        drawn: count(".sky-real > *"),
+        clouds: count(".drift"),
+        drops: count(".drops"),
+        stones: count(".stones"),
+        flakes: count(".sky-real .flakes circle"),
+        fog: count(".fog"),
+        flash: count(".flash"),
+        gusts: count(".gust"),
+        white: count(".snowy"),
+        running: running.length,
+        bad: /NaN|undefined/.test(root.innerHTML),
+      };
+    });
+  await withWall(
+    "weather on the wall display",
+    {},
+    { ...day, weather: entity("pouring") },
+    [1280, 800],
+    async (page) => {
+      const got = await wall(page);
+      check("the weather stands below the clock", got.clock === "4.5 °C Heavy rain", got.clock);
+      check("a large battery has no weather in the picture by default", got.drawn === 0, String(got.drawn));
+      const set = (config) =>
+        page.evaluate((c) => window.card.setConfig({ type: "custom:dynamis-card", kiosk: true, ...c }), config);
+      await set({ real_size: true });
+      const rain = await wall(page);
+      check("in proportion it has", rain.drops === 2 && rain.clouds === 5 && rain.running > 10, JSON.stringify(rain));
+      for (const [state, sure] of [
+        ["cloudy", { clouds: 4, drops: 0 }],
+        ["snowy", { flakes: 68, white: 1 }],
+        ["snowy-rainy", { flakes: 34, drops: 2, white: 1 }],
+        ["hail", { stones: 2 }],
+        ["fog", { fog: 4 }],
+        ["lightning", { flash: 1, drops: 0 }],
+        ["windy", { gusts: 4 }],
+        ["sunny", { clouds: 0, drops: 0, running: 0 }],
+      ]) {
+        await show(page, entity(state));
+        const now = await wall(page);
+        check(
+          `the picture: ${state}`,
+          !now.bad && Object.entries(sure).every(([key, value]) => now[key] === value),
+          JSON.stringify(now),
+        );
+      }
+      await show(page, entity("lightning"));
+      const flash = await page.evaluate(() => {
+        const el = window.card.shadowRoot.querySelector(".flash");
+        return parseFloat(getComputedStyle(el).animationDuration);
+      });
+      check("it never flashes more than once in nine seconds", flash >= 9, String(flash));
+      await set({ weather_effects: "still" });
+      await show(page, entity("pouring"));
+      const still = await wall(page);
+      check("the weather can stand still", still.drops === 2 && still.running === 0, JSON.stringify(still));
+      await set({ real_size: true, weather_effects_real_size: "off" });
+      check("and be off in each size", (await wall(page)).drawn === 0 && (await wall(page)).clock !== "");
+      await set({ real_size: true });
+      await show(page, entity("rainy", { wind_speed: 10, wind_speed_unit: "m/s" }));
+      const lean = (sel) => page.evaluate((x) => window.card._weather()[x], sel);
+      check("the wind has its own unit", Math.abs((await lean("kmh")) - 36) < 0.01, String(await lean("kmh")));
+      check("wind from the east blows to the left", (await lean("lean")) < 0, String(await lean("lean")));
+      await set({ show_clock: false, show_date: false });
+      check("the weather stays without the clock", (await wall(page)).clock !== "");
+    },
+  );
+  const christmas = { now: "2027-12-25T12:00:00+01:00", home: NL, weather: entity("pouring") };
+  await withWall("weather at Christmas", { real_size: true }, christmas, [1280, 800], async (page) => {
+    const got = await wall(page);
+    check("on Christmas it always snows", got.drops === 0 && got.white === 1 && got.drawn === 0, JSON.stringify(got));
+  });
+  for (const [width, height] of [
+    [820, 1180],
+    [960, 600],
+    [1276, 800],
+  ]) {
+    const options = { ...day, language: "nl", weather: entity("windy-variant", { temperature: -12.5 }) };
+    await withWall(`weather, ${width} px`, {}, options, [width, height], async (page) => {
+      const over = await page.evaluate(() => {
+        const root = window.card.shadowRoot;
+        const list = [...root.querySelectorAll(".live, .live *, .w-main, .w-clock, .w-clock *, .w-strip, .w-top")];
+        const wide = list.filter((e) => e.scrollWidth > e.clientWidth + 1 && !e.closest("svg"));
+        const high = [...root.querySelectorAll(".w-strip")].filter((e) => e.scrollHeight > e.clientHeight + 1);
+        return [...wide, ...high].map((e) => e.className).join();
+      });
+      check(`a long name fits, ${width} px`, over === "", over);
+    });
+  }
+}
+
 /** The bypass, the grid, the picture in proportion, and the vehicles. */
 async function testScene() {
   const { browser, page, errors } = await launch(
@@ -3770,6 +3980,9 @@ async function testConfig() {
       { panel_direction: "up" },
       { home_type: "castle" },
       { grid_type: "windmill" },
+      { weather_effects: "yes" },
+      { weather_entity: "sensor.rain" },
+      { weather_entity: 5 },
       { grid_type: "station_lattice" },
       { grid_type_real_size: "none" },
       { holidays: "yes" },
@@ -3949,6 +4162,45 @@ async function testEditor() {
   const terraced = await page.evaluate(() => window.ed.shadowRoot.activeElement.dataset.v);
   check("the arrow keys choose a home", terraced === "terraced" && (await last()).home_type === "terraced", terraced);
   check("a building with more homes has neighbors", (await rows()).includes("show_neighbors"));
+  // The weather: a list with the entities of Home Assistant, and a message when the chosen one is gone.
+  await go("general");
+  const sensors = () =>
+    page.evaluate(() =>
+      [...window.ed.shadowRoot.querySelectorAll('[data-s="weather_entity"] option')].map((o) => o.textContent).join(),
+    );
+  check("a missing weather sensor says so", (await sensors()) === "weather.buienradar" && (await count(".gone")) === 1);
+  await page.evaluate(() => {
+    const entity = (friendly_name) => ({ state: "sunny", attributes: { friendly_name } });
+    const states = {
+      "weather.home": entity("Home"),
+      "weather.buienradar": entity("Buienradar"),
+      "sun.sun": entity("Sun"),
+    };
+    window.ed.hass = { ...window.ed._hass, states };
+  });
+  const found = await sensors();
+  check(
+    "the list has the weather sensors of Home Assistant",
+    found === "Buienradar (weather.buienradar),Home (weather.home)" && (await count(".gone")) === 0,
+    found,
+  );
+  await page.evaluate(() => {
+    const el = window.ed.shadowRoot.querySelector('[data-s="weather_entity"]');
+    el.value = "weather.home";
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  check("another sensor can be chosen", (await last()).weather_entity === "weather.home", JSON.stringify(await last()));
+  await act('[data-b="show_weather"]');
+  check("without the weather there is no sensor to choose", !(await rows()).includes("weather_entity"));
+  await go("wall");
+  check("and no weather in the picture", !(await rows()).includes("weather_effects"), await rows());
+  await config({});
+  await go("wall");
+  check(
+    "each size has its own weather",
+    /weather_effects(?!_real)/.test(await rows()) && !(await rows()).includes("weather_effects_real_size"),
+    await rows(),
+  );
   // The two sizes, which each have their own grid.
   const grids = () =>
     page.evaluate(() =>
@@ -4165,6 +4417,7 @@ async function testEditor() {
     testRenders,
     testWall,
     testScene,
+    testWeather,
     testHomes,
     testHolidays,
     testDisplayMode,

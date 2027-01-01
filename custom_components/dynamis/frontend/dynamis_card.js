@@ -39,6 +39,10 @@
  *                              the efficiency and life.
  *     show_energy_chart        The bars above the energy of today (true by default).
  *     show_panel_angle         The best angle of the solar panels in each season (false by default).
+ *   Weather
+ *     show_weather             The real weather and the temperature, next to the charge and below the clock of the wall
+ *                              display (true by default). Without the entity there is none.
+ *     weather_entity           The weather entity of Home Assistant, `weather.buienradar` by default.
  *   Traces (charts with the past, from the statistics of Home Assistant)
  *     traces                   all (default), or a list of the charts that show, with the names in DYNAMIS_TRACE_PARTS.
  *     show_checkboxes          A checkbox for each chart in the list next to the charts (false by default).
@@ -90,6 +94,8 @@
  *     show_clock, show_date    The time and the date on it (true by default).
  *     real_size                Everything in proportion: the home is the largest part, and the battery has its real size next
  *                              to it (false by default: a large battery with its values).
+ *     weather_effects          The weather in the picture with a large battery: animated | still | off (default).
+ *     weather_effects_real_size  The same with real_size: animated (default) | still | off.
  *     home_type                The home: modern (default) | detached | semi_detached | terraced | canal_house | bungalow |
  *                              villa | farmhouse | tiny_house | houseboat | apartment | apartment_luxury | penthouse.
  *     grid_type                The grid: lattice (default) | wintrack | pole | station.
@@ -108,7 +114,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.21";
+const DYNAMIS_VERSION = "0.13.0.22";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -223,6 +229,8 @@ const DYNAMIS_MOTION = ["animated", "still", "off"];
 const DYNAMIS_PACKS = ["auto", "0", "1", "2", "3", "4", "5"];
 /** The first part of a sensor entity id: `sensor.` and lowercase letters, digits, and underscores. */
 const DYNAMIS_PREFIX = /^sensor\.[a-z0-9_]+$/;
+/** The id of a weather entity. */
+const DYNAMIS_WEATHER_ID = /^weather\.[a-z0-9_]+$/;
 /**
  * How long the card keeps the last value of a sensor that became unavailable. The battery sometimes misses one
  * request; without this the card would blink.
@@ -294,6 +302,9 @@ const DYNAMIS_DEFAULTS = {
   show_stats: true,
   show_energy_chart: true,
   show_panel_angle: false,
+  // Weather
+  show_weather: true,
+  weather_entity: "weather.buienradar",
   // Traces
   traces: "all",
   show_checkboxes: false,
@@ -339,6 +350,8 @@ const DYNAMIS_DEFAULTS = {
   show_clock: true,
   show_date: true,
   real_size: false,
+  weather_effects: "off",
+  weather_effects_real_size: "animated",
   home_type: "modern",
   grid_type: "lattice",
   grid_type_real_size: "station",
@@ -592,6 +605,10 @@ const DYNAMIS_TOK_STREET = {
     "c-gray": "#9ba7bb",
     "c-far": "#8a94a7",
     "c-dark": "#66718a",
+    "c-drop": "#2f7fc4",
+    "c-flake": "#8fa3c0",
+    "c-haze": "#8a94a7",
+    "c-bolt": "#d99a00",
     moon: "#494f5e",
   },
   dark: {
@@ -617,6 +634,10 @@ const DYNAMIS_TOK_STREET = {
     "c-gray": "#c3cad7",
     "c-far": "#6d7686",
     "c-dark": "#98a2b4",
+    "c-drop": "#64b5ff",
+    "c-flake": "#ffffff",
+    "c-haze": "#b9c1cf",
+    "c-bolt": "#ffd60a",
     moon: "#494f5e",
   },
 };
@@ -740,6 +761,13 @@ const DYNAMIS_TOK_OUTSIDE = {
     "o-bat": "#3a3a48",
     "o-smoke": "#9a9eaa",
     "o-mist": "#b9c4d6",
+    "o-cloud": "#a9b3c6",
+    "o-rain": "#4f86b8",
+    "o-hail": "#8296b4",
+    "o-fog": "#7f8ca3",
+    "o-flash": "#fff3c4",
+    "o-strike": "#e0a100",
+    "o-gust": "#7f8ba0",
   },
   dark: {
     "o-roof": "#393b42",
@@ -791,6 +819,13 @@ const DYNAMIS_TOK_OUTSIDE = {
     "o-bat": "#8d86a8",
     "o-smoke": "#c8ccd6",
     "o-mist": "#dfe6f2",
+    "o-cloud": "#7f8aa0",
+    "o-rain": "#9cc8f0",
+    "o-hail": "#f2f6ff",
+    "o-fog": "#b4bdcc",
+    "o-flash": "#cfdcff",
+    "o-strike": "#ffe27a",
+    "o-gust": "#cdd6e6",
   },
 };
 
@@ -1898,6 +1933,23 @@ const DYNAMIS_I18N_EN = {
   sky_2: "Half cloudy",
   sky_3: "Cloudy",
   sky_4: "Heavy clouds",
+  w_sunny: "Sunny",
+  w_clear_night: "Clear",
+  w_partlycloudy: "Partly cloudy",
+  w_cloudy: "Cloudy",
+  w_fog: "Fog",
+  w_rainy: "Rain",
+  w_pouring: "Heavy rain",
+  w_snowy: "Snow",
+  w_snowy_rainy: "Sleet",
+  w_hail: "Hail",
+  w_lightning: "Thunder",
+  w_lightning_rainy: "Thunderstorm",
+  w_windy: "Windy",
+  w_windy_variant: "Windy and cloudy",
+  w_exceptional: "Extreme weather",
+  feels_like: "Feels like {t}",
+  wind: "Wind {v}",
   moon_0: "New moon",
   moon_1: "Waxing crescent",
   moon_2: "First quarter",
@@ -2478,6 +2530,23 @@ const DYNAMIS_I18N_NL = {
   sky_2: "Half bewolkt",
   sky_3: "Bewolkt",
   sky_4: "Zwaar bewolkt",
+  w_sunny: "Zonnig",
+  w_clear_night: "Helder",
+  w_partlycloudy: "Half bewolkt",
+  w_cloudy: "Bewolkt",
+  w_fog: "Mist",
+  w_rainy: "Regen",
+  w_pouring: "Zware regen",
+  w_snowy: "Sneeuw",
+  w_snowy_rainy: "Natte sneeuw",
+  w_hail: "Hagel",
+  w_lightning: "Onweer",
+  w_lightning_rainy: "Onweersbui",
+  w_windy: "Harde wind",
+  w_windy_variant: "Harde wind en bewolkt",
+  w_exceptional: "Extreem weer",
+  feels_like: "Voelt als {t}",
+  wind: "Wind {v}",
   moon_0: "Nieuwe maan",
   moon_1: "Wassende sikkel",
   moon_2: "Eerste kwartier",
@@ -3181,6 +3250,10 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 .say{flex:1 1 230px}.say .soft span{white-space:nowrap}
 .sky{flex:none;width:44px;height:44px}.sky svg{display:block}
 .sky .moon{fill:var(--moon)}
+.sky :is(.drop,.haze){fill:none;stroke:var(--c-drop);stroke-width:1.8;stroke-linecap:round}.sky .haze{stroke:var(--c-haze)}
+.sky .flake{fill:var(--c-flake)}.sky .bolt{fill:var(--c-bolt)}
+.skybox{display:flex;flex:none;align-items:center;gap:10px}
+.wx{display:grid;position:relative;line-height:1.25;white-space:nowrap}.wx b{font-size:var(--t-when);font-weight:600}
 .cloud{stroke:var(--c-line);stroke-width:.06;paint-order:stroke}
 .thin{fill:var(--c-thin)}.gray{fill:var(--c-gray)}.far{fill:var(--c-far)}.dark{fill:var(--c-dark)}
 .facts{display:flex;flex-wrap:wrap;gap:10px 34px;text-align:end}
@@ -3201,9 +3274,11 @@ button.street{cursor:pointer;-webkit-tap-highlight-color:transparent}button.stre
 @container (min-width:641px) and (max-width:980px){.ht0{gap:10px 26px}.say{flex-basis:165px}
   .facts{flex:1 0 100%;gap:10px 40px;text-align:start}}
 @container (max-width:640px){.soc{font-size:3.75rem}.ht0{gap:8px 20px;padding:14px 16px 0}.soc{flex:1}
-  .sky{order:1}.say{flex:1 0 100%;order:2}
+  .ht0>:is(.sky,.skybox){order:1}.say{flex:1 0 100%;order:2}
   .facts{order:3;flex:1 0 100%;justify-content:space-between;gap:10px 14px;text-align:start}
   .facts .wn{font-size:var(--t-value)}}
+/* The weather has a line of its own, so nothing moves when its name gets longer. */
+@container (max-width:440px){.ht0>.skybox{flex:1 0 100%}}
 @container (max-width:400px){.facts{display:grid;grid-template-columns:repeat(3,auto);gap:8px}
   .facts .soft{font-size:var(--t-foot)}.facts .wn{font-size:var(--t-row)}}
 
@@ -3476,7 +3551,7 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 @keyframes tv{0%,66%{opacity:1}18%{opacity:.82}31%{opacity:.95}47%{opacity:.76}83%{opacity:.86}}
 /* The holidays. Every motion also has a still picture. */
 .snowy .b1{fill:var(--o-snow)}.snowy .rf{fill:var(--o-snow-roof)}.snowy .rs{fill:var(--o-snow-side)}
-.feast .field{opacity:.16}.flakes{fill:var(--o-flake);fill-opacity:.85}.flakes>*{animation:snow linear infinite}
+.field{opacity:.16}.flakes{fill:var(--o-flake);fill-opacity:.85}.flakes>*{animation:snow linear infinite}
 @keyframes snow{0%{transform:translate(0,var(--up))}
   50%{transform:translate(var(--side),calc((var(--up) + var(--down)) / 2))}100%{transform:translate(0,var(--down))}}
 .rocket,.burst{fill:none;stroke-width:2.6;stroke-linecap:round}
@@ -3510,6 +3585,20 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .flap{animation:flap ease-in-out infinite alternate}@keyframes flap{to{transform:scaleY(.45)}}
 .wag{transform-origin:-12px -18px;animation:wag ease-in-out infinite alternate}
 @keyframes wag{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+/* The real weather. */
+.clouds{fill:var(--o-cloud);opacity:.3}.clouds.storm{opacity:.42}.drift{animation:drift linear infinite}
+@keyframes drift{from{transform:translateX(var(--from));opacity:0}14%,86%{opacity:1}to{transform:translateX(var(--to));opacity:0}}
+.scene :is(.drops,.stones,.ring,.gust){fill:none;stroke:var(--o-rain);stroke-linecap:round}
+.drops{stroke-width:1.4;stroke-opacity:.5;animation:fall linear infinite}
+.scene .stones{stroke:var(--o-hail);stroke-width:4.4;stroke-opacity:.8;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(var(--sx),var(--sy))}}
+.ring{stroke-width:1.2;opacity:.35;animation:ring ease-out infinite}
+@keyframes ring{from{transform:scale(.1);opacity:.7}70%,to{transform:scale(1);opacity:0}}
+.fog{opacity:.27;animation:mist ease-in-out infinite alternate}
+.flash{fill:var(--o-flash);opacity:0;animation:flash linear infinite}@keyframes flash{0%,90%,100%{opacity:0}92%{opacity:.13}}
+.strike{fill:var(--o-strike);animation:strike linear infinite}@keyframes strike{0%,90%,100%{opacity:0}91%,95%{opacity:1}}
+.scene .gust{stroke:var(--o-gust);stroke-width:1.8;stroke-dasharray:34 166;stroke-dashoffset:-30;opacity:.5;animation:gust ease-in-out infinite}
+@keyframes gust{from{stroke-dashoffset:34;opacity:0}20%,70%{opacity:.6}to{stroke-dashoffset:-100;opacity:0}}
 .still *,.half .cloth{animation:none!important}
 .scene .lead{stroke:var(--label2);stroke-width:1.2}.scene .spot{fill:var(--label2)}
 .scene .key{stroke:var(--w-groove);stroke-width:4;stroke-linecap:round}.scene .key.on{stroke:var(--solar)}
@@ -3538,7 +3627,8 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .w-clock{display:flex;flex-direction:column;justify-content:center;gap:calc(.5 * var(--u));padding:0 calc(1.8 * var(--u));
   text-align:end;white-space:nowrap;border-inline-start:1px solid var(--sep)}
 .w-time{font-size:calc(4.2 * var(--u));font-weight:300;line-height:1;letter-spacing:-.03em}
-.w-time small{margin-inline-start:.25em;font-size:.38em;font-weight:500;letter-spacing:0}.w-date{color:var(--label2)}
+.w-time small{margin-inline-start:.25em;font-size:.38em;font-weight:500;letter-spacing:0}.w-clock:has(.w-out){gap:calc(.2 * var(--u))}.w-clock:has(.w-out) .w-time{font-size:calc(3.9 * var(--u))}
+.w-date,.w-out{color:var(--label2)}.w-out b{color:var(--label);font-weight:600}
 .wall .tile.msg{margin:auto;max-width:60%;background:none;gap:calc(1 * var(--u))}
 .wall .tile.msg h3{font-size:calc(3.2 * var(--u))}.wall .msg p{font-size:calc(1.6 * var(--u))}
 .wall .msg .ic{width:calc(6 * var(--u));height:calc(6 * var(--u))}
@@ -3562,7 +3652,7 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
   .small .w-top{flex-wrap:wrap;gap:6px 0;padding-inline:14px}.small .w-main{display:contents}
   .small .w-clock{order:2;margin-inline-start:auto;padding:0}.small .w-say{order:3;flex:1 0 100%;white-space:normal}
   .small .w-more{flex-direction:row;flex-wrap:wrap;gap:0 14px;font-size:var(--t-label)}.small .w-when{font-size:1rem}
-  .small .w-date{font-size:var(--t-c1)}.vals{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .small :is(.w-date,.w-out){font-size:var(--t-c1)}.vals{grid-template-columns:repeat(2,minmax(0,1fr))}
   .vals.packs .val{align-items:center;padding:10px 6px}.packs .meter{width:100%}
   .small .live{padding:11px 12px}.small .live b,.packs b{font-size:var(--t-value)}}
 
@@ -3728,6 +3818,8 @@ class DynamisCard extends HTMLElement {
     oneOf("grid_type", DYNAMIS_GRIDS_NEAR);
     oneOf("grid_type_real_size", Object.keys(DYNAMIS_GRIDS));
     oneOf("holidays", DYNAMIS_MOTION);
+    oneOf("weather_effects", DYNAMIS_MOTION);
+    oneOf("weather_effects_real_size", DYNAMIS_MOTION);
     const { traces } = config;
     if (
       ![undefined, "all"].includes(traces) &&
@@ -3755,6 +3847,9 @@ class DynamisCard extends HTMLElement {
     if (prefix !== undefined && prefix !== "" && !(typeof prefix === "string" && DYNAMIS_PREFIX.test(prefix))) {
       throw new Error("entity_prefix must be the start of a sensor id such as sensor.indevolt_api_");
     }
+    const weather = config.weather_entity;
+    if (weather !== undefined && weather !== "" && !(typeof weather === "string" && DYNAMIS_WEATHER_ID.test(weather)))
+      throw new Error("weather_entity must be the id of a weather entity such as weather.buienradar");
     if (config.title !== undefined && typeof config.title !== "string") throw new Error("title must be text");
 
     const old = this._config;
@@ -4275,6 +4370,8 @@ class DynamisCardValues {
     let t = 0;
     for (const id of this._used) {
       const st = this._hass.states[id];
+      // The weather is not about the battery.
+      if (id === this._config.weather_entity) continue;
       if (!st || st.state === "unavailable") continue;
       t = Math.max(t, Date.parse(st.last_updated) || 0);
     }
@@ -4931,7 +5028,7 @@ class DynamisCardToday {
 // --- src/card/sky.js ---
 
 // The sun or the moon next to the charge, with the real height of the sun, the phase of the moon, and the clouds that the
-// solar power tells; and the best angle of the panels. Mixed into DynamisCard (see card/assemble.js).
+// weather or the solar power tells; and the best angle of the panels. Mixed into DynamisCard (see card/assemble.js).
 
 /** The least light for each kind of sky, as a part of the light with a clear sky: from sunny to heavy clouds. */
 const DYNAMIS_SKIES = [0.7, 0.45, 0.28, 0.12, 0];
@@ -4999,8 +5096,16 @@ class DynamisCardSky {
     return dynamisClamp(part / 100 / most, 0, 1);
   }
 
-  /** The sun by day, or the moon at night while it is up. Without a location there is nothing to show. */
+  /** The sun or the moon, and the real weather when it is known. */
   _skyHtml(m) {
+    const w = this._weather();
+    const icon = this._skyPicture(m, w);
+    if (!w) return icon;
+    return `<span class="skybox" title="${dynamisEsc(w.more.join(", "))}">${icon}${this._weatherHtml(w)}</span>`;
+  }
+
+  /** The sun by day, or the moon at night while it is up. Without a location there is nothing to show. */
+  _skyPicture(m, w) {
     const spot = this._spot();
     const c = this._config;
     if (!spot || (!c.show_sun && !c.show_moon)) return "";
@@ -5011,32 +5116,55 @@ class DynamisCardSky {
       const k = dynamisClamp((alt - level) / 4, 0, 1);
       return k * k * (3 - 2 * k);
     };
+    const falls = w ? this._weatherIcon(w) : "";
     if (sun.alt > DYNAMIS_SUN_LEVEL) {
       if (!c.show_sun) return "";
+      const clear = up(sun.alt, DYNAMIS_SUN_LEVEL);
+      // The real weather goes before the clouds that follow from the solar power.
+      if (w) return this._skyIcon(w.name, this._sunLook(w.sky, DYNAMIS_WEATHER_LIGHT[w.sky], sun.alt) + falls, clear);
       const light = this._sunLight(m, sun, spot);
       const sky = DYNAMIS_SKIES.findIndex((least) => light >= least);
-      return this._skyIcon(`sky_${sky}`, this._sunLook(sky, light, sun.alt), up(sun.alt, DYNAMIS_SUN_LEVEL));
+      return this._skyIcon(this._t(`sky_${sky}`), this._sunLook(sky, light, sun.alt), clear);
     }
+    if (!c.show_moon) return "";
     const moon = dynamisMoonAt(now, spot);
+    const there = moon.alt > DYNAMIS_MOON_LEVEL;
     // After the sunset the moon comes in the twilight, and it is gone at the sunrise.
     const dark = dynamisClamp((DYNAMIS_SUN_LEVEL - sun.alt) / 5, 0, 1);
-    if (!c.show_moon || moon.alt <= DYNAMIS_MOON_LEVEL) return "";
+    const clear = dark * up(moon.alt, DYNAMIS_MOON_LEVEL);
     const phase = dynamisMoonPhase(now);
-    const look = this._moonLook(phase, dynamisMoonTilt(moon, sun, phase.grows));
-    return this._skyIcon(`moon_${phase.n}`, look, dark * up(moon.alt, DYNAMIS_MOON_LEVEL));
+    const look = there ? this._moonLook(phase, dynamisMoonTilt(moon, sun, phase.grows)) : "";
+    const name = there ? this._t(`moon_${phase.n}`) : "";
+    if (!w) return there ? this._skyIcon(name, look, clear) : "";
+    // The clouds stand in front of the moon, or alone when the moon is not there. Many clouds cover it.
+    const alone = !there || w.sky > 2;
+    const clouds = w.sky ? this._cloudsLook(alone ? Math.max(w.sky, 2) : w.sky) : "";
+    if (alone && !clouds) return "";
+    const names = [w.name, name].filter(Boolean).join(", ");
+    return this._skyIcon(names, (alone ? "" : look) + clouds + falls, alone ? 1 : clear);
   }
 
   _skyIcon(name, look, clear) {
-    const text = this._th(name);
+    const text = dynamisEsc(name);
     return (
       `<span class="sky"><svg width="44" height="44" viewBox="-22 -22 44 44" role="img" aria-label="${text}">` +
       `<title>${text}</title><g opacity="${(0.25 + 0.75 * clear).toFixed(2)}">${look}</g></svg></span>`
     );
   }
 
+  /** The clouds of a kind of sky. */
+  _cloudsLook(sky) {
+    return DYNAMIS_SKY_LOOKS[sky][1]
+      .map(
+        ([x, y, size, tone]) =>
+          `<path class="cloud ${tone}" transform="translate(${x} ${y}) scale(${size})" d="${DYNAMIS_CLOUD}"/>`,
+      )
+      .join("");
+  }
+
   /** The sun without a glow. It is orange near the horizon, bright with much solar power, and pale with little of it. */
   _sunLook(sky, light, alt) {
-    const [place, clouds] = DYNAMIS_SKY_LOOKS[sky];
+    const [place] = DYNAMIS_SKY_LOOKS[sky];
     const mix = dynamisMixColor;
     const color = mix(mix("#ff9348", "#ffd02a", dynamisClamp(alt / 9, 0, 1)), "#ece4d2", 0.75 * (1 - light) ** 2);
     const stop = (offset, c) => `<stop offset="${offset}" stop-color="${c}"/>`;
@@ -5045,10 +5173,7 @@ class DynamisCardSky {
         `${stop(0.55, mix(color, "#fffbe2", 0.2 + 0.3 * light))}${stop(1, color)}</radialGradient></defs>` +
         `<circle cx="${place[0]}" cy="${place[1]}" r="${place[2]}" fill="url(#k-sun)"/>`
       : "";
-    const cloud = ([x, y, size, tone]) =>
-      `<path class="cloud ${tone}" transform="translate(${x} ${y}) scale(${size})" ` +
-      `d="M-.62 .5a.38 .38 0 0 1-.06-.755A.495 .495 0 0 1 .3-.214A.42 .42 0 1 1 .6 .5Z"/>`;
-    return sun + clouds.map(cloud).join("");
+    return sun + this._cloudsLook(sky);
   }
 
   /** The moon with its real phase. `tilt` turns its lit side to the sun, as in the real sky. */
@@ -5368,17 +5493,28 @@ class DynamisCardScene {
     const { line } = DYNAMIS_GRIDS[this._gridLook()];
     // The children walk a bit further back when the small battery stands on their way.
     const walk = real && ["kings", "lanterns"].includes(feast);
+    // On Christmas it always snows. On other days the real weather shows.
+    const weather = feast === "snow" ? null : this._weatherEffects();
+    const white = feast === "snow" || !!(weather && weather.snow);
+    const sky = (html) => `<g class="${weather && weather.still ? "sky-real still" : "sky-real"}">${html}</g>`;
+    const flakes = (shift) => {
+      if (!weather || !weather.snow) return "";
+      return DYNAMIS_DECORATIONS.snow(...part, Math.round(34 * weather.snow), shift);
+    };
+    const field = '<ellipse cx="628" cy="440" rx="640" ry="300" fill="url(#w-fade)" class="field"/>';
     const around = walk ? `<g transform="translate(-48 -27)">${front(feast, home)}</g>` : front(feast, home);
     return (
       `<defs><radialGradient id="w-fade"><stop offset=".2" stop-color="#fff"/><stop offset="1" stop-color="#fff" ` +
       `stop-opacity="0"/></radialGradient><radialGradient id="w-shade"><stop offset=".45" stop-opacity=".34"/>` +
       `<stop offset="1" stop-opacity="0"/></radialGradient><mask id="w-floor"><ellipse cx="628" cy="440" rx="640" ` +
       `ry="300" fill="url(#w-fade)"/></mask></defs><path d="${grid}" class="floor" mask="url(#w-floor)"/>` +
+      `${sky(weather ? DYNAMIS_OUTDOORS.behind(weather, real, part) + (weather.snow ? field : "") + flakes(5) : "")}` +
       `${feasts(behind(feast, part))}${place}<g>${real && line ? dynamisHighVoltage(line) : ""}</g>` +
-      `<g>${c.show_garden && !home.water && feast !== "snow" ? lawn(outside.season) : ""}</g>` +
+      `<g>${c.show_garden && !home.water && !white ? lawn(outside.season) : ""}</g>` +
       `<g class="lights${real ? " slim" : ""}">${real ? this._realLights(m) : this._lightsHtml(m)}</g>` +
-      `<g class="${feast === "snow" ? "home snowy" : "home"}">${this._homeHtml(m, outside)}</g>` +
+      `<g class="${white ? "home snowy" : "home"}">${this._homeHtml(m, outside)}</g>` +
       `${feasts(around)}</g>${feasts(air(feast, part))}` +
+      `${sky(weather ? flakes(71) + DYNAMIS_OUTDOORS.front(weather, part) : "")}` +
       `${place}${real ? this._realParts(m) : this._partsHtml(m)}</g>` +
       (names ? `<g>${real ? this._realNames(m, left, left + wide) : this._namesHtml(m, left, left + wide)}</g>` : "")
     );
@@ -7463,6 +7599,8 @@ const DYNAMIS_DECORATIONS = (() => {
         : look === "fireworks" || look === "rockets"
           ? fireworks(x + w, look === "fireworks")
           : "",
+    /** Snow that falls, for the real weather too. */
+    snow,
     /** Around the home. */
     front: (look, home) => (around[look] ? around[look](home) : ""),
     /** The snow in front of the home. The battery stands in front of this, so its values stay readable. */
@@ -7471,6 +7609,220 @@ const DYNAMIS_DECORATIONS = (() => {
     lawn: (season) => shape([[-160, -446], [250, -446], [250, -224], [-160, -224]], `lawn-${season}`), // prettier-ignore
   };
 })();
+
+// --- src/card/weather.js ---
+
+// The real weather outside, from a weather entity of Home Assistant, such as `weather.buienradar`. Every weather
+// integration uses the same states, so each of them works. Without the entity, or while it is unavailable, the card shows
+// no weather. Mixed into DynamisCard (see card/assemble.js).
+
+/**
+ * The states of a weather entity. `sky` is the number of the sky in DYNAMIS_SKY_LOOKS. `rain`, `snow`, and `hail` are from
+ * 0 to 1, and `least` is the least wind in km/h that the picture shows.
+ */
+const DYNAMIS_WEATHER = {
+  sunny: { sky: 0 },
+  "clear-night": { sky: 0 },
+  partlycloudy: { sky: 2 },
+  cloudy: { sky: 3 },
+  fog: { sky: 3, fog: true },
+  rainy: { sky: 4, rain: 0.5 },
+  pouring: { sky: 4, rain: 1 },
+  snowy: { sky: 4, snow: 1 },
+  "snowy-rainy": { sky: 4, snow: 0.5, rain: 0.4 },
+  hail: { sky: 4, hail: 1 },
+  lightning: { sky: 4, flash: true },
+  "lightning-rainy": { sky: 4, rain: 0.8, flash: true },
+  windy: { sky: 1, least: 45 },
+  "windy-variant": { sky: 3, least: 45 },
+  exceptional: { sky: 4, least: 60 },
+};
+/** The units of the wind, in km/h. */
+const DYNAMIS_WIND = { "km/h": 1, "m/s": 3.6, mph: 1.609, kn: 1.852, "ft/s": 1.097 };
+/** The light of the sun for each kind of sky, when the weather is known. */
+const DYNAMIS_WEATHER_LIGHT = [1, 0.8, 0.6, 0.3, 0.1];
+/** A cloud with a width of 2 around 0, 0. */
+const DYNAMIS_CLOUD = "M-.62 .5a.38 .38 0 0 1-.06-.755A.495 .495 0 0 1 .3-.214A.42 .42 0 1 1 .6 .5Z";
+
+/**
+ * The weather in the picture of the wall display, for a part of it `[x, y, width, height]`. Everything comes from fixed
+ * numbers, so nothing jumps when the card draws again.
+ */
+const DYNAMIS_OUTDOORS = (() => {
+  const [random, iso] = [dynamisRandom, dynamisIso];
+  const list = (n, get) => Array.from({ length: n }, (_, i) => get(i)).join("");
+  const move = (time, part = 0) =>
+    `animation-duration:${time.toFixed(1)}s;animation-delay:-${(time * part).toFixed(2)}s`;
+
+  /** Clouds that drift behind the home, between the values on the left and on the right. More wind makes them faster. */
+  const clouds = (w, real, [x, y, wide]) => {
+    const count = [0, 2, 3, 4, 5][w.sky];
+    const from = x + (real ? 350 : 510);
+    const room = x + wide - 230 - from;
+    const time = dynamisClamp(3400 / (w.kmh + 12), 32, 170);
+    const [start, end] = w.side > 0 ? [0, room] : [room, 0];
+    const cloud = (i) => {
+      const size = 40 + 34 * random(i * 7.3 + 1);
+      const part = (i + 0.4 * random(i * 5.1 + 3)) / count;
+      // Without motion, the clouds stand next to each other.
+      const style =
+        `transform:translateX(${(room * (part + 0.1)).toFixed(0)}px);--from:${start.toFixed(0)}px;` +
+        `--to:${end.toFixed(0)}px;${move(time, part)}`;
+      return (
+        `<g class="drift" style="${style}"><path transform="translate(${from.toFixed(0)} ` +
+        `${(y + 48 + 66 * random(i * 3.9 + 2)).toFixed(0)}) scale(${size.toFixed(0)})" d="${DYNAMIS_CLOUD}"/></g>`
+      );
+    };
+    return `<g class="${w.sky > 3 ? "clouds storm" : "clouds"}">${list(count, cloud)}</g>`;
+  };
+
+  /**
+   * Rain or hail. It is one shape with all drops, drawn twice above each other. When the first has moved one height, the
+   * second stands on its place, so the movement has no end. `shift` gives each layer other places.
+   */
+  const falling = (w, [x, y, wide, high], most, shift) => {
+    const part = w.rain || w.hail;
+    if (!part) return "";
+    const count = Math.round(most * (0.4 + 0.6 * part));
+    const long = w.hail ? 0.1 : 11 + 8 * (shift % 3);
+    const lean = w.lean * (w.hail ? 0.4 : 0.55);
+    const room = Math.abs(lean) * high;
+    const drops = list(count, (i) => {
+      const px = x - room + random(i * 13.7 + shift * 3.1) * (wide + 2 * room);
+      const py = y + random(i * 29.3 + shift * 5.3) * high;
+      return [0, 1]
+        .map(
+          (k) =>
+            `M${(px - k * lean * high).toFixed(1)} ${(py - k * high).toFixed(1)}` +
+            `l${(lean * long).toFixed(1)} ${long.toFixed(1)}`,
+        )
+        .join("");
+    });
+    const time = ((w.hail ? 0.9 : 1.15) + 0.35 * (shift % 3)) * 1.2;
+    return (
+      `<path d="${drops}" class="${w.hail ? "stones" : "drops"}" style="--sx:${(lean * high).toFixed(0)}px;` +
+      `--sy:${high.toFixed(0)}px;${move(time)}"/>`
+    );
+  };
+
+  /** Rings on the floor where the drops fall. */
+  const rings = () =>
+    list(16, (i) => {
+      const [px, py] = iso(-330 + 640 * random(i * 3.7 + 1), -220 + 430 * random(i * 8.1 + 2)).map((v) => v.toFixed(0));
+      const style = move(1.5 + random(i) * 0.8, random(i * 2.3));
+      return `<g transform="translate(${px} ${py})"><ellipse rx="11" ry="5.5" class="ring" style="${style}"/></g>`;
+    });
+
+  /** Mist that hangs low around the home. */
+  const fog = () => {
+    const bands = [[900, 300, 400, 62, 19], [700, 390, 460, 58, 23], [1010, 380, 330, 60, 27], [420, 420, 380, 52, 31]]; // prettier-ignore
+    const stop = (at, clear) => `<stop offset="${at}" stop-color="var(--o-fog)" stop-opacity="${clear}"/>`;
+    return (
+      `<defs><radialGradient id="w-fog">${stop(0, 1)}${stop(1, 0)}</radialGradient></defs>` +
+      bands
+        .map(
+          ([cx, cy, rx, ry, time], i) =>
+            `<g class="fog" style="${move(time, i * 0.3)}"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" ` +
+            `fill="url(#w-fog)"/></g>`,
+        )
+        .join("")
+    );
+  };
+
+  /** Lightning behind the home: one soft flash in nine seconds, and never more, because flashes can be harmful. */
+  const lightning = ([x, y, wide, high]) =>
+    `<rect x="${x}" y="${y}" width="${wide}" height="${high}" class="flash" style="${move(9)}"/>` +
+    `<path transform="translate(722 ${y + 84})" d="M0 0L-26 46H-6L-22 92L18 34H-2L14 0Z" class="strike" style="${move(9)}"/>`;
+
+  /** Lines of strong wind over the floor. */
+  const gusts = (w) =>
+    [[330, 200], [560, 96], [860, 420], [240, 470]]
+      .map(
+        ([x, y], i) =>
+          `<g transform="translate(${x} ${y}) scale(${w.side} 1)"><path pathLength="100" d="M0 0C60 -14 110 12 170 0S260 ` +
+          `-16 300 2" class="gust" style="${move(3.2 + i * 0.7, i * 0.27)}"/></g>`,
+      )
+      .join(""); // prettier-ignore
+
+  return {
+    /** Behind the home. */
+    behind: (w, real, part) => clouds(w, real, part) + (w.flash ? lightning(part) : "") + falling(w, part, 100, 1),
+    /** In front of the home. Nothing falls over the battery, so its values stay clear. */
+    front: (w, part) =>
+      (w.rain ? rings() : "") + falling(w, part, 70, 2) + (w.fog ? fog() : "") + (w.least ? gusts(w) : ""),
+  };
+})();
+
+class DynamisCardWeather {
+  /** The weather of this moment, or null without an entity, without a known state, or when the option is off. */
+  _weather() {
+    const { show_weather: show, weather_entity: id } = this._config;
+    if (!show || !id) return null;
+    this._used.add(id);
+    const entity = this._hass && this._hass.states && this._hass.states[id];
+    const look = entity && DYNAMIS_WEATHER[entity.state];
+    if (!look) return null;
+    const a = entity.attributes || {};
+    const known = (v) => typeof v === "number" && Number.isFinite(v);
+    const degrees = (v) => (known(v) ? `${this._num(v, 1)} ${a.temperature_unit || "°C"}` : "");
+    const speed = known(a.wind_speed) ? a.wind_speed : 0;
+    const unit = a.wind_speed_unit || "km/h";
+    const kmh = Math.max(look.least || 0, speed * (DYNAMIS_WIND[unit] || 1));
+    // Wind from the east blows to the left, as on a map.
+    const side = known(a.wind_bearing) && a.wind_bearing > 0 && a.wind_bearing < 180 ? -1 : 1;
+    const feels = degrees(a.apparent_temperature);
+    return {
+      ...look,
+      name: this._t(`w_${entity.state.replace("-", "_")}`),
+      degrees: degrees(a.temperature),
+      more: [
+        feels ? this._t("feels_like", { t: feels }) : "",
+        speed ? this._t("wind", { v: `${this._num(speed)} ${unit}` }) : "",
+      ].filter(Boolean),
+      kmh,
+      side,
+      lean: side * dynamisClamp(kmh / 70, 0, 0.9),
+    };
+  }
+
+  /** The temperature and the weather in words, next to the sky on the Dashboard. */
+  _weatherHtml(w) {
+    const name = dynamisEsc(w.name);
+    const more = w.more.length ? `<span class="sr">, ${dynamisEsc(w.more.join(", "))}</span>` : "";
+    const words = w.degrees ? `<b>${dynamisEsc(w.degrees)}</b><span class="soft">${name}</span>` : `<b>${name}</b>`;
+    return `<span class="wx">${words}${more}</span>`;
+  }
+
+  /** What falls from the clouds of the small picture on the Dashboard, on a square of 44 around 0, 0. */
+  _weatherIcon(w) {
+    const line = (d, name) => `<path d="${d}" class="${name}"/>`;
+    const ball = (x, y) => `<circle cx="${x}" cy="${y}" r="1.7" class="flake"/>`;
+    return [
+      w.rain && !w.snow ? line("M-7 14l-2 5M1 16l-2 5M9 14l-2 5", "drop") : "",
+      w.snow || w.hail ? ball(-9, 17) + ball(-1, 20) + ball(7, 17) : "",
+      w.rain && w.snow ? line("M-4 14l-2 5M4 14l-2 5", "drop") : "",
+      w.fog ? line("M-14 16H10M-9 20H14", "haze") : "",
+      w.flash ? line("M2 8L-4 15H0L-3 21L6 13H1.6L4 8Z", "bolt") : "",
+      w.least ? line("M-16 15H4q4 0 3-3M-12 19H10", "haze") : "",
+    ].join("");
+  }
+
+  /** The weather in the picture of the wall display, or null. Each of the two sizes has its own option. */
+  _weatherEffects() {
+    const c = this._config;
+    const look = c[c.real_size ? "weather_effects_real_size" : "weather_effects"];
+    const w = look === "off" ? null : this._weather();
+    return w && { ...w, still: look === "still" };
+  }
+
+  /** The temperature and the weather in words, below the clock of the wall display. */
+  _wallWeather() {
+    const w = this._weather();
+    if (!w) return "";
+    const degrees = w.degrees ? `<b>${dynamisEsc(w.degrees)}</b> ` : "";
+    return `<div class="w-out">${degrees}<span>${dynamisEsc(w.name)}</span></div>`;
+  }
+}
 
 // --- src/card/wall.js ---
 
@@ -7550,14 +7902,15 @@ class DynamisCardWall {
 
   _wallClock() {
     const c = this._config;
-    if (!c.show_clock && !c.show_date) return "";
+    const weather = this._wallWeather();
+    if (!c.show_clock && !c.show_date && !weather) return "";
     const now = new Date();
     // A small AM or PM behind the time.
     const [, time, half] = this._time(now).match(/^(.*?)(?:\s([AP]M))?$/i);
     const date = this._date("wall", now, { weekday: "long", month: "long", day: "numeric" });
     return (
       `<div class="w-clock">${c.show_clock ? `<div class="w-time">${time}${half ? `<small>${half}</small>` : ""}</div>` : ""}` +
-      `${c.show_date ? `<div class="w-date">${dynamisEsc(date)}</div>` : ""}</div>`
+      `${c.show_date ? `<div class="w-date">${dynamisEsc(date)}</div>` : ""}${weather}</div>`
     );
   }
 
@@ -11169,6 +11522,7 @@ dynamisMix(
   DynamisCardBypass,
   DynamisCardHomes,
   DynamisCardHolidays,
+  DynamisCardWeather,
   DynamisCardWall,
   DynamisCardDashboard,
   DynamisCardAttention,
@@ -11243,6 +11597,10 @@ const DYNAMIS_ED_EN = {
     color_scheme: "Color scheme",
     display_mode_desktop: "Display mode on desktop / laptop",
     display_mode_touch: "Display mode on tablet / smartphone",
+    show_weather: "Real weather",
+    weather_entity: "Weather sensor",
+    weather_effects: "Weather in the picture",
+    weather_effects_real_size: "Weather in the picture",
     kiosk: "Use as wall display",
     show_clock: "Time",
     show_date: "Date",
@@ -11313,12 +11671,16 @@ const DYNAMIS_ED_EN = {
     color_scheme: "Automatic follows the Home Assistant theme.",
     display_mode_desktop: "Automatic is compact on a narrow card and regular otherwise.",
     display_mode_touch: "Automatic is compact on a narrow card and regular otherwise.",
+    show_weather: "The weather and the temperature, on the Dashboard and the wall display.",
+    weather_entity: "Every weather sensor of Home Assistant works.",
+    weather_effects: "Clouds, rain, snow, and fog. The temperature always stands below the clock.",
+    weather_effects_real_size: "Clouds, rain, snow, and fog. The temperature always stands below the clock.",
     kiosk:
       "The battery in 3D, without buttons, on a screen of about 8 inches or larger. A smaller screen shows the views.",
     show_clock: "The time at the bottom right.",
     show_date: "The date below the time.",
     real_size:
-      "In proportion, the battery and the solar panels have their real size, and the values of the battery stand in a list. Each size keeps its own grid.",
+      "In proportion, the battery and the solar panels have their real size, and the values of the battery stand in a list. Each size keeps its own weather and grid.",
     home_type: "The building in the picture. Only your home follows the power.",
     grid_type: "How the grid looks in the picture.",
     grid_type_real_size: "The masts next to a station stand behind the home.",
@@ -11450,7 +11812,7 @@ const DYNAMIS_ED_EN = {
   /** The pages with their names, and what they are about. */
   page: {
     battery: ["Battery", "Sensors, packs, and solar panels"],
-    general: ["General", "Views, colors, time, and buttons"],
+    general: ["General", "Views, colors, time, and weather"],
     dashboard: ["Dashboard", "The street and the tiles"],
     traces: ["Traces", "Periods, charts, and their look"],
     limits: ["Warnings", "When a value turns orange"],
@@ -11463,6 +11825,7 @@ const DYNAMIS_ED_EN = {
     views: "Views",
     look: "Colors and size",
     time: "Time",
+    weather: "Weather",
     header: "Header",
     buttons: "Buttons",
     street: "Street",
@@ -11484,6 +11847,7 @@ const DYNAMIS_ED_EN = {
   ui: {
     find: "Search all settings",
     none: "No setting found.",
+    no_weather: "Home Assistant does not have this sensor, so no weather shows.",
     back: "Back",
     changed: "{n} changed",
     reset: "Reset this page",
@@ -11552,6 +11916,10 @@ const DYNAMIS_ED_NL = {
     color_scheme: "Kleurenschema",
     display_mode_desktop: "Weergavemodus op desktop / laptop",
     display_mode_touch: "Weergavemodus op tablet / smartphone",
+    show_weather: "Echt weer",
+    weather_entity: "Weersensor",
+    weather_effects: "Weer in het beeld",
+    weather_effects_real_size: "Weer in het beeld",
     kiosk: "Gebruik als wandscherm",
     show_clock: "Tijd",
     show_date: "Datum",
@@ -11621,12 +11989,16 @@ const DYNAMIS_ED_NL = {
     color_scheme: "Automatisch volgt het thema van Home Assistant.",
     display_mode_desktop: "Automatisch is compact op een smalle kaart en anders normaal.",
     display_mode_touch: "Automatisch is compact op een smalle kaart en anders normaal.",
+    show_weather: "Het weer en de temperatuur, op het dashboard en het wandscherm.",
+    weather_entity: "Elke weersensor van Home Assistant werkt.",
+    weather_effects: "Wolken, regen, sneeuw en mist. De temperatuur staat altijd onder de klok.",
+    weather_effects_real_size: "Wolken, regen, sneeuw en mist. De temperatuur staat altijd onder de klok.",
     kiosk:
       "De accu in 3D, zonder knoppen, op een scherm van ongeveer 8 inch of groter. Een kleiner scherm toont de weergaven.",
     show_clock: "De tijd rechtsonder.",
     show_date: "De datum onder de tijd.",
     real_size:
-      "In verhouding hebben de accu en de zonnepanelen hun echte formaat, en staan de waarden van de accu in een lijst. Elk formaat onthoudt zijn eigen stroomnet.",
+      "In verhouding hebben de accu en de zonnepanelen hun echte formaat, en staan de waarden van de accu in een lijst. Elk formaat onthoudt zijn eigen weer en stroomnet.",
     home_type: "Het gebouw in het beeld. Alleen jouw woning volgt het vermogen.",
     grid_type: "Hoe het stroomnet eruitziet in het beeld.",
     grid_type_real_size: "De masten bij een huisje staan achter de woning.",
@@ -11758,7 +12130,7 @@ const DYNAMIS_ED_NL = {
   /** The pages with their names, and what they are about. */
   page: {
     battery: ["Accu", "Sensoren, packs en zonnepanelen"],
-    general: ["Algemeen", "Weergaven, kleuren, tijd en knoppen"],
+    general: ["Algemeen", "Weergaven, kleuren, tijd en weer"],
     dashboard: ["Dashboard", "De straat en de tegels"],
     traces: ["Verloop", "Periodes, grafieken en hun uiterlijk"],
     limits: ["Waarschuwingen", "Wanneer een waarde oranje wordt"],
@@ -11771,6 +12143,7 @@ const DYNAMIS_ED_NL = {
     views: "Weergaven",
     look: "Kleuren en formaat",
     time: "Tijd",
+    weather: "Weer",
     header: "Kop",
     buttons: "Knoppen",
     street: "Straat",
@@ -11792,6 +12165,7 @@ const DYNAMIS_ED_NL = {
   ui: {
     find: "Zoek in alle instellingen",
     none: "Geen instelling gevonden.",
+    no_weather: "Home Assistant heeft deze sensor niet, dus er is geen weer te zien.",
     back: "Terug",
     changed: "{n} gewijzigd",
     reset: "Zet deze pagina terug",
@@ -11823,10 +12197,12 @@ const DYNAMIS_ED = {
 /**
  * The pages in the order in which somebody sets up the card. A row has the name of its option `k` and a type `t`:
  * - `bool` is a switch, `seg` a few choices next to each other, `select` a list, and `range` a slider for a percentage;
+ * - `weather` is a list with the weather entities of Home Assistant;
  * - `text` and `num` are fields, `pictures` is a list with pictures, and `set` is a switch for every name of a list.
  *
  * A row with `dep` only shows while that option is on, or while it has one of the values `is`. It stands a little to the
- * right, below the option that it belongs to; with `apart` it is a row of its own.
+ * right, below the option that it belongs to; with `apart` it is a row of its own. A row with `also` only shows while that
+ * option is on too.
  */
 const DYNAMIS_PAGES = [
   {
@@ -11875,6 +12251,13 @@ const DYNAMIS_PAGES = [
           { k: "time_format", t: "seg", o: ["auto", "12", "24"] },
           { k: "axis_am_pm", t: "bool", dep: "time_format", is: ["auto", "12"] },
           { k: "axis_minutes", t: "bool" },
+        ],
+      },
+      {
+        id: "weather",
+        rows: [
+          { k: "show_weather", t: "bool" },
+          { k: "weather_entity", t: "weather", dep: "show_weather" },
         ],
       },
       {
@@ -11988,7 +12371,29 @@ const DYNAMIS_PAGES = [
           { k: "pixel_shift", t: "bool" },
         ],
       },
-      { id: "picture", rows: [{ k: "real_size", t: "pictures", o: ["false", "true"] }] },
+      {
+        id: "picture",
+        rows: [
+          { k: "real_size", t: "pictures", o: ["false", "true"] },
+          {
+            k: "weather_effects",
+            t: "seg",
+            o: DYNAMIS_MOTION,
+            dep: "real_size",
+            is: ["false"],
+            also: "show_weather",
+            apart: true,
+          },
+          {
+            k: "weather_effects_real_size",
+            t: "seg",
+            o: DYNAMIS_MOTION,
+            dep: "real_size",
+            also: "show_weather",
+            apart: true,
+          },
+        ],
+      },
       { id: "home", rows: [{ k: "home_type", t: "pictures", o: Object.keys(DYNAMIS_HOMES) }] },
       {
         id: "grid",
@@ -12120,6 +12525,7 @@ h2{flex:1;margin:0;font-size:1.25rem;font-weight:600}h2[tabindex]:focus-visible{
 .nf .u{width:1.5em;color:var(--label2)}
 .sl{position:relative}.sl select{appearance:none;-webkit-appearance:none;padding-inline-end:34px;text-align:start;cursor:pointer}
 .sl .ic{position:absolute;inset-inline-end:11px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--label2);pointer-events:none}
+.gone{margin:8px 0 0;color:var(--orange);font-size:var(--t-foot);line-height:1.35}
 .er input[type="range"]{width:100%;height:36px;margin:0;accent-color:var(--accent);cursor:pointer}
 .ed .seg{width:100%;padding:3px;border-radius:12px}.ed .seg .th{inset-block:3px;inset-inline-start:3px;width:calc((100% - 6px) / var(--n));border-radius:9px}
 .ed .seg button{min-width:0;min-height:38px;padding:0 4px;font-size:var(--t-foot);line-height:1.2;white-space:normal}
@@ -12173,8 +12579,10 @@ class DynamisCardEditor extends HTMLElement {
     this._hass = hass;
     const { country } = hass.config || {};
     // The language is only known once Home Assistant passes `hass`, and the country decides which holidays are on.
-    if (this._built && (this._builtLang !== this._lang() || this._country !== country)) this._render();
-    this._country = country;
+    const weather = this._weathers().join();
+    const same = this._builtLang === this._lang() && this._country === country && this._weather === weather;
+    [this._country, this._weather] = [country, weather];
+    if (this._built && !same) this._render();
     this._applyScheme();
   }
 
@@ -12416,6 +12824,20 @@ class DynamisCardEditorForm {
           `<div class="sl"><select data-s="${r.k}" ${about}>` +
           `${r.o.map((o) => `<option value="${o}">${name(o)}</option>`).join("")}</select>${dynamisIcon("down")}</div>`
         );
+      case "weather": {
+        const now = this._val(r.k);
+        const all = this._weathers();
+        const states = (this._hass && this._hass.states) || {};
+        const item = (id) => {
+          const own = ((states[id] || {}).attributes || {}).friendly_name;
+          return `<option value="${dynamisEsc(id)}">${dynamisEsc(own ? `${own} (${id})` : id)}</option>`;
+        };
+        const gone = `<p class="gone" role="status">${dynamisEsc(this._e("ui", "no_weather"))}</p>`;
+        return (
+          `<div class="sl"><select data-s="${r.k}" ${about}>${[...(all.includes(now) ? [] : [now]), ...all].map(item).join("")}` +
+          `</select>${dynamisIcon("down")}</div>${all.includes(now) ? "" : gone}`
+        );
+      }
       case "range":
         return `<input type="range" min="0" max="100" step="${this._val(r.k) % 5 ? 1 : 5}" data-r="${r.k}" ${about}>`;
       case "num": {
@@ -12429,6 +12851,13 @@ class DynamisCardEditorForm {
       default:
         return `<input type="text" data-t="${r.k}" ${about}${wrong} autocapitalize="off" spellcheck="false">`;
     }
+  }
+
+  /** The weather entities of Home Assistant. */
+  _weathers() {
+    return Object.keys((this._hass && this._hass.states) || {})
+      .filter((id) => DYNAMIS_WEATHER_ID.test(id))
+      .sort();
   }
 
   _switchHtml(attributes) {
@@ -12593,7 +13022,8 @@ class DynamisCardEditorSync {
   }
 
   /** Whether a row has no effect, because the option above it is off or has another value, or has no effect itself. */
-  _idle({ dep, is }) {
+  _idle({ dep, is, also }) {
+    if (also && !this._val(also)) return true;
     if (!dep) return false;
     const value = this._val(dep);
     return !(is ? is.includes(String(value)) : value) || this._idle(DYNAMIS_ROWS[dep]);

@@ -109,7 +109,8 @@ function dynamisMinutes(states, from, end) {
 /**
  * Changes the content of an element to `html`, and touches only what differs. Replacing everything with `innerHTML`
  * makes the page jump to the top in WebKit (Safari and the app on iPhone, iPad, and Mac), and it loses the focus and
- * the sideways scroll of a table. The content of an element with `data-keep` stays: another method fills it.
+ * the sideways scroll of a table. An element with `data-keep` keeps its content and its own attributes, such as its
+ * height: another method fills it.
  */
 function dynamisPatch(el, html) {
   const next = document.createElement("template");
@@ -124,11 +125,12 @@ function dynamisPatch(el, html) {
       else if (node.nodeType !== 1) {
         if (old.nodeValue !== node.nodeValue) old.nodeValue = node.nodeValue;
       } else {
-        for (const { name } of [...old.attributes]) if (!node.hasAttribute(name)) old.removeAttribute(name);
+        const keep = node.hasAttribute("data-keep");
+        for (const { name } of [...old.attributes]) if (!keep && !node.hasAttribute(name)) old.removeAttribute(name);
         for (const { name, value } of [...node.attributes]) {
           if (old.getAttribute(name) !== value) old.setAttribute(name, value);
         }
-        if (!node.hasAttribute("data-keep")) sync(old, node);
+        if (!keep) sync(old, node);
       }
     });
     a.slice(b.length).forEach((node) => node.remove());

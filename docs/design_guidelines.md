@@ -272,6 +272,8 @@ The street shows the charge of today, with a house for each hour.
 - An axis has a few round values, and never more decimals than the values of its
   chart.
 - A line stops where there is no data. It never bridges a gap.
+- A value of zero has a line. The power of the battery is one line: green above
+  zero, blue below, and gray on zero.
 - A chosen moment is a thin line in every chart. There is no callout, because a
   finger hides it, and it hides the chart. Now is a line in `accent`.
 - While another period loads, the previous one stays, dimmed.

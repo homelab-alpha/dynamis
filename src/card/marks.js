@@ -64,15 +64,28 @@ class DynamisCardMarks {
   }
 
   /**
-   * One side of a list: the values above zero (1) or below it (-1). A step at zero stays only next to a step with a value,
-   * because a line on zero would cover the other side. `least` is the smallest value that shows: half a watt, or the half
-   * of 0.01 kWh.
+   * One line that changes color where it crosses zero, as `[path, first x, last x, side]` for each part. The parts have
+   * their ends at the same point, so there is no space between them and they never lie on top of each other. The side is
+   * 1 above zero, -1 below, and 0 for a part that stays on zero.
    */
-  _side(values, side, least) {
-    const on = (v) => v !== null && v !== undefined && v * side > least;
-    return values.map((v, i) =>
-      v !== null && [values[i - 1], v, values[i + 1]].some(on) ? side * Math.max(0, v * side) : null,
-    );
+  _crossing(values, run, c) {
+    const list = this._points(values, run, c);
+    const side = ([, y]) => Math.sign(c.zero - y);
+    const pts = list.flatMap((q, i) => {
+      const p = list[i - 1];
+      if (!p || side(p) * side(q) >= 0) return [q];
+      return [[p[0] + ((q[0] - p[0]) * (c.zero - p[1])) / (q[1] - p[1]), c.zero], q];
+    });
+    const curves = dynamisCurve(pts).split("C").slice(1);
+    const parts = [];
+    curves.forEach((curve, i) => {
+      const now = side(pts[i]) || side(pts[i + 1]);
+      if (!i || now !== parts.at(-1)[3])
+        parts.push([`M${pts[i].map((v) => v.toFixed(1)).join(" ")}`, pts[i][0], 0, now]);
+      parts.at(-1)[0] += `C${curve}`;
+      parts.at(-1)[2] = pts[i + 1][0];
+    });
+    return parts;
   }
 
   /** All marks of a chart. `c` holds the scales and the part that shows; `id` makes the names in the SVG unique. */
@@ -86,18 +99,24 @@ class DynamisCardMarks {
     const soft = this._opacity("line_opacity");
     const fill = (d, tone) => (soft ? `<path class="ar" d="${d}" fill-opacity="${soft}" ${paint(tone, "fill")}/>` : "");
     for (const a of chart.areas) {
-      const sides = a.down ? [[1, a.c], [-1, a.down]] : [[0, a.c]]; // prettier-ignore
-      for (const [side, tone] of sides) {
-        const v = side ? this._side(a.v, side, c.energy ? 0.005 : 0.5) : a.v;
-        const runs = this._runs(v, i0, i1).map((r) => [this._points(v, r, c), a.base && this._points(a.base, r, c)]);
-        const shape = runs.map(([top, low]) => {
-          const up = dynamisCurve(top);
-          if (low) return `${up}L${dynamisCurve(low.reverse()).slice(1)}Z`;
-          return `M${top[0][0].toFixed(1)} ${zero.toFixed(1)}L${up.slice(1)}V${zero.toFixed(1)}Z`;
-        });
-        if (runs.length)
-          html += fill(shape.join(""), tone) + line(runs.map(([top]) => dynamisCurve(top)).join(""), tone);
+      if (a.down && a.down !== a.c) {
+        const v = a.v.map((w) => (Math.abs(w) > 0.5 || w === null ? w : 0));
+        const parts = this._runs(v, i0, i1).flatMap((r) => this._crossing(v, r, c));
+        for (const [side, tone] of [[0, "label2"], [1, a.c], [-1, a.down]]) {
+          const own = parts.filter((p) => p[3] === side);
+          const shape = own.map(([d, from, to]) => `${d}L${to.toFixed(1)} ${zero.toFixed(1)}H${from.toFixed(1)}Z`);
+          if (side && own.length) html += fill(shape.join(""), tone);
+          html += line(own.map(([d]) => d).join(""), tone);
+        } // prettier-ignore
+        continue;
       }
+      const runs = this._runs(a.v, i0, i1).map((r) => [this._points(a.v, r, c), a.base && this._points(a.base, r, c)]);
+      const shape = runs.map(([top, low]) => {
+        const up = dynamisCurve(top);
+        if (low) return `${up}L${dynamisCurve(low.reverse()).slice(1)}Z`;
+        return `M${top[0][0].toFixed(1)} ${zero.toFixed(1)}L${up.slice(1)}V${zero.toFixed(1)}Z`;
+      });
+      if (runs.length) html += fill(shape.join(""), a.c) + line(runs.map(([top]) => dynamisCurve(top)).join(""), a.c);
     }
     for (const l of chart.lines) {
       const d = this._runs(l.v, i0, i1)

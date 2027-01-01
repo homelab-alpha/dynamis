@@ -16,15 +16,18 @@ class DynamisCardTraces {
   _tileHead(c) {
     const legend = c.legend.map(
       (x) =>
-        `<span class="lg">${this._legendKey(x)}${dynamisEsc(x.name)} <b>${dynamisIcon("warn")}<span></span></b></span>`,
+        `<span class="lg">${this._legendKey(x)}${dynamisEsc(x.name)} <b>${dynamisIcon("warn")}<span data-keep></span></b></span>`,
     );
     return (
       `<header><h3>${dynamisEsc(this._chartTitle(c.id))} <small class="ab">${dynamisEsc(c.about)}</small>` +
-      `<small class="wh"></small></h3>${this._config.show_legend ? `<div class="lgs">${legend.join("")}</div>` : ""}</header>`
+      `<small class="wh" data-keep></small></h3>${this._config.show_legend ? `<div class="lgs">${legend.join("")}</div>` : ""}</header>`
     );
   }
 
-  /** The list of all charts: a button to go to a chart, and a box to turn it on or off. */
+  /**
+   * The list of all charts: a button to go to a chart, and a box to turn it on or off. `_markChart` marks the chart on the
+   * screen. It is not a part of this HTML, or the whole page would change after each scroll.
+   */
   _railHtml() {
     let last = "";
     const rows = DYNAMIS_TRACES.map((id) => {
@@ -36,7 +39,7 @@ class DynamisCardTraces {
       const show = this._th("show_chart", { c: this._chartTitle(id) });
       return (
         `${head}<div class="ri${group ? " sub" : ""}${on ? "" : " no"}"><button type="button" class="rj" data-jump="${id}" ` +
-        `data-f="j:${id}"${on ? "" : " disabled"}${this._topChart === id ? ' aria-current="true"' : ""}>${name}</button>` +
+        `data-f="j:${id}"${on ? "" : " disabled"}>${name}</button>` +
         `<button type="button" class="rc" role="checkbox" aria-checked="${on}" data-show="${id}" data-f="s:${id}" ` +
         `aria-label="${show}">${dynamisIcon("check")}</button></div>`
       );

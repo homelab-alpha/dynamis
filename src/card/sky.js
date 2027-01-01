@@ -1,5 +1,5 @@
 // The sun or the moon next to the charge, with the real height of the sun, the phase of the moon, and the clouds that the
-// solar power tells; and the best angle of the panels. Mixed into DynamisCard (see card/assemble.js).
+// weather or the solar power tells; and the best angle of the panels. Mixed into DynamisCard (see card/assemble.js).
 
 /** The least light for each kind of sky, as a part of the light with a clear sky: from sunny to heavy clouds. */
 const DYNAMIS_SKIES = [0.7, 0.45, 0.28, 0.12, 0];
@@ -67,8 +67,16 @@ class DynamisCardSky {
     return dynamisClamp(part / 100 / most, 0, 1);
   }
 
-  /** The sun by day, or the moon at night while it is up. Without a location there is nothing to show. */
+  /** The sun or the moon, and the real weather when it is known. */
   _skyHtml(m) {
+    const w = this._weather();
+    const icon = this._skyPicture(m, w);
+    if (!w) return icon;
+    return `<span class="skybox" title="${dynamisEsc(w.more.join(", "))}">${icon}${this._weatherHtml(w)}</span>`;
+  }
+
+  /** The sun by day, or the moon at night while it is up. Without a location there is nothing to show. */
+  _skyPicture(m, w) {
     const spot = this._spot();
     const c = this._config;
     if (!spot || (!c.show_sun && !c.show_moon)) return "";
@@ -79,32 +87,55 @@ class DynamisCardSky {
       const k = dynamisClamp((alt - level) / 4, 0, 1);
       return k * k * (3 - 2 * k);
     };
+    const falls = w ? this._weatherIcon(w) : "";
     if (sun.alt > DYNAMIS_SUN_LEVEL) {
       if (!c.show_sun) return "";
+      const clear = up(sun.alt, DYNAMIS_SUN_LEVEL);
+      // The real weather goes before the clouds that follow from the solar power.
+      if (w) return this._skyIcon(w.name, this._sunLook(w.sky, DYNAMIS_WEATHER_LIGHT[w.sky], sun.alt) + falls, clear);
       const light = this._sunLight(m, sun, spot);
       const sky = DYNAMIS_SKIES.findIndex((least) => light >= least);
-      return this._skyIcon(`sky_${sky}`, this._sunLook(sky, light, sun.alt), up(sun.alt, DYNAMIS_SUN_LEVEL));
+      return this._skyIcon(this._t(`sky_${sky}`), this._sunLook(sky, light, sun.alt), clear);
     }
+    if (!c.show_moon) return "";
     const moon = dynamisMoonAt(now, spot);
+    const there = moon.alt > DYNAMIS_MOON_LEVEL;
     // After the sunset the moon comes in the twilight, and it is gone at the sunrise.
     const dark = dynamisClamp((DYNAMIS_SUN_LEVEL - sun.alt) / 5, 0, 1);
-    if (!c.show_moon || moon.alt <= DYNAMIS_MOON_LEVEL) return "";
+    const clear = dark * up(moon.alt, DYNAMIS_MOON_LEVEL);
     const phase = dynamisMoonPhase(now);
-    const look = this._moonLook(phase, dynamisMoonTilt(moon, sun, phase.grows));
-    return this._skyIcon(`moon_${phase.n}`, look, dark * up(moon.alt, DYNAMIS_MOON_LEVEL));
+    const look = there ? this._moonLook(phase, dynamisMoonTilt(moon, sun, phase.grows)) : "";
+    const name = there ? this._t(`moon_${phase.n}`) : "";
+    if (!w) return there ? this._skyIcon(name, look, clear) : "";
+    // The clouds stand in front of the moon, or alone when the moon is not there. Many clouds cover it.
+    const alone = !there || w.sky > 2;
+    const clouds = w.sky ? this._cloudsLook(alone ? Math.max(w.sky, 2) : w.sky) : "";
+    if (alone && !clouds) return "";
+    const names = [w.name, name].filter(Boolean).join(", ");
+    return this._skyIcon(names, (alone ? "" : look) + clouds + falls, alone ? 1 : clear);
   }
 
   _skyIcon(name, look, clear) {
-    const text = this._th(name);
+    const text = dynamisEsc(name);
     return (
       `<span class="sky"><svg width="44" height="44" viewBox="-22 -22 44 44" role="img" aria-label="${text}">` +
       `<title>${text}</title><g opacity="${(0.25 + 0.75 * clear).toFixed(2)}">${look}</g></svg></span>`
     );
   }
 
+  /** The clouds of a kind of sky. */
+  _cloudsLook(sky) {
+    return DYNAMIS_SKY_LOOKS[sky][1]
+      .map(
+        ([x, y, size, tone]) =>
+          `<path class="cloud ${tone}" transform="translate(${x} ${y}) scale(${size})" d="${DYNAMIS_CLOUD}"/>`,
+      )
+      .join("");
+  }
+
   /** The sun without a glow. It is orange near the horizon, bright with much solar power, and pale with little of it. */
   _sunLook(sky, light, alt) {
-    const [place, clouds] = DYNAMIS_SKY_LOOKS[sky];
+    const [place] = DYNAMIS_SKY_LOOKS[sky];
     const mix = dynamisMixColor;
     const color = mix(mix("#ff9348", "#ffd02a", dynamisClamp(alt / 9, 0, 1)), "#ece4d2", 0.75 * (1 - light) ** 2);
     const stop = (offset, c) => `<stop offset="${offset}" stop-color="${c}"/>`;
@@ -113,10 +144,7 @@ class DynamisCardSky {
         `${stop(0.55, mix(color, "#fffbe2", 0.2 + 0.3 * light))}${stop(1, color)}</radialGradient></defs>` +
         `<circle cx="${place[0]}" cy="${place[1]}" r="${place[2]}" fill="url(#k-sun)"/>`
       : "";
-    const cloud = ([x, y, size, tone]) =>
-      `<path class="cloud ${tone}" transform="translate(${x} ${y}) scale(${size})" ` +
-      `d="M-.62 .5a.38 .38 0 0 1-.06-.755A.495 .495 0 0 1 .3-.214A.42 .42 0 1 1 .6 .5Z"/>`;
-    return sun + clouds.map(cloud).join("");
+    return sun + this._cloudsLook(sky);
   }
 
   /** The moon with its real phase. `tilt` turns its lit side to the sun, as in the real sky. */

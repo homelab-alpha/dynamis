@@ -37,6 +37,7 @@ card/homes.js
 card/vehicles.js
 card/holidays.js
 card/decorations.js
+card/weather.js
 card/wall.js
 card/dashboard.js
 card/attention.js

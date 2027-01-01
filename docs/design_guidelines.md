@@ -212,7 +212,9 @@ The street shows the charge of today, with a house for each hour.
   shows as 100: 99.996% is 99.99%. The packs have whole numbers.
 - The sun shows by day and the moon at night, one at a time, next to the values.
   The moon has its real phase. The sky has five kinds, from sunny to heavy
-  clouds, and follows the solar power. In doubt, it is sunny.
+  clouds. It follows the weather sensor of Home Assistant, or the solar power
+  when there is none. In doubt, it is sunny.
+- The weather stands next to the sky: the temperature, and the word below it.
 
 ## Tiles
 
@@ -253,6 +255,9 @@ The street shows the charge of today, with a house for each hour.
 - The homes, the garden, the vehicle, and the holidays are decoration. They
   never cover a value, and never look like a measurement. The option that turns
   them on says that they are a picture or a simulation.
+- The weather never covers the battery, and it is behind or in front of the
+  home. It is pale, so the values stay readable. Lightning flashes at most once
+  in nine seconds, because flashes can be harmful.
 - Decorations use their own colors, but not `orange` for something large, so a
   warning still stands out.
 

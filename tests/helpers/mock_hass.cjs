@@ -126,23 +126,26 @@ async function loadCard(page, dark = true) {
 /**
  * Mounts the card with a mocked `hass`. `states` holds the values by name without the prefix (`battery()` by
  * default); `null` leaves a sensor out. `home` changes the place and the time zone of Home Assistant. `history` holds the power of the battery before
- * that, and `statistics` is the first day of the long-term statistics. `setStates(page, changes)` changes them later, as Home Assistant does.
+ * that, `weather` holds weather entities by their id, and `statistics` is the first day of the long-term statistics. `setStates(page, changes)` changes them later, as Home Assistant does.
  */
 async function installMock(
   page,
   config = {},
-  { states = battery(), language = "en", dark = true, now, history, statistics, home = {} } = {},
+  { states = battery(), language = "en", dark = true, now, history, statistics, home = {}, weather = {} } = {},
 ) {
   if (now) await page.clock.setFixedTime(new Date(now));
   await loadCard(page, dark);
   await page.evaluate(
-    ({ config, states, language, dark, prefix, history, statistics, home }) => {
+    ({ config, states, language, dark, prefix, history, statistics, home, weather }) => {
       const make = (v) => {
         const at = new Date().toISOString();
         return { state: String(v), attributes: {}, last_changed: at, last_updated: at };
       };
       const all = {};
       for (const [k, v] of Object.entries(states)) if (v !== null) all[prefix + k] = make(v);
+      const outside = (list) =>
+        Object.fromEntries(Object.entries(list).map(([id, entity]) => [id, { ...make(entity.state), ...entity }]));
+      Object.assign(all, outside(weather));
       const card = document.createElement("dynamis-card");
       card.setConfig({ type: "custom:dynamis-card", ...config });
       const hass = {
@@ -293,12 +296,18 @@ async function installMock(
         window.hassNow = { ...window.hassNow, states: next };
         card.hass = window.hassNow;
       };
+      // The weather entities as they are from now on; none of them is left from before.
+      window.setWeather = (list) => {
+        const rest = Object.entries(window.hassNow.states).filter(([id]) => !id.startsWith("weather."));
+        window.hassNow = { ...window.hassNow, states: { ...Object.fromEntries(rest), ...outside(list) } };
+        card.hass = window.hassNow;
+      };
       window.moreInfo = [];
       document.addEventListener("hass-more-info", (e) => window.moreInfo.push(e.detail.entityId));
       document.getElementById("host").appendChild(card);
       window.card = card;
     },
-    { config, states, language, dark, prefix: PREFIX, history, statistics, home },
+    { config, states, language, dark, prefix: PREFIX, history, statistics, home, weather },
   );
   await page.waitForTimeout(150);
 }

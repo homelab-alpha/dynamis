@@ -11,6 +11,18 @@ const OUT = path.join(__dirname, "../docs/images");
 /** The first day with statistics, and the place of the Netherlands in the calendar of the holidays. */
 const PAST = { statistics: "2026-11-20T00:00:00Z", home: { country: "NL" } };
 const NOON = { ...PAST, now: "2026-12-27T14:20:00+01:00" };
+const WEATHER = {
+  "weather.buienradar": {
+    state: "partlycloudy",
+    attributes: {
+      temperature: 6.5,
+      temperature_unit: "°C",
+      wind_speed: 14,
+      wind_speed_unit: "km/h",
+      wind_bearing: 240,
+    },
+  },
+};
 const VIEWS = { show_data: true, show_api: true, show_help: true };
 
 /** The values of 14:20, that fit the simulated history of that day: 904 W comes in, 684 W goes to the battery. */
@@ -88,7 +100,7 @@ const calendar = press(".cbtn");
 
 /** Name, configuration, options of the simulated Home Assistant, width, height, and what happens before the picture. */
 const CARDS = [
-  ["desktop_dashboard", VIEWS, { ...NOON, states: DAY }, 1276, 1385],
+  ["desktop_dashboard", VIEWS, { ...NOON, states: DAY, weather: WEATHER }, 1276, 1385],
   ["desktop_stands_out", {}, { ...NOON, states: ODD }, 1276, 1190],
   ["desktop_traces", { ...VIEWS, view: "traces" }, { ...NOON, states: DAY }, 1276, 1190],
   ["desktop_calendar", { view: "traces", period: "month" }, { ...NOON, states: DAY }, 1276, 760, calendar],
@@ -120,11 +132,11 @@ const CARDS = [
       show_garden: true,
       show_car: true,
     },
-    { ...NOON, states: DAY },
+    { ...NOON, states: DAY, weather: WEATHER },
     1276,
     718,
   ],
-  ["smartphone_dashboard", {}, { ...NOON, states: DAY }, 402, 1560],
+  ["smartphone_dashboard", {}, { ...NOON, states: DAY, weather: WEATHER }, 402, 1560],
   ["smartphone_traces", { view: "traces" }, { ...NOON, states: DAY }, 402, 1560],
   ["smartphone_data", { ...VIEWS, view: "data" }, { ...NOON, states: DAY }, 402, 1030],
   ["smartphone_api", VIEWS, { ...NOON, states: DAY }, 402, 1030, view("api")],

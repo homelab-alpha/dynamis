@@ -464,6 +464,8 @@ const DYNAMIS_DECORATIONS = (() => {
         : look === "fireworks" || look === "rockets"
           ? fireworks(x + w, look === "fireworks")
           : "",
+    /** Snow that falls, for the real weather too. */
+    snow,
     /** Around the home. */
     front: (look, home) => (around[look] ? around[look](home) : ""),
     /** The snow in front of the home. The battery stands in front of this, so its values stay readable. */

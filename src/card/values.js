@@ -68,6 +68,8 @@ class DynamisCardValues {
     let t = 0;
     for (const id of this._used) {
       const st = this._hass.states[id];
+      // The weather is not about the battery.
+      if (id === this._config.weather_entity) continue;
       if (!st || st.state === "unavailable") continue;
       t = Math.max(t, Date.parse(st.last_updated) || 0);
     }

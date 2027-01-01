@@ -106,6 +106,8 @@ class DynamisCard extends HTMLElement {
     oneOf("grid_type", DYNAMIS_GRIDS_NEAR);
     oneOf("grid_type_real_size", Object.keys(DYNAMIS_GRIDS));
     oneOf("holidays", DYNAMIS_MOTION);
+    oneOf("weather_effects", DYNAMIS_MOTION);
+    oneOf("weather_effects_real_size", DYNAMIS_MOTION);
     const { traces } = config;
     if (
       ![undefined, "all"].includes(traces) &&
@@ -133,6 +135,9 @@ class DynamisCard extends HTMLElement {
     if (prefix !== undefined && prefix !== "" && !(typeof prefix === "string" && DYNAMIS_PREFIX.test(prefix))) {
       throw new Error("entity_prefix must be the start of a sensor id such as sensor.indevolt_api_");
     }
+    const weather = config.weather_entity;
+    if (weather !== undefined && weather !== "" && !(typeof weather === "string" && DYNAMIS_WEATHER_ID.test(weather)))
+      throw new Error("weather_entity must be the id of a weather entity such as weather.buienradar");
     if (config.title !== undefined && typeof config.title !== "string") throw new Error("title must be text");
 
     const old = this._config;

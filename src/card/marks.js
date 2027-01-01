@@ -65,10 +65,11 @@ class DynamisCardMarks {
 
   /**
    * One side of a list: the values above zero (1) or below it (-1). A step at zero stays only next to a step with a value,
-   * because a line on zero would cover the other side.
+   * because a line on zero would cover the other side. `least` is the smallest value that shows: half a watt, or the half
+   * of 0.01 kWh.
    */
-  _side(values, side) {
-    const on = (v) => v !== null && v !== undefined && v * side > 0.5;
+  _side(values, side, least) {
+    const on = (v) => v !== null && v !== undefined && v * side > least;
     return values.map((v, i) =>
       v !== null && [values[i - 1], v, values[i + 1]].some(on) ? side * Math.max(0, v * side) : null,
     );
@@ -87,7 +88,7 @@ class DynamisCardMarks {
     for (const a of chart.areas) {
       const sides = a.down ? [[1, a.c], [-1, a.down]] : [[0, a.c]]; // prettier-ignore
       for (const [side, tone] of sides) {
-        const v = side ? this._side(a.v, side) : a.v;
+        const v = side ? this._side(a.v, side, c.energy ? 0.005 : 0.5) : a.v;
         const runs = this._runs(v, i0, i1).map((r) => [this._points(v, r, c), a.base && this._points(a.base, r, c)]);
         const shape = runs.map(([top, low]) => {
           const up = dynamisCurve(top);

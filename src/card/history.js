@@ -323,7 +323,9 @@ class DynamisCardHistory {
     for (const n of inputs) {
       const part = s[`mppt_${n}`].map((v, i) => {
         if (!kwh) return v;
-        return sum[i] > 0 && kwh[i] !== null ? (kwh[i] * (v || 0)) / sum[i] : null;
+        if (kwh[i] === null) return null;
+        // Without sun every input has 0 kWh. With energy but without power, the part of an input is not known.
+        return sum[i] > 0 ? (kwh[i] * (v || 0)) / sum[i] : kwh[i] < 0.005 ? 0 : null;
       });
       if (kwh) s[`mppt_kwh_${n}`] = part;
       s[`mppt_base_${n}`] = [...below];

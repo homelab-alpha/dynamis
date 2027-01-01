@@ -101,7 +101,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.16";
+const DYNAMIS_VERSION = "0.13.0.17";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -7750,18 +7750,19 @@ class DynamisCardPeriod {
     return [y, y - 1].find(has) || null;
   }
 
-  /** The dates of the period, or Today and Yesterday. */
+  /** The dates of the period, or Today and Yesterday. Dates of another year than this one have their year. */
   _spanText({ period, from, to, days }) {
+    const today = this._ymd(new Date());
+    const [more, year] = from.y === today.y && to.y === today.y ? ["", {}] : ["y", { year: "numeric" }];
     if (days > 1) {
       if (period === "month") return this._dayText("my", { month: "long", year: "numeric" }, from);
       if (period === "year") return String(from.y);
       if (period[0] === "q") return `${this._t(`quarter_${period[1]}`)} ${from.y}`;
-      return this._dayText("range", { month: "short", day: "numeric" }, from, to);
+      return this._dayText(`range${more}`, { month: "short", day: "numeric", ...year }, from, to);
     }
-    const today = this._ymd(new Date());
     if (this._key(from) === this._key(today)) return this._t("today");
     if (this._key(from) === this._key(this._addDays(today, -1))) return this._t("yesterday");
-    return this._dayText("wdm", { weekday: "short", month: "short", day: "numeric" }, from);
+    return this._dayText(`wdm${more}`, { weekday: "short", month: "short", day: "numeric", ...year }, from);
   }
 
   _periodHtml() {
@@ -8353,7 +8354,9 @@ class DynamisCardHistory {
     for (const n of inputs) {
       const part = s[`mppt_${n}`].map((v, i) => {
         if (!kwh) return v;
-        return sum[i] > 0 && kwh[i] !== null ? (kwh[i] * (v || 0)) / sum[i] : null;
+        if (kwh[i] === null) return null;
+        // Without sun every input has 0 kWh. With energy but without power, the part of an input is not known.
+        return sum[i] > 0 ? (kwh[i] * (v || 0)) / sum[i] : kwh[i] < 0.005 ? 0 : null;
       });
       if (kwh) s[`mppt_kwh_${n}`] = part;
       s[`mppt_base_${n}`] = [...below];
@@ -8622,10 +8625,11 @@ class DynamisCardMarks {
 
   /**
    * One side of a list: the values above zero (1) or below it (-1). A step at zero stays only next to a step with a value,
-   * because a line on zero would cover the other side.
+   * because a line on zero would cover the other side. `least` is the smallest value that shows: half a watt, or the half
+   * of 0.01 kWh.
    */
-  _side(values, side) {
-    const on = (v) => v !== null && v !== undefined && v * side > 0.5;
+  _side(values, side, least) {
+    const on = (v) => v !== null && v !== undefined && v * side > least;
     return values.map((v, i) =>
       v !== null && [values[i - 1], v, values[i + 1]].some(on) ? side * Math.max(0, v * side) : null,
     );
@@ -8644,7 +8648,7 @@ class DynamisCardMarks {
     for (const a of chart.areas) {
       const sides = a.down ? [[1, a.c], [-1, a.down]] : [[0, a.c]]; // prettier-ignore
       for (const [side, tone] of sides) {
-        const v = side ? this._side(a.v, side) : a.v;
+        const v = side ? this._side(a.v, side, c.energy ? 0.005 : 0.5) : a.v;
         const runs = this._runs(v, i0, i1).map((r) => [this._points(v, r, c), a.base && this._points(a.base, r, c)]);
         const shape = runs.map(([top, low]) => {
           const up = dynamisCurve(top);

@@ -26,6 +26,7 @@ const DYNAMIS_DEFAULTS = {
   show_panel_angle: false,
   // Traces
   traces: "all",
+  show_checkboxes: false,
   period: "day",
   resolution_today: "1min",
   resolution_other_days: "5min",
@@ -44,7 +45,7 @@ const DYNAMIS_DEFAULTS = {
   show_view_button: true,
   show_period_button: true,
   show_resolution_button: true,
-  show_chart_type_button: true,
+  show_chart_type_button: false,
   // Opacity
   bar_opacity: 100,
   line_opacity: 60,

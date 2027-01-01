@@ -88,6 +88,23 @@ class DynamisCardMarks {
     return parts;
   }
 
+  /** The bars of all lists. A step of zero has a flat gray bar, so only a step without data is empty. */
+  _allBars(chart, c) {
+    const { x0, x1, i0, i1, zero, now, energy } = c;
+    const lists = chart.bars.map((b) => (b.base ? b.v.map((v, i) => (v === null ? null : v - b.base[i])) : b.v));
+    let flat = "";
+    for (let i = i0; i <= i1 && lists.length; i += 1) {
+      const known = lists.map((v) => v[i]).filter((v) => v !== null && v !== undefined);
+      if (!known.length || known.some((v) => Math.abs(v) >= 0.5 / 10 ** chart.dec)) continue;
+      const right = !energy && now !== null && x0(i) <= now ? Math.min(x1(i), now) : x1(i);
+      const gap = right - x0(i) > 3 ? 0.5 : 0;
+      if (right > x0(i))
+        flat += `M${(x0(i) + gap).toFixed(1)} ${(zero - 1).toFixed(1)}H${(right - gap).toFixed(1)}v2H${(x0(i) + gap).toFixed(1)}Z`;
+    }
+    const bars = chart.bars.map((b) => this._bars(b, c)).join("");
+    return flat ? `${bars}<path class="ba nil" d="${flat}"/>` : bars;
+  }
+
   /** All marks of a chart. `c` holds the scales and the part that shows; `id` makes the names in the SVG unique. */
   _marks(chart, c, id) {
     const { ml, pw, H, zero, i0, i1 } = c;
@@ -95,12 +112,13 @@ class DynamisCardMarks {
     const line = (d, tone, dash) =>
       d ? `<path class="li" d="${d}" ${paint(tone, "stroke")}${dash ? ` stroke-dasharray="${dash}"` : ""}/>` : "";
     const defs = `<clipPath id="${id}"><rect x="${ml}" width="${pw}" height="${H}"/></clipPath>`;
-    let html = chart.bars.map((b) => this._bars(b, c)).join("");
+    let html = this._allBars(chart, c);
     const soft = this._opacity("line_opacity");
     const fill = (d, tone) => (soft ? `<path class="ar" d="${d}" fill-opacity="${soft}" ${paint(tone, "fill")}/>` : "");
     for (const a of chart.areas) {
       if (a.down && a.down !== a.c) {
-        const v = a.v.map((w) => (Math.abs(w) > 0.5 || w === null ? w : 0));
+        const least = 0.5 / 10 ** chart.dec;
+        const v = a.v.map((w) => (Math.abs(w) > least || w === null ? w : 0));
         const parts = this._runs(v, i0, i1).flatMap((r) => this._crossing(v, r, c));
         for (const [side, tone] of [[0, "label2"], [1, a.c], [-1, a.down]]) {
           const own = parts.filter((p) => p[3] === side);

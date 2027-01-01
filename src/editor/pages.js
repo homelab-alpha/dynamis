@@ -109,7 +109,7 @@ class DynamisCardEditorPages {
       const rows = new Map();
       for (const group of page.groups)
         for (const row of group.rows) {
-          const names = (row.o || []).map((o) => this._e("opt", o) || o);
+          const names = this._names(row).map(({ name, part }) => `${part} ${name}`);
           const about = [this._e("label", row.k), this._e("hint", row.k) || "", title, this._e("group", group.id)];
           if (!this._fits(...about, ...names)) continue;
           if (row.t === "homes") rows.set(row.k, this._linkHtml(page));

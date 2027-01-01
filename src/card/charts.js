@@ -5,21 +5,59 @@ class DynamisCardCharts {
   /** Whether a chart shows: the choice in the list of charts goes before the option `traces`. */
   _chartOn(id) {
     const { traces } = this._config;
-    return (this._ui.charts || {})[id] ?? (!Array.isArray(traces) || traces.includes(id));
+    const [kind] = id.split("-");
+    return (this._ui.charts || {})[kind] ?? (!Array.isArray(traces) || traces.includes(kind));
+  }
+
+  /** Whether the list of the charts has checkboxes. */
+  _hasBoxes() {
+    return this._config.show_controls && this._config.show_checkboxes;
+  }
+
+  /** The parts of the traces with their charts. Without checkboxes, a part without charts is not in the list. */
+  _traceParts() {
+    const packs = this._packs();
+    const { battery, pack, compare, mppt, heat } = DYNAMIS_TRACE_PARTS;
+    const parts = [
+      { id: "battery", name: this._t("part_battery"), charts: battery },
+      ...packs.map((i) => ({ id: `pack-${i}`, name: this._packTitle(i), charts: pack.map((kind) => `${kind}-${i}`) })),
+      ...(packs.length > 1 ? [{ id: "compare", name: this._t("part_compare"), charts: compare }] : []),
+      { id: "mppt", name: "MPPT", charts: mppt },
+      {
+        id: "heat",
+        name: this._t("c_temperatures"),
+        charts: heat.flatMap((kind) => (kind === "temperature_packs" ? packs.map((i) => `${kind}-${i}`) : [kind])),
+      },
+    ];
+    return this._hasBoxes() ? parts : parts.filter((p) => p.charts.some((id) => this._chartOn(id)));
+  }
+
+  /** The part that is open. Without a choice, it is the first one. */
+  _part() {
+    const parts = this._traceParts();
+    return parts.find((p) => p.id === this._ui.part) || parts[0] || null;
+  }
+
+  /** The parts that show: the open one, or all of them without the buttons to choose one. */
+  _openParts() {
+    return this._config.show_controls ? [this._part()].filter(Boolean) : this._traceParts();
   }
 
   /** The names of the charts that show. */
   _shown() {
-    return DYNAMIS_TRACES.filter((id) => this._chartOn(id));
+    return this._openParts().flatMap((p) => p.charts.filter((id) => this._chartOn(id)));
   }
 
   /** The full name of a chart, and its short name in the list of charts. */
   _chartTitle(id) {
-    return this._t(`c_${id}`);
+    const [kind, n] = id.split("-");
+    if (kind === "temperature_packs") return this._packTitle(Number(n));
+    return kind === "temperature_mppt" ? "MPPT" : this._t(DYNAMIS_TRACE_TITLES[kind] || `c_${kind}`);
   }
 
   _chartName(id) {
-    return this._t({ temperature: "temp_main", mos: "temp_mos", heating: "temp_heating" }[id] || `c_${id}`);
+    const short = { temperature: "temp_battery", mos: "temp_mos", heating: "temp_heating", solar: "total" }[id];
+    return short ? this._t(short) : this._chartTitle(id);
   }
 
   /**
@@ -35,42 +73,134 @@ class DynamisCardCharts {
    * `fixed` is the range of the vertical axis, `min` the least range, and `span` the least height; `dec` are the decimals.
    */
   _chart(id, d, style) {
+    const [kind, n] = id.split("-");
+    const i = Number(n);
+    const volt = { unit: "V", dec: 2 };
+    const heat = { unit: "°C", dec: 1, span: 4, group: true };
     const make = {
-      power: () => this._powerChart(d, style),
-      solar: () => this._solarChart(d, style),
+      battery_voltage: () => this._oneLine(d.s.battery_voltage, { ...volt, span: 0.06, about: "all_voltage" }),
+      battery_current: () => this._flowChart(d, style, "battery_amps", { unit: "A", dec: 1, about: "all_current" }),
+      power: () => this._flowChart(d, style, "power", { unit: "W", dec: 0, about: "power" }),
       charge: () => this._chargeChart(d, style),
-      voltage: () => this._packChart(d, "voltage", { unit: "V", dec: 2, span: 0.02 }),
-      cell_1: () => this._packChart(d, "cell_1", { unit: "V", dec: 2, span: 0.02, group: true }),
-      cell_2: () => this._packChart(d, "cell_2", { unit: "V", dec: 2, span: 0.02, group: true }),
-      temperature: () => this._packChart(d, "temperature", { unit: "°C", dec: 1, span: 4, group: true }),
-      mos: () => this._packChart(d, "mos", { unit: "°C", dec: 1, span: 4, group: true }),
-      heating: () => this._packChart(d, "heating", { unit: "°C", dec: 1, span: 4, group: true }),
+      pack_cells: () => this._cellsChart(d, i),
+      pack_voltage: () => this._oneLine(d.s[`voltage_${i}`], { ...volt, span: 0.02, about: "temperature", i }),
+      pack_current: () => this._flowChart(d, style, "amps", { unit: "A", dec: 1, about: "temperature", i }),
+      pack_power: () =>
+        this._heatedChart(this._flowChart(d, style, "watt", { unit: "W", dec: 0, about: "heated", i }), d, i),
+      pack_soc: () => this._levelChart(d, "soc", i),
+      pack_soh: () =>
+        this._oneLine(d.s[`soh_${i}`], { unit: "%", dec: 0, min: [90, 100], about: "soh", i, odd: "soh" }),
+      pack_dod: () => this._levelChart(d, "dod", i),
+      voltage: () => this._packChart(d, "voltage", { ...volt, span: 0.02 }),
+      cell_1: () => this._packChart(d, "cell_1", { ...volt, span: 0.02, group: true }),
+      cell_2: () => this._packChart(d, "cell_2", { ...volt, span: 0.02, group: true }),
+      current: () => this._packChart(d, "amps", { unit: "A", dec: 1, span: 10 }),
+      power_packs: () => this._packChart(d, "watt", { unit: "W", dec: 0, span: 100 }),
+      temperature: () => this._packChart(d, "temperature", heat),
+      mos: () => this._packChart(d, "mos", heat),
+      heating: () => this._packChart(d, "heating", heat),
       soc: () => this._levelChart(d, "soc"),
       soh: () => this._packChart(d, "soh", { unit: "%", dec: 0, min: [90, 100] }),
       dod: () => this._levelChart(d, "dod"),
-    }[id];
-    return { id, about: "", bars: [], areas: [], lines: [], rules: [], main: [], legend: [], ...make() };
+      solar: () => this._solarChart(d, style),
+      mppt_voltage: () => this._inputChart(d, "mppt_voltage", { unit: "V", dec: 1, min: [0, 10] }),
+      mppt_current: () => this._inputChart(d, "mppt_current", { unit: "A", dec: 2, min: [0, 1] }),
+      mppt_power: () => this._inputChart(d, "mppt", { unit: "W", dec: 0, min: [0, 50] }),
+      temperature_packs: () => this._heatChart(d, i, heat),
+      temperature_mppt: () => this._inputChart(d, "mppt_temperature", heat),
+      temperature_inverter: () =>
+        this._linesChart([{ v: d.s.inverter, c: "p0", name: this._t("r_transformer_temperature") }], {
+          ...heat,
+          about: "inverter",
+        }),
+    }[kind];
+    return { id, kind, about: "", bars: [], areas: [], lines: [], rules: [], main: [], legend: [], ...make() };
   }
 
-  /** The power of the battery. A step of a day or longer has its highest power into and out of the battery. */
-  _powerChart({ s, energy }, style) {
-    const kind = style === "bars" ? "bars" : "areas";
+  /**
+   * What goes into and out of the battery or a pack, from the lists `name`. A step of a day or longer has its highest
+   * values.
+   */
+  _flowChart({ s, energy }, style, name, { unit, dec, about, i }) {
+    const list = (way) => s[[name, way, i].filter((x) => x !== "" && x !== undefined).join("_")];
+    const [into, out] = energy
+      ? name === "power" ? [s.peak_in, s.peak_out] : [list("in"), list("out")]
+      : [list(""), list("")]; // prettier-ignore
     const marks = energy
-      ? [{ v: s.peak_in, c: "green" }, { v: s.peak_out, c: "home", down: "home" }]
-      : [{ v: s.power, c: "green", down: "home" }]; // prettier-ignore
-    const [into, out] = energy ? [s.peak_in, s.peak_out] : [s.power, s.power];
-    const side = (list, sign) => (i) => (typeof list[i] === "number" ? Math.max(0, sign * list[i]) : null);
+      ? [{ v: into, c: "green" }, { v: out, c: "home", down: "home" }]
+      : [{ v: into, c: "green", down: "home" }]; // prettier-ignore
+    const side = (v, sign) => (k) => (typeof v[k] === "number" ? Math.max(0, sign * v[k]) : null);
     return {
-      about: this._t(energy ? "about_peak" : "about_power"),
-      unit: "W",
-      dec: 0,
-      min: [0, 100],
-      [kind]: marks,
+      about: this._t(energy ? "about_peak" : `about_${about}`),
+      unit,
+      dec,
+      min: [0, unit === "A" ? 10 : 100],
+      [style === "bars" ? "bars" : "areas"]: marks,
       legend: [
         { name: this._t("charging"), c: "green", box: true, get: side(into, 1) },
         { name: this._t("discharging"), c: "home", box: true, get: side(out, -1) },
       ],
     };
+  }
+
+  /** The power of a pack, with the power of its heating as a line. */
+  _heatedChart(chart, { s }, i) {
+    const line = { v: s[`heat_${i}`], c: "p1", dash: "4 3", name: this._t("temp_heating") };
+    return { ...chart, lines: [line], legend: [...chart.legend, { ...line, get: (k) => line.v[k] }] };
+  }
+
+  /** A chart of lines with names. With `group` it has the average and the highest and the lowest value. */
+  _linesChart(lines, { group, about, ...rest }) {
+    const main = group ? lines.map((l) => l.v) : [];
+    return {
+      about: this._t(`about_${about}`),
+      ...rest,
+      lines,
+      legend: [...lines.map((l) => ({ ...l, get: (k) => l.v[k] })), ...this._averageValue(main)],
+      main,
+    };
+  }
+
+  /** One value of the battery, or of pack `i`. `odd` is the value that can stand out. */
+  _oneLine(v, { i, odd, c = "label", ...rest }) {
+    const name = i === undefined ? this._t("total") : this._packTitle(i);
+    return this._linesChart([{ v, c, name, odd: odd && [odd, i] }], rest);
+  }
+
+  /** Both cells of a pack. */
+  _cellsChart({ s }, i) {
+    const lines = [1, 2].map((n) => ({
+      v: s[`cell_${n}_${i}`],
+      c: `p${n - 1}`,
+      dash: DYNAMIS_DASH[n - 1],
+      name: this._t("cell", { n }),
+      odd: [`cell_${n}`, i],
+    }));
+    return this._linesChart(lines, { unit: "V", dec: 2, span: 0.02, group: true, about: "cells" });
+  }
+
+  /** The three temperatures of a pack. */
+  _heatChart({ s }, i, options) {
+    const lines = ["temperature", "mos", "heating"].map((field, n) => ({
+      v: s[`${field}_${i}`],
+      c: `p${n}`,
+      dash: DYNAMIS_DASH[n],
+      name: this._chartName(field),
+      odd: [field, i],
+    }));
+    return this._linesChart(lines, { ...options, about: "temperatures" });
+  }
+
+  /** A line for every solar input that gave power. Without sun it is a line for every input that reports. */
+  _inputChart({ s, inputs }, field, options) {
+    const all = [1, 2, 3, 4].filter((n) => s[`mppt_${n}`].some((v) => v !== null));
+    const lines = (inputs.length ? inputs : all).map((n) => ({
+      v: s[`${field}_${n}`],
+      c: `m${n}`,
+      dash: DYNAMIS_DASH[n - 1],
+      name: `MPPT ${n}`,
+    }));
+    return this._linesChart(lines, { ...options, about: "each_input" });
   }
 
   /** The sun: every input that gave power on top of each other, or with `show_mppt` off only the total. */
@@ -123,25 +253,31 @@ class DynamisCardCharts {
   }
 
   /** A line for every pack that is on. Bars of several packs next to each other would be too thin to read. */
-  _packChart({ s, packs }, field, { group, ...rest }) {
+  _packChart({ s, packs }, field, options) {
     const lines = packs
       .filter((i) => !this._hidden.has(i))
-      .map((i) => ({ v: s[`${field}_${i}`], c: `p${i}`, dash: DYNAMIS_DASH[i], name: this._packTitle(i), pack: i }));
-    const main = group ? lines.map((l) => l.v) : [];
-    return {
-      about: this._t(`about_${field}`),
-      ...rest,
-      lines,
-      legend: [...lines.map((l) => ({ ...l, get: (i) => l.v[i] })), ...this._averageValue(main)],
-      main,
-    };
+      .map((i) => ({
+        v: s[`${field}_${i}`],
+        c: `p${i}`,
+        dash: DYNAMIS_DASH[i],
+        name: this._packTitle(i),
+        odd: [field, i],
+      }));
+    return this._linesChart(lines, { about: field, ...options });
   }
 
-  /** The SoC or the DoD, with a dotted line at the reserve, and one at the charge at which the battery always stops. */
-  _levelChart(d, field) {
+  /**
+   * The SoC or the DoD of all packs, or of pack `i`, with a dotted line at the reserve, and one at the charge at which the
+   * battery always stops.
+   */
+  _levelChart(d, field, i) {
     const turn = (v) => (field === "dod" && v !== null ? 100 - v : v);
     const reserve = this._val("backup_reserve_soc");
-    const chart = this._packChart(d, field, { unit: "%", dec: 1, fixed: [0, 100] });
+    const options = { unit: "%", dec: 1, fixed: [0, 100], about: field };
+    const chart =
+      i === undefined
+        ? this._packChart(d, field, options)
+        : this._oneLine(d.s[`${field}_${i}`], { ...options, i, odd: field, c: field === "dod" ? "home" : "green" });
     const about = this._t(`about_${field}`);
     const limits = this._t("about_limits", { r: this._num(turn(reserve)), s: this._num(turn(DYNAMIS_STOP)) });
     return {

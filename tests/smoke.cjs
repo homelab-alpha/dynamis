@@ -14,11 +14,18 @@ const NOW = "2026-12-27T10:45:00+01:00";
 /** All extra views, which are off by default. */
 const EXTRA = { show_data: true, show_api: true, show_help: true };
 const DATA = { view: "data", show_data: true };
+/** Opens a part of the traces, such as `compare`. */
+async function openPart(page, id) {
+  await page.evaluate((p) => window.card.shadowRoot.querySelector(`[data-part="${p}"]`).click(), id);
+  await page.waitForTimeout(150);
+}
 // Steps of 15 minutes, so the tests have few bars. "steps of a day" tests the defaults.
 const TRACES = {
   view: "traces",
   resolution_today: "15min",
   resolution_other_days: "15min",
+  // Off by default.
+  show_chart_type_button: true,
 };
 const STATISTICS = "2026-11-20T00:00:00Z";
 
@@ -101,7 +108,7 @@ async function testDashboard() {
     check(
       "the main unit has its values",
       main.includes(
-        "Main unit 380 W, 6.7 V 3.33 V Cell 1 3.34 V Cell 2 SoC 55 % SoH 100 % DoD 45 % 24 °C Main 31 °C MOS 21 °C Electric heating",
+        "Main 380 W, 6.7 V 3.33 V Cell 1 3.34 V Cell 2 SoC 55 % SoH 100 % DoD 45 % 24 °C Battery 31 °C MOS 21 °C Heating",
       ),
       main,
     );
@@ -214,15 +221,15 @@ async function testTiles() {
     for (const [key, chart] of [
       ["m:solar", "solar"],
       ["m:to_battery", "power"],
-      ["m:soc:1", "soc"],
-      ["m:soh:0", "soh"],
-      ["m:dod:0", "dod"],
-      ["c1:0", "cell_1"],
-      ["c2:1", "cell_2"],
-      ["p:1", "voltage"],
-      ["temp_main:2", "temperature"],
-      ["temp_mos:0", "mos"],
-      ["temp_heating:0", "heating"],
+      ["m:soc:1", "pack_soc-1"],
+      ["m:soh:0", "pack_soh-0"],
+      ["m:dod:0", "pack_dod-0"],
+      ["c1:0", "pack_cells-0"],
+      ["c2:1", "pack_cells-1"],
+      ["p:1", "pack_power-1"],
+      ["temp_battery:2", "temperature_packs-2"],
+      ["temp_mos:0", "temperature_packs-0"],
+      ["temp_heating:0", "temperature_packs-0"],
       ["r:battery_charging_daily_kwh", "charge"],
     ]) {
       await click(key);
@@ -1240,7 +1247,7 @@ async function testAttention() {
       "Pack 2, SoH | below 80 % | 70 %",
       "Pack 3, Cell 1 | 0.06 V below the other cells | 3.28 V",
       "Pack 3, SoC | 9 % below the other packs | 46 %",
-      "Pack 4, Main temperature | 45 °C or warmer | 47 °C",
+      "Pack 4, Battery temperature | 45 °C or warmer | 47 °C",
     ];
     check("the Dashboard lists what stands out, and why", got.join() === want.join(), got.join(" / "));
     const tiles = await flags(page);
@@ -1249,7 +1256,7 @@ async function testAttention() {
       "m:soh:2 70 %, below 80 %",
       "c1:3 3.28 V, 0.06 V below the other cells",
       "m:soc:3 46 %, 9 % below the other packs",
-      "temp_main:4 47 °C, 45 °C or warmer",
+      "temp_battery:4 47 °C, 45 °C or warmer",
       "m:mppt_3 Short Circuit, an event of the battery",
     ];
     check("the same values are orange in the tiles", tiles.join() === values.join(), tiles.join(" / "));
@@ -1264,7 +1271,7 @@ async function testAttention() {
     await page.evaluate(() => window.card.shadowRoot.querySelector('[data-f="o:battery_pack_3_soc"]').click());
     await page.waitForTimeout(80);
     const focus = await page.evaluate(() => window.card.shadowRoot.activeElement.dataset.chart);
-    check("a row of the list opens its chart", focus === "soc", focus);
+    check("a row of the list opens its chart", focus === "pack_soc-3", focus);
     await open(page, "dashboard");
     await setStates(page, battery({ ...pack("battery_pack_3", {}), ...pack("battery_pack_4", {}) }));
     check("without them the list is gone", (await count(page, ".stand,.odd")) === 0);
@@ -1352,6 +1359,7 @@ async function testAttention() {
             .join(),
         id,
       );
+    await openPart(page, "compare");
     const cells = await odd("cell_1");
     check(
       "a cell stands out above its chart, with the reason",
@@ -1373,6 +1381,9 @@ async function testAttention() {
       `${night} / ${noon}`,
     );
     check("a screen reader gets the reason", say.includes("15 °C or warmer"), say);
+    await openPart(page, "pack-0");
+    const own = await odd("pack_cells-0");
+    check("the chart of one pack also says why", /^Cell 1 3\.\d\d V \(0\.\d\d V below/.test(own), own);
   });
   // Messages.
   const off = Object.fromEntries(Object.keys(battery()).map((k) => [k, "unavailable"]));
@@ -1382,6 +1393,7 @@ async function testAttention() {
     check("the message says since when", main.includes("No answer since 14:20."), main);
     await act(page, '[data-f="off"]');
     await page.waitForTimeout(100);
+    await openPart(page, "compare");
     const chips = await page.evaluate(() =>
       [...window.card.shadowRoot.querySelectorAll(".pk")].map((b) => b.textContent).join(),
     );
@@ -1625,6 +1637,7 @@ async function testAverage() {
 }
 
 async function testTraces() {
+  const count = (page, sel) => page.evaluate((x) => window.card.shadowRoot.querySelectorAll(x).length, sel);
   const time = { now: "2026-12-27T14:20:00+01:00", statistics: STATISTICS };
   // The period, and the step of the values that show.
   const when = (page) =>
@@ -1657,57 +1670,55 @@ async function testTraces() {
     const names = await page.evaluate(() =>
       [...window.card.shadowRoot.querySelectorAll(".tc h3")].map((e) => e.firstChild.textContent.trim()).join(),
     );
-    const want12 =
-      "Power,Solar,Charge,Voltage,Cell 1,Cell 2,Main temperature,MOS temperature,Electric heating temperature,SoC,SoH,DoD";
-    check("the traces show twelve charts", names === want12, names);
+    check("the traces start with the whole battery", names === "Voltage,Current,Power,Energy", names);
     check("a day has steps of 15 minutes", (await when(page)) === "Today · latest 14:15 – 14:30", await when(page));
     check("the buttons show the period", (await text(page, ".cbtn")) === "Today");
     check("the time of the latest values stands next to them", (await moment(page)) === "Latest: 14:15 – 14:30");
     const first = await values(page);
     check("charging has its own value", /^Charging 6\d\d W,Discharging 0 W$/.test(first.power), first.power);
     check(
-      "the inputs of the sun stand next to their total",
-      /^Total 7\d\d W,MPPT 1 4\d\d W,MPPT 3 2\d\d W$/.test(first.solar),
-      first.solar,
+      "the voltage is that of all packs together",
+      first.battery_voltage === "Total 20.26 V",
+      first.battery_voltage,
     );
+    check(
+      "the current is the average of all packs",
+      /^Charging 3\d\.\d A,Discharging 0\.0 A$/.test(first.battery_current),
+      first.battery_current,
+    );
+    const product = (20.26 * parseFloat(first.battery_current.slice(9))) / parseFloat(first.power.slice(9));
+    check("together they give the power", Math.abs(product - 1) < 0.02, String(product));
     check("the energy since midnight", /^Charged 3\.\d\d kWh,Discharged 0\.00 kWh$/.test(first.charge), first.charge);
-    check("every pack has a value", /^Main 6\.74 V,Pack 1 6\.75 V,Pack 2 6\.76 V$/.test(first.voltage), first.voltage);
     const asks = () =>
       page.evaluate(() => window.statAsks.map((a) => `${a.period} ${a.types} ${a.statistic_ids.length}`).join());
-    const start = await asks();
     const loaded = () => page.evaluate(() => [...window.card._trace.loaded].join());
+    await openPart(page, "compare");
+    const packs = await values(page);
+    check("every pack has a value", /^Main 6\.74 V,Pack 1 6\.75 V,Pack 2 6\.76 V$/.test(packs.voltage), packs.voltage);
     const near = await loaded();
-    check(
-      "only the charts near the screen load",
-      near.startsWith("power,solar,charge,voltage") && !near.includes("dod"),
-      near,
-    );
-    const again = await page.evaluate(() => {
-      const all = window.statAsks.flatMap((a) =>
-        a.period === "5minute" && a.types.includes("change") ? a.statistic_ids : [],
-      );
-      return all.length - new Set(all).size;
-    });
-    check("no chart asks for a sensor of another chart again", again === 0, `${again} ${start}`);
-    await page.evaluate(() => window.card.shadowRoot.querySelector('[data-jump="dod"]').click());
+    check("only the charts near the screen load", near.includes("cell_2") && !near.includes("heating"), near);
+    const dim = await page.evaluate(() => window.card.shadowRoot.querySelectorAll(".tc:first-child .wait").length);
+    check("a chart with values of another chart is ready", dim === 0);
+    await page.evaluate(() => window.card.shadowRoot.querySelector('[data-jump="heating"]').click());
     await page.waitForTimeout(120);
     const late = await page.evaluate(() => {
       const all = window.statAsks.flatMap((a) => (a.period === "5minute" ? a.statistic_ids : []));
       return { twice: all.length - new Set(all).size, probe: all.filter((id) => id.endsWith("battery_power")).length };
     });
-    const dod = await values(page);
+    const heating = await values(page);
     check(
       "the others load when they come near",
-      (await loaded()).includes("dod") && /^Main 31\.\d %/.test(dod.dod),
-      dod.dod,
+      (await loaded()).includes("heating") && /^Main 2\d\.\d °C/.test(heating.heating),
+      heating.heating,
     );
     // The power of the battery also tells whether the short steps are still there.
-    check("and the first ones are not asked for again", late.twice === late.probe - 1, JSON.stringify(late));
+    check("and no sensor is asked for twice", late.twice === late.probe - 1, JSON.stringify(late));
     const spy = () => page.evaluate(() => window.card.shadowRoot.querySelector(".rj[aria-current]").dataset.jump);
-    check("the list marks the chart on the screen", ["soc", "soh", "dod"].includes(await spy()), await spy());
+    check("the list marks the chart on the screen", /^(temperature|mos|heating)$/.test(await spy()), await spy());
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(80);
-    check("and goes back with the page", (await spy()) === "power", await spy());
+    check("and goes back with the page", (await spy()) === "voltage", await spy());
+    await openPart(page, "battery");
     const want = await asks();
     await setStates(page, { battery_power: -500 });
     check("a new state asks for nothing", (await asks()) === want);
@@ -1781,7 +1792,7 @@ async function testTraces() {
     check(
       "a long period shows energy, and the highest power",
       /^Charging 8\d\d W,Discharging 450 W$/.test(long.power) &&
-        /^Total \d+\.\d\d kWh,MPPT 1 /.test(long.solar) &&
+        /^Charging 4\d\.\d A,Discharging 2\d\.\d A$/.test(long.battery_current) &&
         /^Charged \d+\.\d\d kWh,Discharged \d+\.\d\d kWh$/.test(long.charge),
       JSON.stringify(long),
     );
@@ -1791,7 +1802,7 @@ async function testTraces() {
     await period("q4");
     const quarter = await when(page);
     const dates = await page.evaluate(() =>
-      [...window.card.shadowRoot.querySelectorAll('[data-chart="solar"] .ax[text-anchor="middle"]')]
+      [...window.card.shadowRoot.querySelectorAll('[data-chart="power"] .ax[text-anchor="middle"]')]
         .map((e) => e.textContent)
         .join(),
     );
@@ -1865,6 +1876,7 @@ async function testTraces() {
     check("a click next to the calendar closes it", (await count(".pop")) === 0);
   });
   await withCard("solar inputs", { ...TRACES, period: "year" }, time, 1100, async (page) => {
+    await openPart(page, "mppt");
     const long = (await values(page)).solar;
     const [total, one, three] = (/^Total ([\d.]+) kWh,MPPT 1 ([\d.]+) kWh,MPPT 3 ([\d.]+)/.exec(long) || [])
       .slice(1)
@@ -1876,6 +1888,7 @@ async function testTraces() {
     );
   });
   await withCard("solar total", { ...TRACES, show_mppt: false }, time, 1100, async (page) => {
+    await openPart(page, "mppt");
     const got = await values(page);
     check("without the inputs there is only the total", /^Solar 7\d\d W$/.test(got.solar), got.solar);
   });
@@ -1914,34 +1927,130 @@ async function testTraces() {
       check("the energy starts at zero every midnight", week === "2.25,0,2.25 169", week);
     },
   );
-  await withCard("list of charts", { ...TRACES, traces: ["power", "soc"] }, time, 1100, async (page) => {
-    const tiles = () =>
-      page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".tc")].map((e) => e.dataset.tile).join());
-    check("the option chooses the charts", (await tiles()) === "power,soc", await tiles());
-    await act(page, '[data-show="mos"]');
-    check("the list turns a chart on", (await tiles()) === "power,mos,soc", await tiles());
-    await act(page, '[data-show="power"]');
-    check("and off", (await tiles()) === "mos,soc", await tiles());
-    const row = await page.evaluate(() => {
-      const box = window.card.shadowRoot.querySelector('[data-show="power"]');
-      return `${box.getAttribute("aria-checked")} ${box.ariaLabel} ${window.card.shadowRoot.querySelector('[data-jump="power"]').disabled}`;
-    });
-    check("the box says which chart it is", row === "false Show Power true", row);
-    for (const id of ["mos", "soc"]) await act(page, `[data-show="${id}"]`);
-    const main = await text(page, "#main");
+  await withCard(
+    "list of charts",
+    { ...TRACES, show_checkboxes: true, traces: ["cell_1", "soc"] },
+    time,
+    1100,
+    async (page) => {
+      const tiles = () =>
+        page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".tc")].map((e) => e.dataset.tile).join());
+      await openPart(page, "compare");
+      check("the option chooses the charts", (await tiles()) === "cell_1,soc", await tiles());
+      await act(page, '[data-show="mos"]');
+      check("the list turns a chart on", (await tiles()) === "cell_1,soc,mos", await tiles());
+      await act(page, '[data-show="cell_1"]');
+      check("and off", (await tiles()) === "soc,mos", await tiles());
+      const row = await page.evaluate(() => {
+        const box = window.card.shadowRoot.querySelector('[data-show="cell_1"]');
+        return `${box.getAttribute("aria-checked")} ${box.ariaLabel} ${window.card.shadowRoot.querySelector('[data-jump="cell_1"]').disabled}`;
+      });
+      check("the box says which chart it is", row === "false Show Cell 1 true", row);
+      for (const id of ["mos", "soc"]) await act(page, `[data-show="${id}"]`);
+      const main = await text(page, "#main");
+      check(
+        "without charts the card says so",
+        main.includes("All charts of this part are off.") && !main.includes("Loading"),
+        main.slice(-120),
+      );
+      await open(page, "dashboard");
+      await page.evaluate(() => window.card.shadowRoot.querySelector('[data-f="m:soh:1"]').click());
+      await page.waitForTimeout(80);
+      check("a value on the Dashboard turns its chart on", (await tiles()) === "pack_soh-1", await tiles());
+      await openPart(page, "pack-2");
+      check("a chart of a pack counts for all packs", (await tiles()) === "pack_soh-2", await tiles());
+    },
+  );
+  await withCard("parts of the traces", TRACES, time, 1100, async (page) => {
+    const list = () =>
+      page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".rp")].map((e) => e.textContent).join());
+    const names = () =>
+      page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".rj")].map((e) => e.textContent).join());
     check(
-      "without charts the card says so",
-      main.includes("All traces are off.") && !main.includes("Loading"),
-      main.slice(-120),
+      "the list has every part",
+      (await list()) === "Battery,Main,Pack 1,Pack 2,Compare packs,MPPT,Temperature",
+      await list(),
     );
-    await open(page, "dashboard");
-    await page.evaluate(() => window.card.shadowRoot.querySelector('[data-f="m:soh:1"]').click());
-    await page.waitForTimeout(80);
-    check("a value on the Dashboard turns its chart on", (await tiles()) === "soh", await tiles());
+    check("the packs to hide are only there to compare", (await count(page, ".pk")) === 0);
+    for (const [id, want] of [
+      ["battery", "Voltage,Current,Power,Energy"],
+      ["pack-1", "Cell voltage,Voltage,Current,Power,SoC,SoH,DoD"],
+      ["compare", "Voltage,Cell 1,Cell 2,Current,Power,SoC,SoH,DoD,Battery,MOS,Heating"],
+      ["mppt", "Total,Voltage,Current,Power"],
+      ["heat", "Main,Pack 1,Pack 2,MPPT,Inverter"],
+    ]) {
+      await openPart(page, id);
+      check(`the charts of ${id}`, (await names()) === want, await names());
+      const empty = await page.evaluate(() => {
+        const first = window.card.shadowRoot.querySelector(".tc");
+        return [
+          first.querySelectorAll(".li").length > 0,
+          /undefined|NaN/.test(window.card.shadowRoot.innerHTML),
+        ].join();
+      });
+      check(`${id} draws its values`, empty === "true,false", empty);
+    }
+    const heat = await values(page);
+    check(
+      "a pack has its three temperatures in one chart",
+      /^Battery 2\d\.\d °C,MOS 3\d\.\d °C,Heating 2\d\.\d °C$/.test(heat["temperature_packs-0"]),
+      heat["temperature_packs-0"],
+    );
+    await openPart(page, "mppt");
+    const sun = await values(page);
+    check(
+      "the inputs of the sun stand next to their total",
+      /^Total 7\d\d W,MPPT 1 4\d\d W,MPPT 3 2\d\d W$/.test(sun.solar),
+      sun.solar,
+    );
+    check("an input has its current", /^MPPT 1 13\.\d\d A,MPPT 3 6\.\d\d A$/.test(sun.mppt_current), sun.mppt_current);
+    await openPart(page, "pack-0");
+    const main = await values(page);
+    check(
+      "the power of a pack has its heating",
+      /^Charging 3\d\d W,Discharging 0 W,Heating 0 W$/.test(main["pack_power-0"]),
+      main["pack_power-0"],
+    );
+    // The period, the steps, and the zoom belong to all parts.
+    await page.evaluate(() => window.card._applyZoom(0.2, 0.3));
+    await page.waitForTimeout(60);
+    await openPart(page, "pack-2");
+    check(
+      "the zoom stays in another part",
+      (await page.evaluate(() => window.card._zoom && window.card._zoom.a)) === 0.2,
+    );
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await openPart(page, "compare");
+    const top = await page.evaluate(() => {
+      const at = (q) => window.card.shadowRoot.querySelector(q).getBoundingClientRect();
+      return at(".tc").top - at("#ctl").bottom;
+    });
+    check("another part starts at its first chart", top >= 0 && top < 40, String(top));
+  });
+  await withCard("buttons of the traces", { view: "traces" }, time, 1100, async (page) => {
+    const extra = await count(page, '.rc,[data-k="chart_style"]');
+    check("checkboxes and the button for bars are off by default", extra === 0, String(extra));
+  });
+  await withCard("parts without charts", { ...TRACES, traces: ["cell_1", "solar"] }, time, 1100, async (page) => {
+    const got = await page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".rp,.tc h3")].map((e) => e.firstChild.textContent.trim()).join(),
+    );
+    check("a part without charts is not in the list", got === "Compare packs,MPPT,Cell 1", got);
+  });
+  await withCard("no charts", { ...TRACES, traces: [] }, time, 1100, async (page) => {
+    const main = await text(page, "#main");
+    check("without any chart the card names the editor", main.includes("All charts are off."), main.slice(-120));
+  });
+  await withCard("one battery", { ...TRACES, packs: "0" }, time, 1100, async (page) => {
+    const got = await page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".rp")].map((e) => e.textContent).join(),
+    );
+    check("one battery has nothing to compare", got === "Battery,Main,MPPT,Temperature", got);
   });
   await withCard("packs in the traces", TRACES, time, 1100, async (page) => {
     const lines = () =>
       page.evaluate(() => window.card.shadowRoot.querySelectorAll('[data-chart="voltage"] .li').length);
+    await openPart(page, "compare");
     check("every pack has a line", (await lines()) === 3, String(await lines()));
     await act(page, '[data-pack="1"]');
     const got = await values(page);
@@ -1977,7 +2086,7 @@ async function testTraces() {
   await withCard("a full battery in the traces", { ...TRACES, traces: ["soc"] }, time, 1100, async (page) => {
     const got = await page.evaluate(() =>
       [100, 99.98, 60]
-        .map((v) => window.card._legendValue({ id: "soc", dec: 1, unit: "%" }, { get: () => v }, 0))
+        .map((v) => window.card._legendValue({ kind: "soc", dec: 1, unit: "%" }, { get: () => v }, 0))
         .join(),
     );
     check("only a full battery is 100", got === "100 %,99.9 %,60.0 %", got);
@@ -2025,7 +2134,7 @@ async function testTraces() {
     });
     check(
       "all charts zoom together, with one bar",
-      axes.bars === 1 && axes.times.length > 4 && new Set(axes.times).size === 1 && !axes.times[0].includes("22"),
+      axes.bars === 1 && axes.times.length === 4 && new Set(axes.times).size === 1 && !axes.times[0].includes("22"),
       JSON.stringify(axes),
     );
     const apart = await page.evaluate(() => {
@@ -2100,7 +2209,7 @@ async function testTraces() {
           for (let i = a + 1; i < Math.min(b, card._drawn.last); i += 1) {
             card._choose(i);
             const bar = card.shadowRoot.querySelector(
-              `[data-chart="${card._drawn.energy ? "charge" : "solar"}"] .hi .ba`,
+              `[data-chart="${card._drawn.energy ? "charge" : "power"}"] .hi .ba`,
             );
             if (!bar) continue;
             const box = bar.getBBox();
@@ -2127,7 +2236,7 @@ async function testTraces() {
           const card = window.card;
           card._applyZoom(a, b);
           await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-          const tile = card.shadowRoot.querySelector('[data-tile="solar"]');
+          const tile = card.shadowRoot.querySelector('[data-tile="power"]');
           return `${tile.querySelector(".lg b").textContent} ${card.shadowRoot.querySelector("#moment").textContent}`;
         },
         [a, b],
@@ -2252,7 +2361,7 @@ async function testCharts() {
     check("after zooming in there is room for bars", (await count(page, ".ba")) > 1);
   });
   await withCard("defaults", TRACES, time, 1100, async (page) => {
-    check("short steps start with lines", (await count(page, ".ba")) === 0 && (await count(page, ".ar")) > 2);
+    check("short steps start with lines", (await count(page, ".ba")) === 0 && (await count(page, ".ar")) > 1);
     const on = () =>
       page.evaluate(() =>
         [...window.card.shadowRoot.querySelectorAll('.when [aria-checked="true"]')].map((b) => b.dataset.v).join(),
@@ -2264,6 +2373,7 @@ async function testCharts() {
       (await count(page, ".ba")) > 3 && (await on()) === "month,day,bars",
       await on(),
     );
+    await openPart(page, "compare");
     check("the packs are always lines", (await count(page, '[data-chart="voltage"] .li')) === 3);
     await act(page, '[data-k="chart_style"][data-v="line"]');
     check("the button changes the bars to lines", (await count(page, ".ba")) === 0);
@@ -2291,16 +2401,29 @@ async function testCharts() {
   });
   const bars = { ...TRACES, chart_style: "bars" };
   await withCard("chart style", bars, time, 1100, async (page) => {
-    const got = await page.evaluate(() =>
-      ["power", "solar", "charge", "voltage"]
-        .map((id) => window.card.shadowRoot.querySelectorAll(`[data-chart="${id}"] .ba`).length)
-        .join(),
-    );
-    check("the power and the inputs of the sun can be bars", got === "1,2,0,0", got);
+    const bars = (ids) =>
+      page.evaluate(
+        (list) =>
+          list.map((id) => window.card.shadowRoot.querySelectorAll(`[data-chart="${id}"] .ba:not(.nil)`).length).join(),
+        ids,
+      );
+    await openPart(page, "mppt");
+    const sun = await bars(["solar", "mppt_voltage"]);
+    check("the inputs of the sun can be bars", sun === "2,0", sun);
+    await openPart(page, "battery");
+    const got = await bars(["battery_voltage", "battery_current", "power", "charge"]);
+    check("the current and the power can be bars", got === "0,1,1,0", got);
+    const flat = await page.evaluate(() => {
+      const { x0, zero } = window.card._geo.charts.power;
+      const d = window.card.shadowRoot.querySelector('[data-chart="power"] .nil').getAttribute("d");
+      const steps = d.split("M").slice(1).map((m) => m.split(" ").map(parseFloat)); // prettier-ignore
+      return [steps.length, Math.abs(steps[0][0] - x0(0)) < 1, Math.abs(steps[0][1] + 1 - zero) < 0.2].join();
+    });
+    check("a step of 0 W has a flat bar", flat === "32,true,true", flat);
     check("every chart has the line of now", (await count(page, ".nowline")) === (await count(page, "svg.c")));
     await page.evaluate(() => window.card._choose(45, true));
     const chosen = await page.evaluate(() => {
-      const svg = window.card.shadowRoot.querySelector('[data-chart="solar"] svg');
+      const svg = window.card.shadowRoot.querySelector('[data-chart="power"] svg');
       const opacity = (sel) => getComputedStyle(svg.querySelector(sel)).opacity;
       return `${opacity(".ba")} ${opacity(".hi .ba")} ${getComputedStyle(svg.querySelector(".lit")).display}`;
     });
@@ -2348,6 +2471,7 @@ async function testCharts() {
     },
   );
   await withCard("place on the page", TRACES, time, 1100, async (page) => {
+    await openPart(page, "compare");
     const got = await page.evaluate(async () => {
       const card = window.card;
       const wait = () => new Promise((done) => setTimeout(done, 200));
@@ -2370,13 +2494,14 @@ async function testCharts() {
       const before = changed.includes("main");
       const at = window.scrollY;
       // A chart above the screen goes away, so the page does change.
-      card._toggleChart("solar");
+      card._toggleChart("voltage");
       return { before, after: changed.includes("main"), same: Math.min(...low) === high, at };
     });
     check("new values after a scroll leave the page as it is", !got.before && got.at > 1000, JSON.stringify(got));
     check("the charts keep their height when the page changes", got.after && got.same, JSON.stringify(got));
   });
   await withCard("cursor", TRACES, time, 1100, async (page) => {
+    await openPart(page, "compare");
     const box = await page.evaluate(() => {
       const el = window.card.shadowRoot.querySelector('[data-chart="cell_1"]');
       el.scrollIntoView({ block: "center" });
@@ -2537,14 +2662,15 @@ async function testCharts() {
         return `${inside.join()} ${value}`;
       });
       check("after zooming in the average is of the part that shows", zoomed === "true,true 15.0 °C", zoomed);
-      check(
-        "without a fill the bars keep their outline",
-        (await count(page, ".bo")) === 2 && (await count(page, ".ba")) === 0,
-      );
       const axis = await page.evaluate(() =>
         [...window.card.shadowRoot.querySelectorAll('[data-chart="temperature"] .ax')].map((e) => e.textContent).join(),
       );
       check("the axis can leave the minutes out", axis.includes("00,02,04,06") && axis.endsWith("22,24"), axis);
+      await openPart(page, "mppt");
+      check(
+        "without a fill the bars keep their outline",
+        (await count(page, ".bo")) === 2 && (await count(page, ".ba:not(.nil)")) === 0,
+      );
     },
   );
   const half = { ...TRACES, time_format: "12", traces: ["temperature"], axis_minutes: false };
@@ -2562,7 +2688,7 @@ async function testCharts() {
   await withCard("no controls", { ...TRACES, show_controls: false }, time, 1100, async (page) => {
     check(
       "all buttons can be off",
-      (await count(page, "#ctl button,.rail button")) === 0 && (await count(page, ".tc")) === 12,
+      (await count(page, "#ctl button,.rail button")) === 0 && (await count(page, ".tc")) === 45,
     );
   });
 }
@@ -3532,9 +3658,15 @@ async function testEditor() {
   await act('[data-d="traces"][data-v="voltage"]');
   check(
     "the editor turns charts on and off",
-    all === 12 && left === 11 && (await last()).traces === undefined,
+    all === 29 && left === 28 && (await last()).traces === undefined,
     `${all} ${left}`,
   );
+  const groups = await page.evaluate(() =>
+    [...window.ed.shadowRoot.querySelectorAll("h4")].map((e) => e.textContent).join(),
+  );
+  check("the charts stand in their parts", groups === "Battery,Main and packs,Compare packs,MPPT,Temperature", groups);
+  const label = await page.evaluate(() => window.ed.shadowRoot.querySelector('[data-v="pack_voltage"]').ariaLabel);
+  check("a switch of a chart also names its part", label === "Main and packs: Voltage", label);
   const slide = (value, event) =>
     page.evaluate(
       ([v, e]) => {

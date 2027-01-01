@@ -166,7 +166,15 @@ async function installMock(
         if (name === "pv_output") return sun * 900;
         if (name === "mppt_1_power") return sun * 600;
         if (name === "mppt_3_power") return sun * 300;
-        if (name.startsWith("mppt")) return 0;
+        const input = Number((name.match(/^mppt_(\d)/) || [0, 0])[1]);
+        const feeds = { 1: 600, 3: 300 }[input] && sun > 0;
+        if (name.endsWith("_temperature") && input) return 20 + sun * (feeds ? 12 : 2);
+        if (input && name.endsWith("_voltage")) return feeds ? 36 : 0;
+        if (input && name.endsWith("_current")) return feeds ? (sun * (input === 1 ? 600 : 300)) / 36 : 0;
+        if (input) return 0;
+        // Charging is a negative current. The main battery has a larger part of it than a pack.
+        if (name.endsWith("_current")) return ((night - sun * 850) * (i ? 0.26 : 0.48)) / 6.7;
+        if (name.endsWith("heating_power")) return 0;
         if (name.startsWith("battery_soc")) return soc;
         if (name === "backup_reserve_soc") return 10;
         if (name === "solar_panels_performance") return sun * (window.sunPart ?? 60);

@@ -110,7 +110,7 @@ Each source has one fixed color, in every view:
 
 | Token | Light     | Dark      | Use           |
 | :---- | :-------- | :-------- | :------------ |
-| `p0`  | `#257de0` | `#338ced` | Main unit     |
+| `p0`  | `#257de0` | `#338ced` | Main          |
 | `p1`  | `#c93c7c` | `#e24d8b` | Pack 1        |
 | `p2`  | `#a87000` | `#d28e05` | Pack 2        |
 | `p3`  | `#009077` | `#00a888` | Pack 3        |
@@ -249,6 +249,9 @@ The street shows the charge of today, with a house for each hour.
 
 ## Traces
 
+- The list has the parts of the battery, and only the charts of the open part
+  show. So no page is longer than the charts of one part. The name of a chart is
+  its value, and the list says of which part it is.
 - Every chart stands in a tile of its own. All charts have the same height, 168
   px, or 138 px in compact, and the same left and right edge. So one moment is
   at the same place in all of them.
@@ -263,9 +266,10 @@ The street shows the charge of today, with a house for each hour.
   becomes a line, until zooming in gives the room. A bar starts at zero.
 - Charging goes up and discharging goes down, each in its own color. The solar
   inputs stand on top of each other.
-- Cell voltages and temperatures are always lines, one for each pack, because
-  the bars of several packs would be too thin. They can have an average line,
-  and labels at the highest and the lowest value.
+- Voltages, temperatures, and the charts that compare the packs are always
+  lines, because the bars of several packs would be too thin. Cell voltages and
+  temperatures can have an average line, and labels at the highest and the
+  lowest value.
 - The charts of the SoC and the DoD have two dotted lines: the reserve, and the
   charge at which the battery stops. Both are gray, because the line of a pack
   can be orange and dotted.
@@ -273,7 +277,8 @@ The street shows the charge of today, with a house for each hour.
   chart.
 - A line stops where there is no data. It never bridges a gap.
 - A value of zero has a line. The power of the battery is one line: green above
-  zero, blue below, and gray on zero.
+  zero, blue below, and gray on zero. With bars, a step of zero has a flat gray
+  bar.
 - A chosen moment is a thin line in every chart. There is no callout, because a
   finger hides it, and it hides the chart. Now is a line in `accent`.
 - While another period loads, the previous one stays, dimmed.

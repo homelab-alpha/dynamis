@@ -25,23 +25,31 @@ class DynamisCardTraces {
   }
 
   /**
-   * The list of all charts: a button to go to a chart, and a box to turn it on or off. `_markChart` marks the chart on the
-   * screen. It is not a part of this HTML, or the whole page would change after each scroll.
+   * The list of the parts of the battery. The open part has its charts below it: a button to go to a chart, and with the
+   * option `show_checkboxes` a box to turn it on or off. `_markChart` marks the chart on the screen. It is not a part of
+   * this HTML, or the whole page would change after each scroll.
    */
   _railHtml() {
-    let last = "";
-    const rows = DYNAMIS_TRACES.map((id) => {
+    const open = this._part();
+    const boxes = this._hasBoxes();
+    const chart = (id) => {
       const on = this._chartOn(id);
-      const group = Object.keys(DYNAMIS_TRACE_GROUPS).find((g) => DYNAMIS_TRACE_GROUPS[g].includes(id)) || "";
-      const head = group && group !== last ? `<div class="rh">${this._th(group)}</div>` : "";
-      last = group;
+      if (!on && !boxes) return "";
       const name = dynamisEsc(this._chartName(id));
       const show = this._th("show_chart", { c: this._chartTitle(id) });
-      return (
-        `${head}<div class="ri${group ? " sub" : ""}${on ? "" : " no"}"><button type="button" class="rj" data-jump="${id}" ` +
-        `data-f="j:${id}"${on ? "" : " disabled"}>${name}</button>` +
+      const box =
         `<button type="button" class="rc" role="checkbox" aria-checked="${on}" data-show="${id}" data-f="s:${id}" ` +
-        `aria-label="${show}">${dynamisIcon("check")}</button></div>`
+        `aria-label="${show}">${dynamisIcon("check")}</button>`;
+      return (
+        `<div class="ri${on ? "" : " no"}"><button type="button" class="rj" data-jump="${id}" data-f="j:${id}"` +
+        `${on ? "" : " disabled"}>${name}</button>${boxes ? box : ""}</div>`
+      );
+    };
+    const rows = this._traceParts().map((p) => {
+      const here = p === open || (open && p.id === open.id);
+      return (
+        `<button type="button" class="rp" data-part="${p.id}" data-f="t:${p.id}" aria-expanded="${here}">` +
+        `${dynamisEsc(p.name)}</button>${here ? p.charts.map(chart).join("") : ""}`
       );
     });
     return `<nav class="rail" aria-label="${this._th("charts")}">${rows.join("")}</nav>`;
@@ -49,30 +57,64 @@ class DynamisCardTraces {
 
   /**
    * The frame of the traces: a tile with the values and the chart, one for each chart. `_drawTraces` fills it, so it
-   * changes only with the charts, the packs, the inputs, and the language.
+   * changes only with the part, the charts, the packs, the inputs, and the language.
    */
   _tracesHtml() {
     const d = this._trace || this._emptyTrace();
-    const charts = this._shown().map((id) => {
+    const tile = (id) => {
       const title = dynamisEsc(this._chartTitle(id));
       return (
         `<section class="tc" data-tile="${id}">${this._tileHead(this._chart(id, d, "line"))}<div class="cv" ` +
         `data-chart="${id}" tabindex="0" role="group" aria-label="${title}" aria-describedby="thelp" data-keep></div></section>`
       );
-    });
-    const none = charts.length ? "" : `<p class="an">${this._th("tr_off")}</p>`;
+    };
+    const buttons = this._config.show_controls;
+    // Without the buttons all parts stand below each other, each with its name.
+    const charts = this._openParts().map(
+      (p) =>
+        (buttons ? "" : `<h2 class="cap">${dynamisEsc(p.name)}</h2>`) +
+        p.charts
+          .filter((id) => this._chartOn(id))
+          .map(tile)
+          .join(""),
+    );
+    const some = this._shown().length > 0;
+    const none = some ? "" : `<p class="an">${this._th(this._hasBoxes() ? "tr_off" : "tr_off_editor")}</p>`;
     return (
-      `<div class="tr${this._config.show_controls ? "" : " alone"}">${this._config.show_controls ? this._railHtml() : ""}` +
+      `<div class="tr${buttons ? "" : " alone"}">${buttons ? this._railHtml() : ""}` +
       `<div class="traces"><p class="note" id="tnote" role="status">${dynamisIcon("warn")}<span data-keep></span></p>` +
       `<div class="plot" id="plot" role="group" aria-label="${this._th("traces_name")}">${charts.join("")}</div>${none}${this._zoomHtml()}` +
-      `${charts.length ? `<p class="hint">${this._th("traces_hint")}</p>` : ""}` +
+      `${some ? `<p class="hint">${this._th("traces_hint")}</p>` : ""}` +
       `<p class="sr" id="thelp">${this._th("traces_help")}</p><p class="sr" id="say" aria-live="polite"></p></div></div>`
     );
   }
 
-  /** Turns a chart on or off for as long as the page is open. The option `traces` does it for good. */
+  /** Opens another part, from its first chart. The period, the zoom, and the chosen moment stay. */
+  _openPart(id) {
+    this._ui.part = id;
+    this._update();
+    this._showPart();
+    const first = this._el.main.querySelector(".tc");
+    if (first && first.getBoundingClientRect().top < this._el.ctl.getBoundingClientRect().bottom) {
+      first.scrollIntoView({ block: "start" });
+      this._onScroll();
+    }
+  }
+
+  /** Brings the open part in sight. On a narrow card the parts stand next to each other. */
+  _showPart() {
+    const nav = this._el.main.querySelector(".rail");
+    const b = nav && nav.querySelector('[aria-expanded="true"]');
+    if (b && nav.scrollWidth > nav.clientWidth)
+      nav.scrollLeft = b.offsetLeft - nav.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2;
+  }
+
+  /**
+   * Turns a chart on or off for as long as the page is open. A chart of a pack counts for the main battery and all packs.
+   * The option `traces` does it for good.
+   */
   _toggleChart(id) {
-    this._ui.charts = { ...this._ui.charts, [id]: !this._chartOn(id) };
+    this._ui.charts = { ...this._ui.charts, [id.split("-")[0]]: !this._chartOn(id) };
     this._update();
   }
 
@@ -116,9 +158,6 @@ class DynamisCardTraces {
       if (on === b.hasAttribute("aria-current")) return;
       if (on) b.setAttribute("aria-current", "true");
       else b.removeAttribute("aria-current");
-      const nav = b.closest(".rail");
-      if (on && nav.scrollWidth > nav.clientWidth)
-        nav.scrollLeft = b.parentElement.offsetLeft - nav.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2;
     });
   }
 
@@ -409,7 +448,8 @@ class DynamisCardTraces {
 
   /** Bars or a line: the choice of the buttons, or the option. `auto` is bars for steps of a day or longer. */
   _style(energy) {
-    const style = this._ui.chart_style || this._config.chart_style;
+    const { show_controls: buttons, show_chart_type_button: choice, chart_style: own } = this._config;
+    const style = (buttons && choice && this._ui.chart_style) || own;
     return style === "auto" ? (energy ? "bars" : "line") : style;
   }
 
@@ -459,12 +499,12 @@ class DynamisCardTraces {
   /** The number of a value above a chart, as text with its unit. A full battery is 100, as above the street. */
   _legendValue(c, x, i) {
     const v = i < 0 ? null : x.get(i);
-    return `${c.id === "soc" ? this._charge(v, c.dec) : this._num(v, c.dec)} ${c.unit}`;
+    return `${["soc", "pack_soc"].includes(c.kind) ? this._charge(v, c.dec) : this._num(v, c.dec)} ${c.unit}`;
   }
 
   /** Why a value of a pack stands out at a step, compared with the other packs at the same step. */
-  _oddAt(c, x, i) {
-    if (x.pack === undefined || i < 0) return "";
+  _oddAt(x, i) {
+    if (!x.odd || i < 0) return "";
     const { s, packs } = this._drawn;
     const at = (field, p) => s[`${field}_${p}`][i];
     const then = packs.map((p) => ({
@@ -472,7 +512,8 @@ class DynamisCardTraces {
       soc: at("soc", p),
       current: at("current", p),
     }));
-    return this._oddReason(c.id, x.get(i), this._middle(then), packs.indexOf(x.pack));
+    const [field, pack] = x.odd;
+    return this._oddReason(field, x.get(i), this._middle(then), packs.indexOf(pack));
   }
 
   /** The latest step with values. After zooming in, it is the last one that shows, so the values fit the chart. */
@@ -506,7 +547,7 @@ class DynamisCardTraces {
       // On a narrow card the buttons scroll away, so there the time takes the place of the words about the chart.
       tile.querySelector(".wh").textContent = chosen && i >= 0 ? this._stepShort(i) : "";
       tile.querySelectorAll(".lg b").forEach((b, j) => {
-        const why = this._oddAt(c, c.legend[j], i);
+        const why = this._oddAt(c.legend[j], i);
         b.classList.toggle("odd", !!why);
         b.title = why;
         b.lastElementChild.textContent = this._legendValue(c, c.legend[j], i);
@@ -530,7 +571,7 @@ class DynamisCardTraces {
   /** The bars of the chosen step keep their color, on a light column. The other bars are paler. */
   _showBar(svg, c, g, i) {
     const group = svg.querySelector(".hi");
-    const html = i < 0 ? "" : c.bars.map((b) => this._bars(b, { ...g, i0: i, i1: i })).join("");
+    const html = i < 0 ? "" : this._allBars(c, { ...g, i0: i, i1: i });
     // A group in an SVG has no layout of its own, so this does not move the page.
     group.innerHTML = html;
     if (i < 0 || !c.bars.length) return;
@@ -548,7 +589,7 @@ class DynamisCardTraces {
     if (!c) return;
     const values = c.legend
       .filter((x) => !x.still)
-      .map((x) => [`${x.name} ${this._legendValue(c, x, i)}`, this._oddAt(c, x, i)].filter(Boolean).join(", "));
+      .map((x) => [`${x.name} ${this._legendValue(c, x, i)}`, this._oddAt(x, i)].filter(Boolean).join(", "));
     this._el.main.querySelector("#say").textContent =
       `${this._stepText(i)}: ${this._chartTitle(c.id)}. ${values.join(", ")}`;
   }

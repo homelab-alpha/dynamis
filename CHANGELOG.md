@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - fix(card): compare only cells that do the same [9ed10cc](https://github.com/homelab-alpha/dynamis/commit/9ed10cc7b1de883b04ebf0f4933393221209d9fd) by [@homelab-alpha](https://github.com/homelab-alpha)
 - fix(card): show small amounts of energy as a line [530eca2](https://github.com/homelab-alpha/dynamis/commit/530eca2da473ec88a66a46df3050b53f2100bcc4) by [@homelab-alpha](https://github.com/homelab-alpha)
 - fix(card): keep the place on the page [b65ab93](https://github.com/homelab-alpha/dynamis/commit/b65ab93e38598f8f1392172ebd11b6e52abc6657) by [@homelab-alpha](https://github.com/homelab-alpha)
+- fix(wall): keep the masts out of the home [3f03139](https://github.com/homelab-alpha/dynamis/commit/3f03139ee17128e4fe5185498e0667d718e152d3) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ## [0.12.0] - 2026-12-31
 

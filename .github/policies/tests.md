@@ -1,9 +1,9 @@
 # Tests
 
 - **Policy ID:** ENG-TEST-001
-- **Version:** 1.6.10
+- **Version:** 1.7.0
 - **Status:** Active
-- **Effective Date:** 2026-12-31
+- **Effective Date:** 2027-01-01
 - **Owner:** Homelab-Alpha
 - **Applies To:** All repositories using GitHub Actions within the organization
 
@@ -103,11 +103,17 @@ It covers, among others:
 - The calculated values, the views API and Help, and the filter.
 - The sensors that the card opens: each one belongs to the integration, and the
   data view shows its key.
-- The traces: the twelve charts, the energy since midnight, the list of the
-  charts, and the sensors that each chart asks for. Also the periods, the steps,
-  the calendar, and zooming with the mouse, the keyboard, and touch.
+- The traces: the charts of every part, the energy since midnight, the list of
+  the charts, and the sensors that each chart asks for. Also scrolling through
+  all parts without a jump of the page, the periods, the steps, the calendar,
+  and zooming with the mouse, the keyboard, and touch.
 - The wall display: its values, the light, the clock, and screens from small to
   large with 0 to 5 packs. A smartphone shows the views.
+- The picture of the wall display in both sizes: the grid, the states of the
+  bypass, and a year of each vehicle.
+- A device on the bypass, with the values of a real battery.
+- The real weather: every state of a weather sensor, by day and at night, and a
+  card without that sensor.
 - The homes of the wall display, the lights of the neighbors, the garden in
   every season, and the first and last moment of the holidays.
 - The display modes, and the layout on several widths, in English and Dutch.
@@ -218,7 +224,7 @@ async function testExample() {
   );
 
   // Assert
-  check("the traces have twelve charts", charts === 12, errors.join(" | "));
+  check("two packs give 47 charts", charts === 47, errors.join(" | "));
   await browser.close();
 }
 ```
@@ -349,3 +355,5 @@ For more details on the linting setup, see
 | 1.6.7   | 2026-12-31 | Homelab-Alpha | Add the interfaces and the BK1600 of the view API.                                    |
 | 1.6.8   | 2026-12-31 | Homelab-Alpha | Add what stands out, the events, and the messages.                                    |
 | 1.6.9   | 2026-12-31 | Homelab-Alpha | Add the pages of the visual editor.                                                   |
+| 1.6.10  | 2026-12-31 | Homelab-Alpha | Add how to make the screenshots.                                                      |
+| 1.7.0   | 2027-01-01 | Homelab-Alpha | Add the weather, the bypass, the vehicles, the grid, and the new order of the traces. |

@@ -32,7 +32,7 @@ shift or new milestones are defined.
       11. [v0.10.0 — Integration: Devices](#v0100--integration-devices)
       12. [v0.11.0 — Integration: Calculated Values](#v0110--integration-calculated-values)
       13. [v0.12.0 — Integration: Quality Scale](#v0120--integration-quality-scale)
-      14. [No Version Yet — Card: Wall Display](#no-version-yet--card-wall-display)
+      14. [v0.13.0 — Card: New Dashboard](#v0130--card-new-dashboard)
       15. [No Version Yet — Integration: Debug Test](#no-version-yet--integration-debug-test)
       16. [v1.0.0 — First Stable Release](#v100--first-stable-release)
    4. [Backlog](#backlog)
@@ -46,8 +46,10 @@ shift or new milestones are defined.
 
 Show an Indevolt home battery in one clear dashboard card. The card is readable
 at a glance on a phone, a tablet, and a wall display. It is a single file
-without dependencies, and it follows the Apple Human Interface Guidelines. The
-sensors read the local API of the battery without overloading it.
+without dependencies, and it has its own
+[design guidelines](./docs/design_guidelines.md), which build on the Apple Human
+Interface Guidelines. The sensors read the local API of the battery without
+overloading it.
 
 ## Current Status
 
@@ -69,7 +71,7 @@ display.
 | Card: better data view | ✅ Complete |
 | Card: API and help     | ✅ Complete |
 | Integration            | 🚧 Testing  |
-| Card: new dashboard    | 🚧 Building |
+| Card: new dashboard    | 🚧 Testing  |
 | Visual editor          | 🚧 Testing  |
 | First stable release   | ⏳ Planned  |
 
@@ -331,7 +333,8 @@ Standard and Advanced, and a wall display with its own design.
       energy of today, and the life of the battery.
 - [x] Wall display (`kiosk`): the battery and the home in three dimensions, with
       light in the direction of the power.
-- [x] Wall display: a choice of homes, and decorations on holidays.
+- [x] Wall display: a choice of homes, each with its own electric vehicle, and
+      decorations on holidays.
 - [x] Wall display: everything in proportion, the states of the bypass, and a
       choice of the grid.
 - [x] The real weather from a weather sensor of Home Assistant.

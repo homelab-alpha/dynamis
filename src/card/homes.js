@@ -531,7 +531,8 @@ class DynamisCardHomes {
   /**
    * The lights of the neighbors: a simulation that knows nothing about real neighbors. It returns a function that gives
    * "on", "tv", or an empty text for a home and a room. Each home has its own times to get up, to come home, and to go to
-   * bed, with small changes each day, and some evenings nobody is at home. The lights depend only on the time and the
+   * bed, with small changes each day, and some evenings nobody is at home. In some homes, somebody is at home all day, and
+   * on a free day in most of them: they have light as soon as it is dark. The lights depend only on the time and the
    * height of the sun, so they do not jump when the card draws again.
    */
   _neighbors(alt) {
@@ -541,6 +542,7 @@ class DynamisCardHomes {
     const day = Date.UTC(evening.y, evening.m, evening.d) / DYNAMIS_DAY_MS;
     const t = hour < 12 ? hour * 60 + minute + 1440 : hour * 60 + minute;
     const late = evening.m === 11 && evening.d === 31 && this._holidays().includes("new_year");
+    const free = dynamisFreeDay(day);
     const random = dynamisRandom;
     return (home, room) => {
       const own = (n) => random(home * 37 + n * 5.3 + 11);
@@ -551,7 +553,8 @@ class DynamisCardHomes {
       const chance = (hall, living, bed) =>
         ({ [DYNAMIS_HALL]: hall, [DYNAMIS_LIVING]: living, [DYNAMIS_BED]: bed })[kind];
       const up = 1440 + 375 + 100 * own(2) + 20 * today(2);
-      const back = 985 + 110 * own(3) + 40 * today(3);
+      const inside = free ? today(6) < 0.75 : own(6) < 0.35 && today(6) < 0.85;
+      const back = inside ? 720 : 985 + 110 * own(3) + 40 * today(3);
       // Everybody stays up late on New Year's Eve.
       const bed = late ? 1500 + 70 * own(4) : 1330 + 120 * own(4) + 30 * today(4);
       let part = 0;

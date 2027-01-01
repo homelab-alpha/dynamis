@@ -288,15 +288,9 @@ function dynamisVehicleDay(name, day, t, winter) {
   const { work, charge } = DYNAMIS_HABITS[name];
   const own = Object.keys(DYNAMIS_VEHICLES).indexOf(name);
   const chance = (x, n) => dynamisRandom(x * 4.3 + n * 9.7 + own * 23.9 + 5);
-  /** A weekend, Christmas, or New Year's Day. January 1, 1970 was a Thursday. */
-  const free = (x) => {
-    const date = new Date(x * DYNAMIS_DAY_MS);
-    const key = `${date.getUTCMonth() + 1}-${date.getUTCDate()}`;
-    return [0, 6].includes((x + 4) % 7) || ["12-25", "12-26", "1-1"].includes(key);
-  };
   /** The trip of a day, as [leaves, comes back] in minutes, or null. */
   const trip = (x) => {
-    const quiet = free(x);
+    const quiet = dynamisFreeDay(x);
     if (!work && (!quiet || winter)) return null;
     if (!quiet && chance(x, 1) < 0.8) return work.map((hour, i) => hour * 60 - 12 + 24 * chance(x, 2 + i));
     const start = (quiet ? 620 : 780) + 120 * chance(x, 5);

@@ -114,7 +114,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.25";
+const DYNAMIS_VERSION = "0.13.0.26";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -1514,6 +1514,13 @@ function dynamisMix(target, ...mixins) {
       Object.defineProperty(target.prototype, name, Object.getOwnPropertyDescriptor(mixin.prototype, name));
     }
   }
+}
+
+/** Whether most people are free on a day, in days since 1970: a weekend, Christmas, or New Year's Day. */
+function dynamisFreeDay(day) {
+  const date = new Date(day * 86400000);
+  const key = `${date.getUTCMonth() + 1}-${date.getUTCDate()}`;
+  return [0, 6].includes(date.getUTCDay()) || ["12-25", "12-26", "1-1"].includes(key);
 }
 
 /** Limits a number to a range. */
@@ -6667,7 +6674,8 @@ class DynamisCardHomes {
   /**
    * The lights of the neighbors: a simulation that knows nothing about real neighbors. It returns a function that gives
    * "on", "tv", or an empty text for a home and a room. Each home has its own times to get up, to come home, and to go to
-   * bed, with small changes each day, and some evenings nobody is at home. The lights depend only on the time and the
+   * bed, with small changes each day, and some evenings nobody is at home. In some homes, somebody is at home all day, and
+   * on a free day in most of them: they have light as soon as it is dark. The lights depend only on the time and the
    * height of the sun, so they do not jump when the card draws again.
    */
   _neighbors(alt) {
@@ -6677,6 +6685,7 @@ class DynamisCardHomes {
     const day = Date.UTC(evening.y, evening.m, evening.d) / DYNAMIS_DAY_MS;
     const t = hour < 12 ? hour * 60 + minute + 1440 : hour * 60 + minute;
     const late = evening.m === 11 && evening.d === 31 && this._holidays().includes("new_year");
+    const free = dynamisFreeDay(day);
     const random = dynamisRandom;
     return (home, room) => {
       const own = (n) => random(home * 37 + n * 5.3 + 11);
@@ -6687,7 +6696,8 @@ class DynamisCardHomes {
       const chance = (hall, living, bed) =>
         ({ [DYNAMIS_HALL]: hall, [DYNAMIS_LIVING]: living, [DYNAMIS_BED]: bed })[kind];
       const up = 1440 + 375 + 100 * own(2) + 20 * today(2);
-      const back = 985 + 110 * own(3) + 40 * today(3);
+      const inside = free ? today(6) < 0.75 : own(6) < 0.35 && today(6) < 0.85;
+      const back = inside ? 720 : 985 + 110 * own(3) + 40 * today(3);
       // Everybody stays up late on New Year's Eve.
       const bed = late ? 1500 + 70 * own(4) : 1330 + 120 * own(4) + 30 * today(4);
       let part = 0;
@@ -6995,15 +7005,9 @@ function dynamisVehicleDay(name, day, t, winter) {
   const { work, charge } = DYNAMIS_HABITS[name];
   const own = Object.keys(DYNAMIS_VEHICLES).indexOf(name);
   const chance = (x, n) => dynamisRandom(x * 4.3 + n * 9.7 + own * 23.9 + 5);
-  /** A weekend, Christmas, or New Year's Day. January 1, 1970 was a Thursday. */
-  const free = (x) => {
-    const date = new Date(x * DYNAMIS_DAY_MS);
-    const key = `${date.getUTCMonth() + 1}-${date.getUTCDate()}`;
-    return [0, 6].includes((x + 4) % 7) || ["12-25", "12-26", "1-1"].includes(key);
-  };
   /** The trip of a day, as [leaves, comes back] in minutes, or null. */
   const trip = (x) => {
-    const quiet = free(x);
+    const quiet = dynamisFreeDay(x);
     if (!work && (!quiet || winter)) return null;
     if (!quiet && chance(x, 1) < 0.8) return work.map((hour, i) => hour * 60 - 12 + 24 * chance(x, 2 + i));
     const start = (quiet ? 620 : 780) + 120 * chance(x, 5);

@@ -1390,6 +1390,14 @@
     "is_diagnostic": true
   },
   {
+    "unique_id": "indevolt_api_number_of_solar_inputs",
+    "name": "Indevolt API - Number Of Solar Inputs",
+    "key": 120,
+    "kind": "value",
+    "pack": 0,
+    "is_diagnostic": true
+  },
+  {
     "unique_id": "indevolt_api_grid_charging_status",
     "name": "Indevolt API - Grid Charging Status",
     "key": 2618,

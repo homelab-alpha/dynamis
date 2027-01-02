@@ -97,7 +97,9 @@
  *     grid_type                The grid: lattice (default) | wintrack | pole | station.
  *     grid_type_real_size      The grid with real_size: station (default) | station_lattice | station_wintrack | lattice |
  *                              wintrack | pole.
- *     roof_panels              The solar panels on the roof in place of on the ground (false by default).
+ *     roof_entities            A list of sensors with the power of solar panels that are not connected to the battery, in
+ *                              W, kW, or MW: one for each inverter (none by default). They show on the roof. A sensor can
+ *                              have a name, and a sensor of its voltage: `{ entity, name, voltage }`.
  *     show_garden, show_car    A garden, and an electric vehicle that fits the home (false by default). They are only a
  *                              picture, and the vehicle has simulated times.
  *     light_at_night           Light in the home when it is dark, in place of when power goes to it (false by default).
@@ -110,7 +112,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.33";
+const DYNAMIS_VERSION = "0.13.0.38";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -238,6 +240,11 @@ const DYNAMIS_MOTION = ["animated", "still", "off"];
 const DYNAMIS_PACKS = ["auto", "0", "1", "2", "3", "4", "5"];
 /** The first part of a sensor entity id: `sensor.` and lowercase letters, digits, and underscores. */
 const DYNAMIS_PREFIX = /^sensor\.[a-z0-9_]+$/;
+/** The id of a sensor of another integration. Its units of power count in W. */
+const DYNAMIS_SENSOR_ID = /^sensor\.[a-z0-9_]+$/;
+const DYNAMIS_WATT = { W: 1, kW: 1000, MW: 1000000 };
+/** The same for a voltage, in V. */
+const DYNAMIS_VOLT = { mV: 0.001, V: 1, kV: 1000 };
 /** The id of a weather entity. */
 const DYNAMIS_WEATHER_ID = /^weather\.[a-z0-9_]+$/;
 /**

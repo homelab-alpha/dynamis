@@ -20,7 +20,7 @@ const [DYNAMIS_HALL, DYNAMIS_LIVING, DYNAMIS_BED] = [0, 10, 20];
  *   windows get their class from `other(home, room)`.
  * - `floor` is the part of the floor with its shadow; a home on the water has none.
  * - `gift` is a place on the roof.
- * - `roof(a, b)` is a place for solar panels, with two numbers from 0 to 1: along the roof, and up the roof.
+ * - `roof` has the solar panels: the corners of the `glass`, and on a flat roof the `side` below it.
  */
 const DYNAMIS_HOMES = (() => {
   const [way, shape, block] = [dynamisWay, dynamisShape, dynamisBlock];
@@ -85,17 +85,53 @@ const DYNAMIS_HOMES = (() => {
     ); // prettier-ignore
   };
 
-  /** Places on a roof: its front side, the right side of a roof across, and a flat roof, along and deep. */
-  const onFront = (x1, x2, y1, y2, z, h) => (a, b) => {
-    const up = 0.12 + 0.76 * b;
-    return [x1 + (x2 - x1) * a, y2 + ((y1 - y2) / 2) * up, z + h * up + 1];
+  /**
+   * The solar panels on a slope. `low` is the middle of its lower edge, `along` one step to the right on that edge, and `up`
+   * the way from the edge to the ridge. `wide` is the length of the edge, and `top` that of the ridge, which is shorter on a
+   * roof that slopes on all sides. All panels have the same size, and as many as fit lie in the middle of the slope.
+   */
+  const onSlope = (low, along, up, wide, top = wide) => {
+    const deep = Math.hypot(...up);
+    const ways = [[20, 32], [32, 20]].map(([w, h]) => {
+      let best = { n: 0 };
+      for (let rows = 1; rows * (h + 2) - 2 <= deep - 10; rows += 1) {
+        const high = rows * (h + 2) - 2;
+        const middle = ((deep / 3) * (wide + 2 * top)) / (wide + top);
+        const from = Math.min(deep - 5 - high, Math.max(5, middle - high / 2));
+        const room = wide - ((wide - top) * (from + high)) / deep - 10;
+        const cols = Math.floor((room + 2) / (w + 2));
+        if (rows * cols > best.n) best = { n: rows * cols, rows, cols, from, w, h };
+      }
+      return best;
+    }); // prettier-ignore
+    const { rows, cols, from, w, h } = ways[1].n > ways[0].n ? ways[1] : ways[0];
+    const at = (a, b) => low.map((v, k) => v + along[k] * a + (up[k] * b) / deep + (k === 2 ? 1 : 0));
+    return Array.from({ length: rows * cols }, (_, i) => {
+      const a = (i % cols) * (w + 2) - (cols * (w + 2) - 2) / 2;
+      const b = from + Math.floor(i / cols) * (h + 2);
+      return { glass: [at(a, b), at(a + w, b), at(a + w, b + h), at(a, b + h)] };
+    });
   };
-  const onRight = (x1, x2, y1, y2, z, h) => (a, b) => {
-    const up = 0.14 + 0.74 * b;
-    return [x2 - ((x2 - x1) / 2) * up, y2 + (y1 - y2) * a, z + h * up + 1];
+  /** The front of a roof along, with `inset` for one that slopes on all sides, and the right side of a roof across. */
+  const onFront = (x1, y1, x2, y2, z, h, inset = 0) =>
+    onSlope([(x1 + x2) / 2, y2, z], [1, 0, 0], [0, (y1 - y2) / 2, h], x2 - x1, x2 - x1 - 2 * inset);
+  const onRight = (x1, y1, x2, y2, z, h) => onSlope([x2, (y1 + y2) / 2, z], [0, -1, 0], [(x1 - x2) / 2, 0, h], y2 - y1);
+  /** Rows of panels that lean on a flat roof, in the middle of it. The row at the back comes first. */
+  const onFlat = (x1, y1, x2, y2, z) => {
+    const cols = Math.floor((x2 - x1 - 8) / 34);
+    const rows = Math.floor((y2 - y1 - 20 + 15) / 33);
+    const x0 = (x1 + x2 - cols * 34 + 2) / 2;
+    // The back of a panel stands higher, so the middle is a bit more to the front.
+    const y0 = (y1 + y2 - rows * 33 + 15) / 2 + 3;
+    return Array.from({ length: rows * cols }, (_, i) => {
+      const x = x0 + (i % cols) * 34;
+      const y = y0 + Math.floor(i / cols) * 33;
+      return {
+        glass: [[x, y + 18, z + 2], [x + 32, y + 18, z + 2], [x + 32, y, z + 9], [x, y, z + 9]],
+        side: [[x + 32, y + 18, z + 2], [x + 32, y, z + 9], [x + 32, y, z]],
+      };
+    }); // prettier-ignore
   };
-  const onFlat = (x1, x2, y1, y2, z) => (a, b) => [x1 + (x2 - x1) * a, y2 + (y1 - y2) * b, z + 3 + 9 * b];
-  const onFlatDeep = (x1, x2, y1, y2, z) => (a, b) => [x2 + (x1 - x2) * b, y2 + (y1 - y2) * a, z + 3 + 9 * b];
 
   /** A narrow house at a canal. `top` is half of its gable: pairs of a part of the width and a height above the wall. */
   const canalHouse = (x1, x2, z, h, top, name) => {
@@ -127,7 +163,7 @@ const DYNAMIS_HOMES = (() => {
     modern: {
       gift: [-30, -360, 138],
       floor: [-90, -440, 150, -280],
-      roof: onFlat(-66, 48, -406, -316, 138),
+      roof: onFlat(-80, -430, 62, F, 138),
       draw: (lit) =>
         block(-80, -430, 0, 140, F, 74) +
         pane(-62, 14, 20, 56, lit) +
@@ -141,7 +177,7 @@ const DYNAMIS_HOMES = (() => {
     detached: {
       gift: [-20, -356, 129],
       floor: [-80, -420, 160, -280],
-      roof: onFront(-60, 72, -410, F, 80, 52),
+      roof: onFront(-70, -410, 82, F, 80, 52),
       draw: (lit) =>
         block(-70, -410, 0, 82, F, 80) +
         sidePane(82, -372, -330, 56, 72, lit) +
@@ -160,7 +196,7 @@ const DYNAMIS_HOMES = (() => {
     semi_detached: {
       gift: [74, -351, 129],
       floor: [-100, -410, 150, -280],
-      roof: onFront(32, 132, -400, F, 82, 50),
+      roof: onFront(24, -400, 140, F, 82, 50),
       draw: (lit, other) => {
         const half = (right) => {
           const name = (room) => (right ? lit : other(0, room));
@@ -187,7 +223,7 @@ const DYNAMIS_HOMES = (() => {
     terraced: {
       gift: [42, -347, 121],
       floor: [-136, -400, 186, -280],
-      roof: onFront(29, 95, -392, F, 78, 46),
+      roof: onFront(24, -392, 100, F, 78, 46),
       draw: (lit, other) =>
         block(-128, -392, 0, 176, F, 78) +
         [-52, 24, 100, 162].map((x) => chimney(x, -358, 96, 144)).join("") +
@@ -209,7 +245,7 @@ const DYNAMIS_HOMES = (() => {
     canal_house: {
       gift: [26, -345, 143],
       floor: [-68, -404, 134, -280],
-      roof: onRight(2, 62, -390, -300, 112, 34),
+      roof: onRight(2, -396, 62, F, 112, 34),
       draw: (lit, other) => {
         const neck = [[0, 0], [0.22, 6], [0.28, 30], [0.4, 32], [0.5, 42]]; // prettier-ignore
         const steps = [[0, 0], [0, 9], [0.13, 9], [0.13, 20], [0.27, 20], [0.27, 31], [0.41, 31], [0.41, 43]]; // prettier-ignore
@@ -225,7 +261,7 @@ const DYNAMIS_HOMES = (() => {
     bungalow: {
       gift: [10, -351, 75],
       floor: [-122, -412, 172, -276],
-      roof: onFront(-34, 72, -408, F + 8, 44, 34),
+      roof: onFront(-116, -408, 166, F + 8, 44, 34, 62),
       draw: (lit) =>
         block(-108, -400, 0, 158, F, 44) +
         sidePane(158, -376, -320, 10, 36, lit) +
@@ -241,7 +277,7 @@ const DYNAMIS_HOMES = (() => {
     villa: {
       gift: [-34, -361, 135],
       floor: [-116, -430, 176, -276],
-      roof: onFront(-62, 20, -426, F + 6, 92, 46),
+      roof: onFront(-112, -426, 70, F + 6, 92, 46, 56),
       draw: (lit) => {
         const deck = (a, b, c, d, name) => shape([[a, c, 0], [b, c, 0], [b, d, 0], [a, d, 0]], name); // prettier-ignore
         return (
@@ -274,7 +310,7 @@ const DYNAMIS_HOMES = (() => {
     farmhouse: {
       gift: [4, -359, 105],
       floor: [-86, -430, 186, -280],
-      roof: onFront(-66, 60, -420, F + 4, 46, 62),
+      roof: onFront(-80, -420, 74, F + 4, 46, 62),
       draw: (lit) =>
         block(-74, -416, 0, 68, F, 46) +
         chimney(-30, -376, 80, 136) +
@@ -298,7 +334,7 @@ const DYNAMIS_HOMES = (() => {
     tiny_house: {
       gift: [18, -327, 87],
       floor: [-44, -374, 96, -262],
-      roof: onFront(-18, 64, -356, F + 4, 60, 30),
+      roof: onFront(-26, -356, 72, F + 4, 60, 30),
       draw: (lit) =>
         block(-36, -360, 0, 88, -266, 6) +
         block(-22, -352, 6, 68, F, 60) +
@@ -313,7 +349,7 @@ const DYNAMIS_HOMES = (() => {
     houseboat: {
       gift: [-40, -350, 62],
       water: true,
-      roof: onFlat(-56, 90, -376, -318, 62),
+      roof: onFlat(-72, -388, 104, -306, 62),
       draw: (lit) => {
         const waves = [
           [-120, -276, -70, -276],
@@ -341,7 +377,7 @@ const DYNAMIS_HOMES = (() => {
     apartment: {
       gift: [-70, -330, 172],
       floor: [-104, -406, 130, -280],
-      roof: onFlatDeep(62, 112, -386, -298, 172),
+      roof: [...onFlat(-94, -396, 4, F, 172), ...onFlat(48, -396, 120, F, 172)],
       draw: (lit, other) => {
         const level = (f) => {
           const z = f * 34;
@@ -367,7 +403,7 @@ const DYNAMIS_HOMES = (() => {
     apartment_luxury: {
       gift: [-60, -306, 80],
       floor: [-110, -424, 160, -276],
-      roof: onFlat(-68, 60, -404, -340, 167),
+      roof: onFlat(-82, -414, 74, -326, 167),
       draw: (lit, other) =>
         block(-100, -416, 0, 150, F, 40) +
         row(-90, 6, 6, 32, (i) => other(0, i < 2 ? LIVING : BED), 4) +
@@ -391,7 +427,7 @@ const DYNAMIS_HOMES = (() => {
     penthouse: {
       gift: [-30, -350, 186],
       floor: [-72, -402, 104, -278],
-      roof: onFlat(-28, 50, -374, -330, 186),
+      roof: onFlat(-50, -392, 72, -308, 186),
       draw: (lit, other) => {
         const level = (k) => {
           const f = k + 1;
@@ -490,7 +526,7 @@ class DynamisCardHomes {
     const { season } = outside;
     return (
       `<g>${home.floor ? dynamisShadow(...home.floor) : ""}${home.draw(lit, other)}</g>` +
-      `<g>${c.roof_panels ? m.mppt.map((x, i) => this._roofPanel(home, x, i)).join("") : ""}</g>` +
+      `<g>${c.roof_entities.length ? this._roofPanels(home) : ""}</g>` +
       `<g>${
         c.show_garden
           ? dynamisTree(208, -372, 30, season) +
@@ -511,21 +547,12 @@ class DynamisCardHomes {
     return dynamisVehicle(home, dynamisVehicleDay(name, today, hour * 60 + minute, season === "winter"), dark);
   }
 
-  /** The solar panels on the roof, a part of it for each input. */
-  _roofPanel({ roof }, x, i) {
-    const [a, b] = [i / 4 + 0.012, (i + 1) / 4 - 0.012];
-    const middle = (a + b) / 2;
-    const corners = [roof(a, 0), roof(b, 0), roof(b, 1), roof(a, 1)];
-    const lattice =
-      dynamisWay(roof(middle, 0), roof(middle, 1)) +
-      dynamisWay(roof(a, 0.33), roof(b, 0.33)) +
-      dynamisWay(roof(a, 0.67), roof(b, 0.67));
-    const cross =
-      dynamisWay(roof(a + 0.06, 0.32), roof(b - 0.06, 0.68)) + dynamisWay(roof(b - 0.06, 0.32), roof(a + 0.06, 0.68));
-    return (
-      `<g class="thin">${dynamisShape(corners, this._flows(x.power) ? "glass on" : "glass")}` +
-      `<path d="${lattice}" class="lattice"/>${this._noPanel(x, i) ? `<path d="${cross}" class="cross"/>` : ""}</g>`
-    );
+  /** The solar panels on the roof. They are not connected to the battery, and shine while their own sensor has power. */
+  _roofPanels({ roof }) {
+    const look = this._flows(this._roofPower()) ? "glass on" : "glass";
+    return `<g class="thin">${roof
+      .map(({ glass, side }) => (side ? dynamisShape(side, "b3") : "") + dynamisShape(glass, look))
+      .join("")}</g>`;
   }
 
   /**

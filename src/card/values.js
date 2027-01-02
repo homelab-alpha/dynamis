@@ -40,6 +40,43 @@ class DynamisCardValues {
     return Number.isFinite(n) ? n : null;
   }
 
+  /**
+   * The solar panels on the roof, one `{ name, w, volt, wide }` for each sensor of `roof_entities`, with the power in W.
+   * Null is a value that is not known, and `wide` is whether there is a sensor of the voltage. Some inverters use a little power at night, which counts as 0.
+   */
+  _roofPowers() {
+    return this._config.roof_entities.map(dynamisEntry).map(({ id, name, voltage }) => {
+      const w = this._other(id, DYNAMIS_WATT, "W");
+      const volt = voltage ? this._other(voltage, DYNAMIS_VOLT, "V") : null;
+      return { name, w: w === null ? null : Math.max(0, w), volt, wide: !!voltage };
+    });
+  }
+
+  /** The value of a sensor of another integration, or null. `units` has the factor of each unit, and `unit` is the usual one. */
+  _other(id, units, unit) {
+    this._used.add(id);
+    const st = this._hass && this._hass.states && this._hass.states[id];
+    if (!st || st.state.trim() === "") return null;
+    const v = Number(st.state) * units[(st.attributes || {}).unit_of_measurement || unit];
+    return Number.isFinite(v) ? v : null;
+  }
+
+  /**
+   * Whether the battery has solar inputs (MPPT). The SolidFlex 2000 ECO has none, and then its own sensor says 0. Without that
+   * sensor, a battery that reports nothing for all its inputs has none.
+   */
+  _hasInputs() {
+    const count = this._val("number_of_solar_inputs");
+    if (count !== null) return count > 0;
+    const known = (n) => ["power", "voltage", "event"].some((field) => this._txt(`mppt_${n}_${field}`) !== null);
+    return [1, 2, 3, 4].some(known) || this._val("battery_power") === null;
+  }
+
+  /** The power of all panels on the roof together, or null while no sensor has a value. */
+  _roofPower() {
+    return this._sum(...this._roofPowers().map(({ w }) => w));
+  }
+
   /** Name of the sensor of a pack; index 0 is the main unit. */
   _packName(i, field) {
     return `${i ? `battery_pack_${i}` : "master_battery"}_${field}`;
@@ -68,8 +105,9 @@ class DynamisCardValues {
     let t = 0;
     for (const id of this._used) {
       const st = this._hass.states[id];
-      // The weather is not about the battery.
-      if (id === this._config.weather_entity) continue;
+      // The weather and the panels on the roof are not about the battery.
+      const others = this._config.roof_entities.map(dynamisEntry).flatMap((roof) => [roof.id, roof.voltage]);
+      if ([this._config.weather_entity, ...others].includes(id)) continue;
       if (!st || st.state === "unavailable") continue;
       t = Math.max(t, Date.parse(st.last_updated) || 0);
     }

@@ -132,7 +132,7 @@ class DynamisCardTables {
     const left = [this._packTable(m), this._listTable("grid"), this._listTable("bypass"), this._listTable("system")];
     const right = ["battery", "energy", "limits"].map((n) => this._listTable(n));
     right.push(this._listTable("calculated", this._calculated(m)));
-    right.unshift(this._mpptTable(m));
+    if (m.mppt.length) right.unshift(this._mpptTable(m));
     return this._columns([left, right].map((c) => c.filter(Boolean).join("")));
   }
 

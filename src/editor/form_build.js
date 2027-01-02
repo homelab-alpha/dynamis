@@ -47,19 +47,47 @@ class DynamisCardEditorForm {
           `<div class="sl"><select data-s="${r.k}" ${about}>` +
           `${r.o.map((o) => `<option value="${o}">${name(o)}</option>`).join("")}</select>${dynamisIcon("down")}</div>`
         );
-      case "weather": {
+      case "entity": {
         const now = this._val(r.k);
-        const all = this._weathers();
-        const states = (this._hass && this._hass.states) || {};
-        const item = (id) => {
-          const own = ((states[id] || {}).attributes || {}).friendly_name;
-          return `<option value="${dynamisEsc(id)}">${dynamisEsc(own ? `${own} (${id})` : id)}</option>`;
-        };
-        const gone = `<p class="gone" role="status">${dynamisEsc(this._e("ui", "no_weather"))}</p>`;
+        const all = this._entities(r.pick);
+        const there = all.includes(now);
         return (
-          `<div class="sl"><select data-s="${r.k}" ${about}>${[...(all.includes(now) ? [] : [now]), ...all].map(item).join("")}` +
-          `</select>${dynamisIcon("down")}</div>${all.includes(now) ? "" : gone}`
+          this._entityHtml(`data-s="${r.k}" ${about}`, there ? all : [now, ...all]) +
+          (there ? "" : this._goneHtml(r.pick))
         );
+      }
+      case "entities": {
+        // A list for every chosen sensor, with a button to take it away, and one more to add another one.
+        const list = this._val(r.k).map(dynamisEntry);
+        const now = list.map(({ id }) => id);
+        const all = this._entities(r.pick);
+        const rest = all.filter((id) => !now.includes(id));
+        const field = (i) => `data-l="${r.k}" data-i="${i}" aria-label="${label} ${i + 1}" aria-describedby="d-${r.k}"`;
+        const off = dynamisEsc(this._e("ui", "take_away"));
+        // The sensor of the voltage is a choice. One that is gone stays in the list, with a message.
+        const volts = this._entities("voltage");
+        const lost = list.map(({ voltage: own }) => !!own && !volts.includes(own));
+        const voltage = (i) => {
+          const about = dynamisEsc(`${this._e("ui", "voltage")}: ${this._entityName(now[i])}`);
+          const choices = lost[i] ? [list[i].voltage, ...volts] : volts;
+          return this._entityHtml(
+            `data-u="${r.k}" data-i="${i}" aria-label="${about}"`,
+            choices,
+            this._e("ui", "voltage"),
+          );
+        };
+        const rows = now.map(
+          (id, i) =>
+            `<div class="ent">${this._entityHtml(field(i), [id, ...rest])}<button type="button" class="off" ` +
+            `data-off="${r.k}" data-i="${i}" aria-label="${off}: ${dynamisEsc(this._entityName(id))}" title="${off}">` +
+            `${dynamisIcon("close")}</button><input type="text" data-m="${r.k}" data-i="${i}" maxlength="40" ` +
+            `placeholder="${dynamisEsc(this._e("ui", "own_name"))}" autocomplete="off" ` +
+            `aria-label="${dynamisEsc(`${this._e("ui", "own_name")}: ${this._entityName(id)}`)}">${voltage(i)}</div>`,
+        );
+        const more =
+          rest.length || !now.length ? this._entityHtml(field(now.length), rest, this._e("ui", "no_sensor")) : "";
+        const gone = now.some((id) => !all.includes(id)) ? this._goneHtml(r.pick) : "";
+        return `<div class="ents">${rows.join("")}${more}</div>${gone}${lost.includes(true) ? this._goneHtml("voltage") : ""}`;
       }
       case "range":
         return `<input type="range" min="0" max="100" step="${this._val(r.k) % 5 ? 1 : 5}" data-r="${r.k}" ${about}>`;
@@ -76,11 +104,38 @@ class DynamisCardEditorForm {
     }
   }
 
-  /** The weather entities of Home Assistant. */
-  _weathers() {
-    return Object.keys((this._hass && this._hass.states) || {})
-      .filter((id) => DYNAMIS_WEATHER_ID.test(id))
-      .sort();
+  /** An entity with the name that the user gave it. */
+  _entityName(id) {
+    const states = (this._hass && this._hass.states) || {};
+    const own = ((states[id] || {}).attributes || {}).friendly_name;
+    return own ? `${own} (${id})` : id;
+  }
+
+  /** A list with entities. With `none`, its first choice is none of them. */
+  _entityHtml(attributes, list, none = "") {
+    const item = (id) => `<option value="${dynamisEsc(id)}">${dynamisEsc(this._entityName(id))}</option>`;
+    const first = none ? `<option value="">${dynamisEsc(none)}</option>` : "";
+    return `<div class="sl"><select ${attributes}>${first}${list.map(item).join("")}</select>${dynamisIcon("down")}</div>`;
+  }
+
+  _goneHtml(pick) {
+    return `<p class="gone" role="status">${dynamisEsc(this._e("ui", `no_${pick}`))}</p>`;
+  }
+
+  /**
+   * The entities of Home Assistant for a list: of the weather, or the sensors of a power or a voltage that are
+   * not of the battery.
+   */
+  _entities(pick) {
+    const states = (this._hass && this._hass.states) || {};
+    const own = this._val("entity_prefix");
+    const units = { power: DYNAMIS_WATT, voltage: DYNAMIS_VOLT }[pick];
+    const fits = (id) => {
+      if (!units) return DYNAMIS_WEATHER_ID.test(id);
+      const { device_class: kind, unit_of_measurement: unit } = (states[id] || {}).attributes || {};
+      return DYNAMIS_SENSOR_ID.test(id) && kind === pick && !!units[unit] && !id.startsWith(own);
+    };
+    return Object.keys(states).filter(fits).sort();
   }
 
   _switchHtml(attributes) {

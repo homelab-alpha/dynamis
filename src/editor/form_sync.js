@@ -20,7 +20,11 @@ class DynamisCardEditorSync {
       else if (d.act === "back") this._open("");
       else if (d.act === "reset") this._reset();
       else if (d.k) this._set(d.k, d.v);
-      else if (d.all) this._setList(d.of, d.all === "on" ? [...DYNAMIS_ROWS[d.of].o] : []);
+      else if (d.off) {
+        this._setEntity(d.off, Number(d.i), { entity: "" });
+        // The button is gone, so the focus goes to the list that adds a sensor.
+        [...root.querySelectorAll(`[data-l="${d.off}"]`)].pop().focus();
+      } else if (d.all) this._setList(d.of, d.all === "on" ? [...DYNAMIS_ROWS[d.of].o] : []);
       else if (d.d) this._toggle(d.d, d.v);
       else if (d.b) this._set(d.b, b.getAttribute("aria-checked") !== "true");
     });
@@ -32,8 +36,11 @@ class DynamisCardEditorSync {
     });
     root.addEventListener("change", (e) => {
       const t = e.target;
-      const { s, r, t: text, n } = t.dataset;
+      const { s, l, m, u, i, r, t: text, n } = t.dataset;
       if (s) this._set(s, t.value);
+      else if (l) this._setEntity(l, Number(i), { entity: t.value });
+      else if (m) this._setEntity(m, Number(i), { name: t.value.trim() });
+      else if (u) this._setEntity(u, Number(i), { voltage: t.value });
       else if (r) this._set(r, Number(t.value));
       else if (text) this._typed(text, t.value.trim(), this._checkText(text, t.value.trim()));
       else if (n) this._typed(n, t.value.trim(), this._checkNumber(n, t.value.trim()));
@@ -110,6 +117,21 @@ class DynamisCardEditorSync {
     this._set(key, String(next) === String(this._ownList(key)) ? undefined : next);
   }
 
+  /** One entity of a list, as `{ id, name, voltage }`. */
+  _entry(key, i) {
+    return dynamisEntry(this._val(key)[i]);
+  }
+
+  /** Changes the entity, the name, or the voltage of one item of a list. An empty entity takes it away. */
+  _setEntity(key, i, change) {
+    const list = [...this._val(key)];
+    const { id, name, voltage } = this._entry(key, i);
+    const next = { entity: id, name, voltage, ...change };
+    const more = Object.entries(next).filter(([, value]) => value);
+    list[i] = more.length > 1 ? Object.fromEntries(more) : next.entity;
+    this._set(key, next.entity ? list : list.filter((_, n) => n !== i));
+  }
+
   /** Whether a row has no effect, because the option above it is off or has another value, or has no effect itself. */
   _idle({ dep, is, also }) {
     if (also && !this._val(also)) return true;
@@ -140,6 +162,11 @@ class DynamisCardEditorSync {
     each("[data-b]", (b) => b.setAttribute("aria-checked", String(!!this._val(b.dataset.b))));
     each("[data-d]", (b) => b.setAttribute("aria-checked", String(this._list(b.dataset.d).includes(b.dataset.v))));
     each("[data-s]", (el) => (el.value = String(this._val(el.dataset.s))));
+    each("[data-l]", (el) => (el.value = this._entry(el.dataset.l, el.dataset.i).id || ""));
+    each("[data-u]", (el) => (el.value = this._entry(el.dataset.u, el.dataset.i).voltage));
+    each("[data-m]", (el) => {
+      if (el !== root.activeElement) el.value = this._entry(el.dataset.m, el.dataset.i).name;
+    });
     each("[data-r]", (el) => (el.value = String(this._val(el.dataset.r))));
     each("[data-t],[data-n]", (el) => {
       if (el !== root.activeElement) el.value = this._shown(el.dataset.t || el.dataset.n);

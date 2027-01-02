@@ -113,7 +113,7 @@ const CARDS = [
     {
       kiosk: true,
       home_type: "terraced",
-      roof_panels: true,
+      roof_entities: ["sensor.solar_roof"],
       show_garden: true,
       show_neighbors: true,
       light_at_night: true,

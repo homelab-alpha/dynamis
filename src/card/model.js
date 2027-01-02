@@ -40,7 +40,9 @@ class DynamisCardModel {
     // charges. Without the power, the state that the battery reports.
     const said = { Charging: "charging", Discharging: "discharging" }[this._txt("battery_operating_state")];
     m.state = raw === null ? said || "standby" : !this._flows(raw) ? "standby" : raw < 0 ? "charging" : "discharging";
-    m.pv = v("pv_output");
+    // A battery without solar inputs has no panels, so they count as 0 and do not show.
+    const inputs = this._hasInputs();
+    m.pv = inputs ? v("pv_output") : 0;
     m.acIn = v("ac_input");
     m.acOut = v("ac_output");
     m.bypass = v("bypass_power");
@@ -60,7 +62,7 @@ class DynamisCardModel {
     m.end = end === null ? null : Math.round(end / 60000) * 60000;
     m.minutes = end === null ? null : Math.max(1, Math.round((end - Date.now()) / 60000));
 
-    m.mppt = [1, 2, 3, 4].map((n) => ({
+    m.mppt = (inputs ? [1, 2, 3, 4] : []).map((n) => ({
       n,
       power: v(`mppt_${n}_power`),
       voltage: v(`mppt_${n}_voltage`),

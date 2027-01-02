@@ -889,7 +889,7 @@ async function testReference() {
         [...r.querySelectorAll(".cps button")].map((b) => `${b.dataset.v} ${b.lastChild.textContent}`).join(),
       );
     const counts = await buttons();
-    check("the buttons count the keys", counts === "all 213,same 172,several 0,absent 5,extra 36", counts);
+    check("the buttons count the keys", counts === "all 213,same 173,several 0,absent 5,extra 35", counts);
     const off = await root(page, (r) => [...r.querySelectorAll(".cps button:disabled")].map((b) => b.dataset.v).join());
     check("a state without keys has no active button", off === "several", off);
     const marks = (state) =>
@@ -910,7 +910,7 @@ async function testReference() {
     check("the arrow keys skip a button that is off", next === "absent", next);
     await act(page, '[data-v="extra"]');
     const rows = await root(page, (r) => r.querySelectorAll("#api tbody tr").length);
-    check("the docs have 36 keys without a sensor", (await marks("extra")).length === 36 && rows === 32, String(rows));
+    check("the docs have 35 keys without a sensor", (await marks("extra")).length === 35 && rows === 31, String(rows));
     // WebKit jumps to the top when the tables get other elements.
     await root(page, (r) => (window.tables = r.querySelector("#api .tables")));
     await act(page, '[data-k="api_keys"][data-v="docs"]');
@@ -958,7 +958,7 @@ async function testReference() {
     const registers = await buttons();
     check(
       "the buttons count the registers",
-      registers === "all 219,tested 0,untested 136,absent 37,extra 46",
+      registers === "all 219,tested 0,untested 137,absent 37,extra 45",
       registers,
     );
     const names = [await row("Reserve"), await row("Transformer"), await row("Power factor")].join(" / ");
@@ -973,7 +973,7 @@ async function testReference() {
     check("a button shows the sensors without a register", without === 37, String(without));
     await act(page, '[data-k="api_tab"][data-v="mqtt"]');
     const points = await buttons();
-    check("the points of MQTT are the keys", points === "all 213,tested 0,over_http 172,absent 5,extra 36", points);
+    check("the points of MQTT are the keys", points === "all 213,tested 0,over_http 173,absent 5,extra 35", points);
     const again = await root(page, (r) => r.querySelector('[data-g="api_show"] [aria-checked="true"]').dataset.v);
     check("another interface shows all keys again", again === "all", again);
     // The BK1600, for reference.
@@ -985,7 +985,7 @@ async function testReference() {
     check("and then no filter", !(await root(page, (r) => !!r.querySelector('#flt,[data-g="api_keys"]'))));
     await act(page, '[data-k="api_tab"][data-v="http"]');
     const other = await buttons();
-    check("the BK1600 has its own keys", other === "all 93,tested 0,untested 33,other 10,absent 49,extra 1", other);
+    check("the BK1600 has its own keys", other === "all 94,tested 0,untested 33,other 10,absent 50,extra 1", other);
     const meter = [await row("P1 meter power"), await row("AC input |")].join(" / ");
     check(
       "a key shows that of the SolidFlex 2000 when it differs",
@@ -2495,6 +2495,91 @@ async function testSameValues() {
     same("m:solar", "solar");
     same("m:to_battery", "power");
     check("the traces have the values of the Dashboard", wrong.length === 0, wrong.join(" | "));
+  });
+}
+
+/** A battery without solar inputs (the SolidFlex 2000 ECO) shows nothing about them, and they are in no calculation. */
+async function testNoInputs() {
+  const empty = Object.fromEntries(
+    [1, 2, 3, 4].flatMap((n) =>
+      ["power", "voltage", "current", "temperature", "event"].map((field) => [`mppt_${n}_${field}`, "unknown"]),
+    ),
+  );
+  const eco = { number_of_solar_inputs: 0, pv_output: 0, ...empty };
+  // An older version of the integration has no sensor with the number of inputs.
+  const older = { ...eco, number_of_solar_inputs: null, pv_output: "unknown" };
+  const time = { now: "2026-12-27T14:20:00+01:00", statistics: STATISTICS };
+  const words = (page) => page.evaluate(() => window.card.shadowRoot.querySelector("#main").innerText);
+  for (const [name, states] of [
+    ["the ECO", eco],
+    ["an older integration", older],
+  ]) {
+    await withCard(name, { ...DATA, view: "dashboard" }, { ...time, states: battery(states) }, 1100, async (page) => {
+      const main = await words(page);
+      check(
+        `${name}: the Dashboard has no solar inputs`,
+        !/MPPT|Solar/.test(main),
+        (main.match(/.*(MPPT|Solar).*/) || [])[0],
+      );
+      const total = await page.evaluate(() => window.card.shadowRoot.querySelector(".bal .tot").textContent);
+      check(`${name}: the power in is without the sun`, total === "Power in500 W", total);
+      const wide = await page.evaluate(() => {
+        const root = window.card.shadowRoot;
+        const all = [...root.querySelectorAll(".dash .third")].map((e) => e.getBoundingClientRect());
+        const end = root.querySelector(".dash").getBoundingClientRect().right;
+        return `${all.length} ${all[0].top === all[1].top} ${Math.round(all[1].right - end)}`;
+      });
+      check(`${name}: two tiles fill the last row`, wide === "2 true 0", wide);
+      await open(page, "traces");
+      const parts = await page.evaluate(() =>
+        [...window.card.shadowRoot.querySelectorAll(".rp")].map((e) => e.textContent).join(),
+      );
+      const want = "Battery,Main,Pack 1,Pack 2,Compare packs,Temperature";
+      check(`${name}: the traces have no solar inputs`, parts === want, parts);
+      const charts = await page.evaluate(() =>
+        [...window.card.shadowRoot.querySelectorAll(".tc")].map((e) => e.dataset.tile).join(),
+      );
+      check(`${name}: and no charts of the sun`, !/solar|mppt/.test(charts), charts);
+      await open(page, "data");
+      check(`${name}: the data has no table for them`, !(await words(page)).includes("MPPT 1"));
+    });
+    const roof = ["sensor.a", { entity: "sensor.b", name: "Shed" }];
+    for (const [list, want] of [
+      [[], ""],
+      [roof, "Solar 1,240 W,Roof 1 700 W,Shed 540 W"],
+    ])
+      for (const real_size of [false, true]) {
+        const title = `${name}, ${list.length} inverters${real_size ? ", real size" : ""}`;
+        const watt = (state, unit) => ({ state, attributes: { unit_of_measurement: unit } });
+        const weather = { "sensor.a": watt("700", "W"), "sensor.b": watt("0.54", "kW") };
+        const options = { states: battery(states), weather };
+        await withWall(title, { roof_entities: list, real_size }, options, [1280, 800], async (page) => {
+          const got = await page.evaluate(() => {
+            const root = window.card.shadowRoot;
+            const all = (q) => [...root.querySelectorAll(q)];
+            return {
+              list: all(".scene .say")
+                .map((e) => [...e.querySelectorAll("text")].map((t) => t.textContent).join(" "))
+                .filter((t) => /^(Solar|MPPT|Roof|Shed)/.test(t))
+                .join(),
+              ground: all(".scene .glass").filter((e) => !e.closest(".home")).length,
+              roof: all(".scene .home .glass.on").length,
+              beams: all(".scene g:has(> .beam)")
+                .map((g) => g.style.getPropertyValue("--c"))
+                .join(),
+              bad: /NaN|undefined/.test(root.querySelector(".scene").innerHTML),
+            };
+          });
+          const light = got.beams.includes("solar");
+          const ok = got.list === want && !got.ground && got.roof > 0 === !!want && !light && !got.bad;
+          check(`${title}: only the roof has panels`, ok, JSON.stringify(got));
+        });
+      }
+  }
+  // At night all inputs can say that there is no panel. The battery still has them.
+  const night = Object.fromEntries([1, 2, 3, 4].map((n) => [`mppt_${n}_event`, "Disconnected"]));
+  await withCard("inputs at night", {}, { states: battery(night) }, 1100, async (page) => {
+    check("inputs without a panel still show", (await words(page)).includes("MPPT 4"));
   });
 }
 
@@ -4016,7 +4101,8 @@ async function testHomes() {
     { width: 1280, height: 800 },
     { screen: { width: 1280, height: 800 } },
   );
-  await installMock(page, { kiosk: true }, { now: evening, home: NL });
+  const sun = { "sensor.roof": { state: "850", attributes: { unit_of_measurement: "W" } } };
+  await installMock(page, { kiosk: true }, { now: evening, home: NL, weather: sun });
   const set = async (config) => {
     await page.evaluate((c) => window.card.setConfig({ type: "custom:dynamis-card", kiosk: true, ...c }), config);
     await page.waitForTimeout(40);
@@ -4038,14 +4124,26 @@ async function testHomes() {
     const [lit, dark] = [await count(page, ".pane.on"), await count(page, ".pane:not(.on)")];
     check(`${home}: the picture is complete, and the user has light`, !got.bad && lit > 2, `${lit}`);
     if (shared.includes(home)) check(`${home}: the neighbors have their own windows`, dark > 3, String(dark));
-    await set({ home_type: home, roof_panels: true });
+    await set({ home_type: home, roof_entities: ["sensor.roof"] });
     const bad = await page.evaluate(() =>
       /NaN|undefined/.test(window.card.shadowRoot.querySelector(".scene").innerHTML),
     );
+    const roof = await count(page, ".home .glass.on");
     check(
-      `${home}: four panels on the roof`,
-      !bad && (await count(page, ".home .glass")) === 4 && (await count(page, ".glass")) === 4,
+      `${home}: panels on the roof, next to those of the battery`,
+      !bad && roof >= 4 && (await count(page, ".glass")) === roof + 4,
+      String(roof),
     );
+    // All panels have the same size, and none of them lies over another one.
+    const sizes = await page.evaluate((type) => {
+      const all = window
+        .eval("DYNAMIS_HOMES")
+        [type].roof.map(({ glass: [a, b, , d] }) =>
+          [b, d].map((p) => Math.round(Math.hypot(...p.map((v, k) => v - a[k])))).sort((x, y) => x - y),
+        );
+      return [...new Set(all.map(String))].join(" ");
+    }, home);
+    check(`${home}: the panels have one size`, ["20,32", "19,32"].includes(sizes), sizes);
   }
   check("every home is different", seen.size === names.length);
   const beams = () =>
@@ -4054,12 +4152,139 @@ async function testHomes() {
         .map((g) => g.style.getPropertyValue("--c").slice(6, -1))
         .join(),
     );
-  check("the panels on the roof have one line of light", (await beams()) === "solar,home,grid", await beams());
-  const left = () =>
-    page.evaluate(() => Number(window.card.shadowRoot.querySelector(".scene").getAttribute("viewBox").split(" ")[0]));
-  const onRoof = await left();
+  check("the panels of the battery keep their light", (await beams()) === "solar,home,grid", await beams());
+  // The panels on the roof have a sensor of their own, which another integration gives.
+  const roof = async (state, unit_of_measurement = "W") => {
+    await page.evaluate(
+      ([value, unit]) =>
+        window.setWeather({ "sensor.roof": { state: value, attributes: { unit_of_measurement: unit } } }),
+      [state, unit_of_measurement],
+    );
+    await page.waitForTimeout(60);
+    return `${(await roofs()).join()} ${await count(page, ".home .glass.on")}`;
+  };
+  /** The list of the solar power: the total, the four inputs, and the rows of the roof. */
+  const solar = () =>
+    page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".scene .say")]
+        .filter((e, i) => !i || e.querySelector(".watt"))
+        .map((e) => [...e.querySelectorAll("text")].map((t) => t.textContent).join(" ")),
+    );
+  const roofs = async () => (await solar()).slice(5);
+  await set({ roof_entities: ["sensor.roof"] });
+  const many = await count(page, ".home .glass");
+  check("the roof shows its power in W", (await roof("850")) === `Roof 850 W ${many}`, await roof("850"));
+  check("a sensor in kW counts too", (await roof("3.42", "kW")) === `Roof 3,420 W ${many}`, await roof("3.42", "kW"));
+  check("a large installation shows kW", (await roof("12340")) === `Roof 12.3 kW ${many}`, await roof("12340"));
+  check("at night the panels are dark", (await roof("0")) === "Roof 0 W 0" && (await roof("-4")) === "Roof 0 W 0");
+  check("without a value there is a dash", (await roof("unavailable")) === "Roof – 0", await roof("unavailable"));
+  check("another unit than a power is not read", (await roof("5", "kWh")) === "Roof – 0", await roof("5", "kWh"));
+  // The mocked inputs give 400 W together.
+  await roof("850");
+  check(
+    "the total is the power of the inputs and of the roof",
+    (await solar())[0] === "Solar 1,250 W",
+    (await solar())[0],
+  );
+  // Several inverters: a row for each of them. The list stays free from the panels on the ground.
+  await page.evaluate(() => {
+    const entity = (state, unit_of_measurement = "W") => ({ state, attributes: { unit_of_measurement } });
+    window.setWeather({
+      "sensor.a": entity("700"),
+      "sensor.b": entity("unavailable"),
+      "sensor.c": entity("540"),
+      "sensor.va": entity("388.24", "V"),
+      "sensor.vb": entity("36400", "mV"),
+      "sensor.vc": entity("1.0124", "kV"),
+      "sensor.vx": entity("unavailable", "V"),
+    });
+  });
+  const abc = ["sensor.a", "sensor.b", "sensor.c"];
+  await set({ roof_entities: abc });
+  const three = (await roofs()).join();
+  check("several inverters have a row each", three === "Roof 1 700 W,Roof 2 –,Roof 3 540 W", three);
+  check("and all of them count for the total", (await solar())[0] === "Solar 1,640 W", (await solar())[0]);
+  for (const width of [1280, 1600])
+    for (const list of [
+      ["sensor.a"],
+      abc,
+      [...abc, "sensor.d"],
+      [...abc, { entity: "sensor.d", name: "A long name for it" }],
+      [...abc, { entity: "sensor.a", name: "Shed", voltage: "sensor.va" }],
+      [...abc, { entity: "sensor.a", name: "A long name for it", voltage: "sensor.vc" }],
+    ]) {
+      await page.setViewportSize({ width, height: 800 });
+      await set({ roof_entities: list });
+      await page.waitForTimeout(80);
+      const room = await page.evaluate(() => {
+        const root = window.card.shadowRoot;
+        const row = [...root.querySelectorAll(".scene .say :is(.watt, .volt)")].pop();
+        const text = row.getBoundingClientRect();
+        // The first panel of the battery, whose left edge goes down to the left.
+        const glass = [...root.querySelectorAll(".scene .glass")].filter((e) => !e.closest(".home"))[0];
+        const point = glass.ownerSVGElement.createSVGPoint();
+        const turn = glass.getScreenCTM().inverse();
+        const hit = [0, 4, 8].some((more) =>
+          [text.top, text.bottom].some((y) => {
+            [point.x, point.y] = [text.right + more, y];
+            return glass.isPointInFill(point.matrixTransform(turn));
+          }),
+        );
+        return hit ? "over a panel" : "free";
+      });
+      const { name, voltage } = list.at(-1);
+      const named = name ? ` with the name ${name}${voltage ? " and a voltage" : ""}` : "";
+      check(`${list.length} inverters${named} stay free from the panels at ${width} px`, room === "free", room);
+    }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const named = async (...names) => {
+    await set({ roof_entities: names.map((name, i) => (name ? { entity: abc[i], name } : abc[i])) });
+    await page.waitForTimeout(40);
+    return (await roofs()).join();
+  };
+  const south = await named("South");
+  check("one inverter with a name takes the place of the roof", south === "South 700 W", south);
+  const mixed = await named("East", "", "A very long name <b>");
+  check("a name takes the place of a number", mixed === "East 700 W,Roof 2 –,A very long na… 540 W", mixed);
+  const end = (q) =>
+    page.evaluate((x) => window.card.shadowRoot.querySelectorAll(".scene .say .watt")[x].getAttribute("x"), q);
+  // The voltage of an inverter is a choice of its own.
+  const volts = async (...list) => {
+    await set({ roof_entities: list.map((voltage, i) => (voltage ? { entity: abc[i], voltage } : abc[i])) });
+    await page.waitForTimeout(40);
+    return (await roofs()).join();
+  };
+  const volt = await volts("sensor.va", "sensor.vb", "sensor.vc");
+  check("an inverter shows its voltage", volt === "Roof 1 700 W 388.2 V,Roof 2 – 36.4 V,Roof 3 540 W 1,012 V", volt);
+  const some = await volts("sensor.va", "", "sensor.vx");
+  check("without a voltage there is only the power", some === "Roof 1 700 W 388.2 V,Roof 2 –,Roof 3 540 W", some);
+  const columns = async (name, voltage) => {
+    await set({ roof_entities: [{ entity: "sensor.a", name, voltage }] });
+    await page.waitForTimeout(40);
+    return page.evaluate(() => {
+      const all = (q) => [...window.card.shadowRoot.querySelectorAll(`.scene .say ${q}`)];
+      const places = (q) => [...new Set(all(q).map((e) => e.getAttribute("x")))].length;
+      const boxes = all("text").map((e) => e.getBoundingClientRect());
+      const over = boxes.some((a, i) =>
+        boxes.some(
+          (b, n) =>
+            n > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 6 && b.top < a.bottom - 6,
+        ),
+      );
+      return `${places(".watt")} ${places(".volt")} ${over}`;
+    });
+  };
+  for (const name of ["", "Carport", "A very long name"])
+    for (const voltage of ["sensor.va", "sensor.vc"]) {
+      const got = await columns(name, voltage);
+      check(`the voltages stand below each other: ${name || "no name"}, ${voltage}`, got === "1 1 false", got);
+    }
+  await named("Carport");
+  check("the values stand below each other", (await end(0)) === (await end(4)), `${await end(0)} ${await end(4)}`);
+  await set({ roof_entities: [...abc, "sensor.d", "sensor.e"] });
+  check("many inverters have one row", (await roofs()).join() === "Roof 1,240 W", (await roofs()).join());
   await set({});
-  check("the picture moves to the middle", onRoof - (await left()) === 110, String(onRoof));
+  check("without a sensor the roof is empty", (await count(page, ".home .glass")) === 0);
   check("the garden and the car are off by default", (await count(page, ".wheel, [class^=lawn], .branch")) === 0);
   await set({ show_garden: true, show_car: true });
   check(
@@ -4395,6 +4620,12 @@ async function testConfig() {
       { weather_effects: "yes" },
       { weather_entity: "sensor.rain" },
       { weather_entity: 5 },
+      { roof_entities: ["weather.home"] },
+      { roof_entities: "sensor.roof" },
+      { roof_entities: [{ name: "South" }] },
+      { roof_entities: [{ entity: "sensor.roof", name: 5 }] },
+      { roof_entities: [{ entity: "sensor.roof", voltage: 5 }] },
+      { roof_entities: [{ entity: "sensor.roof", voltage: "switch.roof" }] },
       { grid_type: "station_lattice" },
       { grid_type_real_size: "none" },
       { holidays: "yes" },
@@ -4604,6 +4835,112 @@ async function testEditor() {
   check("another sensor can be chosen", (await last()).weather_entity === "weather.home", JSON.stringify(await last()));
   await act('[data-b="show_weather"]');
   check("without the weather there is no sensor to choose", !(await rows()).includes("weather_entity"));
+  await go("wall");
+  // The panels on the roof: only sensors of a power that are not those of the battery.
+  await page.evaluate(() => {
+    const entity = (friendly_name, unit_of_measurement, device_class = "power") => ({
+      state: "1",
+      attributes: { friendly_name, unit_of_measurement, device_class },
+    });
+    const states = {
+      ...window.ed._hass.states,
+      "sensor.solar_roof": entity("Solar roof", "W"),
+      "sensor.garage": entity("Garage", "kW"),
+      "sensor.energy": entity("Energy", "kWh", "energy"),
+      "sensor.indevolt_api_pv_output": entity("Battery", "W"),
+      "sensor.roof_voltage": entity("Roof voltage", "V", "voltage"),
+      "sensor.indevolt_api_mppt_1_voltage": entity("Input", "V", "voltage"),
+    };
+    window.ed.hass = { ...window.ed._hass, states };
+  });
+  const lists = () =>
+    page.evaluate(() =>
+      [...window.ed.shadowRoot.querySelectorAll('[data-l="roof_entities"]')].map((el) =>
+        [...el.options].map((o) => `${o.selected ? "*" : ""}${o.textContent.split(" (")[0]}`).join(),
+      ),
+    );
+  const choose = (i, value) =>
+    page.evaluate(
+      ([n, v]) => {
+        const el = window.ed.shadowRoot.querySelector(`[data-l="roof_entities"][data-i="${n}"]`);
+        el.value = v;
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      },
+      [i, value],
+    );
+  const chosen = async () => String((await last()).roof_entities);
+  const none = (await lists()).join(" | ");
+  check(
+    "the list has the sensors of a power",
+    none === "*Add a sensor,Garage,Solar roof" && !(await count(".gone")),
+    none,
+  );
+  await choose(0, "sensor.solar_roof");
+  const one = (await lists()).join(" | ");
+  check(
+    "a sensor gets a list of its own, and there is one more",
+    one === "*Solar roof,Garage | *Add a sensor,Garage",
+    one,
+  );
+  await choose(1, "sensor.garage");
+  const two = (await lists()).join(" | ");
+  check("no sensor can be chosen twice", two === "*Solar roof | *Garage", two);
+  check("every inverter has its sensor", (await chosen()) === "sensor.solar_roof,sensor.garage", await chosen());
+  const call = (i, name) =>
+    page.evaluate(
+      ([n, v]) => {
+        const el = window.ed.shadowRoot.querySelector(`[data-m="roof_entities"][data-i="${n}"]`);
+        el.value = v;
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      },
+      [i, name],
+    );
+  const json = async () => JSON.stringify((await last()).roof_entities);
+  await call(1, " West ");
+  const west = '["sensor.solar_roof",{"entity":"sensor.garage","name":"West"}]';
+  check("a sensor can have a name", (await json()) === west, await json());
+  // The voltage of an inverter: only sensors of a voltage that are not those of the battery.
+  const volts = (i, value) =>
+    page.evaluate(
+      ([n, v]) => {
+        const el = window.ed.shadowRoot.querySelector(`[data-u="roof_entities"][data-i="${n}"]`);
+        if (v !== undefined) {
+          el.value = v;
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        const now = window.ed.shadowRoot.querySelector(`[data-u="roof_entities"][data-i="${n}"]`);
+        return [...now.options].map((o) => `${o.selected ? "*" : ""}${o.textContent.split(" (")[0]}`).join();
+      },
+      [i, value],
+    );
+  check("the voltage is optional", (await volts(1)) === "*Voltage,Roof voltage", await volts(1));
+  const picked = await volts(1, "sensor.roof_voltage");
+  const both = '["sensor.solar_roof",{"entity":"sensor.garage","name":"West","voltage":"sensor.roof_voltage"}]';
+  check("an inverter can have a voltage", picked === "Voltage,*Roof voltage" && (await json()) === both, await json());
+  await call(1, "");
+  const bare = '["sensor.solar_roof",{"entity":"sensor.garage","voltage":"sensor.roof_voltage"}]';
+  check("the voltage stays without a name", (await json()) === bare, await json());
+  await volts(1, "");
+  check(
+    "without a name and a voltage only the sensor stays",
+    (await json()) === '["sensor.solar_roof","sensor.garage"]',
+    await json(),
+  );
+  await act('[data-off="roof_entities"][data-i="0"]');
+  check("a sensor can be taken away", (await chosen()) === "sensor.garage", await chosen());
+  await act('[data-off="roof_entities"][data-i="0"]');
+  check("without a sensor the option is gone", (await last()).roof_entities === undefined, await chosen());
+  await config({ roof_entities: ["sensor.old"] });
+  await go("wall");
+  check("a sensor that is gone says so", (await count(".gone")) === 1);
+  await config({ roof_entities: [{ entity: "sensor.garage", voltage: "sensor.old" }] });
+  await go("wall");
+  check(
+    "a voltage that is gone says so, and stays",
+    (await count(".gone")) === 1 && (await volts(0)).startsWith("Voltage,*sensor.old"),
+    await volts(0),
+  );
+  await config({ show_weather: false });
   await go("wall");
   check("and no weather in the picture", !(await rows()).includes("weather_effects"), await rows());
   await config({});
@@ -4834,6 +5171,7 @@ async function testEditor() {
     testSeconds,
     testInverter,
     testPackButtons,
+    testNoInputs,
     testCharts,
     testTouch,
     testPatch,

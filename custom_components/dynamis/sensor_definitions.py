@@ -1363,6 +1363,14 @@ SENSORS: tuple[SensorDefinition, ...] = (
         is_diagnostic=True,
     ),
     SensorDefinition(
+        # 4, or 0 for a model without solar inputs, such as the SolidFlex 2000 ECO.
+        key=120,
+        unique_id="indevolt_api_number_of_solar_inputs",
+        name="Indevolt API - Number Of Solar Inputs",
+        group=Group.SLOW,
+        is_diagnostic=True,
+    ),
+    SensorDefinition(
         key=2618,
         unique_id="indevolt_api_grid_charging_status",
         name="Indevolt API - Grid Charging Status",

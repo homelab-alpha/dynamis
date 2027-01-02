@@ -66,6 +66,7 @@ function battery(over = {}) {
     battery_soc_total: 55,
     battery_soc_high_precision: 55.4,
     battery_capacity: 5.38,
+    number_of_solar_inputs: 4,
     transformer_temperature: 41,
     master_battery_dod: 90,
     ...pack("master_battery", {

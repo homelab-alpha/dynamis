@@ -10,6 +10,30 @@
 const CARD_FILE = require("node:path").join(__dirname, "../../custom_components/dynamis/frontend/dynamis_card.js");
 const PREFIX = "sensor.indevolt_api_";
 
+/** The texts that the integration can give, for each sensor with texts. */
+const TEXTS = new Map(
+  require("../integration/sensors.json")
+    .filter((x) => x.codes)
+    .map((x) => [x.unique_id.slice("indevolt_api_".length), Object.values(x.codes)]),
+);
+
+/** Refuses a text that the integration never gives, because a test with it would prove nothing. HTML is fine: it tests
+ * that the card escapes a text. */
+function real(states) {
+  for (const [name, v] of Object.entries(states || {})) {
+    const fine = ["unknown", "unavailable", "No Events", ...(TEXTS.get(name) || [])];
+    if (
+      TEXTS.has(name) &&
+      typeof v === "string" &&
+      !v.startsWith("<") &&
+      !fine.includes(v) &&
+      !/^Unknown \(\d+\)$/.test(v)
+    )
+      throw new Error(`The sensor ${name} never has the state ${v}`);
+  }
+  return states;
+}
+
 /** Values of one pack, which has two cells in series; `name` is the first part of the sensor names. */
 function pack(name, v) {
   const all = {
@@ -133,6 +157,7 @@ async function installMock(
   config = {},
   { states = battery(), language = "en", dark = true, now, history, statistics, home = {}, weather = {} } = {},
 ) {
+  real(states);
   if (now) await page.clock.setFixedTime(new Date(now));
   await loadCard(page, dark);
   await page.evaluate(
@@ -160,6 +185,8 @@ async function installMock(
       window.statAsks = [];
       // The value of a sensor at a moment, `half` a step later in hours: the middle of that step.
       const value = (name, t, half) => {
+        // With `window.steady`, every value was always the same as it is now.
+        if (window.steady) return Number(window.hassNow.states[prefix + name].state);
         const h = ((t / 36e5 + 1) % 24) + half;
         const sun = Math.max(0, Math.sin(((h - 8) / 9) * Math.PI)) * (h > 8 && h < 17 ? 1 : 0);
         const night = h >= 18 && h < 23 ? 450 : 0;
@@ -314,7 +341,7 @@ async function installMock(
 
 /** Changes the states of sensors, by name without the prefix. */
 async function setStates(page, changes) {
-  await page.evaluate((c) => window.setStates(c), changes);
+  await page.evaluate((c) => window.setStates(c), real(changes));
 }
 
 /** Mounts the visual editor and exposes it as `window.ed`. Config changes are applied back to it. */

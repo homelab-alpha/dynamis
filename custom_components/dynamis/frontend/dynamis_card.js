@@ -5937,12 +5937,13 @@ const DYNAMIS_BYPASS_SPACE = 28;
 class DynamisCardBypass {
   /**
    * The bypass of this moment. `text` says what it does. On and off have no text: the socket and its value are dim while
-   * it is off. `odd` is a text while its power is too high. `cut` is a power cut: the battery says that it is off the grid.
+   * it is off. `odd` is a text while its power is too high. `cut` is a power cut: the system event says that the battery is
+   * off the grid. The state of the battery does not know this: it is then charging, discharging, or standby.
    */
   _bypass(m) {
     const off = this._txt("bypass_status") === "Disabled";
     const micro = this._txt("bypass_operating_mode") === "Microinverter Mode";
-    const cut = (this._txt("battery_operating_state") || "").startsWith("Off-grid");
+    const cut = (this._txt("system_event") || "").startsWith("Off-grid");
     const w = m.bypass === null ? null : off ? 0 : Math.abs(m.bypass);
     const flows = this._flows(w);
     const limit = DYNAMIS_BYPASS_W[micro ? "micro" : "device"][cut ? 1 : 0];

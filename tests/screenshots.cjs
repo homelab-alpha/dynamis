@@ -23,6 +23,12 @@ const WEATHER = {
     },
   },
 };
+/** The sensors of solar panels that are not connected to the battery, with their power and their voltage. */
+const roof = (watt, volt) => ({
+  "sensor.solar_roof": { state: String(watt), attributes: { unit_of_measurement: "W" } },
+  "sensor.solar_roof_voltage": { state: String(volt), attributes: { unit_of_measurement: "V" } },
+});
+const ROOF = [{ entity: "sensor.solar_roof", name: "house", voltage: "sensor.solar_roof_voltage" }];
 const VIEWS = { show_data: true, show_api: true, show_help: true };
 
 /** The values of 14:20, that fit the simulated history of that day: 904 W comes in, 684 W goes to the battery. */
@@ -113,12 +119,12 @@ const CARDS = [
     {
       kiosk: true,
       home_type: "terraced",
-      roof_entities: ["sensor.solar_roof"],
+      roof_entities: ROOF,
       show_garden: true,
       show_neighbors: true,
-      light_at_night: true,
+      home_routine: true,
     },
-    { ...PAST, now: "2026-12-25T19:30:00+01:00", states: EVENING },
+    { ...PAST, now: "2026-12-25T19:30:00+01:00", states: EVENING, weather: roof(0, 0) },
     1276,
     718,
   ],
@@ -129,10 +135,11 @@ const CARDS = [
       real_size: true,
       home_type: "detached",
       grid_type_real_size: "station_lattice",
+      roof_entities: ROOF,
       show_garden: true,
       show_car: true,
     },
-    { ...NOON, states: DAY, weather: WEATHER },
+    { ...NOON, states: DAY, weather: { ...WEATHER, ...roof(1180, 356.2) } },
     1276,
     718,
   ],

@@ -386,6 +386,10 @@ milestone. Community feedback on priority is welcome via
   complete?
 - Find the keys for the AC input and the AC output of today, and add a sensor
   for each.
+- Support HTTP Digest, the protocol of the local API with a password.
+- Support HTTPS when the battery has it. Indevolt writes in its
+  [documentation](https://docs.indevolt.com/docs/hardware/open-data/http) that
+  it comes soon.
 
 ## Out of Scope
 

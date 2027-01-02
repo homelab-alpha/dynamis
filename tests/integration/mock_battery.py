@@ -107,6 +107,7 @@ class MockBattery:
         command = ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=localhost"]
         subprocess.run([*command, "-out", files[0], "-keyout", files[1]], check=True, capture_output=True)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.load_cert_chain(*files)
         self._server.socket = context.wrap_socket(self._server.socket, server_side=True)
 

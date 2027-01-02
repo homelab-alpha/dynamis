@@ -27,8 +27,8 @@ const TRACES = {
   // Off by default.
   show_chart_type_button: true,
 };
-/** The charts of the inverter that show without a choice. */
-const INVERTER = "Apparent power,Frequency,Power factor";
+/** The charts of the whole battery that show without a choice, in their order. */
+const BATTERY = "Voltage,Current,Power,Apparent power,Power factor,Frequency,Solar,SoC,Energy";
 const STATISTICS = "2026-11-20T00:00:00Z";
 
 let failed = 0;
@@ -1674,11 +1674,7 @@ async function testTraces() {
         .map((e) => e.firstChild.textContent.trim())
         .join(),
     );
-    check(
-      "the traces start with the whole battery",
-      names === `Voltage,Current,Power,SoC,Solar,Energy,${INVERTER}`,
-      names,
-    );
+    check("the traces start with the whole battery", names === BATTERY, names);
     check("a day has steps of 15 minutes", (await when(page)) === "Today · latest 14:15 – 14:30", await when(page));
     check("the buttons show the period", (await text(page, ".cbtn")) === "Today");
     check("the time of the latest values stands next to them", (await moment(page)) === "Latest: 14:15 – 14:30");
@@ -1995,10 +1991,10 @@ async function testTraces() {
     );
     check("all parts stand below each other with their names", heads === (await list()), heads);
     for (const [id, want] of [
-      ["battery", `Voltage,Current,Power,SoC,Solar,Energy,${INVERTER}`],
+      ["battery", BATTERY],
       ["pack-1", "Cell voltage,Voltage,Current,Power,SoC,SoH,DoD"],
-      ["compare", "Voltage,Cell 1,Cell 2,Current,Power,SoC,SoH,DoD,Battery,MOS,Heating"],
-      ["mppt", "Total,Voltage,Current,Power"],
+      ["compare", "Cell 1,Cell 2,Voltage,Current,Power,SoC,SoH,DoD,Battery,MOS,Heating"],
+      ["mppt", "Voltage,Current,Power,Total"],
       ["heat", "Main,Pack 1,Pack 2,MPPT,Inverter"],
     ]) {
       await openPart(page, id);
@@ -2064,6 +2060,10 @@ async function testTraces() {
     check("scrolling opens one part after another", seen === "battery,pack-0,pack-1,pack-2,compare,mppt,heat", seen);
   });
   await withCard("charge and sun of the battery", TRACES, time, 1100, async (page) => {
+    await page.evaluate(() =>
+      window.card.shadowRoot.querySelector('[data-tile="battery_soc"]').scrollIntoView({ block: "center" }),
+    );
+    await page.waitForTimeout(200);
     const got = await values(page);
     check("the charge of the battery has two decimals", /^Total \d\d\.\d\d %$/.test(got.battery_soc), got.battery_soc);
     check("the sun of the battery is the total", /^Total 7\d\d W$/.test(got.battery_solar), got.battery_solar);

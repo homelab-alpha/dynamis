@@ -110,7 +110,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.30";
+const DYNAMIS_VERSION = "0.13.0.31";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -133,19 +133,19 @@ const DYNAMIS_TRACE_PARTS = {
     "battery_voltage",
     "battery_current",
     "power",
-    "battery_soc",
-    "battery_solar",
-    "charge",
     "apparent_power",
-    "frequency",
-    "power_factor",
     "reactive_power",
+    "power_factor",
+    "frequency",
+    "battery_solar",
+    "battery_soc",
+    "charge",
   ],
   pack: ["pack_cells", "pack_voltage", "pack_current", "pack_power", "pack_soc", "pack_soh", "pack_dod"],
   compare: [
-    "voltage",
     "cell_1",
     "cell_2",
+    "voltage",
     "current",
     "power_packs",
     "soc",
@@ -155,7 +155,7 @@ const DYNAMIS_TRACE_PARTS = {
     "mos",
     "heating",
   ],
-  mppt: ["solar", "mppt_voltage", "mppt_current", "mppt_power"],
+  mppt: ["mppt_voltage", "mppt_current", "mppt_power", "solar"],
   heat: ["temperature_packs", "temperature_mppt", "temperature_inverter"],
 };
 const DYNAMIS_TRACES = Object.values(DYNAMIS_TRACE_PARTS).flat();

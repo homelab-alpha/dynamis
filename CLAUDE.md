@@ -66,7 +66,8 @@ file does.
 | **Wall display:** the layout, the values, the clock   | `card/wall.js`                                                            |
 | **Wall display:** the picture with a large battery    | `card/scene.js`                                                           |
 | **Wall display:** the picture with `real_size`        | `card/proportion.js`                                                      |
-| **Wall display:** homes, garden, and neighbors        | `card/homes.js`                                                           |
+| **Wall display:** homes, garden, and lights           | `card/homes.js`                                                           |
+| **Wall display:** the lines of the power              | `card/model.js` (where it goes) and `card/scene.js` (the picture)         |
 | **Wall display:** vehicles, the grid, and the bypass  | `card/vehicles.js`, `card/grid.js`, and `card/bypass.js`                  |
 | **Wall display:** holidays (dates) and their pictures | `card/holidays.js` and `card/decorations.js`                              |
 | The real weather, in every view                       | `card/weather.js`                                                         |

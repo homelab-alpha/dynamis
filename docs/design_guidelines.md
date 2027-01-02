@@ -302,8 +302,8 @@ The street shows the charge of today, with a house for each hour.
   that stays below the header.
 - The page never moves by itself: not with new values, and not when a chart gets
   higher because its values need a second line (`_keepPlace`).
-- Every chart stands in a tile of its own. All charts have the same height, 168
-  px, or 138 px in compact, and the same left and right edge. So one moment is
+- Every chart stands in a tile of its own. All charts have the same height, 252
+  px, or 207 px in compact, and the same left and right edge. So one moment is
   at the same place in all of them.
 - One chart has one unit. Two units are two charts, never two axes. The values
   of the axis stand on the left, next to the data and never on it.

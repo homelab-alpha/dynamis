@@ -2,3 +2,6 @@
 skip-check:
   - CKV_TF_1
   - CKV_GHA_7
+  # The label of the password field ("Password", "Wachtwoord") looks like a secret. Only this check is off, and only in
+  # these two files. The other checks for secrets still run there.
+  - CKV_SECRET_6:custom_components/dynamis/translations/(en|nl)\.json$

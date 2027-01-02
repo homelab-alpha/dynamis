@@ -2418,6 +2418,65 @@ async function testTraces() {
   });
 }
 
+/** The latest value in the traces is the value on the Dashboard, for every pack and every solar input. */
+async function testSameValues() {
+  const states = battery({
+    ...pack("master_battery", {
+      ...{ voltage: 6.61, current: -56.7, soc: 51, soh: 99, temperature: 24, temperature_mos: 31 },
+      ...{ electric_heating_temperature: 19, cell_1_voltage: 3.31, cell_2_voltage: 3.3 },
+    }),
+    ...pack("battery_pack_1", {
+      ...{ voltage: 6.72, current: -31.3, soc: 56, soh: 98, temperature: 22, temperature_mos: 28 },
+      ...{ electric_heating_temperature: 17, cell_1_voltage: 3.35, cell_2_voltage: 3.37 },
+    }),
+    ...pack("battery_pack_2", {
+      ...{ voltage: 6.53, current: -28.4, soc: 54, soh: 97, temperature: 20, temperature_mos: 26 },
+      ...{ electric_heating_temperature: 15, cell_1_voltage: 3.26, cell_2_voltage: 3.27 },
+    }),
+  });
+  const options = { states, now: "2026-12-27T14:20:00+01:00", statistics: STATISTICS };
+  await withCard("the same values", { resolution_today: "15min" }, options, 1100, async (page) => {
+    await page.evaluate(() => (window.steady = true));
+    const shown = await page.evaluate(() =>
+      Object.fromEntries(
+        [...window.card.shadowRoot.querySelectorAll("[data-f]")].map((e) => [e.dataset.f, e.innerText]),
+      ),
+    );
+    await open(page, "traces");
+    // A chart reads its values when it comes into view.
+    for (const part of ["battery", "pack-0", "pack-1", "pack-2", "compare", "mppt", "heat"]) await openPart(page, part);
+    const { last, s } = await page.evaluate(() => ({ last: window.card._drawn.last, s: window.card._drawn.s }));
+    const now = (name) => s[name][last];
+    // The first number with its unit, without the thousands separator.
+    const number = (key) => Number(shown[key].replace(/,(?=\d{3})/g, "").match(/-?[\d.]+(?= ?(W|V|%|°C))/)[0]);
+    const wrong = [];
+    const same = (key, name, decimals = 0) => {
+      const got = now(name) === null ? "no value" : Math.abs(now(name)).toFixed(decimals);
+      if (Number(got) !== number(key)) wrong.push(`${key}: ${number(key)} and ${got}`);
+    };
+    for (const i of [0, 1, 2]) {
+      for (const [key, name, decimals] of [
+        ["p", "watt"],
+        ["c1", "cell_1", 2],
+        ["c2", "cell_2", 2],
+        ["m:soc", "soc"],
+        ["m:soh", "soh"],
+        ["m:dod", "dod"],
+        ["temp_battery", "temperature"],
+        ["temp_mos", "mos"],
+        ["temp_heating", "heating"],
+      ])
+        same(`${key}:${i}`, `${name}_${i}`, decimals);
+      const volt = `${now(`voltage_${i}`).toFixed(1)} V`;
+      if (!shown[`p:${i}`].endsWith(volt)) wrong.push(`voltage ${i}: ${shown[`p:${i}`]} and ${volt}`);
+    }
+    for (const n of [1, 3, 4]) same(`m:mppt_${n}`, `mppt_${n}`);
+    same("m:solar", "solar");
+    same("m:to_battery", "power");
+    check("the traces have the values of the Dashboard", wrong.length === 0, wrong.join(" | "));
+  });
+}
+
 async function testCharts() {
   const time = { now: "2026-12-27T14:20:00+01:00", statistics: STATISTICS };
   const count = (page, sel) => page.evaluate((x) => window.card.shadowRoot.querySelectorAll(x).length, sel);
@@ -3029,7 +3088,7 @@ async function testWall() {
       ac_input: 0,
       ac_output: 0,
       bypass_power: 200,
-      inverter_event: "Grid Lost",
+      inverter_event: "Grid Connection Disconnected",
     });
     await page.waitForTimeout(80);
     const next = await read(page);
@@ -3039,7 +3098,7 @@ async function testWall() {
       next.beams === "solar,home" && next.lit === 0,
       next.beams,
     );
-    check("a warning stands next to the charge", next.say.includes("Grid Lost"), next.say);
+    check("a warning stands next to the charge", next.say.includes("Grid Connection Disconnected"), next.say);
   });
   const night = {
     battery_operating_state: "Discharging",
@@ -3495,12 +3554,13 @@ async function testScene() {
       };
     });
   const MICRO = { bypass_operating_mode: "Microinverter Mode" };
-  const CUT = { battery_operating_state: "Off-grid Discharging", ac_input: 0, ac_output: 0 };
+  const CUT = { system_event: "Off-grid Discharging", ac_input: 0, ac_output: 0 };
   const rest = {
     bypass_status: "Enabled",
     bypass_operating_mode: "EPS Mode",
     bypass_power: 0,
     battery_operating_state: "Charging",
+    system_event: "No Events",
     ac_input: 500,
     ac_output: 20,
   };
@@ -3808,6 +3868,22 @@ async function testHomes() {
   check("some of them have light in the evening", sum(dusk) > 10 && sum(dusk) < 60, String(sum(dusk)));
   check("their lights stay the same when the card draws again", dusk === again);
   check("at night almost all are dark", sum(late) <= 3, String(sum(late)));
+  // More neighbors are at home on a free day: at dusk on New Year's Day, and on a Tuesday of the same week.
+  const atDusk = async (time) => {
+    let all = 0;
+    for (const home_type of shared) {
+      await page.clock.setFixedTime(new Date(time));
+      await set({ home_type, show_neighbors: true });
+      all += await count(page, ".pane.near");
+    }
+    return all;
+  };
+  const [holiday, working] = [await atDusk("2027-01-01T16:50:00+01:00"), await atDusk("2027-01-05T16:50:00+01:00")];
+  check(
+    "at dusk, more neighbors have light on a free day than on a working day",
+    working > 0 && holiday > 2 * working,
+    `${holiday} ${working}`,
+  );
   await set({ ...tower, show_neighbors: false });
   check("without the option the neighbors are dark", (await count(page, ".pane.near")) === 0);
   check("homes: no page errors", errors.length === 0, errors.join(" | "));
@@ -4511,6 +4587,7 @@ async function testEditor() {
     testCalculated,
     testAverage,
     testTraces,
+    testSameValues,
     testCharts,
     testTouch,
     testPatch,

@@ -697,6 +697,9 @@ The limits are 3,600 W for a device and 2,400 W for a microinverter. Without the
 grid they are 2,400 W and 1,200 W. The card only shows the bypass; the app of
 Indevolt turns it on and off.
 
+The sensor **System Event** tells that there is a power cut. The integration
+reads the events every minute, so the picture can change a minute later.
+
 The AC output of the battery also counts a device on the bypass. So **To home**
 on the Dashboard is the AC output without that device, and the device has a part
 of its own while it takes power.

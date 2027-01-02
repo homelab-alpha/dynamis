@@ -125,7 +125,7 @@
  * An option of a version before v0.13.0, such as `mode`, gives an error that names it (DYNAMIS_GONE).
  */
 
-const DYNAMIS_VERSION = "0.13.0.58";
+const DYNAMIS_VERSION = "0.13.0.59";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -290,8 +290,8 @@ const DYNAMIS_WEATHER_ID = /^weather\.[a-z0-9_]+$/;
 const DYNAMIS_HOLD_MS = 60000;
 /** Power below this many watts counts as no flow. */
 const DYNAMIS_IDLE_W = 5;
-/** The same for the smart meter, which always moves a little around 0 while the battery follows the home. */
-const DYNAMIS_METER_W = 25;
+/** The same for the grid, where every watt that the smart meter shows counts. */
+const DYNAMIS_METER_W = 1;
 /** A pack with less current than this many amperes rests. Its cells have another voltage than those of a busy pack. */
 const DYNAMIS_REST_A = 3;
 /** Below this many watts the time that remains has no meaning. */
@@ -5960,6 +5960,7 @@ class DynamisCardScene {
       // This line goes around the grid, so that a high mast does not stand in front of it.
       this._lightHtml(one([gx, gy], [gx, -198], [56, -198], [56, DYNAMIS_FRONT]), m.net.home, this._gridColor(m), {
         pace: "meter",
+        flows: this._gridFlows(m),
       }) +
       this._lightHtml(one([20, -56], [20, DYNAMIS_FRONT]), m.net.line, this._lineColor(m), { pace: "home" }) +
       this._lightHtml(one(...socket), b.w, b.color, { pace: "bypass" })
@@ -6038,15 +6039,17 @@ class DynamisCardScene {
    * A line of light with a lane for each source, which all go to the same end. It has one thickness everywhere, which
    * grows with the power, and the lights of all lanes move as one where they come together (see `_moveLight`). With a
    * negative power the light runs back. Without power the line is gray. `pace` is the name of the flow: lights with the
-   * same name keep the same pace. `size` makes the line thinner, and `turn` is the radius of a corner.
+   * same name keep the same pace. `size` makes the line thinner, and `turn` is the radius of a corner. `flows`
+   * tells whether there is light, when the usual limit does not fit.
    */
-  _lightHtml(lanes, watt, color, { pace, size = 1, turn = this._config.real_size ? 10 : 24 }) {
+  _lightHtml(lanes, watt, color, options) {
+    const { pace, size = 1, turn = this._config.real_size ? 10 : 24, flows = this._flows(watt) } = options;
     const list = lanes.map(({ on = true, points }) => ({
       on,
       ...dynamisLane(watt < 0 ? [...points].reverse() : points, turn),
     }));
     const groove = `<path d="${list.map((l) => l.d).join("")}" class="groove"/>`;
-    const lit = this._flows(watt) ? list.filter((l) => l.on) : [];
+    const lit = flows ? list.filter((l) => l.on) : [];
     if (!lit.length) return `<g>${groove}</g>`;
     const px = dynamisClamp(Math.abs(watt) / 220, 2.5, 7) * size * (this._config.real_size ? 0.6 : 1);
     const line = (cls, w) =>
@@ -6277,7 +6280,7 @@ class DynamisCardScene {
 
   /** Whether power comes from the grid or goes back to it. */
   _gridFlows(m) {
-    return this._flows(m.net.home);
+    return Math.abs(m.net.home) >= DYNAMIS_METER_W;
   }
 
   /** What the home uses, when the smart meter tells it. */
@@ -6623,6 +6626,7 @@ class DynamisCardProportion {
       (sun.length ? this._lightHtml(sun, m.pv, "solar", { pace: "solar" }) : "") +
       this._lightHtml(one([48, -72], [66, -72], [66, DYNAMIS_FRONT]), m.net.home, this._gridColor(m), {
         pace: "meter",
+        flows: this._gridFlows(m),
       }) +
       this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.net.line, this._lineColor(m), { pace: "home" }) +
       this._lightHtml(one(...socket), b.w, b.color, { pace: "bypass" })

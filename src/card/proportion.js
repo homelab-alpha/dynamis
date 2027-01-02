@@ -21,6 +21,7 @@ class DynamisCardProportion {
       (sun.length ? this._lightHtml(sun, m.pv, "solar", { pace: "solar" }) : "") +
       this._lightHtml(one([48, -72], [66, -72], [66, DYNAMIS_FRONT]), m.net.home, this._gridColor(m), {
         pace: "meter",
+        flows: this._gridFlows(m),
       }) +
       this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.net.line, this._lineColor(m), { pace: "home" }) +
       this._lightHtml(one(...socket), b.w, b.color, { pace: "bypass" })

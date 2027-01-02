@@ -429,6 +429,24 @@ async def check_settings(hass: HomeAssistant, battery: MockBattery, entry_id: st
         battery.values[6000] = usual
         check(f"a power of {odd!r} is unknown", ok=state == "unknown")
 
+    # An answer without the model and the firmware.
+    usual, battery.info = battery.info, []
+    await hass.post("/api/services/button/press", {"entity_id": "button.dynamis_refresh_all_values"})
+    await asyncio.sleep(10)
+    battery.info = usual
+    result = (await hass.get(f"/api/diagnostics/config_entry/{entry_id}"))["data"]
+    check("the model stays when an answer does not have it", ok=result["battery"]["model"] == INFO["type"])
+
+    # Another battery at the same address.
+    usual, battery.values[0] = battery.values[0], "TEST-9"
+    await hass.post(f"{flows}/entry/{entry_id}/reload", {})
+    await asyncio.sleep(10)
+    check("another battery at the same address gives its serial number", ok=await hass.unique_id() == "TEST-9")
+    sensors = [item["entity_id"] for key, item in (await hass.registry()).items() if key[0] == "dynamis"]
+    check("the sensors stay with another battery", ok=TOTAL in sensors
+          and (await hass.states())[TOTAL]["state"] != "unavailable")  # fmt: skip
+    battery.values[0] = usual
+
     battery.status = 500
     await hass.post(f"{flows}/entry/{entry_id}/reload", {})
     await asyncio.sleep(2)

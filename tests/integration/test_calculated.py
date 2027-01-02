@@ -187,6 +187,14 @@ class CalculatedTest(unittest.TestCase):
             with self.subTest(sensor=name, missing=missing):
                 self.assertIsNone(self.state(name, {missing: None}))
 
+    def test_discharging_without_a_reserve(self) -> None:
+        """Without the reserve, nobody knows when a battery that discharges has to stop."""
+        changes = {"battery_power": 800, "backup_soc": None}
+        for name in ("battery_time_remaining", "battery_completion_time"):
+            with self.subTest(sensor=name):
+                self.assertIsNone(self.state(name, changes))
+                self.assertIsNotNone(self.state(name, {"backup_soc": None}), "charging does not need it")
+
     def test_odd_values(self) -> None:
         """A value that is no number counts as missing."""
         for odd in ("abc", True, float("nan"), float("inf")):

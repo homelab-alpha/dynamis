@@ -92,7 +92,7 @@ A Home Assistant integration and dashboard card for Indevolt home batteries (gen
 **Dynamis** brings an Indevolt home battery into Home Assistant. It is one
 integration with two parts:
 
-- **Sensors** — 173 sensors that read the local API of the battery with a time
+- **Sensors** — 174 sensors that read the local API of the battery with a time
   schedule, so the battery is not overloaded, and 20 sensors for values that the
   battery does not report, such as the time that remains and the efficiency.
 - **Card** — one clear card on the dashboard with the charge, the power, the

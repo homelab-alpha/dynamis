@@ -337,8 +337,12 @@ Standard and Advanced, and a wall display with its own design.
       decorations on holidays.
 - [x] Wall display: everything in proportion, the states of the bypass, and a
       choice of the grid.
+- [x] Wall display: the way of the power between the sun, the battery, the home,
+      and the grid, with a smart meter, and the inverters of other solar panels.
+- [x] Wall display: a routine for the lights of the home.
 - [x] The real weather from a weather sensor of Home Assistant.
-- [x] Traces: a chart for every value, with a list to choose from.
+- [x] Traces: a chart for every value, with a list to choose from, and a zoom to
+      the seconds.
 - [x] A list of what stands out and why, and clear messages when something is
       wrong.
 - [x] A visual editor with pages and a search field.

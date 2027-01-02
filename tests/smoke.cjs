@@ -2498,6 +2498,40 @@ async function testSameValues() {
   });
 }
 
+/** The buttons that hide a pack work with a real mouse and a finger, although they stand between the charts. */
+async function testPackButtons() {
+  const states = { now: "2026-12-27T14:20:00+01:00", statistics: STATISTICS };
+  for (const touch of [false, true]) {
+    const { browser, page, errors } = await launch({ width: 1100, height: 900 }, { hasTouch: touch });
+    await installMock(page, TRACES, states);
+    await page.waitForTimeout(200);
+    await openPart(page, "compare");
+    await page.waitForTimeout(300);
+    const hidden = () => page.evaluate(() => [...window.card._hidden].join());
+    const press = async (pack) => {
+      const at = await page.evaluate((i) => {
+        const r = window.card.shadowRoot.querySelector(`[data-pack="${i}"]`).getBoundingClientRect();
+        return [r.x + r.width / 2, r.y + r.height / 2];
+      }, pack);
+      if (touch) await page.touchscreen.tap(...at);
+      else await page.mouse.click(...at, { delay: 40 });
+      await page.waitForTimeout(40);
+    };
+    const got = [];
+    for (const pack of [1, 1, 2, 0, 1, 0, 2]) {
+      await press(pack);
+      got.push((await hidden()) || "-");
+    }
+    const name = touch ? "a finger" : "a mouse";
+    // The last pack that shows cannot be hidden.
+    check(`${name} hides a pack and shows it again`, got.join(" ") === "1 - 2 2,0 2,0 2 -", got.join(" "));
+    const zoom = await page.evaluate(() => window.card._zoom);
+    check(`pressing twice with ${name} does not zoom`, zoom === null, JSON.stringify(zoom));
+    check(`${name}: no page errors`, errors.length === 0, errors.join(" | "));
+    await browser.close();
+  }
+}
+
 /** The values of the inverter in the traces. The reactive power is off, because the battery gives it no values. */
 async function testInverter() {
   const time = { now: "2026-12-27T20:20:00+01:00", statistics: STATISTICS };
@@ -4799,6 +4833,7 @@ async function testEditor() {
     testSameValues,
     testSeconds,
     testInverter,
+    testPackButtons,
     testCharts,
     testTouch,
     testPatch,

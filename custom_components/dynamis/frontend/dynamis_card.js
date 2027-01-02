@@ -115,7 +115,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.32";
+const DYNAMIS_VERSION = "0.13.0.33";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -11484,6 +11484,11 @@ class DynamisCardZoom {
 // card/assemble.js).
 
 class DynamisCardGestures {
+  /** The charts below the pointer. A button between them, such as one that hides a pack, is not a part of them. */
+  _plotOf(e) {
+    return e.target.closest("button") ? null : e.target.closest(".plot");
+  }
+
   /** The place of the pointer in the charts, from 0 to 1. */
   _fraction(clientX) {
     const svg = this._el.main.querySelector("svg.c");
@@ -11503,7 +11508,7 @@ class DynamisCardGestures {
 
   _onDown(e) {
     if (this._barDown(e)) return;
-    const plot = e.target.closest(".plot");
+    const plot = this._plotOf(e);
     if (!plot || !this._geo || (e.pointerType === "mouse" && (e.button !== 0 || e.ctrlKey))) return;
     try {
       plot.setPointerCapture(e.pointerId);
@@ -11647,7 +11652,7 @@ class DynamisCardGestures {
 
   _onDouble(e) {
     // Touch has its own double tap, because not every browser sends this event.
-    if (!this._geo || !e.target.closest(".plot") || this._coarse()) return;
+    if (!this._geo || !this._plotOf(e) || this._coarse()) return;
     this._choose(null);
     this._zoomToggle(e.clientX);
   }

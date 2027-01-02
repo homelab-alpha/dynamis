@@ -117,7 +117,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.43";
+const DYNAMIS_VERSION = "0.13.0.44";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -5790,12 +5790,14 @@ class DynamisCardScene {
   }
 
   /**
-   * The color of a line says where its power comes from. Between the battery and the home it is that of the battery, or of the
-   * sun or the grid while the battery charges over the home.
+   * The color of a line says where its power comes from. Between the battery and the home it is that of the battery. It is that
+   * of the sun while the solar inputs give more than the battery itself, such as with a full battery. While the battery
+   * charges over the home, it is that of the sun or the grid.
    */
   _lineColor(m) {
     const { line, sun } = m.net;
-    return line >= 0 ? "home" : sun ? "solar" : "grid";
+    if (line < 0) return sun ? "solar" : "grid";
+    return this._flows(m.pv) && m.pv > (m.discharge || 0) ? "solar" : "home";
   }
 
   /**
@@ -8412,7 +8414,7 @@ class DynamisCardWall {
     const b = this._bypass(m);
     const parts = [
       power("inverter", inverter.w, inverter.text, inverter.w > 0 ? "grid" : "home"),
-      power("r_ac_output", m.acOut, this._homeUse(m) || volt, "home"),
+      power("r_ac_output", m.acOut, this._homeUse(m) || volt, m.net.line > 0 ? this._lineColor(m) : "home"),
       cell(this._th(grid), this._watt(watt), hertz || volt, this._gridFlows(m), this._gridColor(m)),
       cell(
         this._th("t_bypass"),

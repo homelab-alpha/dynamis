@@ -127,7 +127,7 @@ class DynamisCardWall {
     const b = this._bypass(m);
     const parts = [
       power("inverter", inverter.w, inverter.text, inverter.w > 0 ? "grid" : "home"),
-      power("r_ac_output", m.acOut, this._homeUse(m) || volt, "home"),
+      power("r_ac_output", m.acOut, this._homeUse(m) || volt, m.net.line > 0 ? this._lineColor(m) : "home"),
       cell(this._th(grid), this._watt(watt), hertz || volt, this._gridFlows(m), this._gridColor(m)),
       cell(
         this._th("t_bypass"),

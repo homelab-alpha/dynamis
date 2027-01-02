@@ -2602,19 +2602,19 @@ async function testNet() {
       "a full battery",
       {},
       { ...full, ...sun, p1_meter_power: -150 },
-      "To grid 150 W;Home 234 W;home +home;meter -green",
+      "To grid 150 W;Home 234 W;home +solar;meter -green",
     ],
     [
       "with the roof",
       { roof_entities: roof },
       { ...full, ...sun, p1_meter_power: -1750 },
-      "To grid 1,750 W;Home 434 W;home +home;meter -green;roof",
+      "To grid 1,750 W;Home 434 W;home +solar;meter -green;roof",
     ],
     [
       "the home uses more",
       {},
       { ...full, ...sun, p1_meter_power: 300 },
-      "From grid 300 W;Home 684 W;home +home;meter +grid",
+      "From grid 300 W;Home 684 W;home +solar;meter +grid",
     ],
     [
       "charging with the roof",
@@ -2641,6 +2641,18 @@ async function testNet() {
       {},
       { ...sun, pv_output: 0, battery_power: 420, p1_meter_power: -8 },
       "Grid 8 W;Home 376 W;home +home",
+    ],
+    [
+      "the battery helps the sun",
+      {},
+      { ...sun, battery_power: 100, ac_output: 480, p1_meter_power: 0 },
+      "Grid 0 W;Home 480 W;home +solar",
+    ],
+    [
+      "the sun helps the battery",
+      {},
+      { ...sun, pv_output: 90, battery_power: 420, ac_output: 480, p1_meter_power: 0 },
+      "Grid 0 W;Home 480 W;home +home",
     ],
     [
       "the battery feeds the grid",
@@ -2690,7 +2702,7 @@ async function testNet() {
   // With less than 50 W of the solar inputs, a full battery keeps that power. With more, it gives all to the home.
   for (const [pv, battery_power, ac_output, want] of [
     [40, -38, 0, "Charging with 38 W;solar,grid,green"],
-    [60, 0, 58, "The sun feeds the home;solar,grid,home"],
+    [60, 0, 58, "The sun feeds the home;solar,grid,solar"],
   ]) {
     const little = { ...full, battery_power, pv_output: pv, ac_input: 0, ac_output, p1_meter_power: 260 };
     for (const n of [1, 3, 4]) little[`mppt_${n}_power`] = pv / 3;

@@ -739,8 +739,9 @@ or **To grid**. Below the AC output stands what your home uses.
   have no such sensor, the value is too low, or it does not show.
 - The color of a line says where the power comes from: yellow from the sun,
   purple from the grid, and blue from the battery. Power of the sun that goes
-  back to the grid is green. When the battery takes power from the sun and from
-  the grid, its line has the color of the largest part.
+  back to the grid is green. With a full battery, the line to your home is
+  yellow, because that power comes from the sun. When the battery takes power
+  from the sun and from the grid, its line has the color of the largest part.
 - Below 25 W the grid has no light and no direction, because the meter always
   moves a little around 0.
 - A positive value of **P1 Meter Power** is power from the grid, and a negative

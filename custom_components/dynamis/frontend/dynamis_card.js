@@ -22,6 +22,9 @@
  *     panel_direction          south (default; north below the equator) | southeast_southwest | east_west | custom: the side
  *                              to which the solar panels look, for the clouds and the best angle.
  *     panel_azimuth            The direction in degrees with `custom`: 0 is north, 90 east, 180 south (default), 270 west.
+ *     solar_first              Where the power of the solar inputs of the battery goes first: battery (default: to the home
+ *                              only through a full battery) | home (what the home does not use goes to the battery). It is
+ *                              what the battery does; the card only shows it.
  *   Header
  *     show_header, title       The logo and the title (default `Dynamis`).
  *   View
@@ -117,7 +120,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.45";
+const DYNAMIS_VERSION = "0.13.0.46";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -215,6 +218,8 @@ const DYNAMIS_PAD = { compact: 16, regular: 20, wall: 0 };
 const DYNAMIS_WALL_PX = 600;
 /** The side to which the solar panels look. */
 const DYNAMIS_DIRECTIONS = ["south", "southeast_southwest", "east_west", "custom"];
+/** Where the power of the solar inputs goes first, see the option `solar_first`. */
+const DYNAMIS_FIRST = ["battery", "home"];
 /** The holidays of the wall display in the order of the year, and those that show outside the Netherlands. */
 const DYNAMIS_HOLIDAYS = [
   "new_year",
@@ -320,6 +325,7 @@ const DYNAMIS_DEFAULTS = {
   // Solar panels
   panel_direction: "south",
   panel_azimuth: 180,
+  solar_first: "battery",
   // Header
   show_header: true,
   title: "Dynamis",
@@ -3891,6 +3897,7 @@ class DynamisCard extends HTMLElement {
     oneOf("calendar_value", Object.keys(DYNAMIS_CALENDAR));
     oneOf("packs", DYNAMIS_PACKS);
     oneOf("panel_direction", DYNAMIS_DIRECTIONS);
+    oneOf("solar_first", DYNAMIS_FIRST);
     oneOf("home_type", Object.keys(DYNAMIS_HOMES));
     oneOf("grid_type", DYNAMIS_GRIDS_NEAR);
     oneOf("grid_type_real_size", Object.keys(DYNAMIS_GRIDS));
@@ -5792,13 +5799,14 @@ class DynamisCardScene {
   /**
    * The color of a line says where its power comes from. Between the battery and the home it is that of the battery. It is that
    * of the sun with a full battery: below 100 %, the battery stores the power of its solar inputs, and what it gives is its
-   * own. While the battery charges over the home, it is that of the sun or the grid.
+   * own. With `solar_first: home`, that power always goes to the home first. While the battery charges over the home, the
+   * line has the color of the sun or the grid.
    */
   _lineColor(m) {
     const { line, sun } = m.net;
     if (line < 0) return sun ? "solar" : "grid";
-    const passes = m.soc !== null && m.soc >= 100 && this._flows(m.pv) && m.pv > (m.discharge || 0);
-    return passes ? "solar" : "home";
+    const passes = this._config.solar_first === "home" || (m.soc !== null && m.soc >= 100);
+    return passes && this._flows(m.pv) && m.pv > (m.discharge || 0) ? "solar" : "home";
   }
 
   /**
@@ -12247,6 +12255,7 @@ const DYNAMIS_ED_EN = {
     packs: "Battery packs",
     panel_direction: "Direction of the panels",
     panel_azimuth: "Direction in degrees",
+    solar_first: "Solar inputs go first to",
     show_header: "Show header",
     title: "Title",
     view: "Start view",
@@ -12319,6 +12328,8 @@ const DYNAMIS_ED_EN = {
     packs: "The packs next to the main battery. Automatic shows the packs that report values.",
     panel_direction: "The side to which the panels look. For the clouds and the best angle.",
     panel_azimuth: "0 is north, 90 east, 180 south, and 270 west.",
+    solar_first:
+      "What your battery does with the power of its solar inputs (MPPT). The card only shows it, and changes nothing in the battery.",
     show_header: "The logo and the title.",
     title: "Empty shows Dynamis.",
     view: "The view in which the card starts.",
@@ -12400,6 +12411,8 @@ const DYNAMIS_ED_EN = {
     southeast_southwest: "Southeast or southwest",
     east_west: "East or west",
     custom: "Custom",
+    battery: "Battery",
+    home: "Home",
     data: "Data",
     traces: "Traces",
     day: "Day",
@@ -12578,6 +12591,7 @@ const DYNAMIS_ED_NL = {
     packs: "Accupacks",
     panel_direction: "Richting van de panelen",
     panel_azimuth: "Richting in graden",
+    solar_first: "Zonne-ingangen eerst naar",
     show_header: "Kop tonen",
     title: "Titel",
     view: "Startweergave",
@@ -12650,6 +12664,8 @@ const DYNAMIS_ED_NL = {
     packs: "De packs naast de hoofdaccu. Automatisch toont de packs die waarden geven.",
     panel_direction: "De kant waar de panelen naartoe kijken. Voor de wolken en de beste hoek.",
     panel_azimuth: "0 is noord, 90 oost, 180 zuid en 270 west.",
+    solar_first:
+      "Wat je accu doet met de stroom van zijn zonne-ingangen (MPPT). De kaart laat dat alleen zien, en verandert niets aan de accu.",
     show_header: "Het logo en de titel.",
     title: "Leeg toont Dynamis.",
     view: "De weergave waarin de kaart start.",
@@ -12730,6 +12746,8 @@ const DYNAMIS_ED_NL = {
     southeast_southwest: "Zuidoost of zuidwest",
     east_west: "Oost of west",
     custom: "Eigen richting",
+    battery: "Accu",
+    home: "Woning",
     data: "Gegevens",
     traces: "Verloop",
     day: "Dag",
@@ -12942,6 +12960,7 @@ const DYNAMIS_PAGES = [
         rows: [
           { k: "panel_direction", t: "select", o: DYNAMIS_DIRECTIONS },
           { k: "panel_azimuth", t: "num", u: "°", dep: "panel_direction", is: ["custom"] },
+          { k: "solar_first", t: "seg", o: DYNAMIS_FIRST },
         ],
       },
     ],

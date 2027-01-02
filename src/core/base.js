@@ -17,6 +17,9 @@
  *     panel_direction          south (default; north below the equator) | southeast_southwest | east_west | custom: the side
  *                              to which the solar panels look, for the clouds and the best angle.
  *     panel_azimuth            The direction in degrees with `custom`: 0 is north, 90 east, 180 south (default), 270 west.
+ *     solar_first              Where the power of the solar inputs of the battery goes first: battery (default: to the home
+ *                              only through a full battery) | home (what the home does not use goes to the battery). It is
+ *                              what the battery does; the card only shows it.
  *   Header
  *     show_header, title       The logo and the title (default `Dynamis`).
  *   View
@@ -112,7 +115,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.45";
+const DYNAMIS_VERSION = "0.13.0.46";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -210,6 +213,8 @@ const DYNAMIS_PAD = { compact: 16, regular: 20, wall: 0 };
 const DYNAMIS_WALL_PX = 600;
 /** The side to which the solar panels look. */
 const DYNAMIS_DIRECTIONS = ["south", "southeast_southwest", "east_west", "custom"];
+/** Where the power of the solar inputs goes first, see the option `solar_first`. */
+const DYNAMIS_FIRST = ["battery", "home"];
 /** The holidays of the wall display in the order of the year, and those that show outside the Netherlands. */
 const DYNAMIS_HOLIDAYS = [
   "new_year",

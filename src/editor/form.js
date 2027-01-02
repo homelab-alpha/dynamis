@@ -27,6 +27,7 @@ const DYNAMIS_PAGES = [
         rows: [
           { k: "panel_direction", t: "select", o: DYNAMIS_DIRECTIONS },
           { k: "panel_azimuth", t: "num", u: "°", dep: "panel_direction", is: ["custom"] },
+          { k: "solar_first", t: "seg", o: DYNAMIS_FIRST },
         ],
       },
     ],

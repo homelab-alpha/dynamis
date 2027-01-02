@@ -2655,6 +2655,18 @@ async function testNet() {
       "From grid 200 W;Home 280 W;home +home;meter +grid",
     ],
     [
+      "the home comes first",
+      { solar_first: "home" },
+      { ...sun, battery_power: -300, ac_output: 80, p1_meter_power: 200 },
+      "From grid 200 W;Home 280 W;home +solar;meter +grid",
+    ],
+    [
+      "the home comes first, with little sun",
+      { solar_first: "home" },
+      { ...sun, pv_output: 90, battery_power: 420, ac_output: 480, p1_meter_power: 0 },
+      "Grid 0 W;Home 480 W;home +home",
+    ],
+    [
       "the battery feeds the grid",
       {},
       { ...sun, pv_output: 0, battery_power: 420, p1_meter_power: -200 },
@@ -4831,6 +4843,7 @@ async function testConfig() {
     const list = [
       { view: "graph" },
       { panel_direction: "up" },
+      { solar_first: "grid" },
       { home_type: "castle" },
       { grid_type: "windmill" },
       { weather_effects: "yes" },

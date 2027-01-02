@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - docs(claude): say where to find what [d08e109](https://github.com/homelab-alpha/dynamis/commit/d08e1094640c2a3b02325953ba62877d8aad506b) by [@homelab-alpha](https://github.com/homelab-alpha)
 - docs: sync the documentation with the code [a2f83ee](https://github.com/homelab-alpha/dynamis/commit/a2f83ee6a9fd020a7f09c6aa57c0d71f4abd00ba) by [@homelab-alpha](https://github.com/homelab-alpha)
 - docs: sync the documentation with the code [f87dd8d](https://github.com/homelab-alpha/dynamis/commit/f87dd8d878587aeb3ff10fefc6c43966e423ddba) by [@homelab-alpha](https://github.com/homelab-alpha)
+- refactor: clean up the code [e1a9206](https://github.com/homelab-alpha/dynamis/commit/e1a9206c9e567f667175423f9c0fff43abbb3afd) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ### Fixed
 

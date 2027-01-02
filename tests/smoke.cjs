@@ -1979,7 +1979,7 @@ async function testTraces() {
       page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".rj")].map((e) => e.textContent).join());
     check(
       "the list has every part",
-      (await list()) === "Battery,Main,Pack 1,Pack 2,Compare packs,MPPT,Temperature",
+      (await list()) === "Battery,MPPT,Main,Pack 1,Pack 2,Compare packs,Temperature",
       await list(),
     );
     const packs = await page.evaluate(() =>
@@ -1995,7 +1995,7 @@ async function testTraces() {
       ["pack-1", "Cell voltage,Voltage,Current,Power,SoC,SoH,DoD"],
       ["compare", "Cell 1,Cell 2,Voltage,Current,Power,SoC,SoH,DoD,Battery,MOS,Heating"],
       ["mppt", "Voltage,Current,Power,Total"],
-      ["heat", "Main,Pack 1,Pack 2,MPPT,Inverter"],
+      ["heat", "Inverter,Main,Pack 1,Pack 2,MPPT"],
     ]) {
       await openPart(page, id);
       check(`the charts of ${id}`, (await names()) === want, await names());
@@ -2057,7 +2057,7 @@ async function testTraces() {
       }
       return list.join();
     });
-    check("scrolling opens one part after another", seen === "battery,pack-0,pack-1,pack-2,compare,mppt,heat", seen);
+    check("scrolling opens one part after another", seen === "battery,mppt,pack-0,pack-1,pack-2,compare,heat", seen);
   });
   await withCard("charge and sun of the battery", TRACES, time, 1100, async (page) => {
     await page.evaluate(() =>
@@ -2121,25 +2121,34 @@ async function testTraces() {
         }
         const name = (id) => root.querySelector(`[data-tp="${id}"]`).getBoundingClientRect().top;
         const low = () => root.querySelector(".rail").getBoundingClientRect().bottom;
-        // The charts of the sun get higher when they know their inputs.
-        root.querySelector('[data-part="mppt"]').click();
-        await wait(600);
-        const jump = Math.round(name("mppt") - low());
-        // Then the charts above the screen load one by one, and what the user reads stays where it is.
+        const jumps = [];
         let most = 0;
-        document.dispatchEvent(new Event("wheel"));
-        for (let n = 0; n < 50; n += 1) {
-          const line = low() + 5;
-          const tile = [...root.querySelectorAll(".tc")].find((e) => e.getBoundingClientRect().top > line);
-          const from = tile.getBoundingClientRect().top;
-          window.scrollBy(0, -60);
-          await wait(40);
-          most = Math.max(most, Math.abs(tile.getBoundingClientRect().top - from - 60));
+        let steps = 0;
+        // The charts of the sun get higher when they know their inputs. Above the temperatures are the most charts.
+        for (const part of ["mppt", "heat"]) {
+          root.querySelector(`[data-part="${part}"]`).click();
+          await wait(600);
+          jumps.push(Math.round(name(part) - low()));
+          // Then the charts above the screen load one by one, and what the user reads stays where it is.
+          document.dispatchEvent(new Event("wheel"));
+          for (let n = 0; n < 50 && window.scrollY > 60; n += 1) {
+            const line = low() + 5;
+            const tile = [...root.querySelectorAll(".tc")].find((e) => e.getBoundingClientRect().top > line);
+            const from = tile.getBoundingClientRect().top;
+            window.scrollBy(0, -60);
+            await wait(40);
+            most = Math.max(most, Math.abs(tile.getBoundingClientRect().top - from - 60));
+            steps += 1;
+          }
         }
-        return { jump, most: Math.round(most) };
+        return { jumps, most: Math.round(most), steps };
       }, safari);
-      check(`${name}: a chosen part stays on top while it loads`, got.jump >= 0 && got.jump < 30, JSON.stringify(got));
-      check(`${name}: nothing jumps while scrolling back`, got.most <= 2, JSON.stringify(got));
+      check(
+        `${name}: a chosen part stays on top while it loads`,
+        got.jumps.every((v) => v >= 0 && v < 30),
+        JSON.stringify(got),
+      );
+      check(`${name}: nothing jumps while scrolling back`, got.most <= 2 && got.steps > 80, JSON.stringify(got));
     });
   }
   await withCard("buttons of the traces", { view: "traces" }, time, 1100, async (page) => {
@@ -2150,7 +2159,7 @@ async function testTraces() {
     const got = await page.evaluate(() =>
       [...window.card.shadowRoot.querySelectorAll(".rp,.tc h3")].map((e) => e.firstChild.textContent.trim()).join(),
     );
-    check("a part without charts is not in the list", got === "Compare packs,MPPT,Cell 1,Solar", got);
+    check("a part without charts is not in the list", got === "MPPT,Compare packs,Solar,Cell 1", got);
   });
   await withCard("no charts", { ...TRACES, traces: [] }, time, 1100, async (page) => {
     const main = await text(page, "#main");
@@ -2160,7 +2169,7 @@ async function testTraces() {
     const got = await page.evaluate(() =>
       [...window.card.shadowRoot.querySelectorAll(".rp")].map((e) => e.textContent).join(),
     );
-    check("one battery has nothing to compare", got === "Battery,Main,MPPT,Temperature", got);
+    check("one battery has nothing to compare", got === "Battery,MPPT,Main,Temperature", got);
   });
   await withCard("packs in the traces", TRACES, time, 1100, async (page) => {
     const lines = () =>
@@ -4667,7 +4676,7 @@ async function testEditor() {
   const groups = await page.evaluate(() =>
     [...window.ed.shadowRoot.querySelectorAll("h4")].map((e) => e.textContent).join(),
   );
-  check("the charts stand in their parts", groups === "Battery,Main and packs,Compare packs,MPPT,Temperature", groups);
+  check("the charts stand in their parts", groups === "Battery,MPPT,Main and packs,Compare packs,Temperature", groups);
   const label = await page.evaluate(() => window.ed.shadowRoot.querySelector('[data-v="pack_voltage"]').ariaLabel);
   check("a switch of a chart also names its part", label === "Main and packs: Voltage", label);
   const slide = (value, event) =>

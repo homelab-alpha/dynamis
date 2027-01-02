@@ -21,9 +21,9 @@ class DynamisCardCharts {
     const { battery, pack, compare, mppt, heat } = DYNAMIS_TRACE_PARTS;
     const parts = [
       { id: "battery", name: this._t("part_battery"), charts: battery },
+      { id: "mppt", name: "MPPT", charts: mppt },
       ...packs.map((i) => ({ id: `pack-${i}`, name: this._packTitle(i), charts: pack.map((kind) => `${kind}-${i}`) })),
       ...(packs.length > 1 ? [{ id: "compare", name: this._t("part_compare"), charts: compare }] : []),
-      { id: "mppt", name: "MPPT", charts: mppt },
       {
         id: "heat",
         name: this._t("c_temperatures"),

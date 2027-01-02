@@ -115,7 +115,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.31";
+const DYNAMIS_VERSION = "0.13.0.32";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -146,6 +146,7 @@ const DYNAMIS_TRACE_PARTS = {
     "battery_soc",
     "charge",
   ],
+  mppt: ["mppt_voltage", "mppt_current", "mppt_power", "solar"],
   pack: ["pack_cells", "pack_voltage", "pack_current", "pack_power", "pack_soc", "pack_soh", "pack_dod"],
   compare: [
     "cell_1",
@@ -160,8 +161,7 @@ const DYNAMIS_TRACE_PARTS = {
     "mos",
     "heating",
   ],
-  mppt: ["mppt_voltage", "mppt_current", "mppt_power", "solar"],
-  heat: ["temperature_packs", "temperature_mppt", "temperature_inverter"],
+  heat: ["temperature_inverter", "temperature_packs", "temperature_mppt"],
 };
 const DYNAMIS_TRACES = Object.values(DYNAMIS_TRACE_PARTS).flat();
 /** The charts that show with `traces: auto`. The battery has a sensor for the reactive power, but gives it no values. */
@@ -10074,9 +10074,9 @@ class DynamisCardCharts {
     const { battery, pack, compare, mppt, heat } = DYNAMIS_TRACE_PARTS;
     const parts = [
       { id: "battery", name: this._t("part_battery"), charts: battery },
+      { id: "mppt", name: "MPPT", charts: mppt },
       ...packs.map((i) => ({ id: `pack-${i}`, name: this._packTitle(i), charts: pack.map((kind) => `${kind}-${i}`) })),
       ...(packs.length > 1 ? [{ id: "compare", name: this._t("part_compare"), charts: compare }] : []),
-      { id: "mppt", name: "MPPT", charts: mppt },
       {
         id: "heat",
         name: this._t("c_temperatures"),

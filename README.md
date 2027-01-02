@@ -531,11 +531,11 @@ of the last step that shows.
 | Part                | Charts                                                                                                                                                                                                                                                 |
 | :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Battery**         | The voltage of all packs together, their average current, the power, and of the inverter the apparent power, the reactive power, the power factor, and the frequency; then the total of the solar inputs, the exact SoC, and the energy since midnight |
+| **MPPT**            | The voltage, the current, and the power of each solar input that gave power, and their total on top of each other                                                                                                                                      |
 | **Main**            | Both cells, the voltage, the current, the power of the battery and its heating, SoC, SoH, and DoD                                                                                                                                                      |
 | **Pack 1** to **5** | The same as Main, for each battery pack                                                                                                                                                                                                                |
 | **Compare packs**   | Every value with a line for each pack: voltages, current, power, SoC, SoH, DoD, and temperatures                                                                                                                                                       |
-| **MPPT**            | The voltage, the current, and the power of each solar input that gave power, and their total on top of each other                                                                                                                                      |
-| **Temperature**     | The battery, the MOSFETs, and the heating of each pack, the solar inputs, and the transformer                                                                                                                                                          |
+| **Temperature**     | The transformer of the inverter, the battery, the MOSFETs, and the heating of each pack, and the solar inputs                                                                                                                                          |
 
 The power of the battery comes from its own sensor, as on the Dashboard. The
 battery reports no power for a pack, so that is its voltage times its current.
@@ -573,10 +573,10 @@ traces:
 | Part               | Names                                                                                                                                                    |
 | :----------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Battery**        | `battery_voltage`, `battery_current`, `power`, `apparent_power`, `reactive_power`, `power_factor`, `frequency`, `battery_solar`, `battery_soc`, `charge` |
+| **MPPT**           | `mppt_voltage`, `mppt_current`, `mppt_power`, `solar`                                                                                                    |
 | **Main and packs** | `pack_cells`, `pack_voltage`, `pack_current`, `pack_power`, `pack_soc`, `pack_soh`, `pack_dod`                                                           |
 | **Compare packs**  | `cell_1`, `cell_2`, `voltage`, `current`, `power_packs`, `soc`, `soh`, `dod`, `temperature`, `mos`, `heating`                                            |
-| **MPPT**           | `mppt_voltage`, `mppt_current`, `mppt_power`, `solar`                                                                                                    |
-| **Temperature**    | `temperature_packs`, `temperature_mppt`, `temperature_inverter`                                                                                          |
+| **Temperature**    | `temperature_inverter`, `temperature_packs`, `temperature_mppt`                                                                                          |
 
 **Bars and lines.** Steps up to an hour are lines, and steps of a day or longer
 are bars. Choose one of them for all steps with `chart_style`, or turn on the

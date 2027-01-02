@@ -61,39 +61,33 @@ class DynamisCardBypass {
   }
 
   /**
-   * What is connected, next to the socket at `from`: a lamp for a device, and a small solar panel for a microinverter.
-   * `size` is 1 in the picture with the large battery. `edge` is the side of the post in the picture, `side` is -1 for the
-   * left and 1 for the right, `space` the distance to the post, and `floor` the height of its middle on the floor.
+   * The solar panel of a microinverter. It looks like the other panels. Its line goes over the floor from `from`, up at `up`,
+   * and into the plug at `plug`. It is there at night too, and not while the bypass is off.
    */
-  _thingHtml(b, { edge, side, space, floor }, from, size) {
+  _microPanel(b, { place, from, up, plug }) {
+    if (!b.used) return "";
+    const lane = [[...from, 0], [...up, 0], [...up, plug[2]], plug]; // prettier-ignore
+    const line = this._lightHtml([{ points: lane }], b.w, b.color, {
+      pace: "bypass",
+      turn: this._config.real_size ? 3 : 9,
+    });
+    return `<g class="thing"><g class="lights">${line}</g>${dynamisPanel(...place, b.flows)}</g>`;
+  }
+
+  /**
+   * A lamp for a device, next to the socket at `from`. `size` is 1 in the picture with the large battery. `edge` is the side
+   * of the post in the picture, `side` is -1 for the left and 1 for the right, `space` the distance to the post, and `floor`
+   * the height of its foot on the floor.
+   */
+  _lampHtml(b, { edge, side, space, floor }, from, size) {
     if (!b.used) return "";
     const s = (v) => v * size;
-    // Half of the width in the picture, and with it the place on the floor.
-    const half = b.micro ? s(48) * DYNAMIS_COS : s(15);
-    const across = (edge + side * (space + half) - 628) / DYNAMIS_COS;
-    const along = (floor - 442) / DYNAMIS_SIN;
-    const [mx, my] = [(along + across) / 2, (along - across) / 2];
-    const [x, y] = b.micro ? [mx - s(23), my - s(25)] : [mx, my];
+    const to = [edge + side * (space + s(15)), floor];
     const [ax, ay] = dynamisIso(...from);
-    const to = b.micro ? dynamisIso(x + s(22), y + s(24)) : dynamisIso(x, y);
     const text = (...v) => v.map((n) => n.toFixed(1)).join(" ");
-    const cable =
-      `<path d="M${text(ax, ay)}Q${text((ax + to[0]) / 2, Math.max(ay, to[1]) + s(14))} ${text(...to)}" class="cable" ` +
-      `style="stroke-width:${(1.2 + 1.2 * size).toFixed(1)}"/>`;
-    if (b.micro) {
-      const [x2, y2] = [x + s(46), y + s(50)];
-      const leg = (at) => dynamisWay([at, y, s(34)], [at, y, 0]);
-      const glass = [[x, y, s(36)], [x2, y, s(36)], [x2, y2, s(6)], [x, y2, s(6)]]; // prettier-ignore
-      const [cx, cy] = [(x + x2) / 2, (y + y2) / 2];
-      const lattice = dynamisWay([cx, y, s(36)], [cx, y2, s(6)]) + dynamisWay([x, cy, s(21)], [x2, cy, s(21)]);
-      return (
-        `<g class="thing thin">${dynamisShadow(x, y, x2 + s(4), y2 + s(6))}` +
-        `<path d="${leg(x + s(5))}${leg(x2 - s(5))}" class="leg"/>${cable}` +
-        `${dynamisShape(glass, b.flows ? "glass on" : "glass")}<path d="${lattice}" class="lattice"/></g>`
-      );
-    }
     return (
-      `<g class="thing">${cable}<g transform="translate(${text(...to)})">` +
+      `<g class="thing"><path d="M${text(ax, ay)}Q${text((ax + to[0]) / 2, Math.max(ay, to[1]) + s(14))} ${text(...to)}" ` +
+      `class="cable" style="stroke-width:${(1.2 + 1.2 * size).toFixed(1)}"/><g transform="translate(${text(...to)})">` +
       `<ellipse rx="${s(24)}" ry="${s(12)}" class="gleam"/><ellipse rx="${s(9)}" ry="${s(4.5)}" class="wheel"/>` +
       `<path d="M0 0V${-s(54)}" class="mast" style="stroke-width:${(1 + 1.6 * size).toFixed(1)}"/>` +
       `<path d="M${-s(8)} ${-s(74)}H${s(8)}L${s(15)} ${-s(52)}H${-s(15)}Z" class="shade"/></g></g>`

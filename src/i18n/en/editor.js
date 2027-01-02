@@ -68,6 +68,7 @@ const DYNAMIS_ED_EN = {
     roof_entities: "Solar panels on the roof",
     show_garden: "Garden",
     show_car: "Electric vehicle",
+    home_routine: "My home has a routine",
     light_at_night: "Light only at night",
     show_neighbors: "Lights of the neighbors",
     holidays: "Holidays",
@@ -149,6 +150,7 @@ const DYNAMIS_ED_EN = {
     show_garden: "Trees and grass that change with the season, and bushes.",
     show_car:
       "One that fits your home, with a charging station. A simulation with its own times to leave and to charge. It knows nothing about your real vehicle.",
+    home_routine: "A simulation: each room has light at its own times in the evening and the morning.",
     light_at_night: "Off: the windows have light when power goes to the home.",
     show_neighbors: "A simulation, for a building with more homes. It knows nothing about real neighbors.",
     holidays: "Decorations around the home, with motion or as a still picture.",

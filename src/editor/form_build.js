@@ -147,7 +147,11 @@ class DynamisCardEditorForm {
 
   /** The picture of a choice, drawn with the same code as on the wall display. */
   _pictureHtml(key, name) {
-    const home = (type) => DYNAMIS_HOMES[type].draw("pane on", () => "pane");
+    const home = (type) =>
+      DYNAMIS_HOMES[type].draw(
+        () => "pane on",
+        () => "pane",
+      );
     const [box, html] =
       key === "home_type"
         ? [DYNAMIS_HOME_BOX, home(name)]

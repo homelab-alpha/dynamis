@@ -110,6 +110,8 @@
  *                              have a name, and a sensor of its voltage: `{ entity, name, voltage }`.
  *     show_garden, show_car    A garden, and an electric vehicle that fits the home (false by default). They are only a
  *                              picture, and the vehicle has simulated times.
+ *     home_routine             Each room of the home has its own light in the evening, like the neighbors (false by
+ *                              default). It is a simulation, and takes the place of light_at_night.
  *     light_at_night           Light in the home when it is dark, in place of when power goes to it (false by default).
  *     show_neighbors           A simulation of the lights of the neighbors (false by default).
  *     holidays                 Decorations on holidays: animated (default) | still | off.
@@ -120,7 +122,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.51";
+const DYNAMIS_VERSION = "0.13.0.53";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -399,6 +401,7 @@ const DYNAMIS_DEFAULTS = {
   roof_entities: [],
   show_garden: false,
   show_car: false,
+  home_routine: false,
   light_at_night: false,
   show_neighbors: false,
   holidays: "animated",
@@ -5639,15 +5642,15 @@ function dynamisShadow(x1, y1, x2, y2) {
   return `<ellipse transform="${flat}" rx="${(x2 - x1) * 0.72}" ry="${(y2 - y1) * 0.72}" fill="url(#w-shade)"/>`;
 }
 /**
- * A line of light through two or more places, with round turns. `far` is its length. A line that joins another one has a
- * `branch`: the part up to the end of its last turn.
+ * A line of light through two or more places, with round turns. `far` is its length. A line that joins another one does so
+ * at its first turn: `branch` is the part up to the end of that turn.
  */
 function dynamisLane(points, round) {
   const all = points.map((p) => dynamisIso(...p));
   const far = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
   const text = (p) => p.map((v) => v.toFixed(1)).join(" ");
   const toward = (p, q, by) => p.map((v, k) => v + ((q[k] - v) * by) / far(p, q));
-  let [at, d, long] = [all[0], `M${text(all[0])}`, 0];
+  let [at, d, long, branch] = [all[0], `M${text(all[0])}`, 0, ""];
   for (let i = 1; i < all.length - 1; i += 1) {
     const [b, c] = [all[i], all[i + 1]];
     const turn = Math.min(round, far(at, b) * 0.8, far(b, c) * 0.8);
@@ -5656,9 +5659,28 @@ function dynamisLane(points, round) {
     // The length of the turn is between the straight line and the two sides of the corner.
     long += far(at, from) + (2 * far(from, to) + 2 * turn) / 3;
     at = to;
+    branch = branch || d;
   }
   const end = all[all.length - 1];
-  return { d: `${d}L${text(end)}`, branch: all.length > 2 ? d : "", far: long + far(at, end) };
+  return { d: `${d}L${text(end)}`, branch, far: long + far(at, end) };
+}
+/**
+ * A solar panel that leans to the sun, with its high side at the back. x and y are its place, then come its width, its depth,
+ * and its two heights. A cross says that there is no panel.
+ */
+function dynamisPanel(x, y, wide, deep, high, low, on, none = false) {
+  const at = (a, b) => [x + wide * a, y + deep * b, high + (low - high) * b];
+  const leg = (a) => dynamisWay(at(a, 0), [x + wide * a, y, 0]);
+  const lattice = [1 / 3, 2 / 3].map((k) => dynamisWay(at(k, 0), at(k, 1)) + dynamisWay(at(0, k), at(1, k))).join("");
+  const cross = dynamisWay(at(0.36, 0.35), at(0.64, 0.65)) + dynamisWay(at(0.64, 0.35), at(0.36, 0.65));
+  const room = wide / 14;
+  return (
+    `<g>${dynamisShadow(x + room, y + room, x + wide + room, y + deep + 2 * room)}` +
+    `<path d="${leg(0.1)}${leg(0.9)}" class="leg"/>` +
+    `${dynamisShape([at(0, 0), at(1, 0), at(1, 1), at(0, 1)], on ? "glass on" : "glass")}` +
+    `<path d="${lattice}" class="lattice"/><path d="${dynamisWay(at(0, 1), at(1, 1))}" class="edge"/>` +
+    `${none ? `<path d="${cross}" class="cross"/>` : ""}</g>`
+  );
 }
 /** The dashes of a light: its name, and how far its front is from its back. The white front comes last, on top. */
 const DYNAMIS_COMET = [["pulse tail long", 44], ["pulse tail", 20], ["pulse", 0]]; // prettier-ignore
@@ -5681,6 +5703,8 @@ const dynamisPanelX = (i) => -370 + i * 96;
 const DYNAMIS_PANEL_Y = 272;
 /** The part of the floor that a picture shows without the values next to it: x, y, width, and height. */
 const DYNAMIS_SCENE_SMALL = [38, 24, 1130, 600];
+/** The place of the grid on the floor. */
+const DYNAMIS_GRID_AT = [314, 12];
 /** The point to which the picture gets smaller when the list of the solar power needs room, see `_pictureScale`. */
 const DYNAMIS_SHRINK = [700, 640];
 /** The first row of the panels on the roof, in the list of the solar power. */
@@ -5759,13 +5783,14 @@ class DynamisCardScene {
   _partsHtml(m) {
     const b = this._bypass(m);
     const panels = m.mppt.map((x, i) => this._panelHtml(i, this._flows(x.power), this._noPanel(x, i)));
-    const near = { edge: dynamisIso(66, 200)[0], side: -1, space: DYNAMIS_BYPASS_SPACE, floor: b.micro ? 588 : 585 };
+    const near = { edge: dynamisIso(66, 150)[0], side: -1, space: DYNAMIS_BYPASS_SPACE, floor: 560 };
     // The bypass stands free from the battery and the solar panels, also with something next to it.
     return (
       `<g>${this._towerHtml(m)}</g><g class="lights">${this._towerLights(m)}</g><g>${panels.join("")}</g>` +
-      `<g>${dynamisGrid(this._gridLook(), 292, -10, 1.35, 190, this._gridFlows(m) && this._gridColor(m), b.cut)}</g>` +
-      `<g>${dynamisShadow(66, 174, 106, 206)}${dynamisBlock(66, 170, 0, 102, 200, 46)}` +
-      `${this._socketHtml(b, [84, 200, 24], 1, false)}${this._thingHtml(b, near, [84, 200 + DYNAMIS_PLUG, 24], 1)}</g>`
+      `<g>${dynamisGrid(this._gridLook(), ...DYNAMIS_GRID_AT, 1.35, 190, this._gridFlows(m) && this._gridColor(m), b.cut)}</g>` +
+      `<g>${dynamisShadow(66, 124, 106, 156)}${dynamisBlock(66, 120, 0, 102, 150, 46)}` +
+      `${this._socketHtml(b, [84, 150, 24], 1, false)}` +
+      `${b.micro ? this._microPanel(b, { place: [53, 207, 62, 64, 57, 10], from: [84, 244], up: [84, 180], plug: [84, 150 + DYNAMIS_PLUG, 24] }) : this._lampHtml(b, near, [84, 150 + DYNAMIS_PLUG, 24], 1)}</g>`
     );
   }
 
@@ -5779,15 +5804,17 @@ class DynamisCardScene {
   _lightsHtml(m) {
     const one = (...points) => [{ points }];
     const b = this._bypass(m);
-    const socket = [[84, 56], [84, 171]]; // prettier-ignore
+    const [gx, gy] = DYNAMIS_GRID_AT;
+    const socket = b.micro ? [[84, 121], [84, 56]] : [[84, 56], [84, 121]]; // prettier-ignore
     const sun = this._sunLanes(m, (i) => this._sunLane(i));
     return (
       (sun.length ? this._lightHtml(sun, m.pv, "solar", { pace: "solar" }) : "") +
-      this._lightHtml(one([292, -10], [292, -150], [52, -150], [52, DYNAMIS_FRONT]), m.net.home, this._gridColor(m), {
+      // This line goes around the grid, so that a high mast does not stand in front of it.
+      this._lightHtml(one([gx, gy], [gx, -198], [56, -198], [56, DYNAMIS_FRONT]), m.net.home, this._gridColor(m), {
         pace: "meter",
       }) +
-      this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.net.line, this._lineColor(m), { pace: "home" }) +
-      this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color, { pace: "bypass" })
+      this._lightHtml(one([20, -56], [20, DYNAMIS_FRONT]), m.net.line, this._lineColor(m), { pace: "home" }) +
+      this._lightHtml(one(...socket), b.w, b.color, { pace: "bypass" })
     );
   }
 
@@ -5847,10 +5874,10 @@ class DynamisCardScene {
       const x = dynamisRealPanelX(i) + 14;
       return [[x, -160], [x, -214], [36, -214]]; // prettier-ignore
     }
+    // All inputs come together in front of the row, and go into the battery as one. A line starts below its panel.
     const x = dynamisPanelX(i) + 42;
-    // The last panel stands right in front of the battery.
-    if (x > -100) return [[x, DYNAMIS_PANEL_Y], [x, 56]]; // prettier-ignore
-    return [[x, DYNAMIS_PANEL_Y], [x, 0], [-100, 0]]; // prettier-ignore
+    const end = dynamisPanelX(3) + 42;
+    return [[x, DYNAMIS_PANEL_Y + 50], [x, 140], ...(x < end ? [[end, 140]] : []), [end, 56]]; // prettier-ignore
   }
 
   /** The lines of the solar inputs. Only inputs with power have light, or all of them when their power is not known. */
@@ -5957,26 +5984,9 @@ class DynamisCardScene {
     return p.i ? this._th("pack", { n: p.i }) : this._th("main");
   }
 
-  /** A solar panel that leans to the sun. A cross says that there is no panel. */
+  /** The solar panel of an input. */
   _panelHtml(i, on, none) {
-    const x = dynamisPanelX(i);
-    const y = DYNAMIS_PANEL_Y;
-    const glass = [[x, y, 78], [x + 84, y, 78], [x + 84, y + 86, 14], [x, y + 86, 14]]; // prettier-ignore
-    const across = (a, b) => dynamisWay(a, b);
-    const legs = across([x + 8, y, 74], [x + 8, y, 0]) + across([x + 76, y, 74], [x + 76, y, 0]);
-    const cells =
-      across([x + 28, y, 78], [x + 28, y + 86, 14]) +
-      across([x + 56, y, 78], [x + 56, y + 86, 14]) +
-      across([x, y + 29, 56.4], [x + 84, y + 29, 56.4]) +
-      across([x, y + 57, 35.6], [x + 84, y + 57, 35.6]);
-    const cross =
-      across([x + 30, y + 30, 56], [x + 54, y + 56, 36]) + across([x + 54, y + 30, 56], [x + 30, y + 56, 36]);
-    return (
-      `<g>${dynamisShadow(x + 6, y + 6, x + 90, y + 98)}<path d="${legs}" class="leg"/>` +
-      `${dynamisShape(glass, on ? "glass on" : "glass")}<path d="${cells}" class="lattice"/>` +
-      `<path d="${across([x, y + 86, 14], [x + 84, y + 86, 14])}" class="edge"/>` +
-      `${none ? `<path d="${cross}" class="cross"/>` : ""}</g>`
-    );
+    return dynamisPanel(dynamisPanelX(i), DYNAMIS_PANEL_Y, 84, 86, 78, 14, on, none);
   }
 
   /** What the inverter does with the power between the battery and the grid: the power, and a text. */
@@ -6392,39 +6402,33 @@ class DynamisCardBypass {
   }
 
   /**
-   * What is connected, next to the socket at `from`: a lamp for a device, and a small solar panel for a microinverter.
-   * `size` is 1 in the picture with the large battery. `edge` is the side of the post in the picture, `side` is -1 for the
-   * left and 1 for the right, `space` the distance to the post, and `floor` the height of its middle on the floor.
+   * The solar panel of a microinverter. It looks like the other panels. Its line goes over the floor from `from`, up at `up`,
+   * and into the plug at `plug`. It is there at night too, and not while the bypass is off.
    */
-  _thingHtml(b, { edge, side, space, floor }, from, size) {
+  _microPanel(b, { place, from, up, plug }) {
+    if (!b.used) return "";
+    const lane = [[...from, 0], [...up, 0], [...up, plug[2]], plug]; // prettier-ignore
+    const line = this._lightHtml([{ points: lane }], b.w, b.color, {
+      pace: "bypass",
+      turn: this._config.real_size ? 3 : 9,
+    });
+    return `<g class="thing"><g class="lights">${line}</g>${dynamisPanel(...place, b.flows)}</g>`;
+  }
+
+  /**
+   * A lamp for a device, next to the socket at `from`. `size` is 1 in the picture with the large battery. `edge` is the side
+   * of the post in the picture, `side` is -1 for the left and 1 for the right, `space` the distance to the post, and `floor`
+   * the height of its foot on the floor.
+   */
+  _lampHtml(b, { edge, side, space, floor }, from, size) {
     if (!b.used) return "";
     const s = (v) => v * size;
-    // Half of the width in the picture, and with it the place on the floor.
-    const half = b.micro ? s(48) * DYNAMIS_COS : s(15);
-    const across = (edge + side * (space + half) - 628) / DYNAMIS_COS;
-    const along = (floor - 442) / DYNAMIS_SIN;
-    const [mx, my] = [(along + across) / 2, (along - across) / 2];
-    const [x, y] = b.micro ? [mx - s(23), my - s(25)] : [mx, my];
+    const to = [edge + side * (space + s(15)), floor];
     const [ax, ay] = dynamisIso(...from);
-    const to = b.micro ? dynamisIso(x + s(22), y + s(24)) : dynamisIso(x, y);
     const text = (...v) => v.map((n) => n.toFixed(1)).join(" ");
-    const cable =
-      `<path d="M${text(ax, ay)}Q${text((ax + to[0]) / 2, Math.max(ay, to[1]) + s(14))} ${text(...to)}" class="cable" ` +
-      `style="stroke-width:${(1.2 + 1.2 * size).toFixed(1)}"/>`;
-    if (b.micro) {
-      const [x2, y2] = [x + s(46), y + s(50)];
-      const leg = (at) => dynamisWay([at, y, s(34)], [at, y, 0]);
-      const glass = [[x, y, s(36)], [x2, y, s(36)], [x2, y2, s(6)], [x, y2, s(6)]]; // prettier-ignore
-      const [cx, cy] = [(x + x2) / 2, (y + y2) / 2];
-      const lattice = dynamisWay([cx, y, s(36)], [cx, y2, s(6)]) + dynamisWay([x, cy, s(21)], [x2, cy, s(21)]);
-      return (
-        `<g class="thing thin">${dynamisShadow(x, y, x2 + s(4), y2 + s(6))}` +
-        `<path d="${leg(x + s(5))}${leg(x2 - s(5))}" class="leg"/>${cable}` +
-        `${dynamisShape(glass, b.flows ? "glass on" : "glass")}<path d="${lattice}" class="lattice"/></g>`
-      );
-    }
     return (
-      `<g class="thing">${cable}<g transform="translate(${text(...to)})">` +
+      `<g class="thing"><path d="M${text(ax, ay)}Q${text((ax + to[0]) / 2, Math.max(ay, to[1]) + s(14))} ${text(...to)}" ` +
+      `class="cable" style="stroke-width:${(1.2 + 1.2 * size).toFixed(1)}"/><g transform="translate(${text(...to)})">` +
       `<ellipse rx="${s(24)}" ry="${s(12)}" class="gleam"/><ellipse rx="${s(9)}" ry="${s(4.5)}" class="wheel"/>` +
       `<path d="M0 0V${-s(54)}" class="mast" style="stroke-width:${(1 + 1.6 * size).toFixed(1)}"/>` +
       `<path d="M${-s(8)} ${-s(74)}H${s(8)}L${s(15)} ${-s(52)}H${-s(15)}Z" class="shade"/></g></g>`
@@ -6451,7 +6455,7 @@ class DynamisCardProportion {
   _realLights(m) {
     const b = this._bypass(m);
     const sun = this._sunLanes(m, (i) => this._sunLane(i));
-    const socket = [[46, -214], [88, -214]]; // prettier-ignore
+    const socket = b.micro ? [[88, -214], [46, -214]] : [[46, -214], [88, -214]]; // prettier-ignore
     const one = (...points) => [{ points }];
     return (
       (sun.length ? this._lightHtml(sun, m.pv, "solar", { pace: "solar" }) : "") +
@@ -6459,7 +6463,7 @@ class DynamisCardProportion {
         pace: "meter",
       }) +
       this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.net.line, this._lineColor(m), { pace: "home" }) +
-      this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color, { pace: "bypass" })
+      this._lightHtml(one(...socket), b.w, b.color, { pace: "bypass" })
     );
   }
 
@@ -6484,12 +6488,11 @@ class DynamisCardProportion {
       `<g class="tiny">${dynamisShadow(33, -220, 49, -208)}${modules.reverse().join("")}` +
       `<g>${dynamisBlock(36, -216.4, top, 46, -211.6, top + DYNAMIS_MODULE)}</g></g>` +
       `<g>${dynamisBlock(88, -217, 0, 93, -212, 14)}${this._socketHtml(b, [93, -214.5, 9.4], 0.19, true)}` +
-      `${this._thingHtml(
-        b,
-        { ...at, floor: b.micro ? 413 : 408 },
-        [93 + DYNAMIS_PLUG * 0.19, -214.5, 9.4],
-        b.micro ? 0.55 : 0.36,
-      )}</g>` +
+      `${
+        b.micro
+          ? `<g class="thin">${this._microPanel(b, { place: [124, -228, 27, 32, 25, 3], from: [142, -214.5], up: [106, -214.5], plug: [93 + DYNAMIS_PLUG * 0.19, -214.5, 9.4] })}</g>`
+          : this._lampHtml(b, { ...at, floor: 408 }, [93 + DYNAMIS_PLUG * 0.19, -214.5, 9.4], 0.36)
+      }</g>` +
       `<g>${dynamisGrid(this._gridLook(), ...DYNAMIS_REAL_GRID, this._gridFlows(m) && this._gridColor(m), b.cut)}</g>`
     );
   }
@@ -6564,11 +6567,15 @@ function dynamisRandom(n) {
 
 /** The kinds of a room: the hall, the living room, and a bedroom. A number between them is another room of that kind. */
 const [DYNAMIS_HALL, DYNAMIS_LIVING, DYNAMIS_BED] = [0, 10, 20];
+/** Only the home of the user has a kitchen, and the hall that it shares with its neighbors. That hall always has light. */
+const [DYNAMIS_KITCHEN, DYNAMIS_SHARED] = [30, 40];
+/** The home of the user in the simulation of the lights. The neighbors have a number from 0. */
+const DYNAMIS_MINE = -18;
 
 /**
  * The homes by their name:
- * - `draw(lit, other)` draws the home. `lit` is the class of a window of the user. In a building with more homes, the other
- *   windows get their class from `other(home, room)`.
+ * - `draw(lit, other)` draws the home. A window of the user gets its class from `lit(room)`. In a building with more homes,
+ *   the other windows get theirs from `other(home, room)`.
  * - `floor` is the part of the floor with its shadow; a home on the water has none.
  * - `gift` is a place on the roof.
  * - `roof` has the solar panels: the corners of the `glass`, and on a flat roof the `side` below it.
@@ -6577,6 +6584,7 @@ const [DYNAMIS_HALL, DYNAMIS_LIVING, DYNAMIS_BED] = [0, 10, 20];
 const DYNAMIS_HOMES = (() => {
   const [way, shape, block] = [dynamisWay, dynamisShape, dynamisBlock];
   const [HALL, LIVING, BED] = [DYNAMIS_HALL, DYNAMIS_LIVING, DYNAMIS_BED];
+  const [KITCHEN, SHARED] = [DYNAMIS_KITCHEN, DYNAMIS_SHARED];
   const F = DYNAMIS_FRONT;
   const edge = (...points) => `<path d="${way(...points)}" class="edge"/>`;
   const line = (d) => `<path d="${d}" class="rail"/>`;
@@ -6719,12 +6727,12 @@ const DYNAMIS_HOMES = (() => {
       wire: [[56, F, 138], [56, F, 0], [52, F, 0]], // prettier-ignore
       draw: (lit) =>
         block(-80, -430, 0, 140, F, 74) +
-        pane(-62, 14, 20, 56, lit) +
-        pane(32, 50, 0, 56, lit) +
-        pane(68, 122, 20, 56, lit) +
+        pane(-62, 14, 20, 56, lit(LIVING)) +
+        pane(32, 50, 0, 56, lit(HALL)) +
+        pane(68, 122, 20, 56, lit(KITCHEN)) +
         block(-80, -430, 74, 62, F, 138) +
-        pane(-62, -14, 92, 124, lit) +
-        pane(0, 44, 92, 124, lit),
+        pane(-62, -14, 92, 124, lit(BED)) +
+        pane(0, 44, 92, 124, lit(BED + 1)),
     },
     // One home with a roof, a chimney, and a garage next to it.
     detached: {
@@ -6734,15 +6742,15 @@ const DYNAMIS_HOMES = (() => {
       wire: [[77, F, 80], [77, F, 0], [42, F, 0]], // prettier-ignore
       draw: (lit) =>
         block(-70, -410, 0, 82, F, 80) +
-        sidePane(82, -372, -330, 56, 72, lit) +
+        sidePane(82, -372, -330, 56, 72, lit(BED + 2)) +
         chimney(48, -372, 96, 152) +
         roofAlong(-70, -410, 82, F, 80, 52) +
-        pane(-54, 10, 16, 50, lit) +
-        pane(22, 40, 0, 46, lit) +
-        pane(52, 72, 16, 50, lit) +
-        pane(-54, -26, 60, 74, lit) +
-        pane(-8, 20, 60, 74, lit) +
-        pane(38, 66, 60, 74, lit) +
+        pane(-54, 10, 16, 50, lit(LIVING)) +
+        pane(22, 40, 0, 46, lit(HALL)) +
+        pane(52, 72, 16, 50, lit(KITCHEN)) +
+        pane(-54, -26, 60, 74, lit(BED)) +
+        pane(-8, 20, 60, 74, lit(HALL + 1)) +
+        pane(38, 66, 60, 74, lit(BED + 1)) +
         block(82, -400, 0, 148, -304, 46) +
         pane(92, 138, 0, 34, "pane", -304),
     },
@@ -6754,7 +6762,7 @@ const DYNAMIS_HOMES = (() => {
       wire: [[133, F, 82], [133, F, 0], [52, F, 0]], // prettier-ignore
       draw: (lit, other) => {
         const half = (right) => {
-          const name = (room) => (right ? lit : other(0, room));
+          const name = (room) => (right ? lit(room) : other(0, room));
           const at = (a, b) => (right ? [24 + a, 24 + b] : [24 - b, 24 - a]);
           return (
             pane(...at(8, 26), 0, 46, name(HALL)) +
@@ -6765,7 +6773,7 @@ const DYNAMIS_HOMES = (() => {
         };
         return (
           block(-92, -400, 0, 140, F, 82) +
-          sidePane(140, -366, -322, 24, 56, lit) +
+          sidePane(140, -366, -322, 24, 56, lit(KITCHEN)) +
           chimney(24, -362, 100, 154) +
           roofAlong(-92, -400, 140, F, 82, 50) +
           half(true) +
@@ -6786,7 +6794,7 @@ const DYNAMIS_HOMES = (() => {
         roofAlong(-128, -392, 176, F, 78, 46) +
         [-128, -52, 24, 100]
           .map((x, i) => {
-            const name = (room) => (i === 2 ? lit : other(i, room));
+            const name = (room) => (i === 2 ? lit(room) : other(i, room));
             return (
               pane(x + 6, x + 22, 0, 44, name(HALL)) +
               pane(x + 31, x + 68, 14, 46, name(LIVING)) +
@@ -6809,7 +6817,7 @@ const DYNAMIS_HOMES = (() => {
         const bell = [[0, 0], [0.08, 12], [0.24, 22], [0.32, 36], [0.5, 42]]; // prettier-ignore
         return (
           canalHouse(-58, 1, 104, 32, neck, (room) => other(0, room)) +
-          canalHouse(2, 62, 112, 34, steps, () => lit) +
+          canalHouse(2, 62, 112, 34, steps, lit) +
           canalHouse(63, 122, 92, 30, bell, (room) => other(1, room))
         );
       },
@@ -6822,12 +6830,12 @@ const DYNAMIS_HOMES = (() => {
       wire: [[48, F + 8, 44], [48, F, 40], [48, F, 0], [44, F, 0]], // prettier-ignore
       draw: (lit) =>
         block(-108, -400, 0, 158, F, 44) +
-        sidePane(158, -376, -320, 10, 36, lit) +
-        pane(-96, -40, 8, 37, lit) +
-        pane(-30, 8, 8, 37, lit) +
-        pane(20, 42, 0, 37, lit) +
-        pane(54, 98, 12, 37, lit) +
-        pane(110, 148, 12, 37, lit) +
+        sidePane(158, -376, -320, 10, 36, lit(BED + 1)) +
+        pane(-96, -40, 8, 37, lit(LIVING)) +
+        pane(-30, 8, 8, 37, lit(LIVING)) +
+        pane(20, 42, 0, 37, lit(HALL)) +
+        pane(54, 98, 12, 37, lit(KITCHEN)) +
+        pane(110, 148, 12, 37, lit(BED)) +
         chimney(96, -360, 56, 96) +
         roofHip(-116, -408, 166, F + 8, 44, 34, 62),
     },
@@ -6844,17 +6852,17 @@ const DYNAMIS_HOMES = (() => {
           block(-106, -420, 0, 64, F, 92) +
           roofHip(-112, -426, 70, F + 6, 92, 46, 56) +
           [
-            [12, 42],
-            [56, 82],
+            [12, 42, LIVING, LIVING],
+            [56, 82, BED, BED + 1],
           ]
-            .map(([c, d]) => pane(-94, -62, c, d, lit) + pane(-52, -20, c, d, lit))
+            .map(([c, d, one, two]) => pane(-94, -62, c, d, lit(one)) + pane(-52, -20, c, d, lit(two)))
             .join("") +
-          pane(18, 44, 56, 82, lit) +
-          pane(18, 44, 0, 42, lit) +
+          pane(18, 44, 56, 82, lit(HALL + 1)) +
+          pane(18, 44, 0, 42, lit(HALL)) +
           block(64, -412, 0, 166, -306, 52) +
-          pane(78, 112, 12, 42, lit, -306) +
-          pane(122, 156, 12, 42, lit, -306) +
-          sidePane(166, -384, -334, 12, 42, lit) +
+          pane(78, 112, 12, 42, lit(KITCHEN), -306) +
+          pane(122, 156, 12, 42, lit(KITCHEN), -306) +
+          sidePane(166, -384, -334, 12, 42, lit(BED + 2)) +
           roofHip(64, -418, 172, -300, 52, 34, 46) +
           block(-2, F, 0, 62, -270, 4) +
           block(2, -276, 4, 7, -271, 46) +
@@ -6875,11 +6883,11 @@ const DYNAMIS_HOMES = (() => {
         block(-74, -416, 0, 68, F, 46) +
         chimney(-30, -376, 80, 136) +
         roofAlong(-80, -420, 74, F + 4, 46, 62) +
-        sidePane(74, -368, -340, 60, 76, lit) +
-        pane(-62, -34, 14, 38, lit) +
-        pane(-24, 4, 14, 38, lit) +
-        pane(20, 40, 0, 38, lit) +
-        pane(48, 62, 14, 38, lit) +
+        sidePane(74, -368, -340, 60, 76, lit(BED)) +
+        pane(-62, -34, 14, 38, lit(LIVING)) +
+        pane(-24, 4, 14, 38, lit(LIVING)) +
+        pane(20, 40, 0, 38, lit(HALL)) +
+        pane(48, 62, 14, 38, lit(KITCHEN)) +
         block(92, -424, 0, 176, -306, 54) +
         roofAcross(88, -428, 180, -302, 54, 42) +
         pane(110, 158, 0, 42, "pane", -306) +
@@ -6899,10 +6907,10 @@ const DYNAMIS_HOMES = (() => {
       draw: (lit) =>
         block(-36, -360, 0, 88, -266, 6) +
         block(-22, -352, 6, 68, F, 60) +
-        sidePane(68, -338, -304, 22, 46, lit) +
-        pane(-14, 14, 20, 48, lit) +
-        pane(22, 40, 6, 48, lit) +
-        pane(48, 62, 26, 48, lit) +
+        sidePane(68, -338, -304, 22, 46, lit(BED)) +
+        pane(-14, 14, 20, 48, lit(LIVING)) +
+        pane(22, 40, 6, 48, lit(HALL)) +
+        pane(48, 62, 26, 48, lit(KITCHEN)) +
         chimney(-6, -332, 70, 106) +
         roofAlong(-26, -356, 72, F + 4, 60, 30),
     },
@@ -6926,11 +6934,11 @@ const DYNAMIS_HOMES = (() => {
           block(-104, -396, 0, 132, -292, 16) +
           terrace(-104, 132, -292, 16, 104) +
           block(-72, -388, 16, 104, -306, 62) +
-          sideRow(104, -380, -314, 26, 54, lit, 2) +
-          pane(-62, -14, 26, 54, lit, -306) +
-          pane(-4, 12, 26, 54, lit, -306) +
-          pane(22, 42, 16, 54, lit, -306) +
-          pane(54, 94, 26, 54, lit, -306) +
+          sideRow(104, -380, -314, 26, 54, (i) => lit(BED + i), 2) +
+          pane(-62, -14, 26, 54, lit(LIVING), -306) +
+          pane(-4, 12, 26, 54, lit(HALL + 1), -306) +
+          pane(22, 42, 16, 54, lit(HALL), -306) +
+          pane(54, 94, 26, 54, lit(KITCHEN), -306) +
           block(18, -306, 14, 46, -256, 17)
         ); // prettier-ignore
       },
@@ -6945,7 +6953,7 @@ const DYNAMIS_HOMES = (() => {
         const level = (f) => {
           const z = f * 34;
           // Two homes on each floor. The right one also has the windows in the side.
-          const name = (right, room) => (f === 2 && right ? lit : other(f * 2 + right, room));
+          const name = (right, room) => (f === 2 && right ? lit(room) : other(f * 2 + right, room));
           const front = [[-84, -50], [-40, -6], [58, 84], [90, 112]].map(([a, b], i) =>
             pane(a, b, z + 11, z + 28, name(i > 1 ? 1 : 0, i % 2 ? BED : LIVING)),
           ); // prettier-ignore
@@ -6953,7 +6961,7 @@ const DYNAMIS_HOMES = (() => {
             block(a, F, z + 2, b, F + 9, z + 5) + line(way([a, F + 9, z + 13], [b, F + 9, z + 13]));
           return (
             front.join("") +
-            (f ? pane(20, 38, z + 9, z + 28, lit) : pane(14, 46, 0, 27, lit)) +
+            (f ? pane(20, 38, z + 9, z + 28, lit(SHARED)) : pane(14, 46, 0, 27, lit(SHARED))) +
             (f ? balcony(-88, -2) + balcony(54, 116) : "") +
             sidePane(120, -372, -350, z + 11, z + 28, name(1, BED + 1)) +
             sidePane(120, -334, -312, z + 11, z + 28, name(1, LIVING))
@@ -6971,7 +6979,7 @@ const DYNAMIS_HOMES = (() => {
       draw: (lit, other) =>
         block(-100, -416, 0, 150, F, 40) +
         row(-90, 6, 6, 32, (i) => other(0, i < 2 ? LIVING : BED), 4) +
-        pane(18, 44, 0, 32, lit) +
+        pane(18, 44, 0, 32, lit(SHARED)) +
         row(58, 142, 6, 32, () => other(1, LIVING), 3) +
         sideRow(150, -404, -300, 6, 32, (i) => other(1, i > 1 ? LIVING : BED), 4) +
         block(-100, -416, 40, 150, F, 80) +
@@ -6979,8 +6987,8 @@ const DYNAMIS_HOMES = (() => {
         sideRow(150, -404, -300, 46, 73, (i) => other(3, i > 1 ? LIVING : BED + 1), 4) +
         terrace(-100, 150, F, 80) +
         block(-88, -412, 80, 112, -312, 120) +
-        row(-80, 106, 85, 113, lit, 7, -312) +
-        sideRow(112, -402, -320, 85, 113, lit, 3) +
+        row(-80, 106, 85, 113, (i) => lit(i < 2 ? BED + i : i < 5 ? LIVING : KITCHEN), 7, -312) +
+        sideRow(112, -402, -320, 85, 113, (i) => lit(i > 1 ? KITCHEN : BED + 2), 3) +
         terrace(-88, 112, -312, 120) +
         block(-76, -408, 120, 66, -334, 162) +
         row(-70, 60, 124, 155, (i) => other(4, i < 3 ? LIVING : BED), 5, -334) +
@@ -7007,13 +7015,13 @@ const DYNAMIS_HOMES = (() => {
           block(-62, -394, 0, 94, F, 132) +
           list(5, level) +
           row(-54, 10, 3, 18, (i) => other(0, i < 2 ? LIVING : BED), 3) +
-          pane(16, 44, 0, 18, lit) +
+          pane(16, 44, 0, 18, lit(SHARED)) +
           row(50, 88, 3, 18, () => other(1, LIVING), 2) +
           sideRow(94, -386, -296, 3, 18, (i) => other(2, i < 2 ? LIVING : BED), 4) +
           terrace(-62, 94, F, 132, 106) +
           block(-44, -386, 132, 66, -318, 180) +
-          row(-38, 60, 136, 173, lit, 4, -318) +
-          sideRow(66, -378, -326, 136, 173, lit, 2) +
+          row(-38, 60, 136, 173, (i) => lit(i < 3 ? LIVING : KITCHEN), 4, -318) +
+          sideRow(66, -378, -326, 136, 173, (i) => lit(BED + i), 2) +
           block(-50, -392, 180, 72, -308, 186)
         );
       },
@@ -7088,11 +7096,19 @@ class DynamisCardHomes {
     // Power that only goes on to the battery gives no light.
     const { meter, use, home: grid } = m.net;
     const feeds = [m.home, use, meter !== null && use === null ? grid : 0, this._roofPower()];
-    const lit = (c.light_at_night ? outside.dark && !cut : feeds.some((w) => w > 0 && this._flows(w)))
-      ? "pane on"
-      : "pane";
-    const light = c.show_neighbors && !cut ? this._neighbors(outside.alt) : () => "";
-    const other = (which, room) => ({ on: "pane near", tv: "pane near tv" })[light(which, room)] || "pane";
+    const night = outside.dark && !cut;
+    const all = (c.light_at_night ? night : feeds.some((w) => w > 0 && this._flows(w))) ? "pane on" : "pane";
+    const lights = (c.show_neighbors || c.home_routine) && !cut ? this._routine(outside.alt) : () => "";
+    const look = (which, room) => ({ on: "pane near", tv: "pane near tv" })[lights(which, room)] || "pane";
+    const other = c.show_neighbors ? look : () => "pane";
+    // With `home_routine`, each room has its own light. The hall of a building has light all night.
+    const own = (room) =>
+      room === DYNAMIS_SHARED
+        ? night
+          ? "pane on"
+          : "pane"
+        : { on: "pane on", tv: "pane on tv" }[lights(DYNAMIS_MINE, room)] || "pane";
+    const lit = c.home_routine ? own : () => all;
     const { season } = outside;
     return (
       `<g>${home.floor ? dynamisShadow(...home.floor) : ""}${home.draw(lit, other)}</g>` +
@@ -7140,13 +7156,13 @@ class DynamisCardHomes {
   }
 
   /**
-   * The lights of the neighbors: a simulation that knows nothing about real neighbors. It returns a function that gives
-   * "on", "tv", or an empty text for a home and a room. Each home has its own times to get up, to come home, and to go to
+   * The lights of the neighbors, and with `home_routine` those of the user: a simulation that knows nothing about real
+   * people. It returns a function that gives "on", "tv", or an empty text for a home and a room. Each home has its own times to get up, to come home, and to go to
    * bed, with small changes each day, and some evenings nobody is at home. In some homes, somebody is at home all day, and
    * on a free day in most of them: they have light as soon as it is dark. The lights depend only on the time and the
    * height of the sun, so they do not jump when the card draws again.
    */
-  _neighbors(alt) {
+  _routine(alt) {
     const { hour, minute } = this._parts(new Date());
     // The night belongs to the evening before it, so nobody changes at midnight.
     const evening = this._ymd(new Date(Date.now() - DYNAMIS_DAY_MS / 2));
@@ -7161,8 +7177,14 @@ class DynamisCardHomes {
       // Some people turn the light on earlier than others.
       if (alt > 4 * own(1) - 1 || today(1) < 0.08) return "";
       const kind = Math.floor(room / 10) * 10;
+      // A kitchen has light as often as a bedroom when people get up, and is in between in the evening.
       const chance = (hall, living, bed) =>
-        ({ [DYNAMIS_HALL]: hall, [DYNAMIS_LIVING]: living, [DYNAMIS_BED]: bed })[kind];
+        ({
+          [DYNAMIS_HALL]: hall,
+          [DYNAMIS_LIVING]: living,
+          [DYNAMIS_BED]: bed,
+          [DYNAMIS_KITCHEN]: living > 0.5 ? (living + hall) / 2 : hall,
+        })[kind];
       const up = 1440 + 375 + 100 * own(2) + 20 * today(2);
       const inside = free ? today(6) < 0.75 : own(6) < 0.35 && today(6) < 0.85;
       const back = inside ? 720 : 985 + 110 * own(3) + 40 * today(3);
@@ -12400,6 +12422,7 @@ const DYNAMIS_ED_EN = {
     roof_entities: "Solar panels on the roof",
     show_garden: "Garden",
     show_car: "Electric vehicle",
+    home_routine: "My home has a routine",
     light_at_night: "Light only at night",
     show_neighbors: "Lights of the neighbors",
     holidays: "Holidays",
@@ -12481,6 +12504,7 @@ const DYNAMIS_ED_EN = {
     show_garden: "Trees and grass that change with the season, and bushes.",
     show_car:
       "One that fits your home, with a charging station. A simulation with its own times to leave and to charge. It knows nothing about your real vehicle.",
+    home_routine: "A simulation: each room has light at its own times in the evening and the morning.",
     light_at_night: "Off: the windows have light when power goes to the home.",
     show_neighbors: "A simulation, for a building with more homes. It knows nothing about real neighbors.",
     holidays: "Decorations around the home, with motion or as a still picture.",
@@ -12736,6 +12760,7 @@ const DYNAMIS_ED_NL = {
     roof_entities: "Zonnepanelen op het dak",
     show_garden: "Tuin",
     show_car: "Elektrisch voertuig",
+    home_routine: "Mijn woning heeft een routine",
     light_at_night: "Alleen licht als het donker is",
     show_neighbors: "Lampen van de buren",
     holidays: "Feestdagen",
@@ -12816,6 +12841,7 @@ const DYNAMIS_ED_NL = {
     show_garden: "Bomen en gras die veranderen met het seizoen, en struiken.",
     show_car:
       "Passend bij je woning, met een laadpaal. Een simulatie met eigen tijden om te rijden en te laden. Weet niets van je echte voertuig.",
+    home_routine: "Een simulatie: elke kamer heeft 's avonds en 's ochtends licht op eigen tijden.",
     light_at_night: "Uit: de ramen zijn verlicht als er vermogen naar huis gaat.",
     show_neighbors: "Een simulatie, voor een gebouw met meer woningen. Weet niets van echte buren.",
     holidays: "Versiering rond de woning, bewegend of als stil beeld.",
@@ -13238,7 +13264,9 @@ const DYNAMIS_PAGES = [
       {
         id: "lights",
         rows: [
-          { k: "light_at_night", t: "bool" },
+          { k: "home_routine", t: "bool" },
+          // A routine only has light in the dark.
+          { k: "light_at_night", t: "bool", dep: "home_routine", is: ["false"], apart: true },
           // Only a building with more homes has neighbors.
           { k: "show_neighbors", t: "bool", dep: "home_type", is: DYNAMIS_SHARED_HOMES, apart: true },
         ],
@@ -13752,7 +13780,11 @@ class DynamisCardEditorForm {
 
   /** The picture of a choice, drawn with the same code as on the wall display. */
   _pictureHtml(key, name) {
-    const home = (type) => DYNAMIS_HOMES[type].draw("pane on", () => "pane");
+    const home = (type) =>
+      DYNAMIS_HOMES[type].draw(
+        () => "pane on",
+        () => "pane",
+      );
     const [box, html] =
       key === "home_type"
         ? [DYNAMIS_HOME_BOX, home(name)]

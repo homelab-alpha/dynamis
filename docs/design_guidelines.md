@@ -237,6 +237,9 @@ The street shows the charge of today, with a house for each hour.
   with more power, and gray without power. The direction is also there in words.
   Lines that come together are one line with one thickness, and their lights
   move in step.
+- A line has as few turns as possible, and no part of the picture stands in
+  front of it. The solar inputs come together next to their panels and go into
+  the battery as one line, and the line of the grid goes around the mast.
 - The color of a line says where the power comes from: `solar` from the panels,
   `grid` from the grid, and `home` from the battery. Power of the sun that goes
   back to the grid is `green`. The line from the battery to the home is `solar`
@@ -259,8 +262,12 @@ The street shows the charge of today, with a house for each hour.
 - With `real_size`, everything is in proportion to the home, where 23 is a
   meter. The battery is then too small for text, so its values stand in a list
   with a line to it.
-- Next to a post, such as the bypass or the charger, the space to what it is
-  connected to is the same in every picture.
+- Next to a post, such as the bypass or the charger, the space to a lamp or a
+  vehicle is the same in every picture. The panel of a microinverter looks like
+  the other panels, and its line goes into a plug.
+- The lights of the neighbors and the routine of the home depend only on the
+  time, so they do not change when the card draws again. Every window belongs to
+  a room, and all windows of a room change together.
 - Off is dim, without a word. `orange` is only for a value above a limit, and
   for the cross on the grid during a power cut.
 - Everything scales with the width and the height of the screen, and fits in it

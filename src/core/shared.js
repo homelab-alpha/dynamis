@@ -81,6 +81,7 @@ const DYNAMIS_DEFAULTS = {
   roof_entities: [],
   show_garden: false,
   show_car: false,
+  home_routine: false,
   light_at_night: false,
   show_neighbors: false,
   holidays: "animated",

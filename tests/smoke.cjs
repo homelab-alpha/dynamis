@@ -4184,7 +4184,7 @@ async function testScene() {
       [
         "a microinverter",
         { ...MICRO, bypass_power: -640 },
-        { text: "Bypass 640 W Microinverter", thing: "panel", glass: true, beams: "solar,grid,grid,solar,green" },
+        { text: "Bypass 640 W Microinverter", thing: "panel", glass: true, beams: "solar,grid,grid,solar,solar,green" },
       ],
       ["a microinverter at night", MICRO, { text: "Bypass 0 W Microinverter", plug: 1, thing: "panel", glass: false }],
       [
@@ -4321,7 +4321,9 @@ async function testScene() {
       await page.waitForTimeout(60);
       spaces.push(Math.round(await gap(".thing :is(.glass,.shade)", ".socket .plate")));
     }
-  check("the socket has the same space next to it", Math.min(...spaces) >= 20, spaces.join());
+  const [lamp, panel, smallLamp, smallPanel] = spaces;
+  check("a lamp has the same space in every picture", Math.min(lamp, smallLamp) >= 20, spaces.join());
+  check("a panel does not stand in front of the socket", Math.min(panel, smallPanel) >= 5, spaces.join());
   await setStates(page, rest);
   // The vehicles: each home has its own, next to its charger.
   const homes = await page.evaluate(() => window.eval("Object.keys(DYNAMIS_HOMES)"));
@@ -4613,6 +4615,32 @@ async function testHomes() {
   await page.clock.setFixedTime(new Date("2026-10-09T13:00:00+02:00"));
   await set({ light_at_night: true });
   check("and not by day", (await count(page, ".pane.on")) === 0);
+  // The routine of the user: each room has its own light, and no room has light by day or without the grid.
+  const routine = async (time, home_type, more = {}) => {
+    await page.clock.setFixedTime(new Date(time));
+    await set({ home_type, home_routine: true, ...more });
+    const which = await page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".pane")].map((e) => (e.classList.contains("on") ? 1 : 0)).join(""),
+    );
+    return [await count(page, ".pane.on"), await count(page, ".pane.on.tv"), which];
+  };
+  for (const home_type of names) {
+    const [noon] = await routine("2026-10-09T13:00:00+02:00", home_type);
+    const evening = [];
+    for (const t of ["19:30", "20:20", "21:10", "22:00", "23:20"])
+      evening.push((await routine(`2026-10-09T${t}:00+02:00`, home_type))[2]);
+    const rooms = new Set(evening);
+    check(
+      `${home_type}: with a routine the rooms have their own light, and none by day`,
+      noon === 0 && evening.every((w) => w.includes("1") && w.includes("0")) && rooms.size > 1,
+      `${noon} / ${evening.join(" ")}`,
+    );
+  }
+  check("somebody watches television", (await routine("2026-10-09T21:10:00+02:00", "modern"))[1] === 1);
+  const asleep = await routine("2026-10-10T03:30:00+02:00", "detached", { light_at_night: true });
+  check("everybody sleeps at night, also with light_at_night", asleep[0] <= 1, asleep.join());
+  const hall = await routine("2026-10-10T03:30:00+02:00", "penthouse");
+  check("the hall of a building has light all night", hall[0] >= 1, hall.join());
   // The neighbors: dark by day and late at night, and the same picture for the same time.
   const tower = { home_type: "penthouse", show_neighbors: true };
   const lights = async (time) => {

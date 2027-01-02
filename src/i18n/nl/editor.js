@@ -68,6 +68,7 @@ const DYNAMIS_ED_NL = {
     roof_entities: "Zonnepanelen op het dak",
     show_garden: "Tuin",
     show_car: "Elektrisch voertuig",
+    home_routine: "Mijn woning heeft een routine",
     light_at_night: "Alleen licht als het donker is",
     show_neighbors: "Lampen van de buren",
     holidays: "Feestdagen",
@@ -148,6 +149,7 @@ const DYNAMIS_ED_NL = {
     show_garden: "Bomen en gras die veranderen met het seizoen, en struiken.",
     show_car:
       "Passend bij je woning, met een laadpaal. Een simulatie met eigen tijden om te rijden en te laden. Weet niets van je echte voertuig.",
+    home_routine: "Een simulatie: elke kamer heeft 's avonds en 's ochtends licht op eigen tijden.",
     light_at_night: "Uit: de ramen zijn verlicht als er vermogen naar huis gaat.",
     show_neighbors: "Een simulatie, voor een gebouw met meer woningen. Weet niets van echte buren.",
     holidays: "Versiering rond de woning, bewegend of als stil beeld.",

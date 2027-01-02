@@ -105,6 +105,8 @@
  *                              have a name, and a sensor of its voltage: `{ entity, name, voltage }`.
  *     show_garden, show_car    A garden, and an electric vehicle that fits the home (false by default). They are only a
  *                              picture, and the vehicle has simulated times.
+ *     home_routine             Each room of the home has its own light in the evening, like the neighbors (false by
+ *                              default). It is a simulation, and takes the place of light_at_night.
  *     light_at_night           Light in the home when it is dark, in place of when power goes to it (false by default).
  *     show_neighbors           A simulation of the lights of the neighbors (false by default).
  *     holidays                 Decorations on holidays: animated (default) | still | off.
@@ -115,7 +117,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.51";
+const DYNAMIS_VERSION = "0.13.0.53";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */

@@ -15,7 +15,7 @@ class DynamisCardProportion {
   _realLights(m) {
     const b = this._bypass(m);
     const sun = this._sunLanes(m, (i) => this._sunLane(i));
-    const socket = [[46, -214], [88, -214]]; // prettier-ignore
+    const socket = b.micro ? [[88, -214], [46, -214]] : [[46, -214], [88, -214]]; // prettier-ignore
     const one = (...points) => [{ points }];
     return (
       (sun.length ? this._lightHtml(sun, m.pv, "solar", { pace: "solar" }) : "") +
@@ -23,7 +23,7 @@ class DynamisCardProportion {
         pace: "meter",
       }) +
       this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.net.line, this._lineColor(m), { pace: "home" }) +
-      this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color, { pace: "bypass" })
+      this._lightHtml(one(...socket), b.w, b.color, { pace: "bypass" })
     );
   }
 
@@ -48,12 +48,11 @@ class DynamisCardProportion {
       `<g class="tiny">${dynamisShadow(33, -220, 49, -208)}${modules.reverse().join("")}` +
       `<g>${dynamisBlock(36, -216.4, top, 46, -211.6, top + DYNAMIS_MODULE)}</g></g>` +
       `<g>${dynamisBlock(88, -217, 0, 93, -212, 14)}${this._socketHtml(b, [93, -214.5, 9.4], 0.19, true)}` +
-      `${this._thingHtml(
-        b,
-        { ...at, floor: b.micro ? 413 : 408 },
-        [93 + DYNAMIS_PLUG * 0.19, -214.5, 9.4],
-        b.micro ? 0.55 : 0.36,
-      )}</g>` +
+      `${
+        b.micro
+          ? `<g class="thin">${this._microPanel(b, { place: [124, -228, 27, 32, 25, 3], from: [142, -214.5], up: [106, -214.5], plug: [93 + DYNAMIS_PLUG * 0.19, -214.5, 9.4] })}</g>`
+          : this._lampHtml(b, { ...at, floor: 408 }, [93 + DYNAMIS_PLUG * 0.19, -214.5, 9.4], 0.36)
+      }</g>` +
       `<g>${dynamisGrid(this._gridLook(), ...DYNAMIS_REAL_GRID, this._gridFlows(m) && this._gridColor(m), b.cut)}</g>`
     );
   }

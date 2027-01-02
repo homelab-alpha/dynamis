@@ -239,8 +239,9 @@ The street shows the charge of today, with a house for each hour.
   move in step.
 - The color of a line says where the power comes from: `solar` from the panels,
   `grid` from the grid, and `home` from the battery. Power of the sun that goes
-  back to the grid is `green`. With more than one source, the largest one
-  counts: so with a full battery, the line to the home is `solar`.
+  back to the grid is `green`. The power of the solar inputs that runs through a
+  full battery to the home stays `solar`. Below 100%, the battery stores it, and
+  what it gives is its own.
 - A line on the side of the battery runs down to the packs while they charge,
   and up while they discharge. The power of the roof runs over the wall to the
   home, beside the windows.

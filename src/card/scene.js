@@ -194,13 +194,14 @@ class DynamisCardScene {
 
   /**
    * The color of a line says where its power comes from. Between the battery and the home it is that of the battery. It is that
-   * of the sun while the solar inputs give more than the battery itself, such as with a full battery. While the battery
-   * charges over the home, it is that of the sun or the grid.
+   * of the sun with a full battery: below 100 %, the battery stores the power of its solar inputs, and what it gives is its
+   * own. While the battery charges over the home, it is that of the sun or the grid.
    */
   _lineColor(m) {
     const { line, sun } = m.net;
     if (line < 0) return sun ? "solar" : "grid";
-    return this._flows(m.pv) && m.pv > (m.discharge || 0) ? "solar" : "home";
+    const passes = m.soc !== null && m.soc >= 100 && this._flows(m.pv) && m.pv > (m.discharge || 0);
+    return passes ? "solar" : "home";
   }
 
   /**

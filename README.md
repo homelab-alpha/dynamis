@@ -730,10 +730,12 @@ goes through your home, in this order:
 - **From the grid:** to your home, and then to the battery.
 
 So with a full battery, your home gets its power first, and the rest goes on to
-the grid. Only when the solar inputs give less than 50 W, a full battery keeps
-that power for itself. The value at the grid is that of the meter: **From grid**
-or **To grid**. Below the AC output stands what your home uses.
+the grid. The value at the grid is that of the meter: **From grid** or **To
+grid**. Below the AC output stands what your home uses.
 
+- The solar inputs are connected to the battery itself. Below 100%, the battery
+  stores their power. At 100%, their power goes to your home, and what is left
+  to the grid. Less than 50 W stays in the battery.
 - Dynamis calculates what your home uses from the meter, the AC input and output
   of the battery, and the sensors of `roof_entities`. With solar panels that
   have no such sensor, the value is too low, or it does not show.

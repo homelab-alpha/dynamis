@@ -117,7 +117,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.44";
+const DYNAMIS_VERSION = "0.13.0.45";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -5791,13 +5791,14 @@ class DynamisCardScene {
 
   /**
    * The color of a line says where its power comes from. Between the battery and the home it is that of the battery. It is that
-   * of the sun while the solar inputs give more than the battery itself, such as with a full battery. While the battery
-   * charges over the home, it is that of the sun or the grid.
+   * of the sun with a full battery: below 100 %, the battery stores the power of its solar inputs, and what it gives is its
+   * own. While the battery charges over the home, it is that of the sun or the grid.
    */
   _lineColor(m) {
     const { line, sun } = m.net;
     if (line < 0) return sun ? "solar" : "grid";
-    return this._flows(m.pv) && m.pv > (m.discharge || 0) ? "solar" : "home";
+    const passes = m.soc !== null && m.soc >= 100 && this._flows(m.pv) && m.pv > (m.discharge || 0);
+    return passes ? "solar" : "home";
   }
 
   /**

@@ -2643,16 +2643,16 @@ async function testNet() {
       "Grid 8 W;Home 376 W;home +home",
     ],
     [
-      "the battery helps the sun",
+      "a full battery helps the sun",
       {},
-      { ...sun, battery_power: 100, ac_output: 480, p1_meter_power: 0 },
+      { ...full, ...sun, battery_power: 100, ac_output: 480, p1_meter_power: 0 },
       "Grid 0 W;Home 480 W;home +solar",
     ],
     [
-      "the sun helps the battery",
+      "a battery that is not full",
       {},
-      { ...sun, pv_output: 90, battery_power: 420, ac_output: 480, p1_meter_power: 0 },
-      "Grid 0 W;Home 480 W;home +home",
+      { ...sun, battery_power: -300, ac_output: 80, p1_meter_power: 200 },
+      "From grid 200 W;Home 280 W;home +home;meter +grid",
     ],
     [
       "the battery feeds the grid",

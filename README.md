@@ -660,9 +660,13 @@ place of the views, the card then shows the battery in three dimensions:
 
 - the main unit and the packs as a tower with their charge, and around it the
   solar panels, the home, the grid, and the bypass, each with its values;
-- light that runs over the floor in the direction of the power. The line is
-  thicker with more power, and gray without power. The solar inputs come
-  together in one line;
+- light that runs in the direction of the power. With more power the line is
+  thicker and the light runs faster, and without power the line is gray. The
+  solar inputs come together in one line;
+- a line on the side of the battery, between the inverter and the packs. The
+  light runs down while the packs charge, and up while they discharge;
+- with a smart meter, the power that your home takes from the grid or gives back
+  to it, and what your home uses, see [Smart Meter](#smart-meter);
 - the charge, the time at which the battery is full or at its reserve, and the
   warnings of the battery;
 - six values with their line of today, and the clock with the date. The voltage
@@ -714,6 +718,42 @@ reads the events every minute, so the picture can change a minute later.
 The AC output of the battery also counts a device on the bypass. So **To home**
 on the Dashboard is the AC output without that device, and the device has a part
 of its own while it takes power.
+
+#### Smart Meter
+
+Is a smart meter (P1 meter) connected to the battery in the app of Indevolt? The
+wall display then also shows the power between your home and the grid. All power
+goes through your home, in this order:
+
+- **From the sun:** to your home, then to the battery, and only what is left to
+  the grid.
+- **From the grid:** to your home, and then to the battery.
+
+So with a full battery, your home gets its power first, and the rest goes on to
+the grid. The value at the grid is that of the meter: **From grid** or **To
+grid**. Below the AC output stands what your home uses.
+
+- The power of the solar inputs goes to your home first, then to the battery,
+  and to the grid when the battery is full. A full battery keeps less than 50 W
+  for itself.
+- Does your battery do it the other way around? Set `solar_first: battery`, or
+  choose **Battery** in the visual editor. Below 100%, the battery then stores
+  the power of its solar inputs, and only a full battery gives it to your home.
+  The card only shows what your battery does, and changes nothing in it.
+- Dynamis calculates what your home uses from the meter, the AC input and output
+  of the battery, and the sensors of `roof_entities`. With solar panels that
+  have no such sensor, the value is too low, or it does not show.
+- The color of a line says where the power comes from: yellow from the sun,
+  purple from the grid, and blue from the battery. Power of the sun that goes
+  back to the grid is green. The line from the battery to your home is yellow
+  while the sun gives more than the battery itself. When the battery takes power
+  from the sun and from the grid, its line has the color of the largest part.
+- Below 25 W the grid has no light and no direction, because the meter always
+  moves a little around 0.
+- A positive value of **P1 Meter Power** is power from the grid, and a negative
+  value is power to the grid. The documentation of Indevolt does not say this.
+- Without a meter, the picture shows only the power that the battery takes and
+  gives. What your home takes from the grid is then not known.
 
 #### Grid
 
@@ -772,6 +812,9 @@ your own with `name`. In the picture a name has at most 15 letters, and without
 a name it has a number. With `voltage`, the row also shows the voltage of the
 panels, from a sensor in mV, V, or kV. More than four inverters have one row
 together, without a voltage.
+
+In the picture, the power runs from the panels over the wall to your home. Where
+it goes from there, you see with a [smart meter](#smart-meter).
 
 Only the wall display counts this power. It does not go through the battery, so
 the Dashboard and the traces do not have it.
@@ -886,6 +929,7 @@ how many options of a page you changed, and **Reset this page** sets them back.
 | `show_panel_angle`          | `false`                | The best angle of the solar panels in each season, below the solar inputs                                  |
 | `panel_direction`           | `south`                | The side to which the panels look: `south`, `southeast_southwest`, `east_west`, or `custom`                |
 | `panel_azimuth`             | `180`                  | That side in degrees, with `custom`: `0` is north, `90` east, `180` south, and `270` west                  |
+| `solar_first`               | `home`                 | Where the power of the solar inputs goes first: `home` or `battery`, see [Smart Meter](#smart-meter)       |
 | `traces`                    | `auto`                 | The charts of the traces: `auto` (all but the reactive power), `all`, or a list, see [Traces](#traces)     |
 | `show_checkboxes`           | `false`                | A checkbox for each chart in the list next to the charts                                                   |
 | `period`                    | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                                    |

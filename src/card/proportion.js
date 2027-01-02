@@ -14,14 +14,16 @@ class DynamisCardProportion {
   /** The light on the floor. */
   _realLights(m) {
     const b = this._bypass(m);
-    const sun = this._sunLanes(m, (i) => [[dynamisRealPanelX(i) + 14, -160], [dynamisRealPanelX(i) + 14, -214], [36, -214]]); // prettier-ignore
+    const sun = this._sunLanes(m, (i) => this._sunLane(i));
     const socket = [[46, -214], [88, -214]]; // prettier-ignore
     const one = (...points) => [{ points }];
     return (
-      (sun.length ? this._lightHtml(sun, m.pv, "solar") : "") +
-      this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.home, "home") +
-      this._lightHtml(one([41, -70], [41, -211]), m.acIn, "grid") +
-      this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color)
+      (sun.length ? this._lightHtml(sun, m.pv, "solar", { pace: "solar" }) : "") +
+      this._lightHtml(one([48, -72], [66, -72], [66, DYNAMIS_FRONT]), m.net.home, this._gridColor(m), {
+        pace: "meter",
+      }) +
+      this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.net.line, this._lineColor(m), { pace: "home" }) +
+      this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color, { pace: "bypass" })
     );
   }
 
@@ -52,7 +54,7 @@ class DynamisCardProportion {
         [93 + DYNAMIS_PLUG * 0.19, -214.5, 9.4],
         b.micro ? 0.55 : 0.36,
       )}</g>` +
-      `<g>${dynamisGrid(this._gridLook(), ...DYNAMIS_REAL_GRID, this._flows(m.acIn), b.cut)}</g>`
+      `<g>${dynamisGrid(this._gridLook(), ...DYNAMIS_REAL_GRID, this._gridFlows(m) && this._gridColor(m), b.cut)}</g>`
     );
   }
 

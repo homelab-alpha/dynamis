@@ -27,6 +27,8 @@ class DynamisCard extends HTMLElement {
     // The hours of today, and the last question for them.
     this._now24 = null;
     this._askedToday = "";
+    // The pace of each flow on the wall display, and how far its light is, see `_moveLight`.
+    this._paces = {};
     // Whether Home Assistant still has short steps for a day or a week.
     this._fine = new Map();
     this._probing = "";
@@ -105,6 +107,7 @@ class DynamisCard extends HTMLElement {
     oneOf("calendar_value", Object.keys(DYNAMIS_CALENDAR));
     oneOf("packs", DYNAMIS_PACKS);
     oneOf("panel_direction", DYNAMIS_DIRECTIONS);
+    oneOf("solar_first", DYNAMIS_FIRST);
     oneOf("home_type", Object.keys(DYNAMIS_HOMES));
     oneOf("grid_type", DYNAMIS_GRIDS_NEAR);
     oneOf("grid_type_real_size", Object.keys(DYNAMIS_GRIDS));

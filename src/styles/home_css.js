@@ -17,7 +17,7 @@ const DYNAMIS_CSS_HOME = `
 .scene .mast{stroke:var(--w-mast);stroke-width:2;stroke-linecap:round}.scene .mast.fine{stroke-width:1;stroke-opacity:.8}
 .scene .wire{stroke:var(--w-mast);stroke-width:.8}.scene .behind{opacity:.5}.behind .mast{stroke-width:1.5}.behind .mast.fine{stroke-width:.7}
 .scene .tube{fill:var(--w-tube)}.scene .tube.dark{fill:var(--w-tube-dark)}
-.scene .base{fill:var(--w-groove);opacity:.6}.scene .base.on{fill:var(--grid);opacity:.45}
+.scene .base{fill:var(--w-groove);opacity:.6}.scene .base.on{fill:var(--c);opacity:.45}
 .scene .door{fill:var(--w-door);stroke:var(--w-door-edge);stroke-width:.8}.scene .slats{stroke:var(--w-slats);stroke-width:1.3}
 .scene .sign{fill:#ffd60a;stroke:#1c1c1e;stroke-width:.7}.scene .bolt{fill:#1c1c1e}
 .scene .shadow{fill:#000;opacity:.3}.scene .dim{fill:#000;fill-opacity:.2}

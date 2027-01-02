@@ -25,21 +25,39 @@ function dynamisShadow(x1, y1, x2, y2) {
   return `<ellipse transform="${flat}" rx="${(x2 - x1) * 0.72}" ry="${(y2 - y1) * 0.72}" fill="url(#w-shade)"/>`;
 }
 /**
- * A line over the floor through two or three points, with a round turn. `far` is its length up to the end. A line that
- * joins another one has a `branch`: the part up to the end of its turn.
+ * A line of light through two or more places, with round turns. `far` is its length. A line that joins another one has a
+ * `branch`: the part up to the end of its last turn.
  */
 function dynamisLane(points, round) {
-  const [a, b, c] = points.map(([x, y]) => dynamisIso(x, y));
+  const all = points.map((p) => dynamisIso(...p));
   const far = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
   const text = (p) => p.map((v) => v.toFixed(1)).join(" ");
-  if (!c) return { d: `M${text(a)}L${text(b)}`, far: far(a, b) };
-  const turn = Math.min(round, far(a, b) * 0.8, far(b, c) * 0.8);
-  const toward = (p, q) => p.map((v, k) => v + ((q[k] - v) * turn) / far(p, q));
-  const [from, to] = [toward(b, a), toward(b, c)];
-  const branch = `M${text(a)}L${text(from)}Q${text(b)} ${text(to)}`;
-  // The length of the turn is between the straight line and the two sides of the corner.
-  const curve = (2 * far(from, to) + 2 * turn) / 3;
-  return { d: `${branch}L${text(c)}`, branch, far: far(a, from) + curve + far(to, c) };
+  const toward = (p, q, by) => p.map((v, k) => v + ((q[k] - v) * by) / far(p, q));
+  let [at, d, long] = [all[0], `M${text(all[0])}`, 0];
+  for (let i = 1; i < all.length - 1; i += 1) {
+    const [b, c] = [all[i], all[i + 1]];
+    const turn = Math.min(round, far(at, b) * 0.8, far(b, c) * 0.8);
+    const [from, to] = [toward(b, at, turn), toward(b, c, turn)];
+    d += `L${text(from)}Q${text(b)} ${text(to)}`;
+    // The length of the turn is between the straight line and the two sides of the corner.
+    long += far(at, from) + (2 * far(from, to) + 2 * turn) / 3;
+    at = to;
+  }
+  const end = all[all.length - 1];
+  return { d: `${d}L${text(end)}`, branch: all.length > 2 ? d : "", far: long + far(at, end) };
+}
+/** The dashes of a light: its name, and how far its front is from its back. The white front comes last, on top. */
+const DYNAMIS_COMET = [["pulse tail long", 44], ["pulse tail", 20], ["pulse", 0]]; // prettier-ignore
+/**
+ * The pace of the light. One round of its animation takes 2.4 seconds at a rate of 1, which is 67 px in a second. All lights
+ * take a step at the same moment, 30 times in a second: then the tablet of a wall display draws the picture half as often.
+ */
+const DYNAMIS_PACE = { slow: 0.55, fast: 1.8, watt: 2400, round: 2400, step: 100 / 3 };
+/** The number of steps in a round: with more power there are fewer, so the light runs faster. */
+function dynamisSteps(watt) {
+  const { slow, fast, watt: full, round, step } = DYNAMIS_PACE;
+  const part = Math.sqrt(Math.min(1, Math.abs(watt) / full));
+  return Math.round(round / step / (slow + (fast - slow) * part));
 }
 /** The line y of the front of the home. */
 const DYNAMIS_FRONT = -288;
@@ -124,8 +142,8 @@ class DynamisCardScene {
     const near = { edge: dynamisIso(52, 235)[0], side: -1, space: DYNAMIS_BYPASS_SPACE, floor: b.micro ? 595 : 592 };
     // The bypass stands free from the battery and the solar panels, also with something next to it.
     return (
-      `<g>${this._towerHtml(m)}</g><g>${panels.join("")}</g>` +
-      `<g>${dynamisGrid(this._gridLook(), 292, -10, 1.35, 190, this._flows(m.acIn), b.cut)}</g>` +
+      `<g>${this._towerHtml(m)}</g><g class="lights">${this._towerLights(m)}</g><g>${panels.join("")}</g>` +
+      `<g>${dynamisGrid(this._gridLook(), 292, -10, 1.35, 190, this._gridFlows(m) && this._gridColor(m), b.cut)}</g>` +
       `<g>${dynamisShadow(52, 209, 92, 241)}${dynamisBlock(52, 205, 0, 88, 235, 46)}` +
       `${this._socketHtml(b, [70, 235, 24], 1, false)}${this._thingHtml(b, near, [70, 235 + DYNAMIS_PLUG, 24], 1)}</g>`
     );
@@ -139,17 +157,78 @@ class DynamisCardScene {
 
   /** The light on the floor, from the source of the power to where it goes. */
   _lightsHtml(m) {
-    const x0 = (i) => dynamisPanelX(i) + 42;
     const one = (...points) => [{ points }];
     const b = this._bypass(m);
     const socket = [[70, 56], [70, 206]]; // prettier-ignore
-    const sun = this._sunLanes(m, (i) => [[x0(i), 128], [x0(i), 0], [-100, 0]]); // prettier-ignore
+    const sun = this._sunLanes(m, (i) => this._sunLane(i));
     return (
-      (sun.length ? this._lightHtml(sun, m.pv, "solar") : "") +
-      this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.home, "home") +
-      this._lightHtml(one([292, -10], [100, -10]), m.acIn, "grid") +
-      this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color)
+      (sun.length ? this._lightHtml(sun, m.pv, "solar", { pace: "solar" }) : "") +
+      this._lightHtml(one([292, -10], [292, -150], [52, -150], [52, DYNAMIS_FRONT]), m.net.home, this._gridColor(m), {
+        pace: "meter",
+      }) +
+      this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.net.line, this._lineColor(m), { pace: "home" }) +
+      this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color, { pace: "bypass" })
     );
+  }
+
+  /**
+   * The light on the side of the battery, between the inverter and the packs. It runs down while they charge, and up while they
+   * discharge.
+   */
+  _towerLights(m) {
+    const count = m.packs.length;
+    const each = Math.min(54, 250 / count);
+    const inverter = count * each + 28;
+    const packs = m.packs.map((_, i) => [100, 4, (i + 0.5) * each - 1]);
+    const dots = [...packs, [100, 4, inverter]].map((p) => {
+      const [x, y] = dynamisIso(...p);
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" class="port"/>`;
+    });
+    return (
+      this._lightHtml([{ points: [[100, 4, inverter], packs[0]] }], ...this._packFlow(m), {
+        pace: "battery",
+        size: 0.8,
+      }) + `<g>${dots.join("")}</g>`
+    );
+  }
+
+  /**
+   * The color of a line says where its power comes from. Between the battery and the home it is that of the sun while the solar
+   * inputs give more than the battery itself, and otherwise that of the battery. With `solar_first: battery`, the battery
+   * stores the power of its solar inputs below 100 %, so then only a full battery lets it through. While the battery charges
+   * over the home, the line has the color of the sun or the grid.
+   */
+  _lineColor(m) {
+    const { line, sun } = m.net;
+    if (line < 0) return sun ? "solar" : "grid";
+    const passes = this._config.solar_first === "home" || (m.soc !== null && m.soc >= 100);
+    return passes && this._flows(m.pv) && m.pv > (m.discharge || 0) ? "solar" : "home";
+  }
+
+  /**
+   * The color of the grid. Power of the sun that goes back to it is green. Without sun, what goes back is the power of the
+   * battery, and has its color.
+   */
+  _gridColor(m) {
+    if (m.net.home >= 0) return "grid";
+    const sun = this._flows(m.pv) || this._flows(this._roofPower());
+    return m.state === "discharging" && !sun ? "home" : "green";
+  }
+
+  /** The power between the inverter and the packs, with its color. It is negative while the packs discharge. */
+  _packFlow(m) {
+    const way = { charging: 1, discharging: -1 }[m.state] || 0;
+    return [(m.power || 0) * way, way < 0 ? "home" : "green"];
+  }
+
+  /** The way of a solar input to the battery. */
+  _sunLane(i) {
+    if (this._config.real_size) {
+      const x = dynamisRealPanelX(i) + 14;
+      return [[x, -160], [x, -214], [36, -214]]; // prettier-ignore
+    }
+    const x = dynamisPanelX(i) + 42;
+    return [[x, 128], [x, 0], [-100, 0]]; // prettier-ignore
   }
 
   /** The lines of the solar inputs. Only inputs with power have light, or all of them when their power is not known. */
@@ -161,10 +240,11 @@ class DynamisCardScene {
   /**
    * A line of light with a lane for each source, which all go to the same end. It has one thickness everywhere, which grows
    * with the power, and the lights of all lanes move as one where they come together (see `_moveLight`). With a negative
-   * power the light runs back. Without power the line is gray.
+   * power the light runs back. Without power the line is gray. `pace` is the name of the flow: lights with the same name keep
+   * the same pace. `size` makes the line
+   * thinner, and `turn` is the radius of a corner.
    */
-  _lightHtml(lanes, watt, color) {
-    const turn = this._config.real_size ? 10 : 24;
+  _lightHtml(lanes, watt, color, { pace, size = 1, turn = this._config.real_size ? 10 : 24 }) {
     const list = lanes.map(({ on = true, points }) => ({
       on,
       ...dynamisLane(watt < 0 ? [...points].reverse() : points, turn),
@@ -172,28 +252,53 @@ class DynamisCardScene {
     const groove = `<path d="${list.map((l) => l.d).join("")}" class="groove"/>`;
     const lit = this._flows(watt) ? list.filter((l) => l.on) : [];
     if (!lit.length) return `<g>${groove}</g>`;
-    const px = dynamisClamp(Math.abs(watt) / 220, 2.5, 7) * (this._config.real_size ? 0.6 : 1);
+    const px = dynamisClamp(Math.abs(watt) / 220, 2.5, 7) * size * (this._config.real_size ? 0.6 : 1);
     const line = (cls, w) =>
       `<path d="${lit.map((l) => l.d).join("")}" class="${cls}" stroke-width="${w.toFixed(1)}"/>`;
-    // The first lane with light is the longest. The others stop where they meet it, so no light is there twice.
-    const run = (cls, ahead) =>
-      lit
-        .map(
-          ({ d, branch, far }, k) =>
-            `<path d="${(k && branch) || d}" class="${cls}" style="--o:${(ahead - far).toFixed(1)}px" ` +
-            `stroke-width="${(px * 0.7).toFixed(1)}"/>`,
-        )
-        .join("");
     return (
       `<g style="--c:var(--${color})">${groove}${line("glow wide", px * 3.6)}${line("glow", px * 2.1)}` +
-      `${line("beam", px)}${run("pulse tail", 26)}${run("pulse", 0)}</g>`
+      `${line("beam", px)}${this._runHtml(lit, px * 0.7, { pace, watt })}</g>`
     );
   }
 
-  /** All lights start at the same moment. A light that is new would otherwise run out of step with the others. */
+  /**
+   * The lights that run over lanes. The first lane is the longest. The others stop where they meet it, so no light is there
+   * twice.
+   */
+  _runHtml(lanes, px, { pace, watt }) {
+    const run = ([cls, ahead]) =>
+      lanes
+        .map(
+          ({ d, branch, far }, k) =>
+            `<path d="${(k && branch) || d}" class="${cls}" style="--o:${(ahead - far).toFixed(1)}px" ` +
+            `stroke-width="${px.toFixed(1)}"/>`,
+        )
+        .join("");
+    const steps = dynamisSteps(watt);
+    return `<g data-pace="${pace}" data-steps="${steps}" style="--n:${steps}">${DYNAMIS_COMET.map(run).join("")}</g>`;
+  }
+
+  /**
+   * More power makes the light run faster. All lights of a flow start at the same moment, because a light that is new would
+   * otherwise run out of step. With another pace, the light goes on from where it is.
+   */
   _moveLight() {
-    for (const el of this._el.main.querySelectorAll(".scene .pulse"))
-      for (const motion of el.getAnimations ? el.getAnimations() : []) if (motion.startTime !== 0) motion.startTime = 0;
+    const now = document.timeline ? Number(document.timeline.currentTime) : 0;
+    const { round, step } = DYNAMIS_PACE;
+    for (const el of this._el.main.querySelectorAll(".scene [data-pace]")) {
+      const { pace, steps } = el.dataset;
+      const rate = round / step / Number(steps);
+      const old = this._paces[pace] || { rate, at: 0, done: 0 };
+      if (old.rate !== rate) this._paces[pace] = { rate, at: now, done: old.done + (now - old.at) * old.rate };
+      else this._paces[pace] = old;
+      const { at, done } = this._paces[pace];
+      const start = Math.round((at - done / rate) / step) * step;
+      for (const light of el.children)
+        for (const motion of light.getAnimations ? light.getAnimations() : []) {
+          if (Math.abs(motion.playbackRate - rate) > 1e-6) motion.playbackRate = rate;
+          if (motion.startTime === null || Math.abs(motion.startTime - start) > 1) motion.startTime = start;
+        }
+    }
   }
 
   /** The battery: a tower with the inverter and the main unit on top of the packs. */
@@ -261,10 +366,11 @@ class DynamisCardScene {
   }
 
   /** A value next to a part: its name, the value, and a second line. */
-  _say(x, y, name, value, more, look = "") {
+  _say(x, y, name, value, more, look = "", last = "") {
     return (
       `<g class="say${look}"><text x="${x}" y="${y}">${name}</text><text x="${x}" y="${y + 35}" class="big">${value}</text>` +
-      `${more ? `<text x="${x}" y="${y + 58}">${more}</text>` : ""}</g>`
+      `${more ? `<text x="${x}" y="${y + 58}">${more}</text>` : ""}` +
+      `${last ? `<text x="${x}" y="${y + (more ? 81 : 58)}">${last}</text>` : ""}</g>`
     );
   }
 
@@ -343,7 +449,8 @@ class DynamisCardScene {
   }
 
   _outName(m, right) {
-    return this._say(right - 40, 52, this._th("r_ac_output"), this._watt(m.acOut), this._gridTexts(m)[0], " end");
+    const [volt] = this._gridTexts(m);
+    return this._say(right - 40, 52, this._th("r_ac_output"), this._watt(m.acOut), volt, " end", this._homeUse(m));
   }
 
   /** The power of the panels on the roof. A large installation shows kW, so that the value fits. */
@@ -358,7 +465,25 @@ class DynamisCardScene {
 
   _gridName(m, x, y) {
     const more = this._gridTexts(m).filter(Boolean).join(", ");
-    return this._say(x.toFixed(1), y, this._th("grid"), this._watt(m.acIn), more, " end");
+    const [name, watt] = this._gridPower(m);
+    return this._say(x.toFixed(1), y, this._th(name), this._watt(watt), more, " end");
+  }
+
+  /** The name and the power of the grid: the smart meter with its direction, or without one the power to the battery. */
+  _gridPower(m) {
+    const { meter } = m.net;
+    if (meter === null) return ["grid", m.acIn];
+    return [Math.abs(meter) < DYNAMIS_METER_W ? "grid" : meter > 0 ? "from_grid" : "to_grid", meter];
+  }
+
+  /** Whether power comes from the grid or goes back to it. */
+  _gridFlows(m) {
+    return this._flows(m.net.home);
+  }
+
+  /** What the home uses, when the smart meter tells it. */
+  _homeUse(m) {
+    return m.net.use === null ? "" : this._th("home_use", { w: this._num(m.net.use) });
   }
 
   /** The bypass is dim while it is off, and orange with too much power. */

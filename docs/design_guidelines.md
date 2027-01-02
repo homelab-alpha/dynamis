@@ -237,6 +237,25 @@ The street shows the charge of today, with a house for each hour.
   with more power, and gray without power. The direction is also there in words.
   Lines that come together are one line with one thickness, and their lights
   move in step.
+- The color of a line says where the power comes from: `solar` from the panels,
+  `grid` from the grid, and `home` from the battery. Power of the sun that goes
+  back to the grid is `green`. The line from the battery to the home is `solar`
+  while the solar inputs give more than the battery itself. With
+  `solar_first: battery`, that is only so with a full battery.
+- A line on the side of the battery runs down to the packs while they charge,
+  and up while they discharge. The power of the roof runs over the wall to the
+  home, beside the windows.
+- Only lines have light that moves. The panels and the charge of a pack are
+  still, so the picture stays calm.
+- All power goes through the home: the grid has no line to the battery. The sun
+  feeds the home, then the battery, and then the grid, and the grid feeds the
+  home, and then the battery. While the battery charges over the home, their
+  line has the color of the sun or of the grid, whichever gives the most. A
+  value of the meter around 0 has no light and no direction, because it changes
+  all the time.
+- More power makes the light run faster. With another pace it goes on from where
+  it is. All lights take a step at the same moment, 30 times in a second, so a
+  tablet has less work.
 - With `real_size`, everything is in proportion to the home, where 23 is a
   meter. The battery is then too small for text, so its values stand in a list
   with a line to it.

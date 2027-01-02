@@ -17,6 +17,9 @@
  *     panel_direction          south (default; north below the equator) | southeast_southwest | east_west | custom: the side
  *                              to which the solar panels look, for the clouds and the best angle.
  *     panel_azimuth            The direction in degrees with `custom`: 0 is north, 90 east, 180 south (default), 270 west.
+ *     solar_first              Where the power of the solar inputs of the battery goes first: home (default: what the home
+ *                              does not use goes to the battery) | battery (to the home only through a full battery). It is
+ *                              what the battery does; the card only shows it.
  *   Header
  *     show_header, title       The logo and the title (default `Dynamis`).
  *   View
@@ -112,7 +115,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.38";
+const DYNAMIS_VERSION = "0.13.0.47";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -210,6 +213,8 @@ const DYNAMIS_PAD = { compact: 16, regular: 20, wall: 0 };
 const DYNAMIS_WALL_PX = 600;
 /** The side to which the solar panels look. */
 const DYNAMIS_DIRECTIONS = ["south", "southeast_southwest", "east_west", "custom"];
+/** Where the power of the solar inputs goes first, see the option `solar_first`. */
+const DYNAMIS_FIRST = ["home", "battery"];
 /** The holidays of the wall display in the order of the year, and those that show outside the Netherlands. */
 const DYNAMIS_HOLIDAYS = [
   "new_year",
@@ -254,6 +259,8 @@ const DYNAMIS_WEATHER_ID = /^weather\.[a-z0-9_]+$/;
 const DYNAMIS_HOLD_MS = 60000;
 /** Power below this many watts counts as no flow. */
 const DYNAMIS_IDLE_W = 5;
+/** The same for the smart meter, which always moves a little around 0 while the battery follows the home. */
+const DYNAMIS_METER_W = 25;
 /** A pack with less current than this many amperes rests. Its cells have another voltage than those of a busy pack. */
 const DYNAMIS_REST_A = 3;
 /** Below this many watts the time that remains has no meaning. */

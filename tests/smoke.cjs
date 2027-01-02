@@ -2570,7 +2570,7 @@ async function testNoInputs() {
               bad: /NaN|undefined/.test(root.querySelector(".scene").innerHTML),
             };
           });
-          const light = got.beams.includes("solar");
+          const light = got.beams.startsWith("var(--solar)");
           const ok = got.list === want && !got.ground && got.roof > 0 === !!want && !light && !got.bad;
           check(`${title}: only the roof has panels`, ok, JSON.stringify(got));
         });
@@ -2581,6 +2581,208 @@ async function testNoInputs() {
   await withCard("inputs at night", {}, { states: battery(night) }, 1100, async (page) => {
     check("inputs without a panel still show", (await words(page)).includes("MPPT 4"));
   });
+}
+
+/** The power between the grid, the home, and the battery, with the smart meter. The roof has 1,800 W. */
+async function testNet() {
+  const weather = { "sensor.a": { state: "1800", attributes: { unit_of_measurement: "W" } } };
+  const full = {
+    battery_soc_total: 100,
+    battery_soc_high_precision: 100,
+    battery_operating_state: "Standby",
+    battery_power: 0,
+  };
+  const sun = { pv_output: 400, ac_input: 0, ac_output: 384 };
+  const roof = ["sensor.a"];
+  const GONE = { p1_meter_connection_status: "Disconnected", p1_meter_power: 0 };
+  const CUT = { system_event: "Off-grid Charging", p1_meter_power: 0 };
+  // For each line: its color, and whether its light runs to the home (+), or away from it (-). `meter` is that of the grid.
+  for (const [name, config, states, want] of [
+    [
+      "a full battery",
+      {},
+      { ...full, ...sun, p1_meter_power: -150 },
+      "To grid 150 W;Home 234 W;home +solar;meter -green",
+    ],
+    [
+      "with the roof",
+      { roof_entities: roof },
+      { ...full, ...sun, p1_meter_power: -1750 },
+      "To grid 1,750 W;Home 434 W;home +solar;meter -green;roof",
+    ],
+    [
+      "the home uses more",
+      {},
+      { ...full, ...sun, p1_meter_power: 300 },
+      "From grid 300 W;Home 684 W;home +solar;meter +grid",
+    ],
+    [
+      "charging with the roof",
+      { roof_entities: roof },
+      { p1_meter_power: -900 },
+      "To grid 900 W;Home 420 W;home -solar;meter -green;roof",
+    ],
+    [
+      "charging with both",
+      { roof_entities: roof },
+      { ac_input: 2000, p1_meter_power: 700 },
+      "From grid 700 W;Home 520 W;home -solar;meter +grid;roof",
+    ],
+    [
+      "charging mostly from the grid",
+      { roof_entities: roof },
+      { ac_input: 2000, p1_meter_power: 1500 },
+      "From grid 1,500 W;Home 1,320 W;home -grid;meter +grid;roof",
+    ],
+    ["panels without a sensor", {}, { p1_meter_power: -900 }, "To grid 900 W;;home -solar;meter -green"],
+    ["charging from the grid", {}, { p1_meter_power: 912 }, "From grid 912 W;Home 432 W;home -grid;meter +grid"],
+    [
+      "the battery follows the home",
+      {},
+      { ...sun, pv_output: 0, battery_power: 420, p1_meter_power: -8 },
+      "Grid 8 W;Home 376 W;home +home",
+    ],
+    [
+      "a full battery helps the sun",
+      {},
+      { ...full, ...sun, battery_power: 100, ac_output: 480, p1_meter_power: 0 },
+      "Grid 0 W;Home 480 W;home +solar",
+    ],
+    [
+      "the battery comes first",
+      { solar_first: "battery" },
+      { ...sun, battery_power: -300, ac_output: 80, p1_meter_power: 200 },
+      "From grid 200 W;Home 280 W;home +home;meter +grid",
+    ],
+    [
+      "the home comes first",
+      {},
+      { ...sun, battery_power: -300, ac_output: 80, p1_meter_power: 200 },
+      "From grid 200 W;Home 280 W;home +solar;meter +grid",
+    ],
+    [
+      "the home comes first, with little sun",
+      {},
+      { ...sun, pv_output: 90, battery_power: 420, ac_output: 480, p1_meter_power: 0 },
+      "Grid 0 W;Home 480 W;home +home",
+    ],
+    [
+      "the battery feeds the grid",
+      {},
+      { ...sun, pv_output: 0, battery_power: 420, p1_meter_power: -200 },
+      "To grid 200 W;Home 184 W;home +home;meter -home",
+    ],
+    ["without a meter", {}, GONE, "Grid 500 W;;home -grid;meter +grid"],
+    [
+      "an older integration",
+      {},
+      { p1_meter_connection_status: undefined, p1_meter_power: undefined },
+      "Grid 500 W;;home -grid;meter +grid",
+    ],
+    ["a power cut", {}, { ...CUT, ac_input: 0, ac_output: 0 }, "Grid 0 W;"],
+  ])
+    // prettier-ignore
+    for (const real_size of [false, true]) {
+      const title = `the grid, ${name}${real_size ? ", real size" : ""}`;
+      await withWall(title, { ...config, real_size }, { states: battery(states), weather }, [1280, 800], async (page) => {
+        const got = await page.evaluate(() => {
+          const root = window.card.shadowRoot;
+          const say = [...root.querySelectorAll(".scene .say")].map((e) => [...e.querySelectorAll("text")].map((t) => t.textContent)); // prettier-ignore
+          const grid = say.find(([title]) => /grid/i.test(title));
+          const use = say.find(([title]) => title === "AC output").find((t) => t.startsWith("Home")) || "";
+          const line = (pace) => root.querySelector(`.scene .beam ~ [data-pace="${pace}"]`);
+          const way = (pace) => {
+            const el = line(pace);
+            if (!el) return [];
+            const path = el.lastElementChild;
+            const up = path.getPointAtLength(path.getTotalLength()).y < path.getPointAtLength(0).y;
+            return `${pace} ${up ? "+" : "-"}${el.parentNode.style.getPropertyValue("--c").slice(6, -1)}`;
+          };
+          const rest = ["roof"].filter(line);
+          return {
+            text: [`${grid[0]} ${grid[1]}`, use, ...[way("home"), way("meter")].flat(), ...rest].join(";"),
+            bad: /NaN|undefined/.test(root.querySelector(".scene").innerHTML),
+            over: [...root.querySelectorAll(".w-main *")].some((e) => e.scrollWidth > e.clientWidth + 1),
+            base: [...root.querySelectorAll(".base.on")].map((e) => e.style.getPropertyValue("--c").slice(6, -1)).join(),
+            // Only lines have light: the panels and the charge of a pack have none.
+            loose: root.querySelectorAll(".lattice + [data-pace], .level + [data-pace]").length,
+          };
+        });
+        check(title, got.text === want && !got.bad && !got.over && !got.loose && !(got.base && want.includes("meter -") && !want.includes(`meter -${got.base}`)), JSON.stringify(got));
+      });
+    }
+  // With less than 50 W of the solar inputs, a full battery keeps that power. With more, it gives all to the home.
+  for (const [pv, battery_power, ac_output, want] of [
+    [40, -38, 0, "Charging with 38 W;solar,grid,green"],
+    [60, 0, 58, "The sun feeds the home;solar,grid,solar"],
+  ]) {
+    const little = { ...full, battery_power, pv_output: pv, ac_input: 0, ac_output, p1_meter_power: 260 };
+    for (const n of [1, 3, 4]) little[`mppt_${n}_power`] = pv / 3;
+    await withWall(`a full battery with ${pv} W`, {}, { states: battery(little) }, [1280, 800], async (page) => {
+      const got = await page.evaluate(() => {
+        const root = window.card.shadowRoot;
+        const color = (e) => e.parentNode.style.getPropertyValue("--c").slice(6, -1);
+        const text = root.querySelector(".w-main").innerText.split("\n").filter(Boolean);
+        return `${text.join("|")};${[...root.querySelectorAll(".scene .beam")].map(color).join()}`;
+      });
+      const [say, beams] = want.split(";");
+      check(`a full battery with ${pv} W of the sun`, got.includes("Fully charged") && got.includes(say) && got.endsWith(`;${beams}`), got); // prettier-ignore
+    });
+  }
+  // On a narrow screen the values stand below the picture.
+  await withWall("the grid on a narrow screen", {}, { states: battery({ ...full, ...sun, p1_meter_power: -1250 }), language: "nl" }, [600, 960], async (page) => {
+    const text = await page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".val, .w-main")].map((e) => e.textContent).join("|"));
+    check("the direction of the grid in Dutch", text.includes("Naar het net1.250 W") && text.includes("De zon voedt het huis en het net"), text);
+  }); // prettier-ignore
+}
+
+/** The pace and the direction of the light on the wall display. */
+async function checkPace(page) {
+  const read = (pace) =>
+    page.evaluate((name) => {
+      const all = [...window.card.shadowRoot.querySelectorAll(`.scene [data-pace="${name}"]`)];
+      const light = all.length && all[0].lastElementChild;
+      const [motion] = light ? light.getAnimations() : [];
+      const y = (part) => light.getPointAtLength(light.getTotalLength() * part).y;
+      return {
+        count: all.length,
+        rate: motion ? motion.playbackRate : 0,
+        // How far the light is, in rounds.
+        place: motion ? (motion.currentTime / 2400) % 1 : 0,
+        start: motion ? motion.startTime : 0,
+        now: Number(document.timeline.currentTime),
+        down: light ? y(1) > y(0) : null,
+      };
+    }, pace);
+  const go = async (states) => {
+    await setStates(page, states);
+    await page.waitForTimeout(60);
+  };
+  await go({ battery_power: -300, ac_input: 300 });
+  const calm = await read("battery");
+  check("charging runs down to the packs", calm.down && calm.count === 1, JSON.stringify(calm));
+  await go({ battery_power: -2300, ac_input: 2400 });
+  const fast = await read("battery");
+  check("more power runs faster", fast.rate > calm.rate * 1.5, `${calm.rate} ${fast.rate}`);
+  // The place that the light would have without the change, on a circle.
+  const ahead = ((fast.now - calm.now) * fast.rate) / 2400;
+  const jump = Math.abs(((fast.place - calm.place - ahead + 1.5) % 1) - 0.5);
+  check("and goes on from where it was", jump < 0.08, String(jump));
+  const grid = await read("meter");
+  const step = (v) => Math.abs(v / (100 / 3) - Math.round(v / (100 / 3)));
+  check("all lights take their steps together", step(grid.start) < 0.01 && step(fast.start) < 0.01, String(grid.start));
+  await go({ battery_power: 700, ac_input: 0, ac_output: 640, p1_meter_power: 0 });
+  const out = await read("battery");
+  const color = await page.evaluate(() =>
+    window.card.shadowRoot
+      .querySelector('.scene .beam + [data-pace="battery"]')
+      .parentNode.style.getPropertyValue("--c"),
+  );
+  check("discharging runs up to the inverter", out.down === false && color === "var(--home)", `${out.down} ${color}`);
+  check("and the grid has no light", (await read("meter")).count === 0);
+  await go({ battery_power: 0 });
+  check("without power the battery rests", (await read("battery")).count === 0);
+  await go({ battery_power: -800, ac_input: 500, ac_output: 20, p1_meter_power: 512 });
 }
 
 /** The buttons that hide a pack work with a real mouse and a finger, although they stand between the charts. */
@@ -3392,13 +3594,19 @@ async function testWall() {
     check("each value has its line of today, and the charge that of yesterday", got.lines === "3,2,2,2,2,2", got.lines);
     const names =
       "Solar 400 W | MPPT 1 200 W 36.2 V | MPPT 2 – | MPPT 3 100 W 33.1 V | MPPT 4 100 W 33.0 V | " +
-      "Inverter 480 W AC to DC | AC output 20 W 231.4 V | Grid 500 W 231.4 V, 50.01 Hz | Bypass 0 W";
+      "Inverter 480 W AC to DC | AC output 20 W 231.4 V Home 32 W | " +
+      "From grid 512 W 231.4 V, 50.01 Hz | Bypass 0 W";
     check("the values stand next to the parts", got.names === names, got.names);
     check("the tower has a layer for each pack", got.tower === "Pack 2 55 % Pack 1 56 % Main 55 % Inverter", got.tower);
     check("an input without a panel has a cross", got.cross === 1, String(got.cross));
-    check("light runs from the panels and the grid, and to the home", got.beams === "solar,home,grid", got.beams);
+    check(
+      "light runs from the sun and the grid, to the home and the packs",
+      got.beams === "solar,grid,grid,green",
+      got.beams,
+    );
     check("the home has light", got.lit === 5, String(got.lit));
-    const words = "Solar 400 W, From grid 500 W, To battery 800 W, To home 20 W, Main 55 %, Pack 1 56 %, Pack 2 55 %";
+    const words =
+      "Solar 400 W, From grid 512 W, To battery 800 W, To home 20 W, Home 32 W, Main 55 %, Pack 1 56 %, Pack 2 55 %";
     check("the picture also exists in words", got.sr === words, got.sr);
     const asked = await page.evaluate(() => window.statAsks.map((a) => a.statistic_ids.length).join());
     check("one question for all lines", asked === "20", asked);
@@ -3408,6 +3616,7 @@ async function testWall() {
       ac_input: 0,
       ac_output: 0,
       bypass_power: 200,
+      p1_meter_power: 0,
       inverter_event: "Grid Connection Disconnected",
     });
     await page.waitForTimeout(80);
@@ -3415,7 +3624,7 @@ async function testWall() {
     check("more power has a thicker line", next.width[0] > before[0] + 3, `${before} ${next.width}`);
     check(
       "the bypass has light, and the home and the grid are dark",
-      next.beams === "solar,home" && next.lit === 0,
+      next.beams === "solar,home,green" && next.lit === 0,
       next.beams,
     );
     check("a warning stands next to the charge", next.say.includes("Grid Connection Disconnected"), next.say);
@@ -3591,14 +3800,14 @@ async function testBypass() {
   await withWall(
     "only a device on the bypass",
     {},
-    { states: battery({ ...real, ac_output: 44 }) },
+    { states: battery({ ...real, ac_output: 44, p1_meter_power: 0 }) },
     [1280, 800],
     async (page) => {
       const got = await page.evaluate(() => {
         const root = window.card.shadowRoot;
         return `${root.querySelectorAll(".pane.on").length} ${root.querySelectorAll(".scene g:has(> .beam)").length}`;
       });
-      check("the home stays dark when only the device takes power", got === "0 1", got);
+      check("the home stays dark when only the device takes power", got === "0 2", got);
     },
   );
 }
@@ -3888,17 +4097,17 @@ async function testScene() {
     await set({ real_size });
     const size = real_size ? "in proportion" : "a large battery";
     for (const [name, states, want] of [
-      ["on", {}, { text: "Bypass 0 W", look: "", plug: 0, thing: "", beams: "solar,home,grid" }],
+      ["on", {}, { text: "Bypass 0 W", look: "", plug: 0, thing: "", beams: "solar,grid,grid,green" }],
       ["off", { bypass_status: "Disabled" }, { text: "Bypass 0 W", look: "idle", plug: 0, thing: "", off: true }],
       [
         "a device",
         { bypass_power: 320, ac_output: 340 },
-        { text: "Bypass 320 W To a device", plug: 1, thing: "lamp", beams: "solar,home,grid,home" },
+        { text: "Bypass 320 W To a device", plug: 1, thing: "lamp", beams: "solar,grid,grid,home,green" },
       ],
       [
         "a microinverter",
         { ...MICRO, bypass_power: -640 },
-        { text: "Bypass 640 W Microinverter", thing: "panel", glass: true, beams: "solar,home,grid,solar" },
+        { text: "Bypass 640 W Microinverter", thing: "panel", glass: true, beams: "solar,grid,grid,solar,green" },
       ],
       ["a microinverter at night", MICRO, { text: "Bypass 0 W Microinverter", plug: 1, thing: "panel", glass: false }],
       [
@@ -3909,7 +4118,7 @@ async function testScene() {
       [
         "a power cut",
         { ...CUT, bypass_power: 320 },
-        { text: "Bypass 320 W Emergency power", look: "", cut: 1, beams: "solar,home" },
+        { text: "Bypass 320 W Emergency power", look: "", cut: 1, beams: "solar,home,green" },
       ],
       [
         "too much power",
@@ -3920,6 +4129,10 @@ async function testScene() {
       await setStates(page, { ...rest, ...states });
       await page.waitForTimeout(60);
       const got = await read();
+      // In proportion, the battery is too small for a light of its own, and the lines have another order.
+      const order = (text) => text.split(",").sort().join(); // prettier-ignore
+      if (want.beams) want.beams = order(real_size ? want.beams.replace(",green", "") : want.beams);
+      got.beams = order(got.beams);
       check(
         `bypass, ${size}: ${name}`,
         !got.bad && Object.entries(want).every(([key, value]) => got[key] === value),
@@ -3943,7 +4156,9 @@ async function testScene() {
     const all = [...window.card.shadowRoot.querySelectorAll(".scene .pulse")].flatMap((e) => e.getAnimations());
     return `${all.length} ${new Set(all.map((a) => a.startTime)).size}`;
   });
-  check("all lights move in step", lights === "12 1", lights);
+  // Three dashes for the lines of the inputs, the home, the grid, and the packs.
+  check("the lights of a flow move in step", lights === "21 1", lights);
+  await checkPace(page);
   const thick = await page.evaluate(() => {
     const root = window.card.shadowRoot;
     const sun = [...root.querySelectorAll(".scene g:has(> .beam)")][0];
@@ -4144,6 +4359,19 @@ async function testHomes() {
       return [...new Set(all.map(String))].join(" ");
     }, home);
     check(`${home}: the panels have one size`, ["20,32", "19,32"].includes(sizes), sizes);
+    // The line of their power starts at the panels, and runs over the wall beside the windows.
+    const wire = await page.evaluate(() => {
+      const root = window.card.shadowRoot;
+      const line = root.querySelector(".home .lights .beam");
+      const inside = (el, { x, y }) => el.isPointInFill(Object.assign(el.ownerSVGElement.createSVGPoint(), { x, y }));
+      const windows = [...root.querySelectorAll(".home .pane.on")];
+      const long = line.getTotalLength();
+      const hit = Array.from({ length: 200 }, (_, i) => line.getPointAtLength((long * i) / 200)).filter((p) =>
+        windows.some((el) => inside(el, p)),
+      );
+      return `${line.closest("g").style.getPropertyValue("--c")} ${long > 20} ${hit.length}`;
+    });
+    check(`${home}: the power of the roof runs beside the windows`, wire === "var(--solar) true 0", wire);
   }
   check("every home is different", seen.size === names.length);
   const beams = () =>
@@ -4152,7 +4380,7 @@ async function testHomes() {
         .map((g) => g.style.getPropertyValue("--c").slice(6, -1))
         .join(),
     );
-  check("the panels of the battery keep their light", (await beams()) === "solar,home,grid", await beams());
+  check("the panels of the battery keep their light", (await beams()) === "solar,grid,grid,solar,green", await beams());
   // The panels on the roof have a sensor of their own, which another integration gives.
   const roof = async (state, unit_of_measurement = "W") => {
     await page.evaluate(
@@ -4300,7 +4528,7 @@ async function testHomes() {
     (await count(page, "[class^=lawn], .bush")) === 0 && (await count(page, ".water")) === 1,
   );
   // The light of the user: the power, or the night.
-  await setStates(page, { ac_output: 0 });
+  await setStates(page, { ac_output: 0, p1_meter_power: 500 });
   await set({});
   check("without power the windows are dark", (await count(page, ".pane.on")) === 0);
   await set({ light_at_night: true });
@@ -4615,6 +4843,7 @@ async function testConfig() {
     const list = [
       { view: "graph" },
       { panel_direction: "up" },
+      { solar_first: "grid" },
       { home_type: "castle" },
       { grid_type: "windmill" },
       { weather_effects: "yes" },
@@ -5172,6 +5401,7 @@ async function testEditor() {
     testInverter,
     testPackButtons,
     testNoInputs,
+    testNet,
     testCharts,
     testTouch,
     testPatch,

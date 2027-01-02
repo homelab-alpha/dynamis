@@ -16,7 +16,7 @@ class DynamisCardStreet {
     if (m.state === "standby") {
       // A few watts are no flow, but the tile with the power shows them, so the words name them too.
       const little = Math.round(m.power || 0) > 0 ? (m.discharge > 0 ? "little_out" : "little_in") : "no_power";
-      const line = full && this._flows(m.pv) ? "sun_home" : little;
+      const line = full && this._flows(m.pv) ? (m.net.home < 0 ? "sun_grid" : "sun_home") : little;
       return [this._t(full ? "is_full" : "standby"), [this._t(line, { w })]];
     }
     const word = m.power === null ? "" : this._t(`${m.state}_with`, { w });

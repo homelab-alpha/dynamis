@@ -79,7 +79,9 @@ rules:
       in lowercase. The states, such as "Charging", stay as they are, because automations and the history depend on
       them.
   reconfiguration-flow: done
-  repair-issues: done
+  repair-issues:
+    status: exempt
+    comment: Dynamis has no problem that only the user can repair. It tries a battery that does not answer again.
   stale-devices: done
 
   # Platinum

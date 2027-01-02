@@ -5,12 +5,12 @@
   "codeowners": ["@homelab-alpha"],
   "config_flow": true,
   "connectivity": ["network"],
-  "dependencies": ["frontend", "http", "lovelace"],
+  "dependencies": ["frontend", "http"],
   "documentation": "https://github.com/homelab-alpha/dynamis#readme",
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/homelab-alpha/dynamis/issues",
   "quality_scale": "custom",
-  "version": "0.13.0.55",
+  "version": "0.13.0.56",
   "zeroconf": [{ "name": "igen_fw*", "type": "_http._tcp.local." }]
 }

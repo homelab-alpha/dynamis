@@ -115,18 +115,28 @@
  *                              New Year), or a list of the names in DYNAMIS_HOLIDAYS.
  *     pixel_shift              Moves its content slightly every five minutes, against burn-in.
  *
- * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
+ * An option of a version before v0.13.0, such as `mode`, gives an error that names it (DYNAMIS_GONE).
  */
 
-const DYNAMIS_VERSION = "0.13.0.55";
+const DYNAMIS_VERSION = "0.13.0.56";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
 const DYNAMIS_EXTRA_VIEWS = ["data", "api", "help"];
 /** The views in which the card can start. API and Help are only there to look something up. */
 const DYNAMIS_START_VIEWS = [...DYNAMIS_VIEWS, "data"];
-/** A view of an older version. A dashboard that still has it starts in the Dashboard. */
-const DYNAMIS_OLD_VIEW = "schematic";
+/** The options that v0.13.0 removed. A card that still has one does not work. */
+const DYNAMIS_GONE = [
+  "mode",
+  "show_mode_button",
+  "display_mode_kiosk",
+  "editor_expand_sections",
+  "battery_cycles",
+  "solar_power_1",
+  "solar_power_2",
+  "solar_power_3",
+  "solar_power_4",
+];
 const DYNAMIS_PERIODS = ["day", "week", "month", "year"];
 /** The steps in which a day can start; a longer period has its own steps. */
 const DYNAMIS_RESOLUTIONS = ["1min", "5min", "15min"];

@@ -23,13 +23,13 @@ import probatio
 from yarl import URL
 
 from .api import DynamisClient, normalize_address
+from .calculated import CALCULATED_SENSORS
 from .const import (
     CALCULATED_LIMITS,
     CONF_ADDRESS,
     CONF_BATTERY_CYCLES,
     CONF_FAST,
     CONF_LANGUAGE,
-    CONF_MODE,
     CONF_NORMAL,
     CONF_SLOW,
     CONF_SOLAR_POWER,
@@ -37,26 +37,15 @@ from .const import (
     DOMAIN,
     KEY_SERIAL,
     LANGUAGE_AUTO,
-    MODE_NORMAL,
-    MODE_TEST,
     OPTION_LIMITS,
     PACK_KEYS,
 )
 from .log import Outcome, log_event
 from .schedule import ReadError
-from .takeover import RESTFUL, async_takeover_problem, find_sensors, find_unused_sensors
+from .sensor_definitions import SENSORS
 from .texts import DUTCH, ENGLISH
 
 ADDRESS_SCHEMA = probatio.Schema({probatio.Required(CONF_ADDRESS): str})
-MODE_SCHEMA = probatio.Schema(
-    {
-        probatio.Required(CONF_MODE, default=MODE_TEST): SelectSelector(
-            SelectSelectorConfig(
-                options=[MODE_TEST, MODE_NORMAL], mode=SelectSelectorMode.LIST, translation_key=CONF_MODE
-            )
-        )
-    }
-)
 UNITS = {
     CONF_FAST: "s",
     CONF_NORMAL: "s",
@@ -147,27 +136,9 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
             self.hass.config_entries.async_schedule_reload(entry.entry_id)
 
     async def _async_add(self) -> ConfigFlowResult:
-        """Add the battery, or ask first what to do with the RESTful sensors."""
+        """Add the battery."""
         await self.async_set_unique_id(self._serial, raise_on_progress=False)
-        if find_sensors(self.hass, RESTFUL):
-            return await self.async_step_existing()
-        return self._create(MODE_NORMAL)
-
-    async def async_step_existing(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Ask what to do with the RESTful sensors."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            mode = user_input[CONF_MODE]
-            if mode == MODE_NORMAL and (problem := await async_takeover_problem(self.hass)):
-                errors["base"] = problem
-            else:
-                return self._create(mode)
-        return self.async_show_form(
-            step_id="existing",
-            data_schema=self.add_suggested_values_to_schema(MODE_SCHEMA, user_input),
-            errors=errors,
-            description_placeholders={"count": str(len(find_sensors(self.hass, RESTFUL)))},
-        )
+        return self.async_create_entry(title="Dynamis", data={CONF_ADDRESS: self._url})
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Change the address."""
@@ -205,10 +176,6 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
         self._serial = str(values.get(KEY_SERIAL) or "") or None
         return {}
 
-    def _create(self, mode: str) -> ConfigFlowResult:
-        """Add the battery."""
-        return self.async_create_entry(title="Dynamis", data={CONF_ADDRESS: self._url, CONF_MODE: mode})
-
 
 def _is_ip_address(host: str | None) -> bool:
     """Return if a host is an IP address, and not a name that the user chose."""
@@ -220,13 +187,11 @@ def _is_ip_address(host: str | None) -> bool:
 
 
 class DynamisOptionsFlow(OptionsFlow):
-    """Change the settings, take over the RESTful sensors, or remove sensors without a battery pack."""
+    """Change the settings, or remove sensors without a battery pack."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show the menu."""
         options = ["schedule", "calculated"]
-        if self.config_entry.data[CONF_MODE] == MODE_TEST:
-            options.append("takeover")
         if self._unused_sensors():
             options.append("cleanup")
         return self.async_show_menu(step_id="init", menu_options=options)
@@ -236,7 +201,13 @@ class DynamisOptionsFlow(OptionsFlow):
         entry = self.config_entry
         if entry.state is not ConfigEntryState.LOADED or entry.runtime_data.is_away:
             return []
-        return find_unused_sensors(self.hass, entry, entry.runtime_data.packs)
+        packs = entry.runtime_data.packs
+        unused = {item.unique_id for item in (*SENSORS, *CALCULATED_SENSORS) if item.pack and item.pack not in packs}
+        return [
+            item.entity_id
+            for item in er.async_entries_for_config_entry(er.async_get(self.hass), entry.entry_id)
+            if item.unique_id in unused
+        ]
 
     async def async_step_schedule(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask how often to read the values."""
@@ -270,23 +241,6 @@ class DynamisOptionsFlow(OptionsFlow):
         """Keep the settings of the other forms."""
         new = {name: value if isinstance(value, str) else int(value) for name, value in user_input.items()}
         return self.async_create_entry(data={**self.config_entry.options, **new})
-
-    async def async_step_takeover(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Give the sensors their own names, and take over the RESTful sensors."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            if problem := await async_takeover_problem(self.hass):
-                errors["base"] = problem
-            else:
-                entry = self.config_entry
-                self.hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_MODE: MODE_NORMAL})
-                return self.async_create_entry(data=dict(entry.options))
-        return self.async_show_form(
-            step_id="takeover",
-            data_schema=probatio.Schema({}),
-            errors=errors,
-            description_placeholders={"count": str(len(find_sensors(self.hass, RESTFUL)))},
-        )
 
     async def async_step_cleanup(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Remove the sensors of battery packs that are not installed."""

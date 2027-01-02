@@ -84,9 +84,8 @@ jobs:
       - name: 🐍 Measure the integration tests
         run: python -m coverage run --rcfile=tests/integration/coverage.ini -m unittest discover -s tests/integration
 
-      # Without the statistics (--quick), because Home Assistant makes them only every 5 minutes.
-      - name: 🏠 Test the setup, the sensors, and the takeover
-        run: python tests/integration/home_assistant.py --quick
+      - name: 🏠 Test the setup and the sensors
+        run: python tests/integration/home_assistant.py
 
       - name: 🔎 Test finding the battery in the network
         run: python tests/integration/find_battery.py

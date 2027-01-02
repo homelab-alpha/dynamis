@@ -46,10 +46,8 @@ A Home Assistant integration and dashboard card for Indevolt home batteries (gen
       2. [Install Dynamis](#install-dynamis)
       3. [Reload the Browser](#reload-the-browser)
       4. [Upgrade from v0.12.0 or Earlier](#upgrade-from-v0120-or-earlier)
-      5. [Upgrade from v0.7.1 or Earlier](#upgrade-from-v071-or-earlier)
-      6. [Take Over the Template Sensors](#take-over-the-template-sensors)
-      7. [Adjust Dynamis to Your System](#adjust-dynamis-to-your-system)
-      8. [Remove Dynamis](#remove-dynamis)
+      5. [Adjust Dynamis to Your System](#adjust-dynamis-to-your-system)
+      6. [Remove Dynamis](#remove-dynamis)
    5. [Card](#card)
       1. [Views](#views)
       2. [API Reference](#api-reference)
@@ -314,81 +312,44 @@ In Safari, Shift+Cmd+R does something else: it opens the Reader.
 
 ### Upgrade from v0.12.0 or Earlier
 
-v0.13.0 has a new card. The sensors and their history stay, and a dashboard with
-the options of an older version keeps working. One sensor calculates better: the
-efficiency of the inverter is higher while the battery charges, because the
-power to the home now [counts too](#calculated-sensors). After the update,
-restart Home Assistant and [reload the browser](#reload-the-browser).
+> [!CAUTION]
+>
+> **v0.13.0 is a breaking change.** Nothing of a version before v0.13.0 is
+> supported any more. Dynamis does not take over sensors, history, or settings
+> of an older version, and a card with an option of an older version does not
+> work.
 
-| Up to v0.12.0                                                         | Now                                                                                                                                      |
-| :-------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
-| The modes **Standard** and **Advanced**                               | One view **Dashboard** with everything, and the view **Traces**                                                                          |
-| The view **Schematic**                                                | Gone. The [wall display](#wall-display) shows the battery with the direction of the power                                                |
-| The views **Data**, **API**, and **Help** were always in **Advanced** | Off by default. Turn them on in the visual editor, on the page **General**                                                               |
-| **Kiosk** showed the same card, but larger                            | `kiosk` shows the wall display, without buttons. A small screen shows the views                                                          |
-| The installed solar power and the charge cycles, in the card          | In the settings of the integration, see [Adjust Dynamis](#adjust-dynamis-to-your-system)                                                 |
-| The charts had bars, and one total of the sun                         | Lines up to an hour, bars for longer steps, and every solar input (`chart_style: bars` and `show_mppt: false` bring the old charts back) |
-| The visual editor had sections                                        | It has pages and a search field                                                                                                          |
-
-The options that are gone are below the table of the [options](#options).
-
-### Upgrade from v0.7.1 or Earlier
-
-Up to v0.7.1 Dynamis was a card, and RESTful files made the sensors. Both are
-now in the integration. The integration takes over your sensors, with their
-entity IDs, names, areas, and history. Your card and its options stay on the
-dashboard.
+Start again with a clean installation:
 
 1. Make a backup of Home Assistant.
-2. Remove Dynamis from the Marketplace or HACS. It is there as a dashboard card,
-   and a repository can have only one category. Did you install the card by
-   hand? Then remove its dashboard resource and the file.
-3. Remove the RESTful files of Dynamis from your configuration, and the address
-   `indevolt_api_resource` from `secrets.yaml`. **Do not remove the sensors in
-   Home Assistant, and do not delete their statistics.**
-4. Download Dynamis as described in [Install Dynamis](#install-dynamis), and
-   restart Home Assistant. The old sensors are now unavailable.
-5. Add the integration **Dynamis**, as described there. It finds the old
-   sensors. Select **Take them over, with their history**.
-6. [Reload the browser](#reload-the-browser).
+2. Remove the integration **Dynamis** in **Settings**, **Devices & services**,
+   and the card **Dynamis** from every dashboard.
+3. Did you have v0.7.1 or earlier? Then also remove:
+   - Dynamis in the Marketplace or HACS. It is there as a dashboard card, and a
+     repository can have only one category.
+   - The dashboard resource with `dynamis_card.js`, when you added it by hand.
+     Otherwise the browser can show the old card.
+   - The RESTful files and the template sensors of Dynamis in your
+     configuration, and then their sensors in Home Assistant. Otherwise the new
+     sensors get another entity ID, which ends in `_2`.
+4. Restart Home Assistant, and follow [Install Dynamis](#install-dynamis).
+5. Fill in the settings of the integration again, see
+   [Adjust Dynamis to Your System](#adjust-dynamis-to-your-system).
 
-When the old card is still loaded, Home Assistant shows the repair **Remove the
-old Dynamis card** in its settings, with the address of the resource to remove.
+An integration of v0.8.0 to v0.12.0 can still start after the update, without
+step 2. That is not supported: when something does not work, follow the steps
+above.
 
-Do you want to try it first? Keep the RESTful files, and select **Test next to
-them, with temporary names** in step 5. The names of these devices and sensors
-start with `Dynamis Test`. Later, remove the RESTful files, restart Home
-Assistant, open the settings of the integration (the gear icon), and select
-**Take over existing sensors**. This also removes the test sensors.
+**The card says that an option is gone.** Add the card again, or remove the
+options that the message names, in the code editor of the card:
 
-### Take Over the Template Sensors
-
-Up to v0.2.0 Dynamis had template sensors for the
-[calculated sensors](#calculated-sensors). Do you still have them? Dynamis takes
-them over, with their entity IDs, names, areas, and history. Until then it does
-not add its own sensors for these values, and Home Assistant shows the repair
-**Dynamis can take over your template sensors**.
-
-1. Make a backup of Home Assistant.
-2. Remove these template sensors from your YAML files. **Do not remove the
-   sensors in Home Assistant, because that removes their history.**
-3. Restart Home Assistant. Dynamis takes the sensors over by itself.
-4. Open the settings of the integration (the gear icon), select **Calculated
-   values**, and fill in the power of your solar panels.
-
-Dynamis looks at the unique ID, such as `indevolt_api_inverter_efficiency`. Do
-you want to keep your own template sensors? Then ignore the repair.
-
-These values change, so you can see a step in their charts:
-
-- The time that remains no longer counts an extra loss of 20%.
-- The efficiency of the inverter is unknown while the battery waits, not 0%.
-  While the battery charges, the power to the home counts too.
-- A missing value no longer counts as 0.
-
-The template sensors with a total or an average, such as `Battery Packs Current`
-and `MPPT Temperature Average`, have no replacement. Dynamis does not take them
-over, so remove them yourself, or keep them.
+| Up to v0.12.0                                           | Now                                                                                                                          |
+| :------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------- |
+| `mode` and `show_mode_button`                           | One view **Dashboard** with everything, and the view **Traces**. **Data**, **API**, and **Help** have an option of their own |
+| `view: schematic`                                       | The [wall display](#wall-display) shows the battery with the direction of the power                                          |
+| `display_mode_kiosk`                                    | `kiosk` shows the wall display, which fits every screen                                                                      |
+| `battery_cycles` and `solar_power_1` to `solar_power_4` | In the settings of the integration, under **Calculated values**                                                              |
+| `editor_expand_sections`                                | The visual editor has pages and a search field                                                                               |
 
 ### Adjust Dynamis to Your System
 
@@ -997,10 +958,11 @@ how many options of a page you changed, and **Reset this page** sets them back.
 | `holiday_days`              | `auto`                 | The holidays that show: `auto`, or a list of their names                                                   |
 | `pixel_shift`               | `false`                | Moves the picture of the wall display slightly every five minutes, against burn-in                         |
 
-The options of older versions that are gone have no effect any more. You can
-remove them: `mode`, `show_mode_button`, `display_mode_kiosk`,
+v0.13.0 removed the options `mode`, `show_mode_button`, `display_mode_kiosk`,
 `editor_expand_sections`, `battery_cycles`, and `solar_power_1` to
-`solar_power_4`. A card with `view: schematic` starts in the Dashboard.
+`solar_power_4`, and the value `schematic` of `view`. A card that still has one
+of them shows an error and does not work, see
+[Upgrade from v0.12.0 or Earlier](#upgrade-from-v0120-or-earlier).
 
 When a sensor misses one request, the card keeps its last value for one minute.
 
@@ -1168,7 +1130,7 @@ There are no sensors for the charging time and the discharging time that the
 battery reports itself (keys 11019 and 11020). It gives 9999 minutes when it
 does not know the time, and its discharging time runs until 0%, not until the
 reserve. Use `sensor.indevolt_api_battery_time_remaining_historical_data`
-instead. Up to v0.10.0 Dynamis had these two sensors; an update removes them.
+instead.
 
 There is no sensor for the AC input and the AC output of today, because their
 keys are not known.
@@ -1220,24 +1182,6 @@ firmware; the battery does not report these for the other parts:
   before a name that you gave the sensor yourself. Change the name of a device
   on its page when you want other names. The entity IDs and the history stay.
 
-Up to v0.9.0 the sensors had no device. After the update some names look a
-little different:
-
-| Up to v0.9.0                                            | Now                                                |
-| :------------------------------------------------------ | :------------------------------------------------- |
-| `Indevolt API - Battery Power`                          | `Indevolt API Battery Power`                       |
-| `Indevolt API - PV Output`                              | `Indevolt API - Solar PV Output`                   |
-| `Indevolt API - P1 Meter Power`                         | `Indevolt API - Grid P1 Meter Power`               |
-| `Indevolt API - Maximum AC Output Limit`                | `Indevolt API - AC Maximum Output Limit`           |
-| `Indevolt API - Off-grid Bypass Output (daily Wh)`      | `Indevolt API - Bypass Off-grid Output (daily Wh)` |
-| `Indevolt API - Master Battery Bypass Input (daily Wh)` | `Indevolt API - Bypass Input (daily Wh)`           |
-| `Indevolt API - PV Production Power` (template)         | `Indevolt API - Solar Production Power`            |
-
-Since v0.12.0 Home Assistant itself names a sensor that is just a voltage, a
-current, or a power. In English three names changed a little:
-`Inverter Apparent power`, `Inverter Reactive power`, and
-`Inverter Power factor`.
-
 ### Calculated Sensors
 
 The battery does not report every value. Dynamis has 17 sensors for them with
@@ -1267,9 +1211,7 @@ values**:
 - When a value of the battery is missing, the sensors that need it are unknown.
 - The efficiency of the inverter is the power that comes out ÷ the power that
   goes in. The power to the home (AC output) always counts as power that comes
-  out, and while the battery charges, so does the power into the battery. Up to
-  v0.12.0 the power to the home did not count while the battery charged, so the
-  sensor was too low then. The history keeps those values.
+  out, and while the battery charges, so does the power into the battery.
 - While the battery waits, the efficiency of the inverter is unknown, the
   minutes are 0, and the time that remains and the completion time are `N/A`
   (`N.v.t.` in Dutch). With a full battery, the completion time is
@@ -1299,8 +1241,7 @@ first row that fits counts:
 The integration reads only the battery packs that are installed. It finds a new
 pack within about a minute, and makes its device and its sensors.
 
-After an [upgrade from v0.7.1 or earlier](#upgrade-from-v071-or-earlier) you can
-have sensors of packs that you do not have. They are unavailable. To remove
+The sensors of a pack that you take away stay, and are unavailable. To remove
 them, open the settings of the integration, and select **Remove sensors of
 battery packs that are not installed**. This also removes the devices of those
 packs.
@@ -1363,21 +1304,21 @@ actions:
 | All sensors are unavailable                   | Check that the battery is on and in the network. Did its address change, and does Dynamis not find the new one? Use **Reconfigure**                       |
 | Values are late, or the log shows timeouts    | Stop other programs that read the battery, or make the intervals longer in the settings                                                                   |
 | The sensors of a battery pack are unavailable | Do you not have this pack? See [Battery Packs](#battery-packs)                                                                                            |
-| The card is not in the list, or it is old     | [Reload the browser](#reload-the-browser) without its cache. Look in **Settings**, **System**, **Repairs** for a message about an old card                |
+| The card is not in the list, or it is old     | [Reload the browser](#reload-the-browser) without its cache. Did you have v0.7.1 or earlier? Then [remove the old card](#upgrade-from-v0120-or-earlier)   |
 | Something else                                | Turn on [Debug Logging](#debug-logging), select **Download diagnostics**, and [open an issue](https://github.com/homelab-alpha/dynamis/issues/new/choose) |
 
 ### Debug Logging
 
 Dynamis uses the five levels of Home Assistant, and `TRACE` below them:
 
-| Level      | Shows                                                                                                                         | By default |
-| :--------- | :---------------------------------------------------------------------------------------------------------------------------- | :--------- |
-| `CRITICAL` | The time schedule stopped after an error in the program. Reload Dynamis                                                       | Visible    |
-| `ERROR`    | The battery does not answer for an hour, or an error in the program while reading                                             | Visible    |
-| `WARNING`  | The battery does not answer for three minutes, or a sensor is not taken over                                                  | Visible    |
-| `INFO`     | Dynamis starts or stops, the battery answers again or has a new address, a new battery pack, or sensors taken over or removed | Hidden     |
-| `DEBUG`    | Every request, and every decision of the schedule                                                                             | Hidden     |
-| `TRACE`    | Every key with its value                                                                                                      | Hidden     |
+| Level      | Shows                                                                                                           | By default |
+| :--------- | :-------------------------------------------------------------------------------------------------------------- | :--------- |
+| `CRITICAL` | The time schedule stopped after an error in the program. Reload Dynamis                                         | Visible    |
+| `ERROR`    | The battery does not answer for an hour, or an error in the program while reading                               | Visible    |
+| `WARNING`  | The battery does not answer for three minutes                                                                   | Visible    |
+| `INFO`     | Dynamis starts or stops, the battery answers again or has a new address, a new battery pack, or sensors removed | Hidden     |
+| `DEBUG`    | Every request, and every decision of the schedule                                                               | Hidden     |
+| `TRACE`    | Every key with its value                                                                                        | Hidden     |
 
 `FATAL` is another name for `CRITICAL`, and the log always shows `CRITICAL`.
 
@@ -1419,24 +1360,22 @@ Every line has a sentence, and then the facts as `name=value`:
 2026-12-29 13:41:40.215+01:00 DEBUG (MainThread) [custom_components.dynamis] Read the battery: event=read outcome=success group=fast keys=28 duration_s=0.21
 ```
 
-| Event                   | Tells                                                                                      |
-| :---------------------- | :----------------------------------------------------------------------------------------- |
-| `schedule`, `packs`     | The requests of each group, and the extra battery packs                                    |
-| `read`                  | An answer, with its time and the keys without a value, or why it failed                    |
-| `read_info`             | The model and the firmware, or why they could not be read                                  |
-| `values`                | The keys of an answer with their values, only at the level `TRACE`                         |
-| `start`, `stop`         | Dynamis starts or stops                                                                    |
-| `stopped`               | The time schedule stopped after an error in the program                                    |
-| `connection`            | The battery does not answer for three minutes or an hour, or it answers again              |
-| `interval`              | The fast values are read less often after timeouts, or as before                           |
-| `divide`, `full_size`   | A request that keeps failing is divided, or gets its full size again                       |
-| `unknown_code`          | The battery gives a code that Dynamis has no text for                                      |
-| `refresh`, `pack_found` | The button is pressed, or a new battery pack is found                                      |
-| `takeover`              | The RESTful or template sensors are taken over, or a sensor is still in use                |
-| `test_sensors_removed`  | The sensors with a temporary name are removed                                              |
-| `sensors_removed`       | The sensors of battery packs that are not installed, or of an earlier version, are removed |
-| `address_changed`       | Dynamis uses a new address of the battery                                                  |
-| `connection_test`       | The battery does not answer when it is added, or at an old or a new address                |
+| Event                   | Tells                                                                         |
+| :---------------------- | :---------------------------------------------------------------------------- |
+| `schedule`, `packs`     | The requests of each group, and the extra battery packs                       |
+| `read`                  | An answer, with its time and the keys without a value, or why it failed       |
+| `read_info`             | The model and the firmware, or why they could not be read                     |
+| `values`                | The keys of an answer with their values, only at the level `TRACE`            |
+| `start`, `stop`         | Dynamis starts or stops                                                       |
+| `stopped`               | The time schedule stopped after an error in the program                       |
+| `connection`            | The battery does not answer for three minutes or an hour, or it answers again |
+| `interval`              | The fast values are read less often after timeouts, or as before              |
+| `divide`, `full_size`   | A request that keeps failing is divided, or gets its full size again          |
+| `unknown_code`          | The battery gives a code that Dynamis has no text for                         |
+| `refresh`, `pack_found` | The button is pressed, or a new battery pack is found                         |
+| `sensors_removed`       | The sensors of battery packs that are not installed are removed               |
+| `address_changed`       | Dynamis uses a new address of the battery                                     |
+| `connection_test`       | The battery does not answer when it is added, or at an old or a new address   |
 
 The times have the form of ISO 8601, with the time zone. Dynamis does not log
 the address, the MAC address, and the serial numbers, and it logs the measured

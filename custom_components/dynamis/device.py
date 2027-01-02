@@ -16,7 +16,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo, format_mac
 
 from .battery import Battery
-from .const import CONF_MODE, DOMAIN, KEY_CAPACITY, KEY_SERIAL, MODE_TEST, NAME_PREFIX, PACK_KEYS, TEST_NAME_PREFIX
+from .const import DOMAIN, KEY_CAPACITY, KEY_SERIAL, PACK_KEYS, SYSTEM_NAME
 from .models import model_name, pack_model
 from .sensor_definitions import AC, BYPASS, GRID, INVERTER, MASTER, SOLAR, SYSTEM, pack_part
 
@@ -104,28 +104,10 @@ def _async_remove_unused(hass: HomeAssistant, entry: ConfigEntry[Battery]) -> No
             devices.async_remove_device(device.id)
 
 
-@callback
-def async_remove_old_devices(hass: HomeAssistant, entry: ConfigEntry[Battery]) -> None:
-    """Remove a device of an earlier version, after its sensors moved. Home Assistant removes those that are left."""
-    devices = dr.async_get(hass)
-    entities = er.async_get(hass)
-    known = {device_identifier(entry, part) for part in (SYSTEM, *PARTS)}
-    for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
-        used = er.async_entries_for_device(entities, device.id, include_disabled_entities=True)
-        if not used and not known & device.identifiers:
-            devices.async_remove_device(device.id)
-
-
-def _name(entry: ConfigEntry) -> str:
-    """Return the first part of the names of the sensors."""
-    prefix = TEST_NAME_PREFIX if entry.data[CONF_MODE] == MODE_TEST else NAME_PREFIX
-    return prefix.removesuffix(" - ")
-
-
 def _system_info(entry: ConfigEntry[Battery]) -> DeviceInfo:
     """Return the information of the system. A fact that is not known yet is left out, so the last one stays."""
     battery = entry.runtime_data
-    info = DeviceInfo(identifiers={device_identifier(entry, SYSTEM)}, name=_name(entry), manufacturer=MANUFACTURER)
+    info = DeviceInfo(identifiers={device_identifier(entry, SYSTEM)}, name=SYSTEM_NAME, manufacturer=MANUFACTURER)
     if serial := battery.values.get(KEY_SERIAL):
         info.serial_number = str(serial)
     if model := battery.info.model:
@@ -145,7 +127,7 @@ def _part_info(entry: ConfigEntry[Battery], part: str, system_id: str) -> Device
     facts = PARTS[part]
     info = DeviceInfo(
         identifiers={device_identifier(entry, part)},
-        name=f"{_name(entry)} - {facts.name}",
+        name=f"{SYSTEM_NAME} - {facts.name}",
         manufacturer=MANUFACTURER,
         via_device_id=system_id,
     )

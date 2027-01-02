@@ -592,7 +592,6 @@ async function testHeader() {
   });
   for (const [name, config, want] of [
     ["a view that is off", { view: "data" }, "[Dashboard],Traces"],
-    ["a view that is gone", { view: "schematic" }, "[Dashboard],Traces"],
     ["the data view", DATA, "Dashboard,Traces,[Data]"],
     ["the traces", { view: "traces" }, "Dashboard,[Traces]"],
   ]) {
@@ -4844,7 +4843,6 @@ async function testDisplayMode() {
       { kiosk: true, display_mode_touch: "compact" },
       "wall",
     ],
-    ["the old kiosk option has no effect", 600, false, { display_mode_kiosk: "large" }, "compact"],
   ];
   for (const [name, width, touch, config, want] of cases) {
     const { browser, page, errors } = await launch({ width, height: 800 }, touch ? { hasTouch: true } : {});
@@ -5009,27 +5007,34 @@ async function testConfig() {
     });
   });
   check("invalid options are rejected", bad.length === 0, JSON.stringify(bad));
-  // A dashboard of v0.12.0 with every option that is gone, also with a value that was never allowed.
+  // An option or a view of a version before v0.13.0 stops the card, and the message names every one of them.
   const old = await page.evaluate(() => {
-    const options = {
-      type: "custom:dynamis-card",
-      mode: "advanced",
-      view: "schematic",
-      show_mode_button: false,
-      battery_cycles: 6000,
-      solar_power_1: 350,
-      solar_power_4: "none",
-      display_mode_kiosk: "large",
-      editor_expand_sections: false,
+    const say = (options) => {
+      try {
+        window.card.setConfig({ type: "custom:dynamis-card", ...options });
+        return "no error";
+      } catch (err) {
+        return err.message;
+      }
     };
-    try {
-      window.card.setConfig(options);
-      return window.card.shadowRoot.querySelector("[aria-current]").dataset.v;
-    } catch (err) {
-      return String(err);
-    }
+    const gone = window.eval("DYNAMIS_GONE");
+    return {
+      each: gone.filter((key) => !say({ [key]: 1 }).includes(`v0.13.0: ${key}.`)),
+      both: say({ mode: "advanced", solar_power_1: 350 }),
+      view: say({ view: "schematic" }),
+      usual: say({ view: "traces" }),
+    };
   });
-  check("a dashboard with the options of v0.12.0 keeps working", old === "dashboard", old);
+  check(
+    "an option of an older version gives an error that names it",
+    old.each.length === 0 && old.both.includes("mode, solar_power_1. Remove them") && old.usual === "no error",
+    JSON.stringify(old),
+  );
+  check(
+    "the view of an older version gives an error",
+    old.view === "view must be one of: dashboard, traces, data",
+    old.view,
+  );
   await page.evaluate(() => window.card.setConfig({ title: "<img src=x onerror=alert(1)>" }));
   const img = await page.evaluate(() => window.card.shadowRoot.querySelectorAll("img").length);
   check("a title is shown as text", img === 0 && (await text(page, "#head")).startsWith("<img"));

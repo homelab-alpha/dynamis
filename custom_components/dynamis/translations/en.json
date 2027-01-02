@@ -12,16 +12,6 @@
           "address": "The IP address of the battery, for example 192.168.1.100. The port is 8080 by default."
         }
       },
-      "existing": {
-        "title": "Existing sensors",
-        "description": "Home Assistant already has {count} sensors of this battery, from the RESTful files. What do you want to do?",
-        "data": {
-          "mode": "Sensors"
-        },
-        "data_description": {
-          "mode": "Choose the test to compare the sensors first. You can take the old sensors over later, in the settings of Dynamis."
-        }
-      },
       "reconfigure": {
         "title": "Change the address",
         "data": {
@@ -38,11 +28,7 @@
     },
     "error": {
       "cannot_connect": "The battery does not answer. Check the address, and check that the local API is on in the app of the battery.",
-      "invalid_address": "This is not a valid address.",
-      "still_starting": "Home Assistant is still starting. Try again in a minute.",
-      "config_invalid": "The configuration of Home Assistant has an error. Fix it first.",
-      "restful_in_config": "The RESTful files are still in the configuration of Home Assistant. Remove the files, restart Home Assistant, and try again. Do not remove the sensors.",
-      "restart_first": "The RESTful sensors are still active. Restart Home Assistant and try again."
+      "invalid_address": "This is not a valid address."
     },
     "abort": {
       "already_configured": "Dynamis is already set up.",
@@ -58,7 +44,6 @@
         "menu_options": {
           "schedule": "Time schedule",
           "calculated": "Calculated values",
-          "takeover": "Take over existing sensors",
           "cleanup": "Remove sensors of battery packs that are not installed"
         }
       },
@@ -96,29 +81,13 @@
           "battery_cycles": "The charge cycles in the life of the battery, with one cycle a day."
         }
       },
-      "takeover": {
-        "title": "Take over existing sensors",
-        "description": "Dynamis takes over {count} RESTful sensors, with their entity IDs, names, areas, and history. The test sensors are removed.\n\n1. Make a backup.\n2. Remove the RESTful files, and restart Home Assistant. Do not remove the sensors.\n3. Submit this form."
-      },
       "cleanup": {
         "title": "Remove sensors of battery packs that are not installed",
         "description": "Dynamis removes {count} sensors of these battery packs, because the battery does not report them: {packs}. Do this only when you do not have these packs.\n\nA battery pack that you add later gets its sensors by itself."
       }
-    },
-    "error": {
-      "still_starting": "Home Assistant is still starting. Try again in a minute.",
-      "config_invalid": "The configuration of Home Assistant has an error. Fix it first.",
-      "restful_in_config": "The RESTful files are still in the configuration of Home Assistant. Remove the files, restart Home Assistant, and try again. Do not remove the sensors.",
-      "restart_first": "The RESTful sensors are still active. Restart Home Assistant and try again."
     }
   },
   "selector": {
-    "mode": {
-      "options": {
-        "test": "Test next to them, with temporary names",
-        "normal": "Take them over, with their history"
-      }
-    },
     "language": {
       "options": {
         "auto": "Automatic (as Home Assistant)",
@@ -364,16 +333,6 @@
   "exceptions": {
     "no_answer": {
       "message": "The battery does not answer: {reason}"
-    }
-  },
-  "issues": {
-    "old_card": {
-      "title": "Remove the old Dynamis card",
-      "description": "The Dynamis card is now a part of the integration, but the card of an earlier version is still loaded: `{url}`. The browser can show the old card.\n\nOpen **Settings**, **Dashboards**, the menu with three dots, **Resources**, and remove this resource. If the card was installed with the Marketplace or HACS, remove it there. Then restart Home Assistant and reload the browser."
-    },
-    "template_sensors": {
-      "title": "Dynamis can take over your template sensors",
-      "description": "Dynamis calculates {count} values that template sensors in your configuration also calculate, such as `{example}`. It can take these sensors over, with their entity IDs, names, areas, and history.\n\n1. Make a backup.\n2. Remove these template sensors from the YAML files of Home Assistant. Do not remove the sensors in the user interface, because that removes their history.\n3. Restart Home Assistant. Dynamis then takes them over by itself.\n\nDo you want to keep your own template sensors? Then ignore this message. Dynamis does not add these values."
     }
   }
 }

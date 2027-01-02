@@ -156,11 +156,10 @@ Run a part of the browser tests with the names of the functions, for example
 - `schedule.py`, `battery.py`, `log.py`, `values.py`, `models.py`,
   `calculated.py`, `texts.py`, `icons.py`, and `sensor_definitions.py` do not
   import Home Assistant, so `npm run test:integration` runs without it.
-- `smoke_test.yml` runs `tests/integration/home_assistant.py --quick` and
+- `smoke_test.yml` runs `tests/integration/home_assistant.py` and
   `find_battery.py` in a real Home Assistant, and `check_coverage.py` fails when
   a module has 95% or less, or the config flow less than 100%. Run
-  `home_assistant.py` without `--quick` by hand after a change of the setup, the
-  sensors, or the takeover.
+  `home_assistant.py` by hand after a change of the setup or the sensors.
 - Home Assistant 2026.12 uses `probatio` for schemas, not `voluptuous`.
 - The API of the battery accepts at most 60 keys in one request. The integration
   sends one request at a time, with at most 30 keys (`schedule.py`).
@@ -216,9 +215,9 @@ Run a part of the browser tests with the names of the functions, for example
   properties of these sensors, which must stay the same, as in `sensors.json`.
   Each one is at the device that it is about (`part`). A text needs English and
   Dutch (`texts.py`).
-- Dynamis takes over a template sensor with the same unique ID by itself, when
-  it is not in the configuration any more (`takeover.py`). Until then it adds no
-  sensor for that value, and shows an issue in Repairs.
+- v0.13.0 is a breaking change: nothing takes over or cleans up what a version
+  before v0.13.0 left behind, and the card refuses its options (`DYNAMIS_GONE`).
+  Do not add support for an older version again.
 - The traces read `recorder/statistics_during_period` (`src/card/history.js`),
   not the states. A sensor in the traces needs a `state_class`. Only steps of 1
   minute, and the shorter ones after zooming in, read the states, with

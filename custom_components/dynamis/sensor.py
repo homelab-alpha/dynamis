@@ -19,20 +19,14 @@ from .calculated import CALCULATED_SENSORS, CalculatedDefinition, Calculator
 from .const import (
     CONF_BATTERY_CYCLES,
     CONF_LANGUAGE,
-    CONF_MODE,
     CONF_SOLAR_POWER,
     DEFAULT_OPTIONS,
     DOMAIN,
     LANGUAGE_AUTO,
-    MODE_TEST,
-    NAME_PREFIX,
-    TEST_ID_PREFIX,
-    TEST_NAME_PREFIX,
 )
 from .device import async_add_devices, device_identifier
 from .icons import icon_of
-from .sensor_definitions import ID_PREFIX, SENSORS, Kind, SensorDefinition
-from .takeover import find_template_sensors
+from .sensor_definitions import SENSORS, Kind, SensorDefinition
 from .values import has_value, options_of, state_of
 
 PARALLEL_UPDATES = 0
@@ -46,17 +40,11 @@ async def async_setup_entry(
     calculator = _calculator(hass, entry)
     registry = er.async_get(hass)
     added: set[str] = set()
-    # The template sensors that are still in use. Dynamis takes them over later, so it does not add a second one.
-    waiting = find_template_sensors(hass)
 
     @callback
     def add() -> None:
         entities: list[DynamisEntity] = [DynamisSensor(entry, battery, definition) for definition in SENSORS]
-        entities += [
-            CalculatedSensor(entry, battery, definition, calculator)
-            for definition in CALCULATED_SENSORS
-            if entry.data[CONF_MODE] == MODE_TEST or definition.unique_id not in waiting
-        ]
+        entities += [CalculatedSensor(entry, battery, definition, calculator) for definition in CALCULATED_SENSORS]
         new = []
         for entity in entities:
             # A pack that is not installed gets no sensors, but existing sensors stay.
@@ -101,18 +89,10 @@ class DynamisEntity(SensorEntity):
         self.part = definition.part
         self.pack = definition.pack
         # The entity ID comes from the full English name, and not from the translated name, so it is always the same.
-        name = definition.name
-        is_on = definition.is_on_by_default
-        self.sensor_id = self._definition_id = definition.unique_id
-        if entry.data[CONF_MODE] == MODE_TEST:
-            name = TEST_NAME_PREFIX + name.removeprefix(NAME_PREFIX)
-            self.sensor_id = TEST_ID_PREFIX + definition.unique_id.removeprefix(ID_PREFIX)
-            # The test compares every sensor.
-            is_on = True
-        self._attr_unique_id = self.sensor_id
-        self.entity_id = f"{Platform.SENSOR}.{slugify(name)}"
+        self.sensor_id = self._attr_unique_id = definition.unique_id
+        self.entity_id = f"{Platform.SENSOR}.{slugify(definition.name)}"
         self._attr_translation_key = definition.translation_key
-        self._attr_entity_registry_enabled_default = is_on
+        self._attr_entity_registry_enabled_default = definition.is_on_by_default
         self._attr_native_unit_of_measurement = definition.unit
         self._attr_device_class = SensorDeviceClass(definition.device_class) if definition.device_class else None
         self._attr_state_class = SensorStateClass(definition.state_class) if definition.state_class else None
@@ -135,7 +115,7 @@ class DynamisEntity(SensorEntity):
     def _refresh(self) -> None:
         """Take over the last values, with the icon that fits."""
         self._update()
-        self._attr_icon = icon_of(self._definition_id, self.native_value if self.available else None)
+        self._attr_icon = icon_of(self.sensor_id, self.native_value if self.available else None)
 
     @callback
     def _update(self) -> None:

@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - feat(card)!: add the new header and the views [cf49794](https://github.com/homelab-alpha/dynamis/commit/cf49794eeb4cd9d5e1155077b10cd0c05cae359c) by [@homelab-alpha](https://github.com/homelab-alpha)
   - the views Data, API, and Help are off by default, and the options of the modes and the installation have no effect any more.
 - feat(card)!: add the wall display [cc38c42](https://github.com/homelab-alpha/dynamis/commit/cc38c426c1471e06f0664d8c2c79db495b7b73cf) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat!: end the support of older versions [3c55d84](https://github.com/homelab-alpha/dynamis/commit/3c55d84f4284b6635baf7bf30673e1f251b17c4a) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ### Added
 
@@ -38,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - docs: describe the new dashboard [fea9312](https://github.com/homelab-alpha/dynamis/commit/fea93126a8463d6bd95cdef0af122f690d2bfe5b) by [@homelab-alpha](https://github.com/homelab-alpha)
 - docs(claude): say where to find what [d08e109](https://github.com/homelab-alpha/dynamis/commit/d08e1094640c2a3b02325953ba62877d8aad506b) by [@homelab-alpha](https://github.com/homelab-alpha)
 - docs: sync the documentation with the code [a2f83ee](https://github.com/homelab-alpha/dynamis/commit/a2f83ee6a9fd020a7f09c6aa57c0d71f4abd00ba) by [@homelab-alpha](https://github.com/homelab-alpha)
+- docs: sync the documentation with the code [f87dd8d](https://github.com/homelab-alpha/dynamis/commit/f87dd8d878587aeb3ff10fefc6c43966e423ddba) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ### Fixed
 

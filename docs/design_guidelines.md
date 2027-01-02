@@ -237,6 +237,15 @@ The street shows the charge of today, with a house for each hour.
   with more power, and gray without power. The direction is also there in words.
   Lines that come together are one line with one thickness, and their lights
   move in step.
+- The light follows the power all the way. It starts on the cells of a panel,
+  the power of the grid goes up to the inverter, and a line on the side of the
+  battery runs down to the packs while they charge, and up while they discharge.
+  The light in the charge of a pack runs the same way.
+- The power of the panels on the roof runs over the wall to the home, beside the
+  windows. It never goes to the battery, because no sensor knows that.
+- More power makes the light run faster. With another pace it goes on from where
+  it is. All lights take a step at the same moment, 30 times in a second, so a
+  tablet has less work.
 - With `real_size`, everything is in proportion to the home, where 23 is a
   meter. The battery is then too small for text, so its values stand in a list
   with a line to it.

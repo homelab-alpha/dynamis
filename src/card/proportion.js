@@ -14,14 +14,14 @@ class DynamisCardProportion {
   /** The light on the floor. */
   _realLights(m) {
     const b = this._bypass(m);
-    const sun = this._sunLanes(m, (i) => [[dynamisRealPanelX(i) + 14, -160], [dynamisRealPanelX(i) + 14, -214], [36, -214]]); // prettier-ignore
+    const sun = this._sunLanes(m, (i) => this._sunLane(i));
     const socket = [[46, -214], [88, -214]]; // prettier-ignore
     const one = (...points) => [{ points }];
     return (
-      (sun.length ? this._lightHtml(sun, m.pv, "solar") : "") +
-      this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.home, "home") +
-      this._lightHtml(one([41, -70], [41, -211]), m.acIn, "grid") +
-      this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color)
+      (sun.length ? this._lightHtml(sun, m.pv, "solar", { pace: "solar" }) : "") +
+      this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.home, "home", { pace: "home" }) +
+      this._lightHtml(one([41, -70], [41, -211]), m.acIn, "grid", { pace: "grid" }) +
+      this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color, { pace: "bypass" })
     );
   }
 
@@ -42,7 +42,7 @@ class DynamisCardProportion {
     const top = count * DYNAMIS_MODULE;
     const at = { edge: dynamisIso(93, -217)[0], side: 1, space: DYNAMIS_BYPASS_SPACE / DYNAMIS_REAL.z };
     return (
-      `<g>${m.mppt.map((x, i) => this._realPanel(x, i)).join("")}</g>` +
+      `<g>${m.mppt.map((x, i) => this._realPanel(x, i, m.pv)).join("")}</g>` +
       `<g class="tiny">${dynamisShadow(33, -220, 49, -208)}${modules.reverse().join("")}` +
       `<g>${dynamisBlock(36, -216.4, top, 46, -211.6, top + DYNAMIS_MODULE)}</g></g>` +
       `<g>${dynamisBlock(88, -217, 0, 93, -212, 14)}${this._socketHtml(b, [93, -214.5, 9.4], 0.19, true)}` +
@@ -57,7 +57,7 @@ class DynamisCardProportion {
   }
 
   /** A solar panel of about 1.13 x 1.76 m. A cross says that there is no panel. */
-  _realPanel(input, i) {
+  _realPanel(input, i, watt) {
     const x = dynamisRealPanelX(i);
     const glass = [[x, -160, 25], [x + 27, -160, 25], [x + 27, -128, 3], [x, -128, 3]]; // prettier-ignore
     const legs = dynamisWay([x + 4, -160, 24], [x + 4, -160, 0]) + dynamisWay([x + 24, -160, 24], [x + 24, -160, 0]);
@@ -70,6 +70,18 @@ class DynamisCardProportion {
     return (
       `<g class="thin">${dynamisShadow(x, -162, x + 28, -126)}<path d="${legs}" class="leg"/>` +
       `${dynamisShape(glass, this._flows(input.power) ? "glass on" : "glass")}<path d="${cells}" class="lattice"/>` +
+      `${
+        this._flows(input.power)
+          ? this._panelLight(
+              i,
+              [7, 20].map((a) => [
+                [x + a, -128, 3],
+                [x + a, -160, 25],
+              ]),
+              watt,
+            )
+          : ""
+      }` +
       `${this._noPanel(input, i) ? `<path d="${cross}" class="cross"/>` : ""}</g>`
     );
   }
@@ -90,7 +102,7 @@ class DynamisCardProportion {
       const level = dynamisClamp(p.soc || 0, 0, 100);
       return (
         `<g class="say"><text x="${x + 14}" y="${y}">${this._packShort(p)}</text>${bar(102, "track")}` +
-        `${level ? bar(1.02 * level, "level") : ""}<text x="${x + 258}" y="${y}" class="watt">` +
+        `${level ? bar(1.02 * level, "level") + this._levelLight(m, [x + 98, y - 5], [x + 98 + 1.02 * level, y - 5]) : ""}<text x="${x + 258}" y="${y}" class="watt">` +
         `${p.soc === null ? "–" : `${this._num(p.soc)} %`}</text></g>`
       );
     });

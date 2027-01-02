@@ -27,6 +27,8 @@ class DynamisCard extends HTMLElement {
     // The hours of today, and the last question for them.
     this._now24 = null;
     this._askedToday = "";
+    // The pace of each flow on the wall display, and how far its light is, see `_moveLight`.
+    this._paces = {};
     // Whether Home Assistant still has short steps for a day or a week.
     this._fine = new Map();
     this._probing = "";

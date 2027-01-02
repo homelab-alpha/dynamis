@@ -347,8 +347,10 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .scene :is(.groove,.glow,.beam,.pulse,.led,.vent,.cross,.lead,.key,.gone){fill:none}
 .scene .groove{stroke:var(--w-groove);stroke-width:3}
 .scene :is(.glow,.beam){stroke:var(--c)}.scene .glow{stroke-opacity:.16;stroke-linecap:round}.scene .glow.wide{stroke-opacity:.1}.scene .beam{stroke-opacity:.75}
-.scene .pulse{stroke:#fff;stroke-opacity:.95;stroke-linecap:round;stroke-dasharray:10 70;stroke-dashoffset:var(--o);
-  animation:beam 2.4s linear infinite}.scene .pulse.tail{stroke-opacity:.38;stroke-dasharray:36 44}
+.scene :is(.groove,.glow,.beam){stroke-linejoin:round;transition:stroke-width .8s ease}
+.scene .pulse{stroke:#fff;stroke-opacity:.95;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:10 70;stroke-dashoffset:var(--o);
+  animation:beam 2.4s steps(var(--n)) infinite}.scene .pulse.tail{stroke-opacity:.34;stroke-dasharray:30 50}
+.scene .pulse.long{stroke-opacity:.2;stroke-dasharray:54 26}.scene .port{fill:var(--w-track)}.scene .lights.thin .groove{stroke-width:1.6}
 @keyframes beam{from{stroke-dashoffset:var(--o)}to{stroke-dashoffset:calc(var(--o) - 160px)}}
 .scene .led{stroke:var(--c);stroke-width:3}.scene .vent{stroke:var(--w-vent);stroke-width:1.5}
 .scene .cross{stroke:#fff;stroke-opacity:.75;stroke-width:3;stroke-linecap:round}

@@ -2570,7 +2570,7 @@ async function testNoInputs() {
               bad: /NaN|undefined/.test(root.querySelector(".scene").innerHTML),
             };
           });
-          const light = got.beams.includes("solar");
+          const light = got.beams.startsWith("var(--solar)");
           const ok = got.list === want && !got.ground && got.roof > 0 === !!want && !light && !got.bad;
           check(`${title}: only the roof has panels`, ok, JSON.stringify(got));
         });
@@ -2581,6 +2581,55 @@ async function testNoInputs() {
   await withCard("inputs at night", {}, { states: battery(night) }, 1100, async (page) => {
     check("inputs without a panel still show", (await words(page)).includes("MPPT 4"));
   });
+}
+
+/** The pace and the direction of the light on the wall display. */
+async function checkPace(page) {
+  const read = (pace) =>
+    page.evaluate((name) => {
+      const all = [...window.card.shadowRoot.querySelectorAll(`.scene [data-pace="${name}"]`)];
+      const light = all.length && all[0].lastElementChild;
+      const [motion] = light ? light.getAnimations() : [];
+      const y = (part) => light.getPointAtLength(light.getTotalLength() * part).y;
+      return {
+        count: all.length,
+        rate: motion ? motion.playbackRate : 0,
+        // How far the light is, in rounds.
+        place: motion ? (motion.currentTime / 2400) % 1 : 0,
+        start: motion ? motion.startTime : 0,
+        now: Number(document.timeline.currentTime),
+        down: light ? y(1) > y(0) : null,
+      };
+    }, pace);
+  const go = async (states) => {
+    await setStates(page, states);
+    await page.waitForTimeout(60);
+  };
+  await go({ battery_power: -300, ac_input: 300 });
+  const calm = await read("battery");
+  check("charging runs down to the packs, and into their charge", calm.down && calm.count === 4, JSON.stringify(calm));
+  await go({ battery_power: -2300, ac_input: 2400 });
+  const fast = await read("battery");
+  check("more power runs faster", fast.rate > calm.rate * 1.5, `${calm.rate} ${fast.rate}`);
+  // The place that the light would have without the change, on a circle.
+  const ahead = ((fast.now - calm.now) * fast.rate) / 2400;
+  const jump = Math.abs(((fast.place - calm.place - ahead + 1.5) % 1) - 0.5);
+  check("and goes on from where it was", jump < 0.08, String(jump));
+  const grid = await read("grid");
+  const step = (v) => Math.abs(v / (100 / 3) - Math.round(v / (100 / 3)));
+  check("all lights take their steps together", step(grid.start) < 0.01 && step(fast.start) < 0.01, String(grid.start));
+  await go({ battery_power: 700, ac_input: 0, ac_output: 640 });
+  const out = await read("battery");
+  const color = await page.evaluate(() =>
+    window.card.shadowRoot
+      .querySelector('.scene .beam + [data-pace="battery"]')
+      .parentNode.style.getPropertyValue("--c"),
+  );
+  check("discharging runs up to the inverter", out.down === false && color === "var(--home)", `${out.down} ${color}`);
+  check("and the grid has no light", (await read("grid")).count === 0);
+  await go({ battery_power: 0 });
+  check("without power the battery rests", (await read("battery")).count === 0);
+  await go({ battery_power: -800, ac_input: 500, ac_output: 20 });
 }
 
 /** The buttons that hide a pack work with a real mouse and a finger, although they stand between the charts. */
@@ -3396,7 +3445,11 @@ async function testWall() {
     check("the values stand next to the parts", got.names === names, got.names);
     check("the tower has a layer for each pack", got.tower === "Pack 2 55 % Pack 1 56 % Main 55 % Inverter", got.tower);
     check("an input without a panel has a cross", got.cross === 1, String(got.cross));
-    check("light runs from the panels and the grid, and to the home", got.beams === "solar,home,grid", got.beams);
+    check(
+      "light runs from the sun and the grid, to the home and the packs",
+      got.beams === "solar,home,grid,green",
+      got.beams,
+    );
     check("the home has light", got.lit === 5, String(got.lit));
     const words = "Solar 400 W, From grid 500 W, To battery 800 W, To home 20 W, Main 55 %, Pack 1 56 %, Pack 2 55 %";
     check("the picture also exists in words", got.sr === words, got.sr);
@@ -3415,7 +3468,7 @@ async function testWall() {
     check("more power has a thicker line", next.width[0] > before[0] + 3, `${before} ${next.width}`);
     check(
       "the bypass has light, and the home and the grid are dark",
-      next.beams === "solar,home" && next.lit === 0,
+      next.beams === "solar,home,green" && next.lit === 0,
       next.beams,
     );
     check("a warning stands next to the charge", next.say.includes("Grid Connection Disconnected"), next.say);
@@ -3598,7 +3651,7 @@ async function testBypass() {
         const root = window.card.shadowRoot;
         return `${root.querySelectorAll(".pane.on").length} ${root.querySelectorAll(".scene g:has(> .beam)").length}`;
       });
-      check("the home stays dark when only the device takes power", got === "0 1", got);
+      check("the home stays dark when only the device takes power", got === "0 2", got);
     },
   );
 }
@@ -3888,17 +3941,17 @@ async function testScene() {
     await set({ real_size });
     const size = real_size ? "in proportion" : "a large battery";
     for (const [name, states, want] of [
-      ["on", {}, { text: "Bypass 0 W", look: "", plug: 0, thing: "", beams: "solar,home,grid" }],
+      ["on", {}, { text: "Bypass 0 W", look: "", plug: 0, thing: "", beams: "solar,home,grid,green" }],
       ["off", { bypass_status: "Disabled" }, { text: "Bypass 0 W", look: "idle", plug: 0, thing: "", off: true }],
       [
         "a device",
         { bypass_power: 320, ac_output: 340 },
-        { text: "Bypass 320 W To a device", plug: 1, thing: "lamp", beams: "solar,home,grid,home" },
+        { text: "Bypass 320 W To a device", plug: 1, thing: "lamp", beams: "solar,home,home,grid,green" },
       ],
       [
         "a microinverter",
         { ...MICRO, bypass_power: -640 },
-        { text: "Bypass 640 W Microinverter", thing: "panel", glass: true, beams: "solar,home,grid,solar" },
+        { text: "Bypass 640 W Microinverter", thing: "panel", glass: true, beams: "solar,home,solar,grid,green" },
       ],
       ["a microinverter at night", MICRO, { text: "Bypass 0 W Microinverter", plug: 1, thing: "panel", glass: false }],
       [
@@ -3909,7 +3962,7 @@ async function testScene() {
       [
         "a power cut",
         { ...CUT, bypass_power: 320 },
-        { text: "Bypass 320 W Emergency power", look: "", cut: 1, beams: "solar,home" },
+        { text: "Bypass 320 W Emergency power", look: "", cut: 1, beams: "solar,home,green" },
       ],
       [
         "too much power",
@@ -3920,6 +3973,10 @@ async function testScene() {
       await setStates(page, { ...rest, ...states });
       await page.waitForTimeout(60);
       const got = await read();
+      // In proportion, the battery is too small for a light of its own, and the lines have another order.
+      const order = (text) => text.split(",").sort().join(); // prettier-ignore
+      if (want.beams) want.beams = order(real_size ? want.beams.replace(",green", "") : want.beams);
+      got.beams = order(got.beams);
       check(
         `bypass, ${size}: ${name}`,
         !got.bad && Object.entries(want).every(([key, value]) => got[key] === value),
@@ -3943,7 +4000,9 @@ async function testScene() {
     const all = [...window.card.shadowRoot.querySelectorAll(".scene .pulse")].flatMap((e) => e.getAnimations());
     return `${all.length} ${new Set(all.map((a) => a.startTime)).size}`;
   });
-  check("all lights move in step", lights === "12 1", lights);
+  // Three dashes for the lines of the inputs, the cells, the home, the grid, the packs, and the charge of each pack.
+  check("the lights of a flow move in step", lights === "42 1", lights);
+  await checkPace(page);
   const thick = await page.evaluate(() => {
     const root = window.card.shadowRoot;
     const sun = [...root.querySelectorAll(".scene g:has(> .beam)")][0];
@@ -4144,6 +4203,19 @@ async function testHomes() {
       return [...new Set(all.map(String))].join(" ");
     }, home);
     check(`${home}: the panels have one size`, ["20,32", "19,32"].includes(sizes), sizes);
+    // The line of their power starts at the panels, and runs over the wall beside the windows.
+    const wire = await page.evaluate(() => {
+      const root = window.card.shadowRoot;
+      const line = root.querySelector(".home .lights .beam");
+      const inside = (el, { x, y }) => el.isPointInFill(Object.assign(el.ownerSVGElement.createSVGPoint(), { x, y }));
+      const windows = [...root.querySelectorAll(".home .pane.on")];
+      const long = line.getTotalLength();
+      const hit = Array.from({ length: 200 }, (_, i) => line.getPointAtLength((long * i) / 200)).filter((p) =>
+        windows.some((el) => inside(el, p)),
+      );
+      return `${line.closest("g").style.getPropertyValue("--c")} ${long > 20} ${hit.length}`;
+    });
+    check(`${home}: the power of the roof runs beside the windows`, wire === "var(--solar) true 0", wire);
   }
   check("every home is different", seen.size === names.length);
   const beams = () =>
@@ -4152,7 +4224,7 @@ async function testHomes() {
         .map((g) => g.style.getPropertyValue("--c").slice(6, -1))
         .join(),
     );
-  check("the panels of the battery keep their light", (await beams()) === "solar,home,grid", await beams());
+  check("the panels of the battery keep their light", (await beams()) === "solar,home,solar,grid,green", await beams());
   // The panels on the roof have a sensor of their own, which another integration gives.
   const roof = async (state, unit_of_measurement = "W") => {
     await page.evaluate(

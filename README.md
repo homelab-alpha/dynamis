@@ -660,9 +660,11 @@ place of the views, the card then shows the battery in three dimensions:
 
 - the main unit and the packs as a tower with their charge, and around it the
   solar panels, the home, the grid, and the bypass, each with its values;
-- light that runs over the floor in the direction of the power. The line is
-  thicker with more power, and gray without power. The solar inputs come
-  together in one line;
+- light that runs in the direction of the power. With more power the line is
+  thicker and the light runs faster, and without power the line is gray. The
+  solar inputs come together in one line;
+- a line on the side of the battery, between the inverter and the packs. The
+  light runs down while the packs charge, and up while they discharge;
 - the charge, the time at which the battery is full or at its reserve, and the
   warnings of the battery;
 - six values with their line of today, and the clock with the date. The voltage
@@ -772,6 +774,10 @@ your own with `name`. In the picture a name has at most 15 letters, and without
 a name it has a number. With `voltage`, the row also shows the voltage of the
 panels, from a sensor in mV, V, or kV. More than four inverters have one row
 together, without a voltage.
+
+In the picture, the power runs from the panels over the wall to your home. How
+much of it then goes on to the grid is not known, because Dynamis has no sensor
+for that.
 
 Only the wall display counts this power. It does not go through the battery, so
 the Dashboard and the traces do not have it.

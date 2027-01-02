@@ -4110,7 +4110,12 @@ async function testHomes() {
     three,
   );
   for (const width of [1280, 1600])
-    for (const list of [["sensor.a"], abc, [...abc, "sensor.d"]]) {
+    for (const list of [
+      ["sensor.a"],
+      abc,
+      [...abc, "sensor.d"],
+      [...abc, { entity: "sensor.d", name: "A long name for it" }],
+    ]) {
       await page.setViewportSize({ width, height: 800 });
       await set({ roof_panels: true, roof_entities: list });
       await page.waitForTimeout(80);
@@ -4130,9 +4135,33 @@ async function testHomes() {
         );
         return hit ? "over a panel" : "free";
       });
-      check(`${list.length} inverters stay free from the panels at ${width} px`, room === "free", room);
+      const named = list.some((item) => item.name) ? " with a long name" : "";
+      check(`${list.length} inverters${named} stay free from the panels at ${width} px`, room === "free", room);
     }
   await page.setViewportSize({ width: 1280, height: 800 });
+  const named = async (...names) => {
+    await set({ roof_panels: true, roof_entities: names.map((name, i) => (name ? { entity: abc[i], name } : abc[i])) });
+    await page.waitForTimeout(40);
+    return page.evaluate(() =>
+      [...window.card.shadowRoot.querySelectorAll(".scene .say")]
+        .filter((e) => e.querySelector(".watt"))
+        .slice(4)
+        .map((e) => [...e.querySelectorAll("text")].map((t) => t.textContent).join(" "))
+        .join(),
+    );
+  };
+  const south = await named("South");
+  check("one inverter with a name takes the place of the roof", south === "South 700 W", south);
+  const mixed = await named("East", "", "A very long name <b>");
+  check(
+    "a name takes the place of a number",
+    mixed === "Roof 1,240 W,East 700 W,Roof 2 –,A very long na… 540 W",
+    mixed,
+  );
+  const end = (q) =>
+    page.evaluate((x) => window.card.shadowRoot.querySelectorAll(".scene .say .watt")[x].getAttribute("x"), q);
+  await named("Carport");
+  check("the values stand below each other", (await end(0)) === (await end(4)), `${await end(0)} ${await end(4)}`);
   await set({ roof_panels: true, roof_entities: [...abc, "sensor.d", "sensor.e"] });
   check("with many inverters only the total shows", (await roofs()).join() === "Roof 1,240 W", (await roofs()).join());
   await set({});
@@ -4474,6 +4503,8 @@ async function testConfig() {
       { weather_entity: 5 },
       { roof_entities: ["weather.home"] },
       { roof_entities: "sensor.roof" },
+      { roof_entities: [{ name: "South" }] },
+      { roof_entities: [{ entity: "sensor.roof", name: 5 }] },
       { grid_type: "station_lattice" },
       { grid_type_real_size: "none" },
       { holidays: "yes" },
@@ -4734,6 +4765,25 @@ async function testEditor() {
   const two = (await lists()).join(" | ");
   check("no sensor can be chosen twice", two === "*Solar roof | *Garage", two);
   check("every inverter has its sensor", (await chosen()) === "sensor.solar_roof,sensor.garage", await chosen());
+  const call = (i, name) =>
+    page.evaluate(
+      ([n, v]) => {
+        const el = window.ed.shadowRoot.querySelector(`[data-m="roof_entities"][data-i="${n}"]`);
+        el.value = v;
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      },
+      [i, name],
+    );
+  const json = async () => JSON.stringify((await last()).roof_entities);
+  await call(1, " West ");
+  const west = '["sensor.solar_roof",{"entity":"sensor.garage","name":"West"}]';
+  check("a sensor can have a name", (await json()) === west, await json());
+  await call(1, "");
+  check(
+    "without a name only the sensor stays",
+    (await json()) === '["sensor.solar_roof","sensor.garage"]',
+    await json(),
+  );
   await act('[data-off="roof_entities"][data-i="0"]');
   check("a sensor can be taken away", (await chosen()) === "sensor.garage", await chosen());
   await act('[data-off="roof_entities"][data-i="0"]');

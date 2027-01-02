@@ -58,7 +58,8 @@ class DynamisCardEditorForm {
       }
       case "entities": {
         // A list for every chosen sensor, with a button to take it away, and one more to add another one.
-        const now = this._val(r.k);
+        const list = this._val(r.k).map(dynamisEntry);
+        const now = list.map(({ id }) => id);
         const all = this._entities(r.pick);
         const rest = all.filter((id) => !now.includes(id));
         const field = (i) => `data-l="${r.k}" data-i="${i}" aria-label="${label} ${i + 1}" aria-describedby="d-${r.k}"`;
@@ -67,7 +68,9 @@ class DynamisCardEditorForm {
           (id, i) =>
             `<div class="ent">${this._entityHtml(field(i), [id, ...rest])}<button type="button" class="off" ` +
             `data-off="${r.k}" data-i="${i}" aria-label="${off}: ${dynamisEsc(this._entityName(id))}" title="${off}">` +
-            `${dynamisIcon("close")}</button></div>`,
+            `${dynamisIcon("close")}</button><input type="text" data-m="${r.k}" data-i="${i}" maxlength="40" ` +
+            `placeholder="${dynamisEsc(this._e("ui", "own_name"))}" autocomplete="off" ` +
+            `aria-label="${dynamisEsc(`${this._e("ui", "own_name")}: ${this._entityName(id)}`)}"></div>`,
         );
         const more =
           rest.length || !now.length ? this._entityHtml(field(now.length), rest, this._e("ui", "no_sensor")) : "";

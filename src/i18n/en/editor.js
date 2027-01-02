@@ -311,6 +311,7 @@ const DYNAMIS_ED_EN = {
     find: "Search all settings",
     none: "No setting found.",
     no_sensor: "Add a sensor",
+    own_name: "Name, such as South",
     take_away: "Remove",
     no_power: "Home Assistant does not have this sensor, so the power is not known.",
     no_weather: "Home Assistant does not have this sensor, so no weather shows.",

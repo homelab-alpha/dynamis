@@ -134,10 +134,10 @@ class DynamisCardWall {
       ),
     ];
     // It has a row of its own, because the other eight values fill their rows.
-    const roof = this._roofPowers();
-    const each = roof.length > 1 ? roof.map((w) => this._roofText(w)).join(" + ") : "";
-    if (roof.length)
-      parts.push(cell(this._th("roof"), this._roofText(), each, this._flows(this._roofPower()), "solar", " row"));
+    const [roof, ...each] = this._roofRows();
+    // A name stays on one line with its value.
+    const list = each.map(({ name, w }) => `${name} ${this._roofText(w)}`.replaceAll(" ", "&nbsp;")).join(", ");
+    if (roof) parts.push(cell(roof.long, this._roofText(), list, this._flows(this._roofPower()), "solar", " row"));
     const packs = m.packs.map(
       (p) =>
         `<div class="val"><span class="soft">${p.i || this._th("main_short")}</span><b>${this._num(p.soc)}<small>%</small></b>` +

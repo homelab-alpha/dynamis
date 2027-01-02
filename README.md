@@ -757,14 +757,18 @@ panels of the battery stay on the ground.
 
 The power stands below the solar inputs, as **Roof**. With two to four sensors
 the total comes first, and then each inverter. With more, only the total shows.
+Give an inverter a name of your own in the visual editor, or with `name`. In the
+picture a name has at most 15 letters. Without a name it has a number.
 
 ```yaml
 type: custom:dynamis-card
 kiosk: true
 roof_panels: true
 roof_entities:
-  - sensor.solar_power_east
-  - sensor.solar_power_west
+  - entity: sensor.solar_power_1
+    name: East
+  - entity: sensor.solar_power_2
+    name: West
 ```
 
 The card only shows this power. It does not count in any other value, such as

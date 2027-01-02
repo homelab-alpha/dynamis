@@ -41,23 +41,24 @@ class DynamisCardValues {
   }
 
   /**
-   * The power in W of the solar panels on the roof, one value for each sensor of `roof_entities`. Null is a value that is not
-   * known. Some inverters use a little power at night, which counts as 0. Without the panels or a sensor the list is empty.
+   * The solar panels on the roof, one `{ name, w }` for each sensor of `roof_entities`, with the power in W. Null is a value
+   * that is not known. Some inverters use a little power at night, which counts as 0. Without the panels or a sensor the list
+   * is empty.
    */
   _roofPowers() {
     const { roof_panels: show, roof_entities: list } = this._config;
-    return (show ? list : []).map((id) => {
+    return (show ? list : []).map(dynamisEntry).map(({ id, name }) => {
       this._used.add(id);
       const st = this._hass && this._hass.states && this._hass.states[id];
       const watt = DYNAMIS_WATT[((st && st.attributes) || {}).unit_of_measurement || "W"];
       const v = st && st.state.trim() !== "" ? Number(st.state) * watt : NaN;
-      return Number.isFinite(v) ? Math.max(0, v) : null;
+      return { name, w: Number.isFinite(v) ? Math.max(0, v) : null };
     });
   }
 
   /** The power of all panels on the roof together, or null while no sensor has a value. */
   _roofPower() {
-    return this._sum(...this._roofPowers());
+    return this._sum(...this._roofPowers().map(({ w }) => w));
   }
 
   /** Name of the sensor of a pack; index 0 is the main unit. */
@@ -89,7 +90,8 @@ class DynamisCardValues {
     for (const id of this._used) {
       const st = this._hass.states[id];
       // The weather and the panels on the roof are not about the battery.
-      if ([this._config.weather_entity, ...this._config.roof_entities].includes(id)) continue;
+      const others = this._config.roof_entities.map((item) => dynamisEntry(item).id);
+      if ([this._config.weather_entity, ...others].includes(id)) continue;
       if (!st || st.state === "unavailable") continue;
       t = Math.max(t, Date.parse(st.last_updated) || 0);
     }

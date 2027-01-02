@@ -310,6 +310,7 @@ const DYNAMIS_ED_NL = {
     find: "Zoek in alle instellingen",
     none: "Geen instelling gevonden.",
     no_sensor: "Voeg een sensor toe",
+    own_name: "Naam, zoals Zuid",
     take_away: "Verwijderen",
     no_power: "Home Assistant heeft deze sensor niet, dus het vermogen is niet bekend.",
     no_weather: "Home Assistant heeft deze sensor niet, dus er is geen weer te zien.",

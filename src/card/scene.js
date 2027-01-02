@@ -51,6 +51,8 @@ const DYNAMIS_SCENE_SMALL = [38, 24, 1130, 600];
 const DYNAMIS_SHRINK = [700, 640];
 /** The first row of the panels on the roof, in the list of the solar power. */
 const DYNAMIS_ROOF_Y = 230;
+/** The most letters of a name in that list. */
+const DYNAMIS_ROOF_NAME = 15;
 /** With more inverters than this, only the power of the whole roof shows. */
 const DYNAMIS_ROOFS = 4;
 /** On a small screen, the weather goes on behind the charge and the clock, up to this far above the picture. */
@@ -266,11 +268,12 @@ class DynamisCardScene {
 
   /** The solar power with its inputs. */
   _solarNames(m, left) {
-    const row = (y, on, name, power, more) => {
+    const { rows, inputs: near, roof: far } = this._solarColumns();
+    const row = (y, on, name, power, more, end = near) => {
       const a = left + 40;
       return (
         `<g class="say"><path d="M${a} ${y - 5}h8" class="key${on ? " on" : ""}"/>` +
-        `<text x="${a + 18}" y="${y}">${name}</text><text x="${a + 138}" y="${y}" class="watt">${power}</text>` +
+        `<text x="${a + 18}" y="${y}">${name}</text><text x="${a + end}" y="${y}" class="watt">${power}</text>` +
         `${more ? `<text x="${a + 224}" y="${y}" class="volt">${more}</text>` : ""}</g>`
       );
     };
@@ -278,19 +281,40 @@ class DynamisCardScene {
       row(122 + i * 25, this._flows(x.power), `MPPT ${x.n}`, ...this._inputTexts(x, i)),
     );
     // The panels on the roof are not a part of the solar power above it, so there is some room between them.
-    const roof = this._roofRows().map(({ name, w }, i) =>
-      row(DYNAMIS_ROOF_Y + i * 25, this._flows(w), name, this._roofText(w)),
+    const roof = rows.map(({ name, w }, i) =>
+      row(DYNAMIS_ROOF_Y + i * 25, this._flows(w), name, this._roofText(w), "", far),
     );
     return this._say(left + 40, 52, this._th("solar"), this._watt(m.pv), "") + inputs.join("") + roof.join("");
   }
 
-  /** The rows of the panels on the roof: all of them together, and with some inverters also each of them. */
+  /**
+   * The rows of the panels on the roof: all of them together, and with some inverters also each of them. A name is the one of
+   * the user, or a number. `long` is the name where there is more room.
+   */
   _roofRows() {
     const list = this._roofPowers();
     if (!list.length) return [];
-    const name = this._th("roof_short");
+    const roof = this._th("roof_short");
+    const short = (name) =>
+      dynamisEsc(name.length > DYNAMIS_ROOF_NAME ? `${name.slice(0, DYNAMIS_ROOF_NAME - 1)}…` : name);
+    const only = list.length === 1 && list[0].name;
     const each = list.length > 1 && list.length <= DYNAMIS_ROOFS ? list : [];
-    return [{ name, w: this._roofPower() }, ...each.map((w, i) => ({ name: `${name} ${i + 1}`, w }))];
+    return [
+      { name: only ? short(only) : roof, long: only ? dynamisEsc(only) : this._th("roof"), w: this._roofPower() },
+      ...each.map(({ name, w }, i) => ({ name: name ? short(name) : `${roof} ${i + 1}`, w })),
+    ];
+  }
+
+  /**
+   * Where the values of the solar power end, for the inputs and for the roof. They stand below each other. A name that is a
+   * bit longer moves all of them, and with a long one the values of the roof stand below the voltages.
+   */
+  _solarColumns() {
+    const rows = this._roofRows();
+    const longest = Math.max(0, ...this._roofPowers().map(({ name }) => Math.min(name.length, DYNAMIS_ROOF_NAME)));
+    const need = rows.length ? 92 + longest * 8 : 0;
+    const end = need <= 158 ? Math.max(138, need) : 138;
+    return { rows, inputs: end, roof: need <= 158 ? end : 224 };
   }
 
   /**
@@ -298,10 +322,11 @@ class DynamisCardScene {
    * goes down to the left from its top at 135, 207.
    */
   _roofScale(left) {
-    const count = this._roofRows().length;
+    const { rows, roof } = this._solarColumns();
+    const count = rows.length;
     if (!count) return 1;
     const [x, y] = DYNAMIS_SHRINK;
-    const [end, low] = [left + 188, DYNAMIS_ROOF_Y + (count - 1) * 25 + 8];
+    const [end, low] = [left + 50 + roof, DYNAMIS_ROOF_Y + (count - 1) * 25 + 8];
     return dynamisClamp((x - end + 0.7 * (y - low)) / (x - 135 + 0.7 * (y - 207)), 0.7, 1);
   }
 

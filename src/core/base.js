@@ -120,7 +120,7 @@
  * An option of a version before v0.13.0, such as `mode`, gives an error that names it (DYNAMIS_GONE).
  */
 
-const DYNAMIS_VERSION = "0.13.0.58";
+const DYNAMIS_VERSION = "0.13.0.59";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -285,8 +285,8 @@ const DYNAMIS_WEATHER_ID = /^weather\.[a-z0-9_]+$/;
 const DYNAMIS_HOLD_MS = 60000;
 /** Power below this many watts counts as no flow. */
 const DYNAMIS_IDLE_W = 5;
-/** The same for the smart meter, which always moves a little around 0 while the battery follows the home. */
-const DYNAMIS_METER_W = 25;
+/** The same for the grid, where every watt that the smart meter shows counts. */
+const DYNAMIS_METER_W = 1;
 /** A pack with less current than this many amperes rests. Its cells have another voltage than those of a busy pack. */
 const DYNAMIS_REST_A = 3;
 /** Below this many watts the time that remains has no meaning. */

@@ -736,8 +736,9 @@ grid**. Below the AC output stands what your home uses.
   back to the grid is green. The line from the battery to your home is yellow
   while the sun gives more than the battery itself. When the battery takes power
   from the sun and from the grid, its line has the color of the largest part.
-- Below 25 W the grid has no light and no direction, because the meter always
-  moves a little around 0.
+- From 1 W, the line of the grid has light and a direction. While the battery
+  follows your home, the meter moves around 0, so the direction can change
+  often. The other lines have light from 5 W.
 - A positive value of **P1 Meter Power** is power from the grid, and a negative
   value is power to the grid. The documentation of Indevolt does not say this.
 - Without a meter, the picture shows only the power that the battery takes and

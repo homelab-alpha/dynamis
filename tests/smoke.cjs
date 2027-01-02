@@ -2646,8 +2646,10 @@ async function testNet() {
       "the battery follows the home",
       {},
       { ...sun, pv_output: 0, battery_power: 420, p1_meter_power: -8 },
-      "Grid 8 W;Home 376 W;home +home",
+      "To grid 8 W;Home 376 W;home +home;meter -home",
     ],
+    ["a little from the grid", {}, { ...sun, p1_meter_power: 1 }, "From grid 1 W;Home 385 W;home +solar;meter +grid"],
+    ["less than one watt", {}, { ...sun, p1_meter_power: 0.4 }, "Grid 0 W;Home 384 W;home +solar"],
     [
       "a full battery helps the sun",
       {},

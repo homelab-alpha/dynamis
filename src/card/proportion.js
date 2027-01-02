@@ -19,13 +19,10 @@ class DynamisCardProportion {
     const one = (...points) => [{ points }];
     return (
       (sun.length ? this._lightHtml(sun, m.pv, "solar", { pace: "solar" }) : "") +
-      (m.net.meter === null
-        ? ""
-        : this._lightHtml(one([48, -72], [66, -72], [66, DYNAMIS_FRONT]), m.net.home, this._gridColor(m), {
-            pace: "meter",
-          })) +
+      this._lightHtml(one([48, -72], [66, -72], [66, DYNAMIS_FRONT]), m.net.home, this._gridColor(m), {
+        pace: "meter",
+      }) +
       this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.net.line, this._lineColor(m), { pace: "home" }) +
-      this._lightHtml(one([41, -70], [41, -211]), m.net.battery, "grid", { pace: "grid" }) +
       this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color, { pace: "bypass" })
     );
   }

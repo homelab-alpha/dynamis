@@ -2596,7 +2596,7 @@ async function testNet() {
   const roof = ["sensor.a"];
   const GONE = { p1_meter_connection_status: "Disconnected", p1_meter_power: 0 };
   const CUT = { system_event: "Off-grid Charging", p1_meter_power: 0 };
-  // For each line: its color, and whether its light runs to the home (+), or away from it (-). `net` is that of the grid.
+  // For each line: its color, and whether its light runs to the home (+), or away from it (-). `meter` is that of the grid.
   for (const [name, config, states, want] of [
     [
       "a full battery",
@@ -2626,10 +2626,16 @@ async function testNet() {
       "charging with both",
       { roof_entities: roof },
       { ac_input: 2000, p1_meter_power: 700 },
-      "From grid 700 W;Home 520 W;home -solar;grid;roof",
+      "From grid 700 W;Home 520 W;home -solar;meter +grid;roof",
+    ],
+    [
+      "charging mostly from the grid",
+      { roof_entities: roof },
+      { ac_input: 2000, p1_meter_power: 1500 },
+      "From grid 1,500 W;Home 1,320 W;home -grid;meter +grid;roof",
     ],
     ["panels without a sensor", {}, { p1_meter_power: -900 }, "To grid 900 W;;home -solar;meter -green"],
-    ["charging from the grid", {}, { p1_meter_power: 912 }, "From grid 912 W;Home 432 W;home +home;meter +grid;grid"],
+    ["charging from the grid", {}, { p1_meter_power: 912 }, "From grid 912 W;Home 432 W;home -grid;meter +grid"],
     [
       "the battery follows the home",
       {},
@@ -2642,12 +2648,12 @@ async function testNet() {
       { ...sun, pv_output: 0, battery_power: 420, p1_meter_power: -200 },
       "To grid 200 W;Home 184 W;home +home;meter -home",
     ],
-    ["without a meter", {}, GONE, "Grid 500 W;;home +home;grid"],
+    ["without a meter", {}, GONE, "Grid 500 W;;home -grid;meter +grid"],
     [
       "an older integration",
       {},
       { p1_meter_connection_status: undefined, p1_meter_power: undefined },
-      "Grid 500 W;;home +home;grid",
+      "Grid 500 W;;home -grid;meter +grid",
     ],
     ["a power cut", {}, { ...CUT, ac_input: 0, ac_output: 0 }, "Grid 0 W;;"],
   ])
@@ -2668,7 +2674,7 @@ async function testNet() {
             const up = path.getPointAtLength(path.getTotalLength()).y < path.getPointAtLength(0).y;
             return `${pace} ${up ? "+" : "-"}${el.parentNode.style.getPropertyValue("--c").slice(6, -1)}`;
           };
-          const rest = ["grid", "roof"].filter(line);
+          const rest = ["roof"].filter(line);
           return {
             text: [`${grid[0]} ${grid[1]}`, use, ...[way("home"), way("meter")].flat(), ...rest].join(";"),
             bad: /NaN|undefined/.test(root.querySelector(".scene").innerHTML),
@@ -2720,10 +2726,10 @@ async function checkPace(page) {
   const ahead = ((fast.now - calm.now) * fast.rate) / 2400;
   const jump = Math.abs(((fast.place - calm.place - ahead + 1.5) % 1) - 0.5);
   check("and goes on from where it was", jump < 0.08, String(jump));
-  const grid = await read("grid");
+  const grid = await read("meter");
   const step = (v) => Math.abs(v / (100 / 3) - Math.round(v / (100 / 3)));
   check("all lights take their steps together", step(grid.start) < 0.01 && step(fast.start) < 0.01, String(grid.start));
-  await go({ battery_power: 700, ac_input: 0, ac_output: 640 });
+  await go({ battery_power: 700, ac_input: 0, ac_output: 640, p1_meter_power: 0 });
   const out = await read("battery");
   const color = await page.evaluate(() =>
     window.card.shadowRoot
@@ -2731,10 +2737,10 @@ async function checkPace(page) {
       .parentNode.style.getPropertyValue("--c"),
   );
   check("discharging runs up to the inverter", out.down === false && color === "var(--home)", `${out.down} ${color}`);
-  check("and the grid has no light", (await read("grid")).count === 0);
+  check("and the grid has no light", (await read("meter")).count === 0);
   await go({ battery_power: 0 });
   check("without power the battery rests", (await read("battery")).count === 0);
-  await go({ battery_power: -800, ac_input: 500, ac_output: 20 });
+  await go({ battery_power: -800, ac_input: 500, ac_output: 20, p1_meter_power: 512 });
 }
 
 /** The buttons that hide a pack work with a real mouse and a finger, although they stand between the charts. */
@@ -3553,7 +3559,7 @@ async function testWall() {
     check("an input without a panel has a cross", got.cross === 1, String(got.cross));
     check(
       "light runs from the sun and the grid, to the home and the packs",
-      got.beams === "solar,home,grid,green",
+      got.beams === "solar,grid,grid,green",
       got.beams,
     );
     check("the home has light", got.lit === 5, String(got.lit));
@@ -4049,17 +4055,17 @@ async function testScene() {
     await set({ real_size });
     const size = real_size ? "in proportion" : "a large battery";
     for (const [name, states, want] of [
-      ["on", {}, { text: "Bypass 0 W", look: "", plug: 0, thing: "", beams: "solar,home,grid,green" }],
+      ["on", {}, { text: "Bypass 0 W", look: "", plug: 0, thing: "", beams: "solar,grid,grid,green" }],
       ["off", { bypass_status: "Disabled" }, { text: "Bypass 0 W", look: "idle", plug: 0, thing: "", off: true }],
       [
         "a device",
         { bypass_power: 320, ac_output: 340 },
-        { text: "Bypass 320 W To a device", plug: 1, thing: "lamp", beams: "solar,home,home,grid,green" },
+        { text: "Bypass 320 W To a device", plug: 1, thing: "lamp", beams: "solar,grid,grid,home,green" },
       ],
       [
         "a microinverter",
         { ...MICRO, bypass_power: -640 },
-        { text: "Bypass 640 W Microinverter", thing: "panel", glass: true, beams: "solar,home,solar,grid,green" },
+        { text: "Bypass 640 W Microinverter", thing: "panel", glass: true, beams: "solar,grid,grid,solar,green" },
       ],
       ["a microinverter at night", MICRO, { text: "Bypass 0 W Microinverter", plug: 1, thing: "panel", glass: false }],
       [
@@ -4332,7 +4338,7 @@ async function testHomes() {
         .map((g) => g.style.getPropertyValue("--c").slice(6, -1))
         .join(),
     );
-  check("the panels of the battery keep their light", (await beams()) === "solar,home,solar,grid,green", await beams());
+  check("the panels of the battery keep their light", (await beams()) === "solar,grid,grid,solar,green", await beams());
   // The panels on the roof have a sensor of their own, which another integration gives.
   const roof = async (state, unit_of_measurement = "W") => {
     await page.evaluate(
@@ -4480,7 +4486,7 @@ async function testHomes() {
     (await count(page, "[class^=lawn], .bush")) === 0 && (await count(page, ".water")) === 1,
   );
   // The light of the user: the power, or the night.
-  await setStates(page, { ac_output: 0 });
+  await setStates(page, { ac_output: 0, p1_meter_power: 500 });
   await set({});
   check("without power the windows are dark", (await count(page, ".pane.on")) === 0);
   await set({ light_at_night: true });

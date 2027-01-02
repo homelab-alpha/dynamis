@@ -534,7 +534,9 @@ class DynamisCardHomes {
     const home = this._home();
     const { cut } = this._bypass(m);
     // With `light_at_night`, the time decides and not the power. Without the grid, no home has light.
-    const feeds = [m.net.line, m.net.home, this._roofPower()];
+    // Power that only goes on to the battery gives no light.
+    const { meter, use, home: grid } = m.net;
+    const feeds = [m.home, use, meter !== null && use === null ? grid : 0, this._roofPower()];
     const lit = (c.light_at_night ? outside.dark && !cut : feeds.some((w) => w > 0 && this._flows(w)))
       ? "pane on"
       : "pane";

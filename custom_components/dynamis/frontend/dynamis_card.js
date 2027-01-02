@@ -117,7 +117,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.42";
+const DYNAMIS_VERSION = "0.13.0.43";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -4544,31 +4544,32 @@ class DynamisCardModel {
   }
 
   /**
-   * The way of the power between the grid, the home, and the battery, from the smart meter: it is positive while power comes
-   * from the grid, and negative while it goes back. All power of the battery and of the roof goes to the home first, and only
-   * what the home does not use goes to the grid.
-   * - `meter` is the power of the smart meter, or null without one: then only the power of the battery is known.
-   * - `battery` is what the battery takes from the grid, and `home` what the home takes from it, or gives back (negative).
-   * - `line` is what the battery gives to the home. It is negative while the battery takes the power of the roof.
+   * The way of the power between the grid, the home, and the battery. Everything goes through the home, because the battery is
+   * connected to the power of the home: the sun and the grid feed the home first, and then the battery. Only what the home
+   * and the battery do not take goes to the grid.
+   * - `meter` is the power of the smart meter, or null without one. It is positive while power comes from the grid, and
+   *   negative while it goes back.
+   * - `home` is the power from the grid to the home, or back to it (negative). Without a meter, only the power that goes on to
+   *   the battery is known.
+   * - `line` is the power from the battery to the home, or from the home to the battery (negative). `sun` is whether most of
+   *   that comes from the sun.
    * - `use` is what the home uses, or null when it is not known.
    */
   _net(m) {
     const connected = this._txt("p1_meter_connection_status") !== "Disconnected" && !this._bypass(m).cut;
     const meter = connected ? this._val("p1_meter_power") : null;
-    if (meter === null) return { meter, battery: m.acIn, home: 0, line: m.home, use: null };
     const take = m.acIn || 0;
-    const from = Math.max(0, meter);
-    // The values are not measured at the same moment, so a small difference has no meaning.
-    const roof = take - from < DYNAMIS_METER_W ? 0 : take - from;
-    const home = meter - (take - roof);
+    const line = m.home === null ? (take ? -take : null) : m.home - take;
+    if (meter === null) return { meter, home: take, line, sun: false, use: null };
     const own = this._config.roof_entities.length ? this._roofPower() : 0;
     // Less than nothing means that there is another source, such as solar panels without a sensor.
     const use = m.home === null || m.acIn === null || own === null ? null : meter + own + m.home - m.acIn;
     return {
       meter,
-      battery: take - roof,
-      home: Math.abs(home) < DYNAMIS_METER_W ? 0 : home,
-      line: m.home === null ? null : m.home - roof,
+      home: Math.abs(meter) < DYNAMIS_METER_W ? 0 : meter,
+      line,
+      // What the battery takes and does not come from the grid, comes from the sun.
+      sun: take - Math.max(0, meter) > take / 2,
       use: use !== null && use >= 0 ? use : null,
     };
   }
@@ -5759,51 +5760,42 @@ class DynamisCardScene {
     const sun = this._sunLanes(m, (i) => this._sunLane(i));
     return (
       (sun.length ? this._lightHtml(sun, m.pv, "solar", { pace: "solar" }) : "") +
-      (m.net.meter === null
-        ? ""
-        : this._lightHtml(
-            one([292, -10], [292, -150], [52, -150], [52, DYNAMIS_FRONT]),
-            m.net.home,
-            this._gridColor(m),
-            {
-              pace: "meter",
-            },
-          )) +
+      this._lightHtml(one([292, -10], [292, -150], [52, -150], [52, DYNAMIS_FRONT]), m.net.home, this._gridColor(m), {
+        pace: "meter",
+      }) +
       this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.net.line, this._lineColor(m), { pace: "home" }) +
       this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color, { pace: "bypass" })
     );
   }
 
   /**
-   * The light on the side of the battery. The power of the grid goes up to the inverter. Next to it is the line between the
-   * inverter and the packs: the light runs down while they charge, and up while they discharge.
+   * The light on the side of the battery, between the inverter and the packs. It runs down while they charge, and up while they
+   * discharge.
    */
   _towerLights(m) {
     const count = m.packs.length;
     const each = Math.min(54, 250 / count);
     const inverter = count * each + 28;
-    const packs = m.packs.map((_, i) => [100, 22, (i + 0.5) * each - 1]);
-    const grid = [[292, -10], [100, -10], [100, -10, inverter]]; // prettier-ignore
-    const dots = [...packs, [100, 22, inverter]].map((p) => {
+    const packs = m.packs.map((_, i) => [100, 4, (i + 0.5) * each - 1]);
+    const dots = [...packs, [100, 4, inverter]].map((p) => {
       const [x, y] = dynamisIso(...p);
       return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" class="port"/>`;
     });
     return (
-      this._lightHtml([{ points: grid }], m.net.battery, "grid", { pace: "grid", turn: 10 }) +
-      this._lightHtml([{ points: [[100, 22, inverter], packs[0]] }], ...this._packFlow(m), {
+      this._lightHtml([{ points: [[100, 4, inverter], packs[0]] }], ...this._packFlow(m), {
         pace: "battery",
         size: 0.8,
-      }) +
-      `<g>${dots.join("")}</g>`
+      }) + `<g>${dots.join("")}</g>`
     );
   }
 
   /**
    * The color of a line says where its power comes from. Between the battery and the home it is that of the battery, or of the
-   * sun while the battery takes what the home does not use.
+   * sun or the grid while the battery charges over the home.
    */
   _lineColor(m) {
-    return m.net.line < 0 ? "solar" : "home";
+    const { line, sun } = m.net;
+    return line >= 0 ? "home" : sun ? "solar" : "grid";
   }
 
   /**
@@ -6079,7 +6071,7 @@ class DynamisCardScene {
 
   /** Whether power comes from the grid or goes back to it. */
   _gridFlows(m) {
-    return this._flows(m.net.battery) || this._flows(m.net.home);
+    return this._flows(m.net.home);
   }
 
   /** What the home uses, when the smart meter tells it. */
@@ -6416,13 +6408,10 @@ class DynamisCardProportion {
     const one = (...points) => [{ points }];
     return (
       (sun.length ? this._lightHtml(sun, m.pv, "solar", { pace: "solar" }) : "") +
-      (m.net.meter === null
-        ? ""
-        : this._lightHtml(one([48, -72], [66, -72], [66, DYNAMIS_FRONT]), m.net.home, this._gridColor(m), {
-            pace: "meter",
-          })) +
+      this._lightHtml(one([48, -72], [66, -72], [66, DYNAMIS_FRONT]), m.net.home, this._gridColor(m), {
+        pace: "meter",
+      }) +
       this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.net.line, this._lineColor(m), { pace: "home" }) +
-      this._lightHtml(one([41, -70], [41, -211]), m.net.battery, "grid", { pace: "grid" }) +
       this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color, { pace: "bypass" })
     );
   }
@@ -7049,7 +7038,9 @@ class DynamisCardHomes {
     const home = this._home();
     const { cut } = this._bypass(m);
     // With `light_at_night`, the time decides and not the power. Without the grid, no home has light.
-    const feeds = [m.net.line, m.net.home, this._roofPower()];
+    // Power that only goes on to the battery gives no light.
+    const { meter, use, home: grid } = m.net;
+    const feeds = [m.home, use, meter !== null && use === null ? grid : 0, this._roofPower()];
     const lit = (c.light_at_night ? outside.dark && !cut : feeds.some((w) => w > 0 && this._flows(w)))
       ? "pane on"
       : "pane";

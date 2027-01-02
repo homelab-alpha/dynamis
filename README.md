@@ -722,12 +722,12 @@ of its own while it takes power.
 #### Smart Meter
 
 Is a smart meter (P1 meter) connected to the battery in the app of Indevolt? The
-wall display then also shows the power between your home and the grid. The power
-of the sun goes in this order:
+wall display then also shows the power between your home and the grid. All power
+goes through your home, in this order:
 
-1. to your home;
-2. to the battery, when it can take it;
-3. to the grid, only what is left.
+- **From the sun:** to your home, then to the battery, and only what is left to
+  the grid.
+- **From the grid:** to your home, and then to the battery.
 
 So with a full battery, your home gets its power first, and the rest goes on to
 the grid. The value at the grid is that of the meter: **From grid** or **To
@@ -738,13 +738,14 @@ grid**. Below the AC output stands what your home uses.
   have no such sensor, the value is too low, or it does not show.
 - The color of a line says where the power comes from: yellow from the sun,
   purple from the grid, and blue from the battery. Power of the sun that goes
-  back to the grid is green.
+  back to the grid is green. When the battery takes power from the sun and from
+  the grid, its line has the color of the largest part.
 - Below 25 W the grid has no light and no direction, because the meter always
   moves a little around 0.
 - A positive value of **P1 Meter Power** is power from the grid, and a negative
   value is power to the grid. The documentation of Indevolt does not say this.
-- Without a meter, the picture shows only the power between the grid and the
-  battery, and between the battery and your home.
+- Without a meter, the picture shows only the power that the battery takes and
+  gives. What your home takes from the grid is then not known.
 
 #### Grid
 

@@ -18,31 +18,32 @@ class DynamisCardModel {
   }
 
   /**
-   * The way of the power between the grid, the home, and the battery, from the smart meter: it is positive while power comes
-   * from the grid, and negative while it goes back. All power of the battery and of the roof goes to the home first, and only
-   * what the home does not use goes to the grid.
-   * - `meter` is the power of the smart meter, or null without one: then only the power of the battery is known.
-   * - `battery` is what the battery takes from the grid, and `home` what the home takes from it, or gives back (negative).
-   * - `line` is what the battery gives to the home. It is negative while the battery takes the power of the roof.
+   * The way of the power between the grid, the home, and the battery. Everything goes through the home, because the battery is
+   * connected to the power of the home: the sun and the grid feed the home first, and then the battery. Only what the home
+   * and the battery do not take goes to the grid.
+   * - `meter` is the power of the smart meter, or null without one. It is positive while power comes from the grid, and
+   *   negative while it goes back.
+   * - `home` is the power from the grid to the home, or back to it (negative). Without a meter, only the power that goes on to
+   *   the battery is known.
+   * - `line` is the power from the battery to the home, or from the home to the battery (negative). `sun` is whether most of
+   *   that comes from the sun.
    * - `use` is what the home uses, or null when it is not known.
    */
   _net(m) {
     const connected = this._txt("p1_meter_connection_status") !== "Disconnected" && !this._bypass(m).cut;
     const meter = connected ? this._val("p1_meter_power") : null;
-    if (meter === null) return { meter, battery: m.acIn, home: 0, line: m.home, use: null };
     const take = m.acIn || 0;
-    const from = Math.max(0, meter);
-    // The values are not measured at the same moment, so a small difference has no meaning.
-    const roof = take - from < DYNAMIS_METER_W ? 0 : take - from;
-    const home = meter - (take - roof);
+    const line = m.home === null ? (take ? -take : null) : m.home - take;
+    if (meter === null) return { meter, home: take, line, sun: false, use: null };
     const own = this._config.roof_entities.length ? this._roofPower() : 0;
     // Less than nothing means that there is another source, such as solar panels without a sensor.
     const use = m.home === null || m.acIn === null || own === null ? null : meter + own + m.home - m.acIn;
     return {
       meter,
-      battery: take - roof,
-      home: Math.abs(home) < DYNAMIS_METER_W ? 0 : home,
-      line: m.home === null ? null : m.home - roof,
+      home: Math.abs(meter) < DYNAMIS_METER_W ? 0 : meter,
+      line,
+      // What the battery takes and does not come from the grid, comes from the sun.
+      sun: take - Math.max(0, meter) > take / 2,
       use: use !== null && use >= 0 ? use : null,
     };
   }

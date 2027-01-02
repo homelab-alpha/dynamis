@@ -163,51 +163,42 @@ class DynamisCardScene {
     const sun = this._sunLanes(m, (i) => this._sunLane(i));
     return (
       (sun.length ? this._lightHtml(sun, m.pv, "solar", { pace: "solar" }) : "") +
-      (m.net.meter === null
-        ? ""
-        : this._lightHtml(
-            one([292, -10], [292, -150], [52, -150], [52, DYNAMIS_FRONT]),
-            m.net.home,
-            this._gridColor(m),
-            {
-              pace: "meter",
-            },
-          )) +
+      this._lightHtml(one([292, -10], [292, -150], [52, -150], [52, DYNAMIS_FRONT]), m.net.home, this._gridColor(m), {
+        pace: "meter",
+      }) +
       this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.net.line, this._lineColor(m), { pace: "home" }) +
       this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color, { pace: "bypass" })
     );
   }
 
   /**
-   * The light on the side of the battery. The power of the grid goes up to the inverter. Next to it is the line between the
-   * inverter and the packs: the light runs down while they charge, and up while they discharge.
+   * The light on the side of the battery, between the inverter and the packs. It runs down while they charge, and up while they
+   * discharge.
    */
   _towerLights(m) {
     const count = m.packs.length;
     const each = Math.min(54, 250 / count);
     const inverter = count * each + 28;
-    const packs = m.packs.map((_, i) => [100, 22, (i + 0.5) * each - 1]);
-    const grid = [[292, -10], [100, -10], [100, -10, inverter]]; // prettier-ignore
-    const dots = [...packs, [100, 22, inverter]].map((p) => {
+    const packs = m.packs.map((_, i) => [100, 4, (i + 0.5) * each - 1]);
+    const dots = [...packs, [100, 4, inverter]].map((p) => {
       const [x, y] = dynamisIso(...p);
       return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" class="port"/>`;
     });
     return (
-      this._lightHtml([{ points: grid }], m.net.battery, "grid", { pace: "grid", turn: 10 }) +
-      this._lightHtml([{ points: [[100, 22, inverter], packs[0]] }], ...this._packFlow(m), {
+      this._lightHtml([{ points: [[100, 4, inverter], packs[0]] }], ...this._packFlow(m), {
         pace: "battery",
         size: 0.8,
-      }) +
-      `<g>${dots.join("")}</g>`
+      }) + `<g>${dots.join("")}</g>`
     );
   }
 
   /**
    * The color of a line says where its power comes from. Between the battery and the home it is that of the battery, or of the
-   * sun while the battery takes what the home does not use.
+   * sun or the grid while the battery charges over the home.
    */
   _lineColor(m) {
-    return m.net.line < 0 ? "solar" : "home";
+    const { line, sun } = m.net;
+    return line >= 0 ? "home" : sun ? "solar" : "grid";
   }
 
   /**
@@ -483,7 +474,7 @@ class DynamisCardScene {
 
   /** Whether power comes from the grid or goes back to it. */
   _gridFlows(m) {
-    return this._flows(m.net.battery) || this._flows(m.net.home);
+    return this._flows(m.net.home);
   }
 
   /** What the home uses, when the smart meter tells it. */

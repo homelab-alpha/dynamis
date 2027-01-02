@@ -120,7 +120,7 @@
  * An option of a version before v0.13.0, such as `mode`, gives an error that names it (DYNAMIS_GONE).
  */
 
-const DYNAMIS_VERSION = "0.13.0.57";
+const DYNAMIS_VERSION = "0.13.0.58";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */

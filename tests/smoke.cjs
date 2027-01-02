@@ -3443,6 +3443,28 @@ async function testCharts() {
         JSON.stringify(volt),
       );
       check("its axis has no value twice", volt.small, JSON.stringify(volt));
+      // A label never hides the end of a peak: it stands outside it, or next to it when there is no room.
+      const places = await page.evaluate(() => {
+        const card = window.card;
+        const scale = { ml: 40, pw: 400, k: 1, top: 10, bottom: 210, i0: 0, i1: 40, x: (i) => 40 + i * 10 };
+        const at = (peak, level = 20, where = 20) => {
+          const v = Array.from({ length: 41 }, (_, i) => (i === where ? peak : level));
+          const y = (value) => 210 - value * 5;
+          const box = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          const end = { v: peak, i: where };
+          const other = { v: level, i: 0 };
+          const ends = peak > level ? { hi: end, lo: other } : { hi: other, lo: end };
+          box.innerHTML = card._extremeLabels({ main: [v], dec: 1 }, ends, { ...scale, y });
+          const [dot, rect] = [".ex", ".lblbg"].map((q) => box.querySelectorAll(q)[peak > level ? 0 : 1]);
+          const [cx, cy] = ["cx", "cy"].map((a) => Number(dot.getAttribute(a)));
+          const [left, up, w, high] = ["x", "y", "width", "height"].map((a) => Number(rect.getAttribute(a)));
+          if (left > cx) return "right";
+          if (left + w < cx) return "left";
+          return up > cy ? "below" : up + high < cy ? "above" : "over";
+        };
+        return [at(35), at(5), at(40), at(0), at(40, 20, 39), at(40, 39.9, 0)].join();
+      });
+      check("the label of a peak does not hide the line", places === "above,below,right,right,left,below", places);
       const zoomed = await page.evaluate(async () => {
         const card = window.card;
         card._applyZoom(0, 0.1);

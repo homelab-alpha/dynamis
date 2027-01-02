@@ -125,7 +125,7 @@
  * An option of a version before v0.13.0, such as `mode`, gives an error that names it (DYNAMIS_GONE).
  */
 
-const DYNAMIS_VERSION = "0.13.0.57";
+const DYNAMIS_VERSION = "0.13.0.58";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -11336,24 +11336,59 @@ class DynamisCardMarks {
     return [a, b];
   }
 
-  /** A dot and a label at the highest and the lowest value of the part that shows, in the charts that have `main`. */
-  _extremeLabels(chart, { hi, lo }, { ml, pw, x, y, k, top }) {
+  /**
+   * A dot and a label at the highest and the lowest value of the part that shows, in the charts that have `main`. A label
+   * stands on the outer side of its line, or at another side of the dot when that hides less of the lines.
+   */
+  _extremeLabels(chart, { hi, lo }, c) {
     if (!this._config.show_extremes || !hi || hi.v === lo.v) return "";
+    const { ml, pw, x, y, k, top, bottom } = c;
+    const high = 16 * k;
     return [hi, lo]
       .map((e) => {
         const text = this._num(e.v, chart.dec);
         const w = (text.length * 6.8 + 10) * k;
         const [px, py] = [x(e.i), y(e.v)];
-        const lx = dynamisClamp(px, ml + w / 2, ml + pw - w / 2);
-        const ly = py - 9 * k < top - 4 ? py + 22 * k : py - 9 * k;
+        const middle = dynamisClamp(px - w / 2, ml, ml + pw - w);
+        const above = [middle, py - 21 * k];
+        const below = [middle, py + 8 * k];
+        const level = dynamisClamp(py - high / 2, top, bottom - high);
+        const sides = [
+          [px + 9 * k, level],
+          [px - 9 * k - w, level],
+        ];
+        const places = (e === hi ? [above, below, ...sides] : [below, above, ...sides]).filter(
+          ([left, up]) => left >= ml && left + w <= ml + pw && up >= top - 8 * k && up + high <= bottom + 4 * k,
+        );
+        const hidden = places.map(([left, up]) => this._covered(chart.main, c, left, up, w, high));
+        const [left, up] = places[hidden.indexOf(Math.min(...hidden))];
         return (
           `<circle class="ex" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${4 * k}"/>` +
-          `<rect class="lblbg" x="${(lx - w / 2).toFixed(1)}" y="${(ly - 12 * k).toFixed(1)}" ` +
-          `width="${w.toFixed(1)}" height="${16 * k}" rx="${5 * k}"/>` +
-          `<text class="lbl" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle">${text}</text>`
+          `<rect class="lblbg" x="${left.toFixed(1)}" y="${up.toFixed(1)}" ` +
+          `width="${w.toFixed(1)}" height="${high}" rx="${5 * k}"/>` +
+          `<text class="lbl" x="${(left + w / 2).toFixed(1)}" y="${(up + 12 * k).toFixed(1)}" ` +
+          `text-anchor="middle">${text}</text>`
         );
       })
       .join("");
+  }
+
+  /** How many pixels of some lines are behind a label, from left to right and from top to bottom. */
+  _covered(lists, { x, y, i0, i1 }, left, up, w, high) {
+    let sum = 0;
+    for (const v of lists) {
+      for (let i = i0; i < i1; i += 1) {
+        const [xa, xb] = [x(i), x(i + 1)];
+        if (xb < left || xa > left + w || v[i] === null || v[i + 1] === null) continue;
+        const [ya, yb] = [y(v[i]), y(v[i + 1])];
+        const steps = Math.ceil(Math.hypot(xb - xa, yb - ya) / 2) || 1;
+        for (let s = 0; s < steps; s += 1) {
+          const [px, py] = [xa + ((xb - xa) * s) / steps, ya + ((yb - ya) * s) / steps];
+          if (px > left && px < left + w && py > up && py < up + high) sum += 2;
+        }
+      }
+    }
+    return sum;
   }
 }
 

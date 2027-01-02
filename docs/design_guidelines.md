@@ -263,9 +263,12 @@ The street shows the charge of today, with a house for each hour.
   connected to is the same in every picture.
 - Off is dim, without a word. `orange` is only for a value above a limit, and
   for the cross on the grid during a power cut.
-- Everything scales with the width of the screen, and the picture fills any
-  shape. On 900 px or narrower, and on a screen that is higher than wide, the
-  values stand below the picture.
+- Everything scales with the width and the height of the screen, and fits in it
+  without scrolling. On a wide screen the values stand next to the parts in the
+  picture. On one that is higher than wide they stand below the picture, and on
+  a small or a low one on the right of it. Text is at least 11 px.
+- On a very wide screen the height decides the size, and the values stay near
+  the parts.
 - A shadow is a soft gradient, not a blur, because a blur is slow on a tablet.
 - It is dark by default, because it is on all night.
 - It shows only on a screen of which the shortest side is 600 px or more, about

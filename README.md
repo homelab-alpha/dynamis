@@ -679,8 +679,10 @@ Good to know:
   without this option.
 - It needs a screen of about 8 inches or larger, of which the shortest side is
   600 px or more. A smartphone shows the views.
-- It fills the window in a dashboard of the type **Panel (single card)**. On a
-  small or a high screen, the values stand below the picture.
+- It fills the window in a dashboard of the type **Panel (single card)**.
+  Everything fits on the screen without scrolling. On a screen that is higher
+  than wide, the values stand below the picture, and on a small or a low one on
+  the right of it, such as on a tablet next to the sidebar of Home Assistant.
 - It is dark, unless `color_scheme` is `light`.
 - A solar input that gave no power since yesterday and reports no panel has a
   cross.

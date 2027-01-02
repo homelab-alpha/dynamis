@@ -2736,6 +2736,83 @@ async function testNet() {
   }); // prettier-ignore
 }
 
+/** The wall display fits every screen: nothing is outside it, no text is over another one, and no text is too small. */
+async function testFit() {
+  const unit = (state, unit_of_measurement) => ({ state, attributes: { unit_of_measurement } });
+  const weather = {
+    "sensor.a": unit("3134", "W"),
+    "sensor.b": unit("1190", "W"),
+    "sensor.v": unit("612.4", "V"),
+    "weather.home": { state: "partlycloudy", attributes: { temperature: 22.8, temperature_unit: "°C" } },
+  };
+  const roof = [
+    { entity: "sensor.a", name: "Garage Southwest", voltage: "sensor.v" },
+    { entity: "sensor.b", name: "Shed", voltage: "sensor.v" },
+    { entity: "sensor.a", name: "House east" },
+    "sensor.b",
+  ];
+  const five = Object.assign({}, ...[3, 4, 5].map((n) => pack(`battery_pack_${n}`, { soc: 100 })));
+  const much = { ...five, pv_output: 1840, ac_input: 0, ac_output: 1766, bypass_power: 320, p1_meter_power: -8250 };
+  // The window, and the screen when the window is smaller, such as next to the sidebar of Home Assistant.
+  const sizes = [
+    [600, 600, "side"],
+    [800, 600, "side"],
+    [768, 712, "side", [1024, 768]],
+    [768, 544, "side", [1024, 600]],
+    [1280, 544, "side", [1280, 600]],
+    [1000, 1000, "side"],
+    [600, 960, "stack"],
+    [768, 1024, "stack"],
+    [834, 1112, "stack"],
+    [1440, 2560, "stack"],
+    [960, 600, "wide"],
+    [1024, 768, "wide"],
+    [1920, 1080, "wide"],
+    [3440, 1440, "wide"],
+    [5120, 1440, "wide"],
+    [3840, 2160, "wide"],
+  ];
+  const look = (page) =>
+    page.evaluate(() => {
+      const root = window.card.shadowRoot;
+      const wall = root.querySelector(".wall");
+      const parts = ".scene .say text, .w-main *, .w-clock *, .live *, .val *";
+      const texts = [...root.querySelectorAll(parts)]
+        .filter((e) => !e.children.length && e.textContent.trim() && e.getClientRects().length)
+        .map((e) => {
+          const { left, right, top, bottom, height } = e.getBoundingClientRect();
+          const size = Number.parseFloat(getComputedStyle(e).fontSize) * (e.ownerSVGElement ? e.getScreenCTM().a : 1);
+          // The height of the letters, without the room around them.
+          return { text: e.textContent, left, right, top: top + height * 0.18, bottom: bottom - height * 0.18, size };
+        });
+      const out = (a) => a.left < -1 || a.right > innerWidth + 1 || a.top < -1 || a.bottom > innerHeight + 1;
+      const over = (a, b) =>
+        a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      return {
+        mode: ["side", "stack"].find((name) => wall.classList.contains(name)) || "wide",
+        outside: texts.filter(out).map((a) => a.text).join(), // prettier-ignore
+        over: texts.flatMap((a, i) => texts.slice(i + 1).filter((b) => over(a, b)).map((b) => `${a.text} ${b.text}`)).join(), // prettier-ignore
+        small: texts.filter((a) => a.size < 10.9).map((a) => `${a.text} ${a.size.toFixed(1)}`).join(), // prettier-ignore
+        scroll: Math.max(0, document.documentElement.scrollHeight - innerHeight),
+      };
+    });
+  for (const [name, config, states] of [
+    ["much to show", { roof_entities: roof, weather_entity: "weather.home" }, much],
+    ["much to show, real size", { roof_entities: roof, weather_entity: "weather.home", real_size: true }, much],
+    ["little to show", {}, {}],
+  ])
+    await withWall(name, config, { states: battery(states), weather, language: "nl" }, [1280, 800], async (page) => {
+      for (const [width, height, mode, screen = [width, height]] of sizes) {
+        await page.evaluate(([w, h]) => Object.defineProperty(window, "screen", { configurable: true, value: { width: w, height: h } }), screen); // prettier-ignore
+        await page.setViewportSize({ width, height });
+        await page.waitForTimeout(150);
+        const got = await look(page);
+        const fits = !got.outside && !got.over && !got.small && !got.scroll;
+        check(`${name}: it fits ${width} x ${height}`, fits && got.mode === mode, JSON.stringify(got).slice(0, 300));
+      }
+    });
+}
+
 /** The pace and the direction of the light on the wall display. */
 async function checkPace(page) {
   const read = (pace) =>
@@ -5402,6 +5479,7 @@ async function testEditor() {
     testPackButtons,
     testNoInputs,
     testNet,
+    testFit,
     testCharts,
     testTouch,
     testPatch,

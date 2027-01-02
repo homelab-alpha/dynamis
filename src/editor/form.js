@@ -263,8 +263,8 @@ function dynamisSizePicture(real, home) {
     : four(
         (i) => dynamisBlock(-100, -56, i * 54, 100, 56, i * 54 + 51) + (i < 3 ? level(-86, 86, 56, i * 54 + 20) : ""),
       ) +
-      panel(dynamisPanelX(2), 128, 84, 86, 78) +
-      panel(dynamisPanelX(3), 128, 84, 86, 78);
+      panel(-250, 128, 84, 86, 78) +
+      panel(-154, 128, 84, 86, 78);
   return [real ? "500 24 660 420" : "262 36 880 560", `${home}<g class="thin">${html}</g>`];
 }
 

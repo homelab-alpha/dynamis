@@ -339,7 +339,7 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 
 /* The wall display. Everything on a wide one has a size in --u, a part of its width. */
 .wall{--u:1cqw;position:relative;display:flex;flex-direction:column;overflow:hidden;line-height:1.35;
-  height:calc(var(--h) - var(--safe-area-inset-bottom,0px));font-size:calc(1.12 * var(--u))}
+  height:calc(var(--h) - var(--safe-area-inset-bottom,0px));font-size:max(11px,calc(1.12 * var(--u)))}
 ha-card:has([data-mode="wall"]){border-radius:0;--ha-card-border-radius:0}
 .wall>*{transform:translate(var(--sx,0px),var(--sy,0px));transition:transform 1.2s ease}
 .scene{display:block;flex:1 1 0;min-height:0;width:100%}
@@ -448,11 +448,11 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 /* A long name takes room from the others when it does not fit, as in a wide font. */
 .lives{display:grid;grid-template-columns:repeat(6,minmax(min-content,1fr))}
 .live{display:grid;grid-template-columns:minmax(min-content,1fr);align-content:center;gap:1px;padding:0 calc(.65 * var(--u));
-  font-size:calc(1.05 * var(--u));white-space:nowrap;border-inline-start:1px solid var(--sep)}
+  font-size:max(11px,calc(1.05 * var(--u)));white-space:nowrap;border-inline-start:1px solid var(--sep)}
 .live b{font-size:calc(1.5 * var(--u));font-weight:600;letter-spacing:-.02em}
 .live svg{display:block;width:100%;height:calc(2.7 * var(--u));margin-top:calc(.35 * var(--u))}
-.live path{vector-effect:non-scaling-stroke;fill:none;stroke:var(--c);stroke-width:2}
-.live .l-area{fill:var(--c);fill-opacity:.16;stroke:none}.live .l-old{stroke:var(--label2);stroke-opacity:.6;stroke-width:1.5}
+.live path{vector-effect:non-scaling-stroke;fill:none;stroke:var(--c);stroke-width:max(2px,calc(.1 * var(--u)))}
+.live .l-area{fill:var(--c);fill-opacity:.16;stroke:none}.live .l-old{stroke:var(--label2);stroke-opacity:.6;stroke-width:max(1.5px,calc(.075 * var(--u)))}
 .w-clock{display:flex;flex-direction:column;justify-content:center;gap:calc(.5 * var(--u));padding:0 calc(1.8 * var(--u));
   text-align:end;white-space:nowrap;border-inline-start:1px solid var(--sep)}
 .w-time{font-size:calc(4.2 * var(--u));font-weight:300;line-height:1;letter-spacing:-.03em}
@@ -465,11 +465,21 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .small .scene{flex:1 0 auto;aspect-ratio:1130/600;overflow:visible}
 .small .w-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;padding-top:calc(1.6 * var(--u))}
 .small .w-main{min-width:0}.small .w-clock{border:0}
+.w-vals{display:contents}
+/* The whole screen: the picture takes the room that the values leave, above them or on their left. */
+.small.fit{--l:var(--v);height:calc(var(--h) - var(--safe-area-inset-bottom,0px));min-height:0}
+.fit .scene{flex:1 1 0;aspect-ratio:auto;min-height:0}.small.fit .live{font-size:var(--l)}
+.side{display:grid;grid-template:"top top" auto "picture values" minmax(0,1fr) "lives values" auto/minmax(0,1fr) calc(21 * var(--v))}
+.side .w-top{grid-area:top}.side .scene{grid-area:picture;height:100%}.side .lives{grid-area:lives}
+.side .w-vals{grid-area:values;z-index:1;display:flex;flex-direction:column;min-height:0;border-inline-start:1px solid var(--sep)}
+.side .vals{flex:4 1 auto;grid-template-columns:repeat(2,minmax(0,1fr))}
+.side .vals.packs{flex:1 1 auto;grid-template-columns:repeat(min(3,var(--n)),minmax(0,1fr))}.side .val{justify-content:center;padding-block:.62em}.side .val small{font-size:max(11px,.93em)}.tight .val.row small{display:none}
+.side .val.row{flex-wrap:wrap;gap:2px 14px}.side .val.row small{order:2;flex:1 0 100%;text-align:start;text-wrap:wrap}.side .val.row b{order:1}
 .vals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.vals.packs{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
 .small :is(.vals,.lives){gap:1px;padding-top:1px;background:var(--sep)}
 .small :is(.val,.live){background:var(--w-rim)}
 .val{display:flex;flex-direction:column;gap:1px;min-width:0;padding:.78em 1em;font-size:var(--v);line-height:1.25}
-.val .soft{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.val .soft{display:flex;align-items:center;gap:max(6px,.4em);white-space:nowrap}
 .val i{flex:none;width:.57em;height:.57em;border-radius:.2em;background:var(--c,var(--w-groove))}
 .val b{font-size:1.43em;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
 .val.row{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;padding-block:.55em}.val.row small{flex:1;text-align:end;text-wrap:balance}.val.row b{order:1}.val.row{gap:14px}

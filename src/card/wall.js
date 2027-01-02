@@ -2,6 +2,9 @@
 // and the clock. It has no buttons. On a small or a high screen, the values stand below the picture. Mixed into
 // DynamisCard (see card/assemble.js).
 
+/** The width of the values on the right of the picture, as a number of their text size. */
+const DYNAMIS_SIDE = 21;
+
 class DynamisCardWall {
   /**
    * Whether the card is a wall display now. That needs a screen of about 8 inches. A browser does not know inches, so
@@ -13,39 +16,83 @@ class DynamisCardWall {
   }
 
   /**
-   * The width and the height of the wall display in px, and whether the values stand below the picture. A card that has
-   * almost the whole width of the window fills it to the bottom, and any other card is 16:9.
+   * The size of the wall display in px, and where the values stand (`mode`):
+   * - `wide`: next to the parts in the picture, with a strip below it;
+   * - `stack`: below the picture, on a screen that is higher than wide;
+   * - `side`: on the right of the picture, on a small or a low screen, where the text in the picture would be too small;
+   * - `flow`: below the picture in a card that is as high as it needs, such as in a column of a dashboard.
+   *
+   * A card that has almost the whole width of the window fills it to the bottom, and everything fits in it. `v` is the size
+   * of the text of the values, `picture` the room for the picture, and `rows` has the height of the parts as a number of `v`.
    */
-  _wallSize() {
+  _wallSize(m) {
     const { width, top } = this.getBoundingClientRect();
     const W = width || 960;
     const alone = W >= window.innerWidth * 0.6 && this._el.root.dataset.preview !== "true";
     const room = window.innerHeight - top - window.scrollY;
-    const H = Math.round(alone ? dynamisClamp(room, W * 0.42, W * 2.2) : (W * 9) / 16);
-    return { W, H, small: W <= 900 || H > W };
+    const H = Math.round(alone ? dynamisClamp(room, W * 0.25, W * 2.2) : (W * 9) / 16);
+    if (!alone || W <= 560) return { W, H, mode: W <= 900 ? "flow" : "wide" };
+    const u = Math.min(W, H * 1.85) / 100;
+    // The text in the picture is at least 11 px.
+    const scale = Math.min(W / 1240, (H - u * 9.4) / 660);
+    if (H <= W * 0.85 && scale * 15 >= 11) return { W, H, mode: "wide", u };
+    // The charge and the clock on top, and then the values.
+    const rest = H - W * 0.157;
+    const inputs = m && m.mppt.length ? 5.95 : 0;
+    const roof = this._config.roof_entities.length ? 1 : 0;
+    const lives = 17.45;
+    const stack = inputs + 5.95 + roof * 3.45 + 5.5 + lives;
+    const usual = Math.max(14, W * 0.0175);
+    const most = (rest - W * 0.4) / stack;
+    if (H > W && most >= usual * 0.93) {
+      const v = dynamisClamp((rest - W * 0.56) / stack, Math.min(usual, most), W * 0.024);
+      return { W, H, mode: "stack", v, picture: [W, rest - stack * v], lives: v };
+    }
+    const packs = Math.ceil((m ? m.packs.length : 1) / 3);
+    const side = 2 * inputs + 2 * 5.95 + packs * 5.5;
+    // On a low screen the charge and the clock are smaller, and the sun only shows its total, without each inverter.
+    const head = Math.min(W, H * 1.25) * 0.0175;
+    const low = H - head * 9;
+    const tight = low / (side + roof * 6.5) < 11.5;
+    const v = dynamisClamp(low / (side + roof * (tight ? 3 : 6.5)), 11, W * 0.02);
+    const wide = W - DYNAMIS_SIDE * v;
+    // The lines of today only show when there is room for them below the picture.
+    const small = Math.min(v, wide / 29.5);
+    const fits = low - lives * small >= wide * 0.42;
+    const picture = [wide, fits ? low - lives * small : low];
+    return { W, H, mode: tight ? "side tight" : "side", u: head, v, picture, lives: fits ? small : 0 };
   }
 
   _wallHtml(m) {
-    const { W, H, small } = this._wallSize();
+    const { W, H, mode, u, v, picture: size, lives } = this._wallSize(m);
     const picture = (part, names) =>
-      `<svg class="scene" viewBox="${part.map((v) => Number(v.toFixed(1))).join(" ")}" aria-hidden="true">` +
+      `<svg class="scene" viewBox="${part.map((n) => Number(n.toFixed(1))).join(" ")}" aria-hidden="true">` +
       `${this._scene(m, names, part)}</svg>`;
     const words = `<p class="sr">${this._wallWords(m)}</p>`;
     // Without solar inputs nothing stands on the left, so the picture moves to the middle. With real sizes there is the list
     // of the battery.
     const [aside, far] = m.mppt.length || this._config.real_size ? [0, 0] : DYNAMIS_ASIDE;
-    const [x, ...rest] = DYNAMIS_SCENE_SMALL;
-    if (small)
+    const [x, y, across, tall] = DYNAMIS_SCENE_SMALL;
+    if (mode !== "wide") {
+      // With little height the picture is smaller, and its floor and its weather still have the whole width.
+      const wide = size ? Math.max(across, (tall * size[0]) / size[1]) : across;
+      const fit = size ? ` fit ${mode}` : "";
+      const text = size ? `;--v:${v.toFixed(2)}px;--l:${lives.toFixed(2)}px${u ? `;--u:${u.toFixed(2)}px` : ""}` : "";
+      const line = lives === 0 ? "" : `<div class="lives">${this._livesHtml(m)}</div>`;
       return (
-        `<div class="wall small" style="--h:${H}px">${words}<div class="w-top">${this._wallCharge(m)}${this._wallClock()}</div>` +
-        `${picture([x + aside, ...rest], false)}${this._wallValues(m)}<div class="lives">${this._livesHtml(m)}</div></div>`
+        `<div class="wall small${fit}" style="--h:${H}px${text}">${words}<div class="w-top">${this._wallCharge(m)}` +
+        `${this._wallClock()}</div>${picture([x + aside - (wide - across) / 2, y, wide, tall], false)}` +
+        `<div class="w-vals">${this._wallValues(m)}</div>${line}</div>`
       );
-    // The picture fills the room above the strip, whatever the shape of the screen is.
-    const shape = W / Math.max(1, H - W * 0.094);
+    }
+    // The picture fills the room above the strip, whatever the shape of the screen is. On a very wide screen the height
+    // decides how large the strip is, so that it fits the text in the picture.
+    const strip = u || W / 100;
+    const shape = W / Math.max(1, H - strip * 9.4);
     const wide = Math.max(1240, 660 * shape);
     const high = wide / shape;
     return (
-      `<div class="wall" style="--h:${H}px">${words}` +
+      `<div class="wall" style="--h:${H}px;--u:${strip.toFixed(2)}px">${words}` +
       `${picture([(1240 - wide) / 2 + far, (660 - high) / 2, wide, high], true)}<div class="w-strip">` +
       `${this._wallCharge(m)}<div class="lives">${this._livesHtml(m)}</div>${this._wallClock()}</div></div>`
     );
@@ -53,8 +100,8 @@ class DynamisCardWall {
 
   /** The message of a battery that does not answer, on a wall display. */
   _wallStatus(status) {
-    const { H, small } = this._wallSize();
-    return `<div class="wall${small ? " small" : ""}" style="--h:${H}px">${this._statusHtml(status)}</div>`;
+    const { H, mode } = this._wallSize();
+    return `<div class="wall${mode === "wide" ? "" : " small"}" style="--h:${H}px">${this._statusHtml(status)}</div>`;
   }
 
   /** The charge, and next to it what the battery does. A warning takes the place of the second line. */

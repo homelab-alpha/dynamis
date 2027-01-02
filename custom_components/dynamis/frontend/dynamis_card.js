@@ -120,7 +120,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.47";
+const DYNAMIS_VERSION = "0.13.0.48";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -3587,7 +3587,7 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 
 /* The wall display. Everything on a wide one has a size in --u, a part of its width. */
 .wall{--u:1cqw;position:relative;display:flex;flex-direction:column;overflow:hidden;line-height:1.35;
-  height:calc(var(--h) - var(--safe-area-inset-bottom,0px));font-size:calc(1.12 * var(--u))}
+  height:calc(var(--h) - var(--safe-area-inset-bottom,0px));font-size:max(11px,calc(1.12 * var(--u)))}
 ha-card:has([data-mode="wall"]){border-radius:0;--ha-card-border-radius:0}
 .wall>*{transform:translate(var(--sx,0px),var(--sy,0px));transition:transform 1.2s ease}
 .scene{display:block;flex:1 1 0;min-height:0;width:100%}
@@ -3696,11 +3696,11 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 /* A long name takes room from the others when it does not fit, as in a wide font. */
 .lives{display:grid;grid-template-columns:repeat(6,minmax(min-content,1fr))}
 .live{display:grid;grid-template-columns:minmax(min-content,1fr);align-content:center;gap:1px;padding:0 calc(.65 * var(--u));
-  font-size:calc(1.05 * var(--u));white-space:nowrap;border-inline-start:1px solid var(--sep)}
+  font-size:max(11px,calc(1.05 * var(--u)));white-space:nowrap;border-inline-start:1px solid var(--sep)}
 .live b{font-size:calc(1.5 * var(--u));font-weight:600;letter-spacing:-.02em}
 .live svg{display:block;width:100%;height:calc(2.7 * var(--u));margin-top:calc(.35 * var(--u))}
-.live path{vector-effect:non-scaling-stroke;fill:none;stroke:var(--c);stroke-width:2}
-.live .l-area{fill:var(--c);fill-opacity:.16;stroke:none}.live .l-old{stroke:var(--label2);stroke-opacity:.6;stroke-width:1.5}
+.live path{vector-effect:non-scaling-stroke;fill:none;stroke:var(--c);stroke-width:max(2px,calc(.1 * var(--u)))}
+.live .l-area{fill:var(--c);fill-opacity:.16;stroke:none}.live .l-old{stroke:var(--label2);stroke-opacity:.6;stroke-width:max(1.5px,calc(.075 * var(--u)))}
 .w-clock{display:flex;flex-direction:column;justify-content:center;gap:calc(.5 * var(--u));padding:0 calc(1.8 * var(--u));
   text-align:end;white-space:nowrap;border-inline-start:1px solid var(--sep)}
 .w-time{font-size:calc(4.2 * var(--u));font-weight:300;line-height:1;letter-spacing:-.03em}
@@ -3713,11 +3713,21 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .small .scene{flex:1 0 auto;aspect-ratio:1130/600;overflow:visible}
 .small .w-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;padding-top:calc(1.6 * var(--u))}
 .small .w-main{min-width:0}.small .w-clock{border:0}
+.w-vals{display:contents}
+/* The whole screen: the picture takes the room that the values leave, above them or on their left. */
+.small.fit{--l:var(--v);height:calc(var(--h) - var(--safe-area-inset-bottom,0px));min-height:0}
+.fit .scene{flex:1 1 0;aspect-ratio:auto;min-height:0}.small.fit .live{font-size:var(--l)}
+.side{display:grid;grid-template:"top top" auto "picture values" minmax(0,1fr) "lives values" auto/minmax(0,1fr) calc(21 * var(--v))}
+.side .w-top{grid-area:top}.side .scene{grid-area:picture;height:100%}.side .lives{grid-area:lives}
+.side .w-vals{grid-area:values;z-index:1;display:flex;flex-direction:column;min-height:0;border-inline-start:1px solid var(--sep)}
+.side .vals{flex:4 1 auto;grid-template-columns:repeat(2,minmax(0,1fr))}
+.side .vals.packs{flex:1 1 auto;grid-template-columns:repeat(min(3,var(--n)),minmax(0,1fr))}.side .val{justify-content:center;padding-block:.62em}.side .val small{font-size:max(11px,.93em)}.tight .val.row small{display:none}
+.side .val.row{flex-wrap:wrap;gap:2px 14px}.side .val.row small{order:2;flex:1 0 100%;text-align:start;text-wrap:wrap}.side .val.row b{order:1}
 .vals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.vals.packs{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
 .small :is(.vals,.lives){gap:1px;padding-top:1px;background:var(--sep)}
 .small :is(.val,.live){background:var(--w-rim)}
 .val{display:flex;flex-direction:column;gap:1px;min-width:0;padding:.78em 1em;font-size:var(--v);line-height:1.25}
-.val .soft{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.val .soft{display:flex;align-items:center;gap:max(6px,.4em);white-space:nowrap}
 .val i{flex:none;width:.57em;height:.57em;border-radius:.2em;background:var(--c,var(--w-groove))}
 .val b{font-size:1.43em;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
 .val.row{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;padding-block:.55em}.val.row small{flex:1;text-align:end;text-wrap:balance}.val.row b{order:1}.val.row{gap:14px}
@@ -5679,6 +5689,8 @@ const DYNAMIS_ROOF_NAME = 15;
 const DYNAMIS_ROOFS = 4;
 /** How far the picture moves to the right without panels on the ground, on a small and on a wide screen. */
 const DYNAMIS_ASIDE = [92, 110];
+/** The most room that the picture and the values next to it take in a wide picture. */
+const DYNAMIS_NAMES = 1760;
 /** On a small screen, the weather goes on behind the charge and the clock, up to this far above the picture. */
 const DYNAMIS_ABOVE = 360;
 
@@ -5700,7 +5712,9 @@ class DynamisCardScene {
     for (let i = -720; i <= 720; i += 60) grid += dynamisWay([i, -720], [i, 720]) + dynamisWay([-720, i], [720, i]);
     const real = c.real_size;
     const { x, y, z } = DYNAMIS_REAL;
-    const size = names && !real ? this._roofScale(m, left) : 1;
+    // On a very wide screen the values stay near the parts.
+    const inset = Math.max(0, (wide - DYNAMIS_NAMES) / 2);
+    const size = names && !real ? this._roofScale(m, left + inset) : 1;
     const [dx, dy] = DYNAMIS_SHRINK.map((v) => (v * (1 - size)).toFixed(1));
     const small = size < 1 ? ` transform="translate(${dx} ${dy}) scale(${size.toFixed(4)})"` : "";
     const place = `<g${real ? ` transform="translate(${x} ${y}) scale(${z})"` : small}>`;
@@ -5730,7 +5744,7 @@ class DynamisCardScene {
       `${feasts(around)}</g>${feasts(air(feast, open, more(34)))}` +
       `${sky(weather ? flakes(71) + DYNAMIS_OUTDOORS.front(weather, part, open) : "")}` +
       `${place}${real ? this._realParts(m) : this._partsHtml(m)}</g>` +
-      (names ? `<g>${real ? this._realNames(m, left, left + wide) : this._namesHtml(m, left, left + wide)}</g>` : "")
+      (names ? `<g>${this[real ? "_realNames" : "_namesHtml"](m, left + inset, left + wide - inset)}</g>` : "")
     );
   }
 
@@ -6010,14 +6024,21 @@ class DynamisCardScene {
   /** The rows of the panels on the roof, one for each inverter. A name is the one of the user, or a number. */
   _roofRows() {
     const list = this._roofPowers();
-    const roof = this._th("roof_short");
-    const short = (name) =>
-      dynamisEsc(name.length > DYNAMIS_ROOF_NAME ? `${name.slice(0, DYNAMIS_ROOF_NAME - 1)}…` : name);
-    if (list.length > DYNAMIS_ROOFS) return [{ name: roof, w: this._roofPower(), volt: null, wide: false }];
-    return list.map(({ name, ...more }, i) => ({
-      name: name ? short(name) : list.length > 1 ? `${roof} ${i + 1}` : roof,
-      ...more,
-    }));
+    const roof = this._t("roof_short");
+    const row = (text, more) => ({ text, name: dynamisEsc(text), ...more });
+    if (list.length > DYNAMIS_ROOFS) return [row(roof, { w: this._roofPower(), volt: null, wide: false })];
+    return list.map(({ name, ...more }, i) => {
+      const short = name.length > DYNAMIS_ROOF_NAME ? `${name.slice(0, DYNAMIS_ROOF_NAME - 1)}…` : name;
+      return row(short || (list.length > 1 ? `${roof} ${i + 1}` : roof), more);
+    });
+  }
+
+  /** The width of a text in px, in the font of the card. A device without that font can have a wider one. */
+  _textWidth(text, size, weight = 400) {
+    this._pen = this._pen || document.createElement("canvas").getContext("2d");
+    if (!this._pen) return text.length * size * 0.58;
+    this._pen.font = `${weight} ${size}px ${getComputedStyle(this._el.root).fontFamily}`;
+    return this._pen.measureText(text).width;
   }
 
   /**
@@ -6027,15 +6048,15 @@ class DynamisCardScene {
    */
   _solarColumns() {
     const rows = this._roofRows();
-    const names = rows.length > 1 ? this._roofPowers() : this._roofPowers().slice(0, 1);
-    const longest = Math.max(0, ...names.map(({ name }) => Math.min(name.length, DYNAMIS_ROOF_NAME)));
-    const need = rows.length ? 92 + longest * 8 : 0;
+    // A name, its mark in front of it, and a power of four digits with some room between them.
+    const wide = Math.max(0, ...rows.map(({ text }) => this._textWidth(text, 15)));
+    const need = rows.length ? 30 + wide + this._textWidth("8,888 W", 16, 600) : 0;
     const fits = need <= 158;
     if (fits || rows.some(({ wide }) => wide)) {
       const end = Math.max(138, need);
-      return { rows, inputs: end, roof: end, volt: Math.max(224, end + 74) };
+      return { rows, inputs: end, roof: end, volt: Math.max(224, end + 14 + this._textWidth("888.8 V", 15)) };
     }
-    return { rows, inputs: 138, roof: 224, volt: 224 };
+    return { rows, inputs: 138, roof: Math.max(224, need), volt: 224 };
   }
 
   /**
@@ -6102,7 +6123,10 @@ class DynamisCardScene {
     const size = this._roofScale(m, left);
     const at = (place) => place.map((v, i) => DYNAMIS_SHRINK[i] + (v - DYNAMIS_SHRINK[i]) * size);
     const [tx, ty] = at(dynamisIso(-100, 56, m.packs.length * Math.min(54, 250 / m.packs.length) + 58));
-    const [bx, by] = at([dynamisIso(88, 205)[0] + 16, 585]);
+    // A smaller picture goes down a bit, but its lowest text stays above the strip, and free from the line to the bypass.
+    const [near, low] = at([dynamisIso(88, 205)[0] + 16, 585]);
+    const by = Math.min(low, 593);
+    const bx = near + (low - by) * 1.8;
     const inverter = this._inverter(m);
     return (
       `${this._solarNames(m, left)}` +
@@ -8298,6 +8322,9 @@ class DynamisCardWeather {
 // and the clock. It has no buttons. On a small or a high screen, the values stand below the picture. Mixed into
 // DynamisCard (see card/assemble.js).
 
+/** The width of the values on the right of the picture, as a number of their text size. */
+const DYNAMIS_SIDE = 21;
+
 class DynamisCardWall {
   /**
    * Whether the card is a wall display now. That needs a screen of about 8 inches. A browser does not know inches, so
@@ -8309,39 +8336,83 @@ class DynamisCardWall {
   }
 
   /**
-   * The width and the height of the wall display in px, and whether the values stand below the picture. A card that has
-   * almost the whole width of the window fills it to the bottom, and any other card is 16:9.
+   * The size of the wall display in px, and where the values stand (`mode`):
+   * - `wide`: next to the parts in the picture, with a strip below it;
+   * - `stack`: below the picture, on a screen that is higher than wide;
+   * - `side`: on the right of the picture, on a small or a low screen, where the text in the picture would be too small;
+   * - `flow`: below the picture in a card that is as high as it needs, such as in a column of a dashboard.
+   *
+   * A card that has almost the whole width of the window fills it to the bottom, and everything fits in it. `v` is the size
+   * of the text of the values, `picture` the room for the picture, and `rows` has the height of the parts as a number of `v`.
    */
-  _wallSize() {
+  _wallSize(m) {
     const { width, top } = this.getBoundingClientRect();
     const W = width || 960;
     const alone = W >= window.innerWidth * 0.6 && this._el.root.dataset.preview !== "true";
     const room = window.innerHeight - top - window.scrollY;
-    const H = Math.round(alone ? dynamisClamp(room, W * 0.42, W * 2.2) : (W * 9) / 16);
-    return { W, H, small: W <= 900 || H > W };
+    const H = Math.round(alone ? dynamisClamp(room, W * 0.25, W * 2.2) : (W * 9) / 16);
+    if (!alone || W <= 560) return { W, H, mode: W <= 900 ? "flow" : "wide" };
+    const u = Math.min(W, H * 1.85) / 100;
+    // The text in the picture is at least 11 px.
+    const scale = Math.min(W / 1240, (H - u * 9.4) / 660);
+    if (H <= W * 0.85 && scale * 15 >= 11) return { W, H, mode: "wide", u };
+    // The charge and the clock on top, and then the values.
+    const rest = H - W * 0.157;
+    const inputs = m && m.mppt.length ? 5.95 : 0;
+    const roof = this._config.roof_entities.length ? 1 : 0;
+    const lives = 17.45;
+    const stack = inputs + 5.95 + roof * 3.45 + 5.5 + lives;
+    const usual = Math.max(14, W * 0.0175);
+    const most = (rest - W * 0.4) / stack;
+    if (H > W && most >= usual * 0.93) {
+      const v = dynamisClamp((rest - W * 0.56) / stack, Math.min(usual, most), W * 0.024);
+      return { W, H, mode: "stack", v, picture: [W, rest - stack * v], lives: v };
+    }
+    const packs = Math.ceil((m ? m.packs.length : 1) / 3);
+    const side = 2 * inputs + 2 * 5.95 + packs * 5.5;
+    // On a low screen the charge and the clock are smaller, and the sun only shows its total, without each inverter.
+    const head = Math.min(W, H * 1.25) * 0.0175;
+    const low = H - head * 9;
+    const tight = low / (side + roof * 6.5) < 11.5;
+    const v = dynamisClamp(low / (side + roof * (tight ? 3 : 6.5)), 11, W * 0.02);
+    const wide = W - DYNAMIS_SIDE * v;
+    // The lines of today only show when there is room for them below the picture.
+    const small = Math.min(v, wide / 29.5);
+    const fits = low - lives * small >= wide * 0.42;
+    const picture = [wide, fits ? low - lives * small : low];
+    return { W, H, mode: tight ? "side tight" : "side", u: head, v, picture, lives: fits ? small : 0 };
   }
 
   _wallHtml(m) {
-    const { W, H, small } = this._wallSize();
+    const { W, H, mode, u, v, picture: size, lives } = this._wallSize(m);
     const picture = (part, names) =>
-      `<svg class="scene" viewBox="${part.map((v) => Number(v.toFixed(1))).join(" ")}" aria-hidden="true">` +
+      `<svg class="scene" viewBox="${part.map((n) => Number(n.toFixed(1))).join(" ")}" aria-hidden="true">` +
       `${this._scene(m, names, part)}</svg>`;
     const words = `<p class="sr">${this._wallWords(m)}</p>`;
     // Without solar inputs nothing stands on the left, so the picture moves to the middle. With real sizes there is the list
     // of the battery.
     const [aside, far] = m.mppt.length || this._config.real_size ? [0, 0] : DYNAMIS_ASIDE;
-    const [x, ...rest] = DYNAMIS_SCENE_SMALL;
-    if (small)
+    const [x, y, across, tall] = DYNAMIS_SCENE_SMALL;
+    if (mode !== "wide") {
+      // With little height the picture is smaller, and its floor and its weather still have the whole width.
+      const wide = size ? Math.max(across, (tall * size[0]) / size[1]) : across;
+      const fit = size ? ` fit ${mode}` : "";
+      const text = size ? `;--v:${v.toFixed(2)}px;--l:${lives.toFixed(2)}px${u ? `;--u:${u.toFixed(2)}px` : ""}` : "";
+      const line = lives === 0 ? "" : `<div class="lives">${this._livesHtml(m)}</div>`;
       return (
-        `<div class="wall small" style="--h:${H}px">${words}<div class="w-top">${this._wallCharge(m)}${this._wallClock()}</div>` +
-        `${picture([x + aside, ...rest], false)}${this._wallValues(m)}<div class="lives">${this._livesHtml(m)}</div></div>`
+        `<div class="wall small${fit}" style="--h:${H}px${text}">${words}<div class="w-top">${this._wallCharge(m)}` +
+        `${this._wallClock()}</div>${picture([x + aside - (wide - across) / 2, y, wide, tall], false)}` +
+        `<div class="w-vals">${this._wallValues(m)}</div>${line}</div>`
       );
-    // The picture fills the room above the strip, whatever the shape of the screen is.
-    const shape = W / Math.max(1, H - W * 0.094);
+    }
+    // The picture fills the room above the strip, whatever the shape of the screen is. On a very wide screen the height
+    // decides how large the strip is, so that it fits the text in the picture.
+    const strip = u || W / 100;
+    const shape = W / Math.max(1, H - strip * 9.4);
     const wide = Math.max(1240, 660 * shape);
     const high = wide / shape;
     return (
-      `<div class="wall" style="--h:${H}px">${words}` +
+      `<div class="wall" style="--h:${H}px;--u:${strip.toFixed(2)}px">${words}` +
       `${picture([(1240 - wide) / 2 + far, (660 - high) / 2, wide, high], true)}<div class="w-strip">` +
       `${this._wallCharge(m)}<div class="lives">${this._livesHtml(m)}</div>${this._wallClock()}</div></div>`
     );
@@ -8349,8 +8420,8 @@ class DynamisCardWall {
 
   /** The message of a battery that does not answer, on a wall display. */
   _wallStatus(status) {
-    const { H, small } = this._wallSize();
-    return `<div class="wall${small ? " small" : ""}" style="--h:${H}px">${this._statusHtml(status)}</div>`;
+    const { H, mode } = this._wallSize();
+    return `<div class="wall${mode === "wide" ? "" : " small"}" style="--h:${H}px">${this._statusHtml(status)}</div>`;
   }
 
   /** The charge, and next to it what the battery does. A warning takes the place of the second line. */

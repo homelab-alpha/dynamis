@@ -75,6 +75,8 @@ const DYNAMIS_ROOF_NAME = 15;
 const DYNAMIS_ROOFS = 4;
 /** How far the picture moves to the right without panels on the ground, on a small and on a wide screen. */
 const DYNAMIS_ASIDE = [92, 110];
+/** The most room that the picture and the values next to it take in a wide picture. */
+const DYNAMIS_NAMES = 1760;
 /** On a small screen, the weather goes on behind the charge and the clock, up to this far above the picture. */
 const DYNAMIS_ABOVE = 360;
 
@@ -96,7 +98,9 @@ class DynamisCardScene {
     for (let i = -720; i <= 720; i += 60) grid += dynamisWay([i, -720], [i, 720]) + dynamisWay([-720, i], [720, i]);
     const real = c.real_size;
     const { x, y, z } = DYNAMIS_REAL;
-    const size = names && !real ? this._roofScale(m, left) : 1;
+    // On a very wide screen the values stay near the parts.
+    const inset = Math.max(0, (wide - DYNAMIS_NAMES) / 2);
+    const size = names && !real ? this._roofScale(m, left + inset) : 1;
     const [dx, dy] = DYNAMIS_SHRINK.map((v) => (v * (1 - size)).toFixed(1));
     const small = size < 1 ? ` transform="translate(${dx} ${dy}) scale(${size.toFixed(4)})"` : "";
     const place = `<g${real ? ` transform="translate(${x} ${y}) scale(${z})"` : small}>`;
@@ -126,7 +130,7 @@ class DynamisCardScene {
       `${feasts(around)}</g>${feasts(air(feast, open, more(34)))}` +
       `${sky(weather ? flakes(71) + DYNAMIS_OUTDOORS.front(weather, part, open) : "")}` +
       `${place}${real ? this._realParts(m) : this._partsHtml(m)}</g>` +
-      (names ? `<g>${real ? this._realNames(m, left, left + wide) : this._namesHtml(m, left, left + wide)}</g>` : "")
+      (names ? `<g>${this[real ? "_realNames" : "_namesHtml"](m, left + inset, left + wide - inset)}</g>` : "")
     );
   }
 
@@ -406,14 +410,21 @@ class DynamisCardScene {
   /** The rows of the panels on the roof, one for each inverter. A name is the one of the user, or a number. */
   _roofRows() {
     const list = this._roofPowers();
-    const roof = this._th("roof_short");
-    const short = (name) =>
-      dynamisEsc(name.length > DYNAMIS_ROOF_NAME ? `${name.slice(0, DYNAMIS_ROOF_NAME - 1)}…` : name);
-    if (list.length > DYNAMIS_ROOFS) return [{ name: roof, w: this._roofPower(), volt: null, wide: false }];
-    return list.map(({ name, ...more }, i) => ({
-      name: name ? short(name) : list.length > 1 ? `${roof} ${i + 1}` : roof,
-      ...more,
-    }));
+    const roof = this._t("roof_short");
+    const row = (text, more) => ({ text, name: dynamisEsc(text), ...more });
+    if (list.length > DYNAMIS_ROOFS) return [row(roof, { w: this._roofPower(), volt: null, wide: false })];
+    return list.map(({ name, ...more }, i) => {
+      const short = name.length > DYNAMIS_ROOF_NAME ? `${name.slice(0, DYNAMIS_ROOF_NAME - 1)}…` : name;
+      return row(short || (list.length > 1 ? `${roof} ${i + 1}` : roof), more);
+    });
+  }
+
+  /** The width of a text in px, in the font of the card. A device without that font can have a wider one. */
+  _textWidth(text, size, weight = 400) {
+    this._pen = this._pen || document.createElement("canvas").getContext("2d");
+    if (!this._pen) return text.length * size * 0.58;
+    this._pen.font = `${weight} ${size}px ${getComputedStyle(this._el.root).fontFamily}`;
+    return this._pen.measureText(text).width;
   }
 
   /**
@@ -423,15 +434,15 @@ class DynamisCardScene {
    */
   _solarColumns() {
     const rows = this._roofRows();
-    const names = rows.length > 1 ? this._roofPowers() : this._roofPowers().slice(0, 1);
-    const longest = Math.max(0, ...names.map(({ name }) => Math.min(name.length, DYNAMIS_ROOF_NAME)));
-    const need = rows.length ? 92 + longest * 8 : 0;
+    // A name, its mark in front of it, and a power of four digits with some room between them.
+    const wide = Math.max(0, ...rows.map(({ text }) => this._textWidth(text, 15)));
+    const need = rows.length ? 30 + wide + this._textWidth("8,888 W", 16, 600) : 0;
     const fits = need <= 158;
     if (fits || rows.some(({ wide }) => wide)) {
       const end = Math.max(138, need);
-      return { rows, inputs: end, roof: end, volt: Math.max(224, end + 74) };
+      return { rows, inputs: end, roof: end, volt: Math.max(224, end + 14 + this._textWidth("888.8 V", 15)) };
     }
-    return { rows, inputs: 138, roof: 224, volt: 224 };
+    return { rows, inputs: 138, roof: Math.max(224, need), volt: 224 };
   }
 
   /**
@@ -498,7 +509,10 @@ class DynamisCardScene {
     const size = this._roofScale(m, left);
     const at = (place) => place.map((v, i) => DYNAMIS_SHRINK[i] + (v - DYNAMIS_SHRINK[i]) * size);
     const [tx, ty] = at(dynamisIso(-100, 56, m.packs.length * Math.min(54, 250 / m.packs.length) + 58));
-    const [bx, by] = at([dynamisIso(88, 205)[0] + 16, 585]);
+    // A smaller picture goes down a bit, but its lowest text stays above the strip, and free from the line to the bypass.
+    const [near, low] = at([dynamisIso(88, 205)[0] + 16, 585]);
+    const by = Math.min(low, 593);
+    const bx = near + (low - by) * 1.8;
     const inverter = this._inverter(m);
     return (
       `${this._solarNames(m, left)}` +

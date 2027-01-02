@@ -103,7 +103,6 @@ class DynamisCardProportion {
       `${this._th("inverter")}</text><text x="${x + 14}" y="${top - 16}" class="big">${this._watt(inverter.w)}</text>` +
       `<text x="${x + 258}" y="${top - 16}" class="end">${inverter.text}</text></g>${rows.join("")}` +
       this._outName(m, right) +
-      this._roofName(right) +
       this._gridName(m, gx - half - 12, gy - 62) +
       this._bypassName(m, px + 2, py + 75)
     );

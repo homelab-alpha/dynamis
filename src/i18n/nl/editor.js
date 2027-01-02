@@ -65,7 +65,7 @@ const DYNAMIS_ED_NL = {
     grid_type: "Stroomnet",
     grid_type_real_size: "Stroomnet",
     roof_panels: "Zonnepanelen op het dak",
-    roof_entity: "Sensor van het dak",
+    roof_entities: "Sensoren van het dak",
     show_garden: "Tuin",
     show_car: "Elektrisch voertuig",
     light_at_night: "Alleen licht als het donker is",
@@ -142,7 +142,7 @@ const DYNAMIS_ED_NL = {
     grid_type: "Hoe het stroomnet eruitziet in het beeld.",
     grid_type_real_size: "De masten bij een huisje staan achter de woning.",
     roof_panels: "Panelen die je al hebt, naast die van de accu.",
-    roof_entity: "Het vermogen van deze panelen, van elke sensor in W of kW.",
+    roof_entities: "Het vermogen van deze panelen in W of kW. Voeg een sensor toe voor elke omvormer.",
     show_garden: "Bomen en gras die veranderen met het seizoen, en struiken.",
     show_car:
       "Passend bij je woning, met een laadpaal. Een simulatie met eigen tijden om te rijden en te laden. Weet niets van je echte voertuig.",
@@ -309,7 +309,8 @@ const DYNAMIS_ED_NL = {
   ui: {
     find: "Zoek in alle instellingen",
     none: "Geen instelling gevonden.",
-    no_sensor: "Geen sensor",
+    no_sensor: "Voeg een sensor toe",
+    take_away: "Verwijderen",
     no_power: "Home Assistant heeft deze sensor niet, dus het vermogen is niet bekend.",
     no_weather: "Home Assistant heeft deze sensor niet, dus er is geen weer te zien.",
     back: "Terug",

@@ -65,7 +65,7 @@ const DYNAMIS_ED_EN = {
     grid_type: "Grid",
     grid_type_real_size: "Grid",
     roof_panels: "Solar panels on the roof",
-    roof_entity: "Sensor of the roof",
+    roof_entities: "Sensors of the roof",
     show_garden: "Garden",
     show_car: "Electric vehicle",
     light_at_night: "Light only at night",
@@ -143,7 +143,7 @@ const DYNAMIS_ED_EN = {
     grid_type: "How the grid looks in the picture.",
     grid_type_real_size: "The masts next to a station stand behind the home.",
     roof_panels: "Panels that you already have, next to those of the battery.",
-    roof_entity: "The power of these panels, from any sensor in W or kW.",
+    roof_entities: "The power of these panels in W or kW. Add a sensor for each inverter.",
     show_garden: "Trees and grass that change with the season, and bushes.",
     show_car:
       "One that fits your home, with a charging station. A simulation with its own times to leave and to charge. It knows nothing about your real vehicle.",
@@ -310,7 +310,8 @@ const DYNAMIS_ED_EN = {
   ui: {
     find: "Search all settings",
     none: "No setting found.",
-    no_sensor: "No sensor",
+    no_sensor: "Add a sensor",
+    take_away: "Remove",
     no_power: "Home Assistant does not have this sensor, so the power is not known.",
     no_weather: "Home Assistant does not have this sensor, so no weather shows.",
     back: "Back",

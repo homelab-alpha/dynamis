@@ -20,7 +20,11 @@ class DynamisCardEditorSync {
       else if (d.act === "back") this._open("");
       else if (d.act === "reset") this._reset();
       else if (d.k) this._set(d.k, d.v);
-      else if (d.all) this._setList(d.of, d.all === "on" ? [...DYNAMIS_ROWS[d.of].o] : []);
+      else if (d.off) {
+        this._setEntity(d.off, Number(d.i), "");
+        // The button is gone, so the focus goes to the list that adds a sensor.
+        [...root.querySelectorAll(`[data-l="${d.off}"]`)].pop().focus();
+      } else if (d.all) this._setList(d.of, d.all === "on" ? [...DYNAMIS_ROWS[d.of].o] : []);
       else if (d.d) this._toggle(d.d, d.v);
       else if (d.b) this._set(d.b, b.getAttribute("aria-checked") !== "true");
     });
@@ -32,8 +36,9 @@ class DynamisCardEditorSync {
     });
     root.addEventListener("change", (e) => {
       const t = e.target;
-      const { s, r, t: text, n } = t.dataset;
+      const { s, l, i, r, t: text, n } = t.dataset;
       if (s) this._set(s, t.value);
+      else if (l) this._setEntity(l, Number(i), t.value);
       else if (r) this._set(r, Number(t.value));
       else if (text) this._typed(text, t.value.trim(), this._checkText(text, t.value.trim()));
       else if (n) this._typed(n, t.value.trim(), this._checkNumber(n, t.value.trim()));
@@ -110,6 +115,13 @@ class DynamisCardEditorSync {
     this._set(key, String(next) === String(this._ownList(key)) ? undefined : next);
   }
 
+  /** Changes one entity of a list. An empty value takes it away. */
+  _setEntity(key, i, id) {
+    const list = [...this._val(key)];
+    list[i] = id;
+    this._set(key, list.filter(Boolean));
+  }
+
   /** Whether a row has no effect, because the option above it is off or has another value, or has no effect itself. */
   _idle({ dep, is, also }) {
     if (also && !this._val(also)) return true;
@@ -140,6 +152,7 @@ class DynamisCardEditorSync {
     each("[data-b]", (b) => b.setAttribute("aria-checked", String(!!this._val(b.dataset.b))));
     each("[data-d]", (b) => b.setAttribute("aria-checked", String(this._list(b.dataset.d).includes(b.dataset.v))));
     each("[data-s]", (el) => (el.value = String(this._val(el.dataset.s))));
+    each("[data-l]", (el) => (el.value = this._val(el.dataset.l)[el.dataset.i] || ""));
     each("[data-r]", (el) => (el.value = String(this._val(el.dataset.r))));
     each("[data-t],[data-n]", (el) => {
       if (el !== root.activeElement) el.value = this._shown(el.dataset.t || el.dataset.n);

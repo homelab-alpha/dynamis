@@ -38,6 +38,9 @@ h2{flex:1;margin:0;font-size:1.25rem;font-weight:600}h2[tabindex]:focus-visible{
 .nf .u{width:1.5em;color:var(--label2)}
 .sl{position:relative}.sl select{appearance:none;-webkit-appearance:none;padding-inline-end:34px;text-align:start;cursor:pointer}
 .sl .ic{position:absolute;inset-inline-end:11px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--label2);pointer-events:none}
+.ents{display:grid;gap:8px}.ent{display:flex;align-items:center;gap:6px}.ent .sl{flex:1;min-width:0}
+.off{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-inline-end:-8px;padding:0;border:0;
+  border-radius:10px;background:none;color:var(--label2);cursor:pointer}.off .ic{width:18px;height:18px}
 .gone{margin:8px 0 0;color:var(--orange);font-size:var(--t-foot);line-height:1.35}
 .er input[type="range"]{width:100%;height:36px;margin:0;accent-color:var(--accent);cursor:pointer}
 .ed .seg{width:100%;padding:3px;border-radius:12px}.ed .seg .th{inset-block:3px;inset-inline-start:3px;width:calc((100% - 6px) / var(--n));border-radius:9px}

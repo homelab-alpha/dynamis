@@ -141,9 +141,9 @@ class DynamisCard extends HTMLElement {
     const weather = config.weather_entity;
     if (weather !== undefined && weather !== "" && !(typeof weather === "string" && DYNAMIS_WEATHER_ID.test(weather)))
       throw new Error("weather_entity must be the id of a weather entity such as weather.buienradar");
-    const roof = config.roof_entity;
-    if (roof !== undefined && roof !== "" && !(typeof roof === "string" && DYNAMIS_SENSOR_ID.test(roof)))
-      throw new Error("roof_entity must be the id of a sensor such as sensor.solar_power");
+    const roof = config.roof_entities;
+    if (roof !== undefined && !(Array.isArray(roof) && roof.every((id) => DYNAMIS_SENSOR_ID.test(id))))
+      throw new Error("roof_entities must be a list with the ids of sensors such as sensor.solar_power");
     if (config.title !== undefined && typeof config.title !== "string") throw new Error("title must be text");
 
     const old = this._config;

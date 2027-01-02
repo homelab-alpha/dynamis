@@ -131,6 +131,7 @@ const DYNAMIS_I18N_NL = {
   tr_failed: "De geschiedenis kan niet worden gelezen. De kaart probeert het opnieuw.",
   solar: "Zon",
   roof: "Zon op het dak",
+  roof_short: "Dak",
   is_full: "Volledig geladen",
   charging_with: "Laadt met {w} W",
   discharging_with: "Ontlaadt met {w} W",

@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - feat(wall): add real size, grid, and bypass [9a0d3f3](https://github.com/homelab-alpha/dynamis/commit/9a0d3f33cf7c95a7fd616ffe47318329db7650cf) by [@homelab-alpha](https://github.com/homelab-alpha)
 - feat(card): show the real weather [0464080](https://github.com/homelab-alpha/dynamis/commit/0464080dfbf3e5757bd03dc38967044876ee9ffa) by [@homelab-alpha](https://github.com/homelab-alpha)
 - feat(dashboard): show a device on the bypass [8ff2893](https://github.com/homelab-alpha/dynamis/commit/8ff2893298ba7b43b983655daef481c580a2b799) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(traces): zoom in to the seconds [056c696](https://github.com/homelab-alpha/dynamis/commit/056c6969077436ff6b137d7be05ae3106c23435e) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(wall): show the inverters of the roof [f41e061](https://github.com/homelab-alpha/dynamis/commit/f41e061a061ef2ac6e2fe07f8adc21caff993f93) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(wall): show where the power goes [3623c45](https://github.com/homelab-alpha/dynamis/commit/3623c4567a3386bb50e7c2f47b51e35a79a974d0) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ### Changed
 

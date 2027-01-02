@@ -27,6 +27,8 @@ const TRACES = {
   // Off by default.
   show_chart_type_button: true,
 };
+/** The charts of the inverter that show without a choice. */
+const INVERTER = "Apparent power,Frequency,Power factor";
 const STATISTICS = "2026-11-20T00:00:00Z";
 
 let failed = 0;
@@ -1672,7 +1674,11 @@ async function testTraces() {
         .map((e) => e.firstChild.textContent.trim())
         .join(),
     );
-    check("the traces start with the whole battery", names === "Voltage,Current,Power,SoC,Solar,Energy", names);
+    check(
+      "the traces start with the whole battery",
+      names === `Voltage,Current,Power,SoC,Solar,Energy,${INVERTER}`,
+      names,
+    );
     check("a day has steps of 15 minutes", (await when(page)) === "Today · latest 14:15 – 14:30", await when(page));
     check("the buttons show the period", (await text(page, ".cbtn")) === "Today");
     check("the time of the latest values stands next to them", (await moment(page)) === "Latest: 14:15 – 14:30");
@@ -1989,7 +1995,7 @@ async function testTraces() {
     );
     check("all parts stand below each other with their names", heads === (await list()), heads);
     for (const [id, want] of [
-      ["battery", "Voltage,Current,Power,SoC,Solar,Energy"],
+      ["battery", `Voltage,Current,Power,SoC,Solar,Energy,${INVERTER}`],
       ["pack-1", "Cell voltage,Voltage,Current,Power,SoC,SoH,DoD"],
       ["compare", "Voltage,Cell 1,Cell 2,Current,Power,SoC,SoH,DoD,Battery,MOS,Heating"],
       ["mppt", "Total,Voltage,Current,Power"],
@@ -2481,6 +2487,55 @@ async function testSameValues() {
     same("m:to_battery", "power");
     check("the traces have the values of the Dashboard", wrong.length === 0, wrong.join(" | "));
   });
+}
+
+/** The values of the inverter in the traces. The reactive power is off, because the battery gives it no values. */
+async function testInverter() {
+  const time = { now: "2026-12-27T20:20:00+01:00", statistics: STATISTICS };
+  const IDS = ["apparent_power", "frequency", "power_factor", "reactive_power"];
+  const read = (page) =>
+    page.evaluate(
+      (ids) =>
+        ids.map((id) => {
+          const tile = window.card.shadowRoot.querySelector(`[data-tile="${id}"]`);
+          return tile ? tile.querySelector(".lg").textContent.replace(/\s+/g, " ").trim() : "-";
+        }),
+      IDS,
+    );
+  const show = async (page) => {
+    await page.evaluate(() =>
+      window.card.shadowRoot.querySelector('[data-tile="power_factor"]').scrollIntoView({ block: "center" }),
+    );
+    await page.waitForTimeout(200);
+  };
+  await withCard("the inverter", TRACES, time, 1100, async (page) => {
+    await show(page);
+    const got = await read(page);
+    const ok = /^Inverter 428 VA,Inverter (49|50)\.\d\d Hz,Inverter 98 %,-$/.test(got.join());
+    check("the traces have three values of the inverter", ok, got.join());
+  });
+  await withCard("the inverter with all charts", { ...TRACES, traces: "all" }, time, 1100, async (page) => {
+    await show(page);
+    const got = await read(page);
+    check("with all charts there is the reactive power too", got[3] === "Inverter 90 var", got.join());
+  });
+  await withCard("the inverter in a month", { ...TRACES, period: "month" }, time, 1100, async (page) => {
+    await show(page);
+    const got = await read(page);
+    check("a month has the averages of the inverter", /VA,.* Hz,Inverter (99|100) %/.test(got.join()), got.join());
+  });
+  const none = { ...time, states: battery({ inverter_reactive_power: null }) };
+  await withCard(
+    "no reactive power",
+    { ...TRACES, traces: ["power_factor", "reactive_power"] },
+    none,
+    1100,
+    async (page) => {
+      await show(page);
+      const got = await read(page);
+      check("without values the chart is empty", got[3] === "Inverter – var", got.join());
+    },
+  );
 }
 
 /** After zooming in far, the part that shows has the states of the history, down to steps of a second. */
@@ -3001,7 +3056,7 @@ async function testCharts() {
   await withCard("no controls", { ...TRACES, show_controls: false }, time, 1100, async (page) => {
     check(
       "all buttons can be off",
-      (await count(page, "#ctl button,.rail button")) === 0 && (await count(page, ".tc")) === 47,
+      (await count(page, "#ctl button,.rail button")) === 0 && (await count(page, ".tc")) === 50,
     );
   });
 }
@@ -4598,9 +4653,17 @@ async function testEditor() {
   await act('[data-d="traces"][data-v="voltage"]');
   check(
     "the editor turns charts on and off",
-    all === 31 && left === 30 && (await last()).traces === undefined,
+    all === 34 && left === 33 && (await last()).traces === undefined,
     `${all} ${left}`,
   );
+  check("the reactive power is off by default", (await count('[data-v="reactive_power"][aria-checked="false"]')) === 1);
+  await act('[data-d="traces"][data-v="reactive_power"]');
+  check("and the editor turns it on", (await charts()) === 35 && (await last()).traces.includes("reactive_power"));
+  await config({ traces: "all" });
+  await go("traces");
+  check("with all, every chart is on", (await charts()) === 35, String(await charts()));
+  await config({});
+  await go("traces");
   const groups = await page.evaluate(() =>
     [...window.ed.shadowRoot.querySelectorAll("h4")].map((e) => e.textContent).join(),
   );
@@ -4726,6 +4789,7 @@ async function testEditor() {
     testTraces,
     testSameValues,
     testSeconds,
+    testInverter,
     testCharts,
     testTouch,
     testPatch,

@@ -113,10 +113,10 @@ class DynamisCard extends HTMLElement {
     oneOf("weather_effects_real_size", DYNAMIS_MOTION);
     const { traces } = config;
     if (
-      ![undefined, "all"].includes(traces) &&
+      ![undefined, "auto", "all"].includes(traces) &&
       !(Array.isArray(traces) && traces.every((t) => DYNAMIS_TRACES.includes(t)))
     )
-      throw new Error(`traces must be all, or a list of: ${DYNAMIS_TRACES.join(", ")}`);
+      throw new Error(`traces must be auto, all, or a list of: ${DYNAMIS_TRACES.join(", ")}`);
     const days = config.holiday_days;
     if (
       ![undefined, "auto"].includes(days) &&

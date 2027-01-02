@@ -30,6 +30,10 @@ class DynamisCardHistory {
       battery_soc: () => ["backup_reserve_soc", "battery_soc_high_precision", "battery_soc_total"],
       battery_solar: () => ["pv_output", total("solar")],
       charge: () => [total("charged"), total("discharged")],
+      apparent_power: () => ["inverter_apparant_power"],
+      frequency: () => ["inverter_frequency"],
+      power_factor: () => ["inverter_power_factor"],
+      reactive_power: () => ["inverter_reactive_power"],
       pack_cells: cells,
       pack_voltage: () => one("voltage"),
       pack_current: () => one("current"),
@@ -345,6 +349,13 @@ class DynamisCardHistory {
     for (const n of [1, 2, 3, 4])
       for (const field of ["voltage", "current", "temperature"]) s[`mppt_${field}_${n}`] = mean(`mppt_${n}_${field}`);
     s.inverter = mean("transformer_temperature");
+    s.apparent_power = mean("inverter_apparant_power");
+    s.reactive_power = mean("inverter_reactive_power");
+    s.frequency = mean("inverter_frequency");
+    // The battery reports 1 for 100%, see `_factor`.
+    const factor = mean("inverter_power_factor");
+    const ratio = factor.every((v) => Math.abs(v) <= 1);
+    s.power_factor = factor.map((v) => (v === null || !ratio ? v : v * 100));
     // The battery always reports a depth of discharge of 0%, so it follows from the charge.
     for (const i of packs) s[`dod_${i}`] = s[`soc_${i}`].map((v) => (v === null ? null : 100 - v));
     // The solar inputs that gave power in this period. The average of a whole day is low, also with some sun.

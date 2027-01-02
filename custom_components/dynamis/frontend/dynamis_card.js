@@ -44,7 +44,8 @@
  *                              display (true by default). Without the entity there is none.
  *     weather_entity           The weather entity of Home Assistant, `weather.buienradar` by default.
  *   Traces (charts with the past, from the statistics of Home Assistant)
- *     traces                   all (default), or a list of the charts that show, with the names in DYNAMIS_TRACE_PARTS.
+ *     traces                   auto (default: all charts but the reactive power) | all, or a list of the charts that
+ *                              show, with the names in DYNAMIS_TRACE_PARTS.
  *     show_checkboxes          A checkbox for each chart in the list next to the charts (false by default).
  *     period                   day (default) | week | month | year: the period in which the traces start.
  *     resolution_today         1min (default) | 5min | 15min: the steps in which today starts.
@@ -114,7 +115,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.29";
+const DYNAMIS_VERSION = "0.13.0.30";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -133,7 +134,18 @@ const DYNAMIS_CHART_STYLES = ["auto", "bars", "line"];
  * for each pack, and `compare` has all packs in one chart. A chart of one pack has its number behind its name: `pack_soc-1`.
  */
 const DYNAMIS_TRACE_PARTS = {
-  battery: ["battery_voltage", "battery_current", "power", "battery_soc", "battery_solar", "charge"],
+  battery: [
+    "battery_voltage",
+    "battery_current",
+    "power",
+    "battery_soc",
+    "battery_solar",
+    "charge",
+    "apparent_power",
+    "frequency",
+    "power_factor",
+    "reactive_power",
+  ],
   pack: ["pack_cells", "pack_voltage", "pack_current", "pack_power", "pack_soc", "pack_soh", "pack_dod"],
   compare: [
     "voltage",
@@ -152,6 +164,8 @@ const DYNAMIS_TRACE_PARTS = {
   heat: ["temperature_packs", "temperature_mppt", "temperature_inverter"],
 };
 const DYNAMIS_TRACES = Object.values(DYNAMIS_TRACE_PARTS).flat();
+/** The charts that show with `traces: auto`. The battery has a sensor for the reactive power, but gives it no values. */
+const DYNAMIS_TRACES_AUTO = DYNAMIS_TRACES.filter((kind) => kind !== "reactive_power");
 /** The names of the charts that are not `c_` with the name of the chart. */
 const DYNAMIS_TRACE_TITLES = {
   battery_voltage: "c_voltage",
@@ -318,7 +332,7 @@ const DYNAMIS_DEFAULTS = {
   show_weather: true,
   weather_entity: "weather.buienradar",
   // Traces
-  traces: "all",
+  traces: "auto",
   show_checkboxes: false,
   period: "day",
   resolution_today: "1min",
@@ -1905,6 +1919,7 @@ const DYNAMIS_I18N_EN = {
   about_temperatures: "battery, MOS, and heating",
   about_each_input: "of each input",
   about_inverter: "transformer",
+  about_of_inverter: "of the inverter",
   about_peak: "highest of each step",
   about_solar: "all inputs",
   about_inputs: "per input",
@@ -1930,6 +1945,10 @@ const DYNAMIS_I18N_EN = {
   charged: "Charged",
   discharged: "Discharged",
   c_charge: "Energy",
+  c_apparent_power: "Apparent power",
+  c_frequency: "Frequency",
+  c_power_factor: "Power factor",
+  c_reactive_power: "Reactive power",
   charge: "Charge",
   tr_none: "No data for this period.",
   tr_failed: "The history could not be read. The card tries again.",
@@ -2503,6 +2522,7 @@ const DYNAMIS_I18N_NL = {
   about_temperatures: "accu, MOS en verwarming",
   about_each_input: "van elke ingang",
   about_inverter: "transformator",
+  about_of_inverter: "van de omvormer",
   about_peak: "hoogste van elke stap",
   about_solar: "alle ingangen",
   about_inputs: "per ingang",
@@ -2528,6 +2548,10 @@ const DYNAMIS_I18N_NL = {
   charged: "Geladen",
   discharged: "Ontladen",
   c_charge: "Energie",
+  c_apparent_power: "Schijnbaar vermogen",
+  c_frequency: "Frequentie",
+  c_power_factor: "Arbeidsfactor",
+  c_reactive_power: "Blindvermogen",
   charge: "Lading",
   tr_none: "Geen gegevens voor deze periode.",
   tr_failed: "De geschiedenis kan niet worden gelezen. De kaart probeert het opnieuw.",
@@ -3845,10 +3869,10 @@ class DynamisCard extends HTMLElement {
     oneOf("weather_effects_real_size", DYNAMIS_MOTION);
     const { traces } = config;
     if (
-      ![undefined, "all"].includes(traces) &&
+      ![undefined, "auto", "all"].includes(traces) &&
       !(Array.isArray(traces) && traces.every((t) => DYNAMIS_TRACES.includes(t)))
     )
-      throw new Error(`traces must be all, or a list of: ${DYNAMIS_TRACES.join(", ")}`);
+      throw new Error(`traces must be auto, all, or a list of: ${DYNAMIS_TRACES.join(", ")}`);
     const days = config.holiday_days;
     if (
       ![undefined, "auto"].includes(days) &&
@@ -9494,6 +9518,10 @@ class DynamisCardHistory {
       battery_soc: () => ["backup_reserve_soc", "battery_soc_high_precision", "battery_soc_total"],
       battery_solar: () => ["pv_output", total("solar")],
       charge: () => [total("charged"), total("discharged")],
+      apparent_power: () => ["inverter_apparant_power"],
+      frequency: () => ["inverter_frequency"],
+      power_factor: () => ["inverter_power_factor"],
+      reactive_power: () => ["inverter_reactive_power"],
       pack_cells: cells,
       pack_voltage: () => one("voltage"),
       pack_current: () => one("current"),
@@ -9809,6 +9837,13 @@ class DynamisCardHistory {
     for (const n of [1, 2, 3, 4])
       for (const field of ["voltage", "current", "temperature"]) s[`mppt_${field}_${n}`] = mean(`mppt_${n}_${field}`);
     s.inverter = mean("transformer_temperature");
+    s.apparent_power = mean("inverter_apparant_power");
+    s.reactive_power = mean("inverter_reactive_power");
+    s.frequency = mean("inverter_frequency");
+    // The battery reports 1 for 100%, see `_factor`.
+    const factor = mean("inverter_power_factor");
+    const ratio = factor.every((v) => Math.abs(v) <= 1);
+    s.power_factor = factor.map((v) => (v === null || !ratio ? v : v * 100));
     // The battery always reports a depth of discharge of 0%, so it follows from the charge.
     for (const i of packs) s[`dod_${i}`] = s[`soc_${i}`].map((v) => (v === null ? null : 100 - v));
     // The solar inputs that gave power in this period. The average of a whole day is low, also with some sun.
@@ -10024,7 +10059,8 @@ class DynamisCardCharts {
   _chartOn(id) {
     const { traces } = this._config;
     const [kind] = id.split("-");
-    return (this._ui.charts || {})[kind] ?? (!Array.isArray(traces) || traces.includes(kind));
+    const list = Array.isArray(traces) ? traces : traces === "all" ? DYNAMIS_TRACES : DYNAMIS_TRACES_AUTO;
+    return (this._ui.charts || {})[kind] ?? list.includes(kind);
   }
 
   /** Whether the list of the charts has checkboxes. */
@@ -10097,6 +10133,10 @@ class DynamisCardCharts {
       battery_soc: () => this._levelChart(d, "soc", "all"),
       battery_solar: () => this._solarChart(d, style, true),
       charge: () => this._chargeChart(d, style),
+      apparent_power: () => this._inverterChart(d.s.apparent_power, { unit: "VA", dec: 0, min: [0, 100] }),
+      frequency: () => this._inverterChart(d.s.frequency, { unit: "Hz", dec: 2, span: 0.1 }),
+      power_factor: () => this._inverterChart(d.s.power_factor, { unit: "%", dec: 0, min: [0, 100] }),
+      reactive_power: () => this._inverterChart(d.s.reactive_power, { unit: "var", dec: 0, min: [0, 100] }),
       pack_cells: () => this._cellsChart(d, i),
       pack_voltage: () => this._oneLine(d.s[`voltage_${i}`], { ...volt, span: 0.02, about: "temperature", i }),
       pack_current: () => this._flowChart(d, style, "amps", { unit: "A", dec: 1, about: "temperature", i }),
@@ -10180,6 +10220,11 @@ class DynamisCardCharts {
   _oneLine(v, { i, odd, c = "label", ...rest }) {
     const name = i === undefined ? this._t("total") : this._packTitle(i);
     return this._linesChart([{ v, c, name, odd: odd && [odd, i] }], rest);
+  }
+
+  /** One value of the inverter. */
+  _inverterChart(v, options) {
+    return this._linesChart([{ v, c: "label", name: this._t("inverter") }], { ...options, about: "of_inverter" });
   }
 
   /** Both cells of a pack. */
@@ -11878,7 +11923,8 @@ const DYNAMIS_ED_EN = {
     show_stats: "The three tiles at the bottom of the Dashboard.",
     show_energy_chart: "The bars above the totals of today.",
     show_panel_angle: "The best angle of the panels in each season.",
-    traces: "The charts that show. A chart of a pack counts for the main battery and all packs.",
+    traces:
+      "The charts that show. A chart of a pack counts for the main battery and all packs. The reactive power is off, because the battery gives it no values.",
     show_checkboxes:
       "A checkbox for each chart in the list next to the charts. It counts for as long as the page is open.",
     period: "The period in which the traces start.",
@@ -12018,6 +12064,10 @@ const DYNAMIS_ED_EN = {
     battery_solar: "Solar",
     power: "Power",
     charge: "Energy",
+    apparent_power: "Apparent power",
+    frequency: "Frequency",
+    power_factor: "Power factor",
+    reactive_power: "Reactive power",
     pack_cells: "Cell voltage",
     pack_voltage: "Voltage",
     pack_current: "Current",
@@ -12197,7 +12247,8 @@ const DYNAMIS_ED_NL = {
     show_stats: "De drie tegels onderaan het dashboard.",
     show_energy_chart: "De balken boven de totalen van vandaag.",
     show_panel_angle: "De beste hoek van de panelen per seizoen.",
-    traces: "De grafieken die je ziet. Een grafiek van een pack geldt voor de hoofdaccu en alle packs.",
+    traces:
+      "De grafieken die je ziet. Een grafiek van een pack geldt voor de hoofdaccu en alle packs. Het blindvermogen staat uit, omdat de accu daarvoor geen waarden geeft.",
     show_checkboxes: "Een vinkje voor elke grafiek in de lijst naast de grafieken. Het geldt zolang de pagina open is.",
     period: "De periode waarin het verloop start.",
     resolution_today: "Stappen van 1 minuut zijn een lijn, tot je inzoomt.",
@@ -12336,6 +12387,10 @@ const DYNAMIS_ED_NL = {
     battery_solar: "Zon",
     power: "Vermogen",
     charge: "Energie",
+    apparent_power: "Schijnbaar vermogen",
+    frequency: "Frequentie",
+    power_factor: "Arbeidsfactor",
+    reactive_power: "Blindvermogen",
     pack_cells: "Celspanning",
     pack_voltage: "Spanning",
     pack_current: "Stroom",
@@ -13241,15 +13296,15 @@ class DynamisCardEditorSync {
     this._render();
   }
 
-  /** The names that are on without a list in the config: all charts, and the holidays of the country. */
+  /** The names that are on without a list in the config: the charts with values, and the holidays of the country. */
   _ownList(key) {
-    return key === "traces" ? DYNAMIS_TRACES : dynamisOwnHolidays(this._hass);
+    return key === "traces" ? DYNAMIS_TRACES_AUTO : dynamisOwnHolidays(this._hass);
   }
 
   /** The names that are on in a list. */
   _list(key) {
     const v = this._val(key);
-    return Array.isArray(v) ? v : this._ownList(key);
+    return Array.isArray(v) ? v : v === "all" ? DYNAMIS_ROWS[key].o : this._ownList(key);
   }
 
   /** Turns one name of a list on or off. */

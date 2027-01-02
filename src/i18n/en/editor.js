@@ -92,7 +92,8 @@ const DYNAMIS_ED_EN = {
     show_stats: "The three tiles at the bottom of the Dashboard.",
     show_energy_chart: "The bars above the totals of today.",
     show_panel_angle: "The best angle of the panels in each season.",
-    traces: "The charts that show. A chart of a pack counts for the main battery and all packs.",
+    traces:
+      "The charts that show. A chart of a pack counts for the main battery and all packs. The reactive power is off, because the battery gives it no values.",
     show_checkboxes:
       "A checkbox for each chart in the list next to the charts. It counts for as long as the page is open.",
     period: "The period in which the traces start.",
@@ -232,6 +233,10 @@ const DYNAMIS_ED_EN = {
     battery_solar: "Solar",
     power: "Power",
     charge: "Energy",
+    apparent_power: "Apparent power",
+    frequency: "Frequency",
+    power_factor: "Power factor",
+    reactive_power: "Reactive power",
     pack_cells: "Cell voltage",
     pack_voltage: "Voltage",
     pack_current: "Current",

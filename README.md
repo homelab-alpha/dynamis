@@ -528,18 +528,21 @@ same for all parts. The names and the values stand above each chart: the latest
 ones, or those of the moment that you choose. After zooming in, they are those
 of the last step that shows.
 
-| Part                | Charts                                                                                                                                           |
-| :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Battery**         | The voltage of all packs together, their average current, the power, the exact SoC, the total of the solar inputs, and the energy since midnight |
-| **Main**            | Both cells, the voltage, the current, the power of the battery and its heating, SoC, SoH, and DoD                                                |
-| **Pack 1** to **5** | The same as Main, for each battery pack                                                                                                          |
-| **Compare packs**   | Every value with a line for each pack: voltages, current, power, SoC, SoH, DoD, and temperatures                                                 |
-| **MPPT**            | The solar inputs that gave power, on top of each other, and the voltage, the current, and the power of each                                      |
-| **Temperature**     | The battery, the MOSFETs, and the heating of each pack, the solar inputs, and the transformer                                                    |
+| Part                | Charts                                                                                                                                                                                                                                         |
+| :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Battery**         | The voltage of all packs together, their average current, the power, the exact SoC, the total of the solar inputs, the energy since midnight, and of the inverter: the apparent power, the frequency, the power factor, and the reactive power |
+| **Main**            | Both cells, the voltage, the current, the power of the battery and its heating, SoC, SoH, and DoD                                                                                                                                              |
+| **Pack 1** to **5** | The same as Main, for each battery pack                                                                                                                                                                                                        |
+| **Compare packs**   | Every value with a line for each pack: voltages, current, power, SoC, SoH, DoD, and temperatures                                                                                                                                               |
+| **MPPT**            | The solar inputs that gave power, on top of each other, and the voltage, the current, and the power of each                                                                                                                                    |
+| **Temperature**     | The battery, the MOSFETs, and the heating of each pack, the solar inputs, and the transformer                                                                                                                                                  |
 
 The power of the battery comes from its own sensor, as on the Dashboard. The
 battery reports no power for a pack, so that is its voltage times its current.
 Charging stands above zero, and discharging below it.
+
+The **Reactive power** is off by default: the battery has a sensor for it, but
+gives it no values. Turn it on in the visual editor, or with `traces: all`.
 
 The two dotted lines in the SoC and the DoD are the reserve that you set, and
 5%: the charge at which the battery always stops. A blue line marks the present
@@ -567,13 +570,13 @@ traces:
   - solar
 ```
 
-| Part               | Names                                                                                                         |
-| :----------------- | :------------------------------------------------------------------------------------------------------------ |
-| **Battery**        | `battery_voltage`, `battery_current`, `power`, `battery_soc`, `battery_solar`, `charge`                       |
-| **Main and packs** | `pack_cells`, `pack_voltage`, `pack_current`, `pack_power`, `pack_soc`, `pack_soh`, `pack_dod`                |
-| **Compare packs**  | `voltage`, `cell_1`, `cell_2`, `current`, `power_packs`, `soc`, `soh`, `dod`, `temperature`, `mos`, `heating` |
-| **MPPT**           | `solar`, `mppt_voltage`, `mppt_current`, `mppt_power`                                                         |
-| **Temperature**    | `temperature_packs`, `temperature_mppt`, `temperature_inverter`                                               |
+| Part               | Names                                                                                                                                                    |
+| :----------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Battery**        | `battery_voltage`, `battery_current`, `power`, `battery_soc`, `battery_solar`, `charge`, `apparent_power`, `frequency`, `power_factor`, `reactive_power` |
+| **Main and packs** | `pack_cells`, `pack_voltage`, `pack_current`, `pack_power`, `pack_soc`, `pack_soh`, `pack_dod`                                                           |
+| **Compare packs**  | `voltage`, `cell_1`, `cell_2`, `current`, `power_packs`, `soc`, `soh`, `dod`, `temperature`, `mos`, `heating`                                            |
+| **MPPT**           | `solar`, `mppt_voltage`, `mppt_current`, `mppt_power`                                                                                                    |
+| **Temperature**    | `temperature_packs`, `temperature_mppt`, `temperature_inverter`                                                                                          |
 
 **Bars and lines.** Steps up to an hour are lines, and steps of a day or longer
 are bars. Choose one of them for all steps with `chart_style`, or turn on the
@@ -851,7 +854,7 @@ how many options of a page you changed, and **Reset this page** sets them back.
 | `show_panel_angle`          | `false`                | The best angle of the solar panels in each season, below the solar inputs                                  |
 | `panel_direction`           | `south`                | The side to which the panels look: `south`, `southeast_southwest`, `east_west`, or `custom`                |
 | `panel_azimuth`             | `180`                  | That side in degrees, with `custom`: `0` is north, `90` east, `180` south, and `270` west                  |
-| `traces`                    | `all`                  | The charts of the traces: `all`, or a list of their names, see [Traces](#traces)                           |
+| `traces`                    | `auto`                 | The charts of the traces: `auto` (all but the reactive power), `all`, or a list, see [Traces](#traces)     |
 | `show_checkboxes`           | `false`                | A checkbox for each chart in the list next to the charts                                                   |
 | `period`                    | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                                    |
 | `resolution_today`          | `1min`                 | The step in which today starts: `1min`, `5min`, or `15min`                                                 |

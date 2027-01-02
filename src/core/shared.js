@@ -28,7 +28,7 @@ const DYNAMIS_DEFAULTS = {
   show_weather: true,
   weather_entity: "weather.buienradar",
   // Traces
-  traces: "all",
+  traces: "auto",
   show_checkboxes: false,
   period: "day",
   resolution_today: "1min",

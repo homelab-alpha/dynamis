@@ -141,7 +141,8 @@ const DYNAMIS_ED_EN = {
     home_type: "The building in the picture. Only your home follows the power.",
     grid_type: "How the grid looks in the picture.",
     grid_type_real_size: "The masts next to a station stand behind the home.",
-    roof_entities: "Panels that are not connected to the battery. Add the sensor of each inverter, in W or kW.",
+    roof_entities:
+      "Panels that are not connected to the battery. Add the sensor of each inverter, in W or kW. A name and a sensor of the voltage are optional.",
     show_garden: "Trees and grass that change with the season, and bushes.",
     show_car:
       "One that fits your home, with a charging station. A simulation with its own times to leave and to charge. It knows nothing about your real vehicle.",
@@ -310,8 +311,10 @@ const DYNAMIS_ED_EN = {
     none: "No setting found.",
     no_sensor: "Add a sensor",
     own_name: "Name, such as South",
+    voltage: "Voltage (optional)",
     take_away: "Remove",
     no_power: "Home Assistant does not have this sensor, so the power is not known.",
+    no_voltage: "Home Assistant does not have this sensor, so the voltage is not known.",
     no_weather: "Home Assistant does not have this sensor, so no weather shows.",
     back: "Back",
     changed: "{n} changed",

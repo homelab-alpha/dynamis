@@ -41,17 +41,24 @@ class DynamisCardValues {
   }
 
   /**
-   * The solar panels on the roof, one `{ name, w }` for each sensor of `roof_entities`, with the power in W. Null is a value
-   * that is not known. Some inverters use a little power at night, which counts as 0.
+   * The solar panels on the roof, one `{ name, w, volt, wide }` for each sensor of `roof_entities`, with the power in W.
+   * Null is a value that is not known, and `wide` is whether there is a sensor of the voltage. Some inverters use a little power at night, which counts as 0.
    */
   _roofPowers() {
-    return this._config.roof_entities.map(dynamisEntry).map(({ id, name }) => {
-      this._used.add(id);
-      const st = this._hass && this._hass.states && this._hass.states[id];
-      const watt = DYNAMIS_WATT[((st && st.attributes) || {}).unit_of_measurement || "W"];
-      const v = st && st.state.trim() !== "" ? Number(st.state) * watt : NaN;
-      return { name, w: Number.isFinite(v) ? Math.max(0, v) : null };
+    return this._config.roof_entities.map(dynamisEntry).map(({ id, name, voltage }) => {
+      const w = this._other(id, DYNAMIS_WATT, "W");
+      const volt = voltage ? this._other(voltage, DYNAMIS_VOLT, "V") : null;
+      return { name, w: w === null ? null : Math.max(0, w), volt, wide: !!voltage };
     });
+  }
+
+  /** The value of a sensor of another integration, or null. `units` has the factor of each unit, and `unit` is the usual one. */
+  _other(id, units, unit) {
+    this._used.add(id);
+    const st = this._hass && this._hass.states && this._hass.states[id];
+    if (!st || st.state.trim() === "") return null;
+    const v = Number(st.state) * units[(st.attributes || {}).unit_of_measurement || unit];
+    return Number.isFinite(v) ? v : null;
   }
 
   /**
@@ -99,7 +106,7 @@ class DynamisCardValues {
     for (const id of this._used) {
       const st = this._hass.states[id];
       // The weather and the panels on the roof are not about the battery.
-      const others = this._config.roof_entities.map((item) => dynamisEntry(item).id);
+      const others = this._config.roof_entities.map(dynamisEntry).flatMap((roof) => [roof.id, roof.voltage]);
       if ([this._config.weather_entity, ...others].includes(id)) continue;
       if (!st || st.state === "unavailable") continue;
       t = Math.max(t, Date.parse(st.last_updated) || 0);

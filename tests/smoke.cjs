@@ -4188,8 +4188,16 @@ async function testHomes() {
   );
   // Several inverters: a row for each of them. The list stays free from the panels on the ground.
   await page.evaluate(() => {
-    const entity = (state) => ({ state, attributes: { unit_of_measurement: "W" } });
-    window.setWeather({ "sensor.a": entity("700"), "sensor.b": entity("unavailable"), "sensor.c": entity("540") });
+    const entity = (state, unit_of_measurement = "W") => ({ state, attributes: { unit_of_measurement } });
+    window.setWeather({
+      "sensor.a": entity("700"),
+      "sensor.b": entity("unavailable"),
+      "sensor.c": entity("540"),
+      "sensor.va": entity("388.24", "V"),
+      "sensor.vb": entity("36400", "mV"),
+      "sensor.vc": entity("1.0124", "kV"),
+      "sensor.vx": entity("unavailable", "V"),
+    });
   });
   const abc = ["sensor.a", "sensor.b", "sensor.c"];
   await set({ roof_entities: abc });
@@ -4202,13 +4210,15 @@ async function testHomes() {
       abc,
       [...abc, "sensor.d"],
       [...abc, { entity: "sensor.d", name: "A long name for it" }],
+      [...abc, { entity: "sensor.a", name: "Shed", voltage: "sensor.va" }],
+      [...abc, { entity: "sensor.a", name: "A long name for it", voltage: "sensor.vc" }],
     ]) {
       await page.setViewportSize({ width, height: 800 });
       await set({ roof_entities: list });
       await page.waitForTimeout(80);
       const room = await page.evaluate(() => {
         const root = window.card.shadowRoot;
-        const row = [...root.querySelectorAll(".scene .say .watt")].pop();
+        const row = [...root.querySelectorAll(".scene .say :is(.watt, .volt)")].pop();
         const text = row.getBoundingClientRect();
         // The first panel of the battery, whose left edge goes down to the left.
         const glass = [...root.querySelectorAll(".scene .glass")].filter((e) => !e.closest(".home"))[0];
@@ -4222,7 +4232,8 @@ async function testHomes() {
         );
         return hit ? "over a panel" : "free";
       });
-      const named = list.some((item) => item.name) ? " with a long name" : "";
+      const { name, voltage } = list.at(-1);
+      const named = name ? ` with the name ${name}${voltage ? " and a voltage" : ""}` : "";
       check(`${list.length} inverters${named} stay free from the panels at ${width} px`, room === "free", room);
     }
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -4237,6 +4248,37 @@ async function testHomes() {
   check("a name takes the place of a number", mixed === "East 700 W,Roof 2 –,A very long na… 540 W", mixed);
   const end = (q) =>
     page.evaluate((x) => window.card.shadowRoot.querySelectorAll(".scene .say .watt")[x].getAttribute("x"), q);
+  // The voltage of an inverter is a choice of its own.
+  const volts = async (...list) => {
+    await set({ roof_entities: list.map((voltage, i) => (voltage ? { entity: abc[i], voltage } : abc[i])) });
+    await page.waitForTimeout(40);
+    return (await roofs()).join();
+  };
+  const volt = await volts("sensor.va", "sensor.vb", "sensor.vc");
+  check("an inverter shows its voltage", volt === "Roof 1 700 W 388.2 V,Roof 2 – 36.4 V,Roof 3 540 W 1,012 V", volt);
+  const some = await volts("sensor.va", "", "sensor.vx");
+  check("without a voltage there is only the power", some === "Roof 1 700 W 388.2 V,Roof 2 –,Roof 3 540 W", some);
+  const columns = async (name, voltage) => {
+    await set({ roof_entities: [{ entity: "sensor.a", name, voltage }] });
+    await page.waitForTimeout(40);
+    return page.evaluate(() => {
+      const all = (q) => [...window.card.shadowRoot.querySelectorAll(`.scene .say ${q}`)];
+      const places = (q) => [...new Set(all(q).map((e) => e.getAttribute("x")))].length;
+      const boxes = all("text").map((e) => e.getBoundingClientRect());
+      const over = boxes.some((a, i) =>
+        boxes.some(
+          (b, n) =>
+            n > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 6 && b.top < a.bottom - 6,
+        ),
+      );
+      return `${places(".watt")} ${places(".volt")} ${over}`;
+    });
+  };
+  for (const name of ["", "Carport", "A very long name"])
+    for (const voltage of ["sensor.va", "sensor.vc"]) {
+      const got = await columns(name, voltage);
+      check(`the voltages stand below each other: ${name || "no name"}, ${voltage}`, got === "1 1 false", got);
+    }
   await named("Carport");
   check("the values stand below each other", (await end(0)) === (await end(4)), `${await end(0)} ${await end(4)}`);
   await set({ roof_entities: [...abc, "sensor.d", "sensor.e"] });
@@ -4582,6 +4624,8 @@ async function testConfig() {
       { roof_entities: "sensor.roof" },
       { roof_entities: [{ name: "South" }] },
       { roof_entities: [{ entity: "sensor.roof", name: 5 }] },
+      { roof_entities: [{ entity: "sensor.roof", voltage: 5 }] },
+      { roof_entities: [{ entity: "sensor.roof", voltage: "switch.roof" }] },
       { grid_type: "station_lattice" },
       { grid_type_real_size: "none" },
       { holidays: "yes" },
@@ -4804,6 +4848,8 @@ async function testEditor() {
       "sensor.garage": entity("Garage", "kW"),
       "sensor.energy": entity("Energy", "kWh", "energy"),
       "sensor.indevolt_api_pv_output": entity("Battery", "W"),
+      "sensor.roof_voltage": entity("Roof voltage", "V", "voltage"),
+      "sensor.indevolt_api_mppt_1_voltage": entity("Input", "V", "voltage"),
     };
     window.ed.hass = { ...window.ed._hass, states };
   });
@@ -4853,9 +4899,30 @@ async function testEditor() {
   await call(1, " West ");
   const west = '["sensor.solar_roof",{"entity":"sensor.garage","name":"West"}]';
   check("a sensor can have a name", (await json()) === west, await json());
+  // The voltage of an inverter: only sensors of a voltage that are not those of the battery.
+  const volts = (i, value) =>
+    page.evaluate(
+      ([n, v]) => {
+        const el = window.ed.shadowRoot.querySelector(`[data-u="roof_entities"][data-i="${n}"]`);
+        if (v !== undefined) {
+          el.value = v;
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        const now = window.ed.shadowRoot.querySelector(`[data-u="roof_entities"][data-i="${n}"]`);
+        return [...now.options].map((o) => `${o.selected ? "*" : ""}${o.textContent.split(" (")[0]}`).join();
+      },
+      [i, value],
+    );
+  check("the voltage is optional", (await volts(1)) === "*Voltage,Roof voltage", await volts(1));
+  const picked = await volts(1, "sensor.roof_voltage");
+  const both = '["sensor.solar_roof",{"entity":"sensor.garage","name":"West","voltage":"sensor.roof_voltage"}]';
+  check("an inverter can have a voltage", picked === "Voltage,*Roof voltage" && (await json()) === both, await json());
   await call(1, "");
+  const bare = '["sensor.solar_roof",{"entity":"sensor.garage","voltage":"sensor.roof_voltage"}]';
+  check("the voltage stays without a name", (await json()) === bare, await json());
+  await volts(1, "");
   check(
-    "without a name only the sensor stays",
+    "without a name and a voltage only the sensor stays",
     (await json()) === '["sensor.solar_roof","sensor.garage"]',
     await json(),
   );
@@ -4866,6 +4933,13 @@ async function testEditor() {
   await config({ roof_entities: ["sensor.old"] });
   await go("wall");
   check("a sensor that is gone says so", (await count(".gone")) === 1);
+  await config({ roof_entities: [{ entity: "sensor.garage", voltage: "sensor.old" }] });
+  await go("wall");
+  check(
+    "a voltage that is gone says so, and stays",
+    (await count(".gone")) === 1 && (await volts(0)).startsWith("Voltage,*sensor.old"),
+    await volts(0),
+  );
   await config({ show_weather: false });
   await go("wall");
   check("and no weather in the picture", !(await rows()).includes("weather_effects"), await rows());

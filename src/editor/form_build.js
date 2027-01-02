@@ -64,18 +64,30 @@ class DynamisCardEditorForm {
         const rest = all.filter((id) => !now.includes(id));
         const field = (i) => `data-l="${r.k}" data-i="${i}" aria-label="${label} ${i + 1}" aria-describedby="d-${r.k}"`;
         const off = dynamisEsc(this._e("ui", "take_away"));
+        // The sensor of the voltage is a choice. One that is gone stays in the list, with a message.
+        const volts = this._entities("voltage");
+        const lost = list.map(({ voltage: own }) => !!own && !volts.includes(own));
+        const voltage = (i) => {
+          const about = dynamisEsc(`${this._e("ui", "voltage")}: ${this._entityName(now[i])}`);
+          const choices = lost[i] ? [list[i].voltage, ...volts] : volts;
+          return this._entityHtml(
+            `data-u="${r.k}" data-i="${i}" aria-label="${about}"`,
+            choices,
+            this._e("ui", "voltage"),
+          );
+        };
         const rows = now.map(
           (id, i) =>
             `<div class="ent">${this._entityHtml(field(i), [id, ...rest])}<button type="button" class="off" ` +
             `data-off="${r.k}" data-i="${i}" aria-label="${off}: ${dynamisEsc(this._entityName(id))}" title="${off}">` +
             `${dynamisIcon("close")}</button><input type="text" data-m="${r.k}" data-i="${i}" maxlength="40" ` +
             `placeholder="${dynamisEsc(this._e("ui", "own_name"))}" autocomplete="off" ` +
-            `aria-label="${dynamisEsc(`${this._e("ui", "own_name")}: ${this._entityName(id)}`)}"></div>`,
+            `aria-label="${dynamisEsc(`${this._e("ui", "own_name")}: ${this._entityName(id)}`)}">${voltage(i)}</div>`,
         );
         const more =
           rest.length || !now.length ? this._entityHtml(field(now.length), rest, this._e("ui", "no_sensor")) : "";
         const gone = now.some((id) => !all.includes(id)) ? this._goneHtml(r.pick) : "";
-        return `<div class="ents">${rows.join("")}${more}</div>${gone}`;
+        return `<div class="ents">${rows.join("")}${more}</div>${gone}${lost.includes(true) ? this._goneHtml("voltage") : ""}`;
       }
       case "range":
         return `<input type="range" min="0" max="100" step="${this._val(r.k) % 5 ? 1 : 5}" data-r="${r.k}" ${about}>`;
@@ -110,17 +122,19 @@ class DynamisCardEditorForm {
     return `<p class="gone" role="status">${dynamisEsc(this._e("ui", `no_${pick}`))}</p>`;
   }
 
-  /** The entities of Home Assistant for a list: of the weather, or the sensors of a power that are not of the battery. */
+  /**
+   * The entities of Home Assistant for a list: of the weather, or the sensors of a power or a voltage that are
+   * not of the battery.
+   */
   _entities(pick) {
     const states = (this._hass && this._hass.states) || {};
     const own = this._val("entity_prefix");
-    const fits = {
-      weather: (id) => DYNAMIS_WEATHER_ID.test(id),
-      power: (id) => {
-        const { device_class: kind, unit_of_measurement: unit } = (states[id] || {}).attributes || {};
-        return DYNAMIS_SENSOR_ID.test(id) && kind === "power" && !!DYNAMIS_WATT[unit] && !id.startsWith(own);
-      },
-    }[pick];
+    const units = { power: DYNAMIS_WATT, voltage: DYNAMIS_VOLT }[pick];
+    const fits = (id) => {
+      if (!units) return DYNAMIS_WEATHER_ID.test(id);
+      const { device_class: kind, unit_of_measurement: unit } = (states[id] || {}).attributes || {};
+      return DYNAMIS_SENSOR_ID.test(id) && kind === pick && !!units[unit] && !id.startsWith(own);
+    };
     return Object.keys(states).filter(fits).sort();
   }
 

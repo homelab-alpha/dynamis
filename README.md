@@ -761,6 +761,7 @@ kiosk: true
 roof_entities:
   - entity: sensor.solar_power_1
     name: East
+    voltage: sensor.solar_voltage_1
   - entity: sensor.solar_power_2
     name: West
 ```
@@ -768,7 +769,9 @@ roof_entities:
 Each inverter has a row below the solar inputs of the battery, and **Solar** is
 all of them together: MPPT 1 to 4, and every sensor. Give an inverter a name of
 your own with `name`. In the picture a name has at most 15 letters, and without
-a name it has a number. More than four inverters have one row together.
+a name it has a number. With `voltage`, the row also shows the voltage of the
+panels, from a sensor in mV, V, or kV. More than four inverters have one row
+together, without a voltage.
 
 Only the wall display counts this power. It does not go through the battery, so
 the Dashboard and the traces do not have it.

@@ -77,10 +77,10 @@ function dynamisFreeDay(day) {
   return [0, 6].includes(date.getUTCDay()) || ["12-25", "12-26", "1-1"].includes(key);
 }
 
-/** An item of a list with sensors as `{ id, name }`: the id alone, or `{ entity, name }` as in other cards. */
+/** An item of a list with sensors as `{ id, name, voltage }`: the id alone, or `{ entity, name, voltage }`. */
 function dynamisEntry(item) {
-  const { entity, name } = typeof item === "object" && item ? item : { entity: item };
-  return { id: entity, name: typeof name === "string" ? name.trim() : "" };
+  const { entity, name, voltage } = typeof item === "object" && item ? item : { entity: item };
+  return { id: entity, name: typeof name === "string" ? name.trim() : "", voltage: voltage || "" };
 }
 
 /** Limits a number to a range. */

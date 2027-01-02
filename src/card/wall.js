@@ -139,7 +139,9 @@ class DynamisCardWall {
     const roof = this._roofRows();
     const all = this._solarPower(m);
     // A name stays on one line with its value.
-    const list = roof.map(({ name, w }) => `${name} ${this._roofText(w)}`.replaceAll(" ", "&nbsp;")).join(", ");
+    const text = ({ name, w, volt }) =>
+      `${name} ${this._roofText(w)}${volt === null ? "" : ` (${this._roofVolt(volt)})`}`.replaceAll(" ", "&nbsp;");
+    const list = roof.map(text).join(", ");
     if (roof.length) parts.push(cell(this._th("solar"), this._watt(all), list, this._flows(all), "solar", " row"));
     const packs = m.packs.map(
       (p) =>

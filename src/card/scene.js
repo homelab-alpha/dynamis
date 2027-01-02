@@ -270,13 +270,13 @@ class DynamisCardScene {
 
   /** The solar power with its inputs. */
   _solarNames(m, left) {
-    const { rows, inputs: near, roof: far } = this._solarColumns();
+    const { rows, inputs: near, roof: far, volt: last } = this._solarColumns();
     const row = (y, on, name, power, more, end = near) => {
       const a = left + 40;
       return (
         `<g class="say"><path d="M${a} ${y - 5}h8" class="key${on ? " on" : ""}"/>` +
         `<text x="${a + 18}" y="${y}">${name}</text><text x="${a + end}" y="${y}" class="watt">${power}</text>` +
-        `${more ? `<text x="${a + 224}" y="${y}" class="volt">${more}</text>` : ""}</g>`
+        `${more ? `<text x="${a + last}" y="${y}" class="volt">${more}</text>` : ""}</g>`
       );
     };
     const inputs = m.mppt.map((x, i) =>
@@ -284,7 +284,9 @@ class DynamisCardScene {
     );
     // The panels on the roof are not connected to the battery, so there is some room above them.
     const top = m.mppt.length ? DYNAMIS_ROOF_Y : 122;
-    const roof = rows.map(({ name, w }, i) => row(top + i * 25, this._flows(w), name, this._roofText(w), "", far));
+    const roof = rows.map(({ name, w, volt }, i) =>
+      row(top + i * 25, this._flows(w), name, this._roofText(w), this._roofVolt(volt), far),
+    );
     if (!inputs.length && !roof.length) return "";
     const all = this._watt(this._solarPower(m));
     return this._say(left + 40, 52, this._th("solar"), all, "") + inputs.join("") + roof.join("");
@@ -301,23 +303,29 @@ class DynamisCardScene {
     const roof = this._th("roof_short");
     const short = (name) =>
       dynamisEsc(name.length > DYNAMIS_ROOF_NAME ? `${name.slice(0, DYNAMIS_ROOF_NAME - 1)}…` : name);
-    if (list.length > DYNAMIS_ROOFS) return [{ name: roof, w: this._roofPower() }];
-    return list.map(({ name, w }, i) => ({
+    if (list.length > DYNAMIS_ROOFS) return [{ name: roof, w: this._roofPower(), volt: null, wide: false }];
+    return list.map(({ name, ...more }, i) => ({
       name: name ? short(name) : list.length > 1 ? `${roof} ${i + 1}` : roof,
-      w,
+      ...more,
     }));
   }
 
   /**
    * Where the values of the solar power end, for the inputs and for the roof. They stand below each other. A name that is a
-   * bit longer moves all of them, and with a long one the values of the roof stand below the voltages.
+   * bit longer moves all of them, and with a long one the values of the roof stand below the voltages. When the roof has
+   * voltages too, a long name moves both columns of the whole list. A value that is gone for a while moves nothing.
    */
   _solarColumns() {
     const rows = this._roofRows();
-    const longest = Math.max(0, ...this._roofPowers().map(({ name }) => Math.min(name.length, DYNAMIS_ROOF_NAME)));
+    const names = rows.length > 1 ? this._roofPowers() : this._roofPowers().slice(0, 1);
+    const longest = Math.max(0, ...names.map(({ name }) => Math.min(name.length, DYNAMIS_ROOF_NAME)));
     const need = rows.length ? 92 + longest * 8 : 0;
-    const end = need <= 158 ? Math.max(138, need) : 138;
-    return { rows, inputs: end, roof: need <= 158 ? end : 224 };
+    const fits = need <= 158;
+    if (fits || rows.some(({ wide }) => wide)) {
+      const end = Math.max(138, need);
+      return { rows, inputs: end, roof: end, volt: Math.max(224, end + 74) };
+    }
+    return { rows, inputs: 138, roof: 224, volt: 224 };
   }
 
   /**
@@ -325,11 +333,12 @@ class DynamisCardScene {
    * goes down to the left from its top at 135, 207.
    */
   _roofScale(m, left) {
-    const { rows, roof } = this._solarColumns();
+    const { rows, roof, volt } = this._solarColumns();
     const count = m.mppt.length ? rows.length : 0;
     if (!count) return 1;
     const [x, y] = DYNAMIS_SHRINK;
-    const [end, low] = [left + 50 + roof, DYNAMIS_ROOF_Y + (count - 1) * 25 + 8];
+    const last = rows.some(({ wide }) => wide) ? volt : roof;
+    const [end, low] = [left + 50 + last, DYNAMIS_ROOF_Y + (count - 1) * 25 + 8];
     return dynamisClamp((x - end + 0.7 * (y - low)) / (x - 135 + 0.7 * (y - 207)), 0.7, 1);
   }
 
@@ -340,6 +349,11 @@ class DynamisCardScene {
   /** The power of the panels on the roof. A large installation shows kW, so that the value fits. */
   _roofText(w = this._roofPower()) {
     return w !== null && w >= 10000 ? `${this._num(w / 1000, 1)} kW` : this._watt(w);
+  }
+
+  /** The voltage of an inverter on the roof. From 1,000 V it has no decimals, so that it fits. */
+  _roofVolt(volt) {
+    return volt === null ? "" : `${this._num(volt, volt < 1000 ? 1 : 0)} V`;
   }
 
   _gridName(m, x, y) {

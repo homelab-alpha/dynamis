@@ -104,7 +104,7 @@
  *                              wintrack | pole.
  *     roof_entities            A list of sensors with the power of solar panels that are not connected to the battery, in
  *                              W, kW, or MW: one for each inverter (none by default). They show on the roof. A sensor can
- *                              have a name: `{ entity, name }`.
+ *                              have a name, and a sensor of its voltage: `{ entity, name, voltage }`.
  *     show_garden, show_car    A garden, and an electric vehicle that fits the home (false by default). They are only a
  *                              picture, and the vehicle has simulated times.
  *     light_at_night           Light in the home when it is dark, in place of when power goes to it (false by default).
@@ -117,7 +117,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.37";
+const DYNAMIS_VERSION = "0.13.0.38";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -248,6 +248,8 @@ const DYNAMIS_PREFIX = /^sensor\.[a-z0-9_]+$/;
 /** The id of a sensor of another integration. Its units of power count in W. */
 const DYNAMIS_SENSOR_ID = /^sensor\.[a-z0-9_]+$/;
 const DYNAMIS_WATT = { W: 1, kW: 1000, MW: 1000000 };
+/** The same for a voltage, in V. */
+const DYNAMIS_VOLT = { mV: 0.001, V: 1, kV: 1000 };
 /** The id of a weather entity. */
 const DYNAMIS_WEATHER_ID = /^weather\.[a-z0-9_]+$/;
 /**
@@ -1555,10 +1557,10 @@ function dynamisFreeDay(day) {
   return [0, 6].includes(date.getUTCDay()) || ["12-25", "12-26", "1-1"].includes(key);
 }
 
-/** An item of a list with sensors as `{ id, name }`: the id alone, or `{ entity, name }` as in other cards. */
+/** An item of a list with sensors as `{ id, name, voltage }`: the id alone, or `{ entity, name, voltage }`. */
 function dynamisEntry(item) {
-  const { entity, name } = typeof item === "object" && item ? item : { entity: item };
-  return { id: entity, name: typeof name === "string" ? name.trim() : "" };
+  const { entity, name, voltage } = typeof item === "object" && item ? item : { entity: item };
+  return { id: entity, name: typeof name === "string" ? name.trim() : "", voltage: voltage || "" };
 }
 
 /** Limits a number to a range. */
@@ -3914,11 +3916,14 @@ class DynamisCard extends HTMLElement {
     if (weather !== undefined && weather !== "" && !(typeof weather === "string" && DYNAMIS_WEATHER_ID.test(weather)))
       throw new Error("weather_entity must be the id of a weather entity such as weather.buienradar");
     const roof = config.roof_entities;
-    const sensor = (item) =>
-      DYNAMIS_SENSOR_ID.test(dynamisEntry(item).id) && ["undefined", "string"].includes(typeof (item || {}).name);
+    const sensor = (item) => {
+      const { id, voltage } = dynamisEntry(item);
+      if (!["undefined", "string"].includes(typeof (item || {}).name)) return false;
+      return DYNAMIS_SENSOR_ID.test(id) && (!voltage || DYNAMIS_SENSOR_ID.test(voltage));
+    };
     if (roof !== undefined && !(Array.isArray(roof) && roof.every(sensor)))
       throw new Error(
-        "roof_entities must be a list of sensors such as sensor.solar_power, each with or without a name",
+        "roof_entities must be a list of sensors such as sensor.solar_power, each with or without a name and a voltage",
       );
     if (config.title !== undefined && typeof config.title !== "string") throw new Error("title must be text");
 
@@ -4420,17 +4425,24 @@ class DynamisCardValues {
   }
 
   /**
-   * The solar panels on the roof, one `{ name, w }` for each sensor of `roof_entities`, with the power in W. Null is a value
-   * that is not known. Some inverters use a little power at night, which counts as 0.
+   * The solar panels on the roof, one `{ name, w, volt, wide }` for each sensor of `roof_entities`, with the power in W.
+   * Null is a value that is not known, and `wide` is whether there is a sensor of the voltage. Some inverters use a little power at night, which counts as 0.
    */
   _roofPowers() {
-    return this._config.roof_entities.map(dynamisEntry).map(({ id, name }) => {
-      this._used.add(id);
-      const st = this._hass && this._hass.states && this._hass.states[id];
-      const watt = DYNAMIS_WATT[((st && st.attributes) || {}).unit_of_measurement || "W"];
-      const v = st && st.state.trim() !== "" ? Number(st.state) * watt : NaN;
-      return { name, w: Number.isFinite(v) ? Math.max(0, v) : null };
+    return this._config.roof_entities.map(dynamisEntry).map(({ id, name, voltage }) => {
+      const w = this._other(id, DYNAMIS_WATT, "W");
+      const volt = voltage ? this._other(voltage, DYNAMIS_VOLT, "V") : null;
+      return { name, w: w === null ? null : Math.max(0, w), volt, wide: !!voltage };
     });
+  }
+
+  /** The value of a sensor of another integration, or null. `units` has the factor of each unit, and `unit` is the usual one. */
+  _other(id, units, unit) {
+    this._used.add(id);
+    const st = this._hass && this._hass.states && this._hass.states[id];
+    if (!st || st.state.trim() === "") return null;
+    const v = Number(st.state) * units[(st.attributes || {}).unit_of_measurement || unit];
+    return Number.isFinite(v) ? v : null;
   }
 
   /**
@@ -4478,7 +4490,7 @@ class DynamisCardValues {
     for (const id of this._used) {
       const st = this._hass.states[id];
       // The weather and the panels on the roof are not about the battery.
-      const others = this._config.roof_entities.map((item) => dynamisEntry(item).id);
+      const others = this._config.roof_entities.map(dynamisEntry).flatMap((roof) => [roof.id, roof.voltage]);
       if ([this._config.weather_entity, ...others].includes(id)) continue;
       if (!st || st.state === "unavailable") continue;
       t = Math.max(t, Date.parse(st.last_updated) || 0);
@@ -5810,13 +5822,13 @@ class DynamisCardScene {
 
   /** The solar power with its inputs. */
   _solarNames(m, left) {
-    const { rows, inputs: near, roof: far } = this._solarColumns();
+    const { rows, inputs: near, roof: far, volt: last } = this._solarColumns();
     const row = (y, on, name, power, more, end = near) => {
       const a = left + 40;
       return (
         `<g class="say"><path d="M${a} ${y - 5}h8" class="key${on ? " on" : ""}"/>` +
         `<text x="${a + 18}" y="${y}">${name}</text><text x="${a + end}" y="${y}" class="watt">${power}</text>` +
-        `${more ? `<text x="${a + 224}" y="${y}" class="volt">${more}</text>` : ""}</g>`
+        `${more ? `<text x="${a + last}" y="${y}" class="volt">${more}</text>` : ""}</g>`
       );
     };
     const inputs = m.mppt.map((x, i) =>
@@ -5824,7 +5836,9 @@ class DynamisCardScene {
     );
     // The panels on the roof are not connected to the battery, so there is some room above them.
     const top = m.mppt.length ? DYNAMIS_ROOF_Y : 122;
-    const roof = rows.map(({ name, w }, i) => row(top + i * 25, this._flows(w), name, this._roofText(w), "", far));
+    const roof = rows.map(({ name, w, volt }, i) =>
+      row(top + i * 25, this._flows(w), name, this._roofText(w), this._roofVolt(volt), far),
+    );
     if (!inputs.length && !roof.length) return "";
     const all = this._watt(this._solarPower(m));
     return this._say(left + 40, 52, this._th("solar"), all, "") + inputs.join("") + roof.join("");
@@ -5841,23 +5855,29 @@ class DynamisCardScene {
     const roof = this._th("roof_short");
     const short = (name) =>
       dynamisEsc(name.length > DYNAMIS_ROOF_NAME ? `${name.slice(0, DYNAMIS_ROOF_NAME - 1)}…` : name);
-    if (list.length > DYNAMIS_ROOFS) return [{ name: roof, w: this._roofPower() }];
-    return list.map(({ name, w }, i) => ({
+    if (list.length > DYNAMIS_ROOFS) return [{ name: roof, w: this._roofPower(), volt: null, wide: false }];
+    return list.map(({ name, ...more }, i) => ({
       name: name ? short(name) : list.length > 1 ? `${roof} ${i + 1}` : roof,
-      w,
+      ...more,
     }));
   }
 
   /**
    * Where the values of the solar power end, for the inputs and for the roof. They stand below each other. A name that is a
-   * bit longer moves all of them, and with a long one the values of the roof stand below the voltages.
+   * bit longer moves all of them, and with a long one the values of the roof stand below the voltages. When the roof has
+   * voltages too, a long name moves both columns of the whole list. A value that is gone for a while moves nothing.
    */
   _solarColumns() {
     const rows = this._roofRows();
-    const longest = Math.max(0, ...this._roofPowers().map(({ name }) => Math.min(name.length, DYNAMIS_ROOF_NAME)));
+    const names = rows.length > 1 ? this._roofPowers() : this._roofPowers().slice(0, 1);
+    const longest = Math.max(0, ...names.map(({ name }) => Math.min(name.length, DYNAMIS_ROOF_NAME)));
     const need = rows.length ? 92 + longest * 8 : 0;
-    const end = need <= 158 ? Math.max(138, need) : 138;
-    return { rows, inputs: end, roof: need <= 158 ? end : 224 };
+    const fits = need <= 158;
+    if (fits || rows.some(({ wide }) => wide)) {
+      const end = Math.max(138, need);
+      return { rows, inputs: end, roof: end, volt: Math.max(224, end + 74) };
+    }
+    return { rows, inputs: 138, roof: 224, volt: 224 };
   }
 
   /**
@@ -5865,11 +5885,12 @@ class DynamisCardScene {
    * goes down to the left from its top at 135, 207.
    */
   _roofScale(m, left) {
-    const { rows, roof } = this._solarColumns();
+    const { rows, roof, volt } = this._solarColumns();
     const count = m.mppt.length ? rows.length : 0;
     if (!count) return 1;
     const [x, y] = DYNAMIS_SHRINK;
-    const [end, low] = [left + 50 + roof, DYNAMIS_ROOF_Y + (count - 1) * 25 + 8];
+    const last = rows.some(({ wide }) => wide) ? volt : roof;
+    const [end, low] = [left + 50 + last, DYNAMIS_ROOF_Y + (count - 1) * 25 + 8];
     return dynamisClamp((x - end + 0.7 * (y - low)) / (x - 135 + 0.7 * (y - 207)), 0.7, 1);
   }
 
@@ -5880,6 +5901,11 @@ class DynamisCardScene {
   /** The power of the panels on the roof. A large installation shows kW, so that the value fits. */
   _roofText(w = this._roofPower()) {
     return w !== null && w >= 10000 ? `${this._num(w / 1000, 1)} kW` : this._watt(w);
+  }
+
+  /** The voltage of an inverter on the roof. From 1,000 V it has no decimals, so that it fits. */
+  _roofVolt(volt) {
+    return volt === null ? "" : `${this._num(volt, volt < 1000 ? 1 : 0)} V`;
   }
 
   _gridName(m, x, y) {
@@ -8197,7 +8223,9 @@ class DynamisCardWall {
     const roof = this._roofRows();
     const all = this._solarPower(m);
     // A name stays on one line with its value.
-    const list = roof.map(({ name, w }) => `${name} ${this._roofText(w)}`.replaceAll(" ", "&nbsp;")).join(", ");
+    const text = ({ name, w, volt }) =>
+      `${name} ${this._roofText(w)}${volt === null ? "" : ` (${this._roofVolt(volt)})`}`.replaceAll(" ", "&nbsp;");
+    const list = roof.map(text).join(", ");
     if (roof.length) parts.push(cell(this._th("solar"), this._watt(all), list, this._flows(all), "solar", " row"));
     const packs = m.packs.map(
       (p) =>
@@ -12147,7 +12175,8 @@ const DYNAMIS_ED_EN = {
     home_type: "The building in the picture. Only your home follows the power.",
     grid_type: "How the grid looks in the picture.",
     grid_type_real_size: "The masts next to a station stand behind the home.",
-    roof_entities: "Panels that are not connected to the battery. Add the sensor of each inverter, in W or kW.",
+    roof_entities:
+      "Panels that are not connected to the battery. Add the sensor of each inverter, in W or kW. A name and a sensor of the voltage are optional.",
     show_garden: "Trees and grass that change with the season, and bushes.",
     show_car:
       "One that fits your home, with a charging station. A simulation with its own times to leave and to charge. It knows nothing about your real vehicle.",
@@ -12316,8 +12345,10 @@ const DYNAMIS_ED_EN = {
     none: "No setting found.",
     no_sensor: "Add a sensor",
     own_name: "Name, such as South",
+    voltage: "Voltage (optional)",
     take_away: "Remove",
     no_power: "Home Assistant does not have this sensor, so the power is not known.",
+    no_voltage: "Home Assistant does not have this sensor, so the voltage is not known.",
     no_weather: "Home Assistant does not have this sensor, so no weather shows.",
     back: "Back",
     changed: "{n} changed",
@@ -12474,7 +12505,8 @@ const DYNAMIS_ED_NL = {
     home_type: "Het gebouw in het beeld. Alleen jouw woning volgt het vermogen.",
     grid_type: "Hoe het stroomnet eruitziet in het beeld.",
     grid_type_real_size: "De masten bij een huisje staan achter de woning.",
-    roof_entities: "Panelen die niet op de accu zijn aangesloten. Voeg de sensor van elke omvormer toe, in W of kW.",
+    roof_entities:
+      "Panelen die niet op de accu zijn aangesloten. Voeg de sensor van elke omvormer toe, in W of kW. Een naam en een sensor van de spanning zijn optioneel.",
     show_garden: "Bomen en gras die veranderen met het seizoen, en struiken.",
     show_car:
       "Passend bij je woning, met een laadpaal. Een simulatie met eigen tijden om te rijden en te laden. Weet niets van je echte voertuig.",
@@ -12643,8 +12675,10 @@ const DYNAMIS_ED_NL = {
     none: "Geen instelling gevonden.",
     no_sensor: "Voeg een sensor toe",
     own_name: "Naam, zoals Zuid",
+    voltage: "Spanning (optioneel)",
     take_away: "Verwijderen",
     no_power: "Home Assistant heeft deze sensor niet, dus het vermogen is niet bekend.",
+    no_voltage: "Home Assistant heeft deze sensor niet, dus de spanning is niet bekend.",
     no_weather: "Home Assistant heeft deze sensor niet, dus er is geen weer te zien.",
     back: "Terug",
     changed: "{n} gewijzigd",
@@ -13004,9 +13038,10 @@ h2{flex:1;margin:0;font-size:1.25rem;font-weight:600}h2[tabindex]:focus-visible{
 .er :is(input,select):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .nf{flex:none;display:flex;align-items:center;gap:6px}.er .nf input{width:88px;text-align:end;font-variant-numeric:tabular-nums}
 .nf .u{width:1.5em;color:var(--label2)}
-.sl{position:relative}.sl select{appearance:none;-webkit-appearance:none;padding-inline-end:34px;text-align:start;cursor:pointer}
+.sl{position:relative}.er .sl select{appearance:none;-webkit-appearance:none;padding-inline-end:34px;text-align:start;text-overflow:ellipsis;cursor:pointer}
 .sl .ic{position:absolute;inset-inline-end:11px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--label2);pointer-events:none}
 .ents{display:grid;gap:14px}.ent{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px}
+.ent>:nth-child(n+3){grid-column:1}
 .off{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-inline-end:-8px;padding:0;border:0;
   border-radius:10px;background:none;color:var(--label2);cursor:pointer}.off .ic{width:18px;height:18px}
 .gone{margin:8px 0 0;color:var(--orange);font-size:var(--t-foot);line-height:1.35}
@@ -13063,7 +13098,7 @@ class DynamisCardEditor extends HTMLElement {
     this._hass = hass;
     const { country } = hass.config || {};
     // The language is only known once Home Assistant passes `hass`, and the country decides which holidays are on.
-    const list = [...this._entities("weather"), ...this._entities("power")].join();
+    const list = ["weather", "power", "voltage"].flatMap((pick) => this._entities(pick)).join();
     const same = this._builtLang === this._lang() && this._country === country && this._entityList === list;
     [this._country, this._entityList] = [country, list];
     if (this._built && !same) this._render();
@@ -13325,18 +13360,30 @@ class DynamisCardEditorForm {
         const rest = all.filter((id) => !now.includes(id));
         const field = (i) => `data-l="${r.k}" data-i="${i}" aria-label="${label} ${i + 1}" aria-describedby="d-${r.k}"`;
         const off = dynamisEsc(this._e("ui", "take_away"));
+        // The sensor of the voltage is a choice. One that is gone stays in the list, with a message.
+        const volts = this._entities("voltage");
+        const lost = list.map(({ voltage: own }) => !!own && !volts.includes(own));
+        const voltage = (i) => {
+          const about = dynamisEsc(`${this._e("ui", "voltage")}: ${this._entityName(now[i])}`);
+          const choices = lost[i] ? [list[i].voltage, ...volts] : volts;
+          return this._entityHtml(
+            `data-u="${r.k}" data-i="${i}" aria-label="${about}"`,
+            choices,
+            this._e("ui", "voltage"),
+          );
+        };
         const rows = now.map(
           (id, i) =>
             `<div class="ent">${this._entityHtml(field(i), [id, ...rest])}<button type="button" class="off" ` +
             `data-off="${r.k}" data-i="${i}" aria-label="${off}: ${dynamisEsc(this._entityName(id))}" title="${off}">` +
             `${dynamisIcon("close")}</button><input type="text" data-m="${r.k}" data-i="${i}" maxlength="40" ` +
             `placeholder="${dynamisEsc(this._e("ui", "own_name"))}" autocomplete="off" ` +
-            `aria-label="${dynamisEsc(`${this._e("ui", "own_name")}: ${this._entityName(id)}`)}"></div>`,
+            `aria-label="${dynamisEsc(`${this._e("ui", "own_name")}: ${this._entityName(id)}`)}">${voltage(i)}</div>`,
         );
         const more =
           rest.length || !now.length ? this._entityHtml(field(now.length), rest, this._e("ui", "no_sensor")) : "";
         const gone = now.some((id) => !all.includes(id)) ? this._goneHtml(r.pick) : "";
-        return `<div class="ents">${rows.join("")}${more}</div>${gone}`;
+        return `<div class="ents">${rows.join("")}${more}</div>${gone}${lost.includes(true) ? this._goneHtml("voltage") : ""}`;
       }
       case "range":
         return `<input type="range" min="0" max="100" step="${this._val(r.k) % 5 ? 1 : 5}" data-r="${r.k}" ${about}>`;
@@ -13371,17 +13418,19 @@ class DynamisCardEditorForm {
     return `<p class="gone" role="status">${dynamisEsc(this._e("ui", `no_${pick}`))}</p>`;
   }
 
-  /** The entities of Home Assistant for a list: of the weather, or the sensors of a power that are not of the battery. */
+  /**
+   * The entities of Home Assistant for a list: of the weather, or the sensors of a power or a voltage that are
+   * not of the battery.
+   */
   _entities(pick) {
     const states = (this._hass && this._hass.states) || {};
     const own = this._val("entity_prefix");
-    const fits = {
-      weather: (id) => DYNAMIS_WEATHER_ID.test(id),
-      power: (id) => {
-        const { device_class: kind, unit_of_measurement: unit } = (states[id] || {}).attributes || {};
-        return DYNAMIS_SENSOR_ID.test(id) && kind === "power" && !!DYNAMIS_WATT[unit] && !id.startsWith(own);
-      },
-    }[pick];
+    const units = { power: DYNAMIS_WATT, voltage: DYNAMIS_VOLT }[pick];
+    const fits = (id) => {
+      if (!units) return DYNAMIS_WEATHER_ID.test(id);
+      const { device_class: kind, unit_of_measurement: unit } = (states[id] || {}).attributes || {};
+      return DYNAMIS_SENSOR_ID.test(id) && kind === pick && !!units[unit] && !id.startsWith(own);
+    };
     return Object.keys(states).filter(fits).sort();
   }
 
@@ -13472,10 +13521,11 @@ class DynamisCardEditorSync {
     });
     root.addEventListener("change", (e) => {
       const t = e.target;
-      const { s, l, m, i, r, t: text, n } = t.dataset;
+      const { s, l, m, u, i, r, t: text, n } = t.dataset;
       if (s) this._set(s, t.value);
       else if (l) this._setEntity(l, Number(i), { entity: t.value });
       else if (m) this._setEntity(m, Number(i), { name: t.value.trim() });
+      else if (u) this._setEntity(u, Number(i), { voltage: t.value });
       else if (r) this._set(r, Number(t.value));
       else if (text) this._typed(text, t.value.trim(), this._checkText(text, t.value.trim()));
       else if (n) this._typed(n, t.value.trim(), this._checkNumber(n, t.value.trim()));
@@ -13552,17 +13602,18 @@ class DynamisCardEditorSync {
     this._set(key, String(next) === String(this._ownList(key)) ? undefined : next);
   }
 
-  /** One entity of a list, as `{ id, name }`. */
+  /** One entity of a list, as `{ id, name, voltage }`. */
   _entry(key, i) {
     return dynamisEntry(this._val(key)[i]);
   }
 
-  /** Changes the entity or the name of one item of a list. An empty entity takes it away. */
+  /** Changes the entity, the name, or the voltage of one item of a list. An empty entity takes it away. */
   _setEntity(key, i, change) {
     const list = [...this._val(key)];
-    const { id, name } = this._entry(key, i);
-    const next = { entity: id, name, ...change };
-    list[i] = next.name ? next : next.entity;
+    const { id, name, voltage } = this._entry(key, i);
+    const next = { entity: id, name, voltage, ...change };
+    const more = Object.entries(next).filter(([, value]) => value);
+    list[i] = more.length > 1 ? Object.fromEntries(more) : next.entity;
     this._set(key, next.entity ? list : list.filter((_, n) => n !== i));
   }
 
@@ -13597,6 +13648,7 @@ class DynamisCardEditorSync {
     each("[data-d]", (b) => b.setAttribute("aria-checked", String(this._list(b.dataset.d).includes(b.dataset.v))));
     each("[data-s]", (el) => (el.value = String(this._val(el.dataset.s))));
     each("[data-l]", (el) => (el.value = this._entry(el.dataset.l, el.dataset.i).id || ""));
+    each("[data-u]", (el) => (el.value = this._entry(el.dataset.u, el.dataset.i).voltage));
     each("[data-m]", (el) => {
       if (el !== root.activeElement) el.value = this._entry(el.dataset.m, el.dataset.i).name;
     });

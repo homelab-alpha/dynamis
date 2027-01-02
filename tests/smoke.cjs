@@ -2687,6 +2687,24 @@ async function testNet() {
         check(title, got.text === want.replace(/;$/, ";").replace(/^(Grid 0 W;);$/, "$1") && !got.bad && !got.over && !got.loose && !(got.base && want.includes("meter -") && !want.includes(`meter -${got.base}`)), JSON.stringify(got));
       });
     }
+  // With less than 50 W of the solar inputs, a full battery keeps that power. With more, it gives all to the home.
+  for (const [pv, battery_power, ac_output, want] of [
+    [40, -38, 0, "Charging with 38 W;solar,grid,green"],
+    [60, 0, 58, "The sun feeds the home;solar,grid,home"],
+  ]) {
+    const little = { ...full, battery_power, pv_output: pv, ac_input: 0, ac_output, p1_meter_power: 260 };
+    for (const n of [1, 3, 4]) little[`mppt_${n}_power`] = pv / 3;
+    await withWall(`a full battery with ${pv} W`, {}, { states: battery(little) }, [1280, 800], async (page) => {
+      const got = await page.evaluate(() => {
+        const root = window.card.shadowRoot;
+        const color = (e) => e.parentNode.style.getPropertyValue("--c").slice(6, -1);
+        const text = root.querySelector(".w-main").innerText.split("\n").filter(Boolean);
+        return `${text.join("|")};${[...root.querySelectorAll(".scene .beam")].map(color).join()}`;
+      });
+      const [say, beams] = want.split(";");
+      check(`a full battery with ${pv} W of the sun`, got.includes("Fully charged") && got.includes(say) && got.endsWith(`;${beams}`), got); // prettier-ignore
+    });
+  }
   // On a narrow screen the values stand below the picture.
   await withWall("the grid on a narrow screen", {}, { states: battery({ ...full, ...sun, p1_meter_power: -1250 }), language: "nl" }, [600, 960], async (page) => {
     const text = await page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".val, .w-main")].map((e) => e.textContent).join("|"));

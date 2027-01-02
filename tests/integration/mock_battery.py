@@ -45,6 +45,8 @@ class MockBattery:
         self.status = 200
         self.is_empty = False
         self.body: bytes | None = None
+        self.location: str | None = None
+        self.was_followed = False
         self.max_keys = 60
         self.requests: list[tuple[float, float, tuple[int, ...]]] = []
         battery = self
@@ -55,6 +57,10 @@ class MockBattery:
                     return
                 if "Sys.GetConfig" in self.path and battery.info is not None:
                     self._send(200, json.dumps({"device": battery.info}).encode())
+                    return
+                if self.path == "/elsewhere":
+                    battery.was_followed = True
+                    self._send(200, json.dumps({str(key): value for key, value in battery.values.items()}).encode())
                     return
                 if "GetData" not in self.path:
                     # The integration for Indevolt of Home Assistant itself also finds the battery.
@@ -73,6 +79,8 @@ class MockBattery:
                 try:
                     self.send_response(status)
                     self.send_header("Content-Type", "application/json")
+                    if battery.location and "GetData" in self.path:
+                        self.send_header("Location", battery.location)
                     self.send_header("Content-Length", str(len(body)))
                     self.end_headers()
                     self.wfile.write(body)

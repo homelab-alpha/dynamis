@@ -195,6 +195,12 @@ class CalculatedTest(unittest.TestCase):
                 self.assertIsNone(self.state(name, changes))
                 self.assertIsNotNone(self.state(name, {"backup_soc": None}), "charging does not need it")
 
+    def test_a_date_too_far_away(self) -> None:
+        """An end that no calendar has is unknown."""
+        for name in ("battery_time_remaining", "battery_completion_time"):
+            with self.subTest(sensor=name):
+                self.assertIsNone(self.state(name, {"battery_capacity": 1e15}))
+
     def test_odd_values(self) -> None:
         """A value that is no number counts as missing."""
         for odd in ("abc", True, float("nan"), float("inf")):

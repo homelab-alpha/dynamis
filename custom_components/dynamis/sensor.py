@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import override
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
@@ -177,7 +178,6 @@ def _is_number(value: object) -> bool:
     if isinstance(value, bool):
         return False
     try:
-        float(value)  # type: ignore[arg-type]
+        return math.isfinite(float(value))  # type: ignore[arg-type]
     except (TypeError, ValueError):
         return False
-    return True

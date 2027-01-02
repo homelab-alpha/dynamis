@@ -508,6 +508,15 @@ class BatteryTest(unittest.TestCase):
         self.assertIn("0:REDACTED", text)
         self.assertNotIn("SECRET", text)
 
+    def test_a_value_cannot_forge_a_line(self) -> None:
+        """Characters that do not print are escaped, so a value stays on its own line of the log."""
+        with self.assertLogs(log.LOGGER, logging.INFO) as logs:
+            logging.disable(logging.NOTSET)
+            log.log_event(logging.INFO, "Test", "test", code="a\r\n\x1b[31m\u2028b", name="Zürich")
+        text = logs.records[0].getMessage()
+        self.assertTrue(text.isprintable(), text)
+        self.assertIn("name=Zürich", text)
+
     def test_the_schedule_stops(self) -> None:
         """A fatal error is critical, and the sensors do not keep old values."""
 

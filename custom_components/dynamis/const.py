@@ -14,6 +14,11 @@ DEFAULT_PORT = 8080
 API_PATH = "/rpc/Indevolt.GetData"
 INFO_PATH = "/rpc/Sys.GetConfig"
 REQUEST_TIMEOUT = 5.0
+# An answer of the battery is much shorter. A longer one is not read, so it cannot fill the memory.
+MAX_ANSWER_BYTES = 65536
+# The longest text that Home Assistant can show as a state, and the largest number. No value of a battery comes near it.
+MAX_TEXT = 255
+MAX_NUMBER = 1e15
 
 # The name of the device of the system. The names of the other devices start with it.
 SYSTEM_NAME = "Indevolt API"

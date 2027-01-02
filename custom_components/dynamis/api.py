@@ -12,7 +12,15 @@ import aiohttp
 from yarl import URL
 
 from .battery import BatteryInfo
-from .const import API_PATH, DEFAULT_PORT, INFO_PATH, REQUEST_TIMEOUT
+from .const import (
+    API_PATH,
+    DEFAULT_PORT,
+    INFO_PATH,
+    MAX_ANSWER_BYTES,
+    MAX_NUMBER,
+    MAX_TEXT,
+    REQUEST_TIMEOUT,
+)
 from .schedule import Failure, ReadError
 
 HEADERS = {"Accept": "application/json", "Connection": "close"}
@@ -43,11 +51,11 @@ class DynamisClient:
         self._lock = asyncio.Lock()
 
     async def read(self, keys: Iterable[int]) -> dict[int, Any]:
-        """Return the values of the keys. A key that the battery does not have is left out."""
+        """Return the values of the keys. A key that the battery does not have, or an odd value, is left out."""
         wanted = tuple(keys)
         query = quote(json.dumps({"t": wanted}, separators=(",", ":")), safe="")
         data = await self._get(URL(f"{self._url}?config={query}", encoded=True))
-        values = {key: data[str(key)] for key in wanted if str(key) in data}
+        values = {key: data[str(key)] for key in wanted if str(key) in data and _is_plain(data[str(key)])}
         if not values:
             raise ReadError(Failure.EMPTY, "the answer is empty")
         return values
@@ -60,29 +68,53 @@ class DynamisClient:
         return BatteryInfo(model=_text(data.get("type")), firmware=_text(data.get("fw")), mac=_text(data.get("mac")))
 
     async def _get(self, url: URL) -> dict[str, Any]:
-        """Send one request, and return the object in the answer."""
+        """Send one request, and return the object in the answer.
+
+        The battery never sends the request on to another address, so a redirect is an error.
+        """
         async with self._lock:
             try:
-                async with asyncio.timeout(REQUEST_TIMEOUT), self._session.get(url, headers=HEADERS) as response:
-                    body = await response.text()
+                async with (
+                    asyncio.timeout(REQUEST_TIMEOUT),
+                    self._session.get(url, headers=HEADERS, allow_redirects=False) as response,
+                ):
                     status = response.status
+                    body = await _read_body(response) if status == 200 else b""
             except TimeoutError as err:
                 raise ReadError(Failure.TIMEOUT, f"no answer within {REQUEST_TIMEOUT:.0f} seconds") from err
             except (aiohttp.ClientError, OSError) as err:
                 raise ReadError(Failure.TIMEOUT, f"no connection: {type(err).__name__}") from err
-            except ValueError as err:
-                raise ReadError(Failure.ERROR, "the answer is not text") from err
         if status != 200:
             raise ReadError(Failure.ERROR, f"HTTP status {status}")
         try:
             data = json.loads(body)
-        except ValueError as err:
+        except (ValueError, RecursionError) as err:
             raise ReadError(Failure.ERROR, "the answer is not valid JSON") from err
         if not isinstance(data, dict):
             raise ReadError(Failure.ERROR, "the answer has no values")
         return data
 
 
+async def _read_body(response: aiohttp.ClientResponse) -> bytes:
+    """Return the body, or stop when it is too long."""
+    body = bytearray()
+    async for part in response.content.iter_chunked(8192):
+        body += part
+        if len(body) > MAX_ANSWER_BYTES:
+            raise ReadError(Failure.ERROR, "the answer is too long")
+    return bytes(body)
+
+
+def _is_plain(value: Any) -> bool:
+    """Return if a value is a number or a text of a normal size, or empty."""
+    if isinstance(value, str):
+        return len(value) <= MAX_TEXT
+    if isinstance(value, int | float):
+        # False for NaN too.
+        return -MAX_NUMBER <= value <= MAX_NUMBER
+    return value is None
+
+
 def _text(value: Any) -> str | None:
     """Return a text that is not empty, or None."""
-    return value.strip() or None if isinstance(value, str) else None
+    return value.strip() or None if isinstance(value, str) and len(value) <= MAX_TEXT else None

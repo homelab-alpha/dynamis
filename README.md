@@ -251,6 +251,9 @@ The page Holidays:
   with the protocol HTTP.
 - Recommended: a fixed address for the battery, for example a DHCP reservation
   in your router.
+- Recommended: keep the battery in a network that you trust, and never open its
+  port to the internet. Its local API has no password. With an `https` address,
+  Dynamis does not check the certificate.
 
 ### Install Dynamis
 

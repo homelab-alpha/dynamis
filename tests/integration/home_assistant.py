@@ -401,6 +401,9 @@ async def check_settings(hass: HomeAssistant, battery: MockBattery, entry_id: st
         "no JSON": {"body": b"<html>"},
         "no values": {"body": b"[1, 2]"},
         "no text": {"body": b"\xff\xfe\x00\xd8"},
+        "a redirect": {"status": 302, "location": "/elsewhere"},
+        "an answer that is too long": {"body": json.dumps({str(key): 1 for key in VALUES}).encode() + b" " * 70000},
+        "an answer that is too deep": {"body": b"[" * 60000},
     }
     for name, fault in faults.items():
         fault = dict(fault)  # noqa: PLW2901
@@ -413,6 +416,7 @@ async def check_settings(hass: HomeAssistant, battery: MockBattery, entry_id: st
             setattr(battery, key, value)
         expected = "cannot_connect" if address.strip() else "invalid_address"
         check(f"a new address gives an error: {name}", ok=step["errors"] == {"address": expected})
+    check("a redirect is not followed", ok=not battery.was_followed)
     step = await hass.post(path, {"address": f"localhost:{battery.port}"})
     check("the address is changed", ok=step.get("reason") == "reconfigure_successful")
     await asyncio.sleep(10)
@@ -421,13 +425,30 @@ async def check_settings(hass: HomeAssistant, battery: MockBattery, entry_id: st
           and (await hass.states())[TOTAL]["state"] != "unavailable")  # fmt: skip
 
     # A value that a sensor with a unit cannot show.
-    for odd in ("abc", True):
+    for odd in ("abc", True, "nan"):
         usual, battery.values[6000] = battery.values[6000], odd
         await hass.post("/api/services/button/press", {"entity_id": "button.dynamis_refresh_all_values"})
         await asyncio.sleep(10)
         state = (await hass.states())["sensor.indevolt_api_battery_power"]["state"]
         battery.values[6000] = usual
         check(f"a power of {odd!r} is unknown", ok=state == "unknown")
+
+    # Values that no battery gives. They must not stop the schedule.
+    strange = {6000: 10**400, 6001: [1], 142: float("inf"), 7101: "x" * 300}
+    usual = {key: battery.values[key] for key in strange}
+    battery.values |= strange
+    await hass.post("/api/services/button/press", {"entity_id": "button.dynamis_refresh_all_values"})
+    await asyncio.sleep(10)
+    states = await hass.states()
+    names = ("battery_power", "battery_operating_state", "battery_capacity", "operating_mode")
+    found = {name: states[f"sensor.indevolt_api_{name}"]["state"] for name in names}
+    check("a strange value makes only its own sensor unavailable", None if (
+        set(found.values()) == {"unavailable"} and states[TOTAL]["state"] != "unavailable"
+    ) else found)  # fmt: skip
+    battery.values |= usual
+    await asyncio.sleep(10)
+    state = (await hass.states())["sensor.indevolt_api_battery_power"]["state"]
+    check("the sensor comes back with a normal value", ok=state not in ("unavailable", "unknown"))
 
     # An answer without the model and the firmware.
     usual, battery.info = battery.info, []

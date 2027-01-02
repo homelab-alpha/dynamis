@@ -27,6 +27,8 @@ const TRACES = {
   // Off by default.
   show_chart_type_button: true,
 };
+/** The charts of the whole battery that show without a choice, in their order. */
+const BATTERY = "Voltage,Current,Power,Apparent power,Power factor,Frequency,Solar,SoC,Energy";
 const STATISTICS = "2026-11-20T00:00:00Z";
 
 let failed = 0;
@@ -1672,7 +1674,7 @@ async function testTraces() {
         .map((e) => e.firstChild.textContent.trim())
         .join(),
     );
-    check("the traces start with the whole battery", names === "Voltage,Current,Power,SoC,Solar,Energy", names);
+    check("the traces start with the whole battery", names === BATTERY, names);
     check("a day has steps of 15 minutes", (await when(page)) === "Today · latest 14:15 – 14:30", await when(page));
     check("the buttons show the period", (await text(page, ".cbtn")) === "Today");
     check("the time of the latest values stands next to them", (await moment(page)) === "Latest: 14:15 – 14:30");
@@ -1977,7 +1979,7 @@ async function testTraces() {
       page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".rj")].map((e) => e.textContent).join());
     check(
       "the list has every part",
-      (await list()) === "Battery,Main,Pack 1,Pack 2,Compare packs,MPPT,Temperature",
+      (await list()) === "Battery,MPPT,Main,Pack 1,Pack 2,Compare packs,Temperature",
       await list(),
     );
     const packs = await page.evaluate(() =>
@@ -1989,11 +1991,11 @@ async function testTraces() {
     );
     check("all parts stand below each other with their names", heads === (await list()), heads);
     for (const [id, want] of [
-      ["battery", "Voltage,Current,Power,SoC,Solar,Energy"],
+      ["battery", BATTERY],
       ["pack-1", "Cell voltage,Voltage,Current,Power,SoC,SoH,DoD"],
-      ["compare", "Voltage,Cell 1,Cell 2,Current,Power,SoC,SoH,DoD,Battery,MOS,Heating"],
-      ["mppt", "Total,Voltage,Current,Power"],
-      ["heat", "Main,Pack 1,Pack 2,MPPT,Inverter"],
+      ["compare", "Cell 1,Cell 2,Voltage,Current,Power,SoC,SoH,DoD,Battery,MOS,Heating"],
+      ["mppt", "Voltage,Current,Power,Total"],
+      ["heat", "Inverter,Main,Pack 1,Pack 2,MPPT"],
     ]) {
       await openPart(page, id);
       check(`the charts of ${id}`, (await names()) === want, await names());
@@ -2055,9 +2057,13 @@ async function testTraces() {
       }
       return list.join();
     });
-    check("scrolling opens one part after another", seen === "battery,pack-0,pack-1,pack-2,compare,mppt,heat", seen);
+    check("scrolling opens one part after another", seen === "battery,mppt,pack-0,pack-1,pack-2,compare,heat", seen);
   });
   await withCard("charge and sun of the battery", TRACES, time, 1100, async (page) => {
+    await page.evaluate(() =>
+      window.card.shadowRoot.querySelector('[data-tile="battery_soc"]').scrollIntoView({ block: "center" }),
+    );
+    await page.waitForTimeout(200);
     const got = await values(page);
     check("the charge of the battery has two decimals", /^Total \d\d\.\d\d %$/.test(got.battery_soc), got.battery_soc);
     check("the sun of the battery is the total", /^Total 7\d\d W$/.test(got.battery_solar), got.battery_solar);
@@ -2115,25 +2121,34 @@ async function testTraces() {
         }
         const name = (id) => root.querySelector(`[data-tp="${id}"]`).getBoundingClientRect().top;
         const low = () => root.querySelector(".rail").getBoundingClientRect().bottom;
-        // The charts of the sun get higher when they know their inputs.
-        root.querySelector('[data-part="mppt"]').click();
-        await wait(600);
-        const jump = Math.round(name("mppt") - low());
-        // Then the charts above the screen load one by one, and what the user reads stays where it is.
+        const jumps = [];
         let most = 0;
-        document.dispatchEvent(new Event("wheel"));
-        for (let n = 0; n < 50; n += 1) {
-          const line = low() + 5;
-          const tile = [...root.querySelectorAll(".tc")].find((e) => e.getBoundingClientRect().top > line);
-          const from = tile.getBoundingClientRect().top;
-          window.scrollBy(0, -60);
-          await wait(40);
-          most = Math.max(most, Math.abs(tile.getBoundingClientRect().top - from - 60));
+        let steps = 0;
+        // The charts of the sun get higher when they know their inputs. Above the temperatures are the most charts.
+        for (const part of ["mppt", "heat"]) {
+          root.querySelector(`[data-part="${part}"]`).click();
+          await wait(600);
+          jumps.push(Math.round(name(part) - low()));
+          // Then the charts above the screen load one by one, and what the user reads stays where it is.
+          document.dispatchEvent(new Event("wheel"));
+          for (let n = 0; n < 50 && window.scrollY > 60; n += 1) {
+            const line = low() + 5;
+            const tile = [...root.querySelectorAll(".tc")].find((e) => e.getBoundingClientRect().top > line);
+            const from = tile.getBoundingClientRect().top;
+            window.scrollBy(0, -60);
+            await wait(40);
+            most = Math.max(most, Math.abs(tile.getBoundingClientRect().top - from - 60));
+            steps += 1;
+          }
         }
-        return { jump, most: Math.round(most) };
+        return { jumps, most: Math.round(most), steps };
       }, safari);
-      check(`${name}: a chosen part stays on top while it loads`, got.jump >= 0 && got.jump < 30, JSON.stringify(got));
-      check(`${name}: nothing jumps while scrolling back`, got.most <= 2, JSON.stringify(got));
+      check(
+        `${name}: a chosen part stays on top while it loads`,
+        got.jumps.every((v) => v >= 0 && v < 30),
+        JSON.stringify(got),
+      );
+      check(`${name}: nothing jumps while scrolling back`, got.most <= 2 && got.steps > 80, JSON.stringify(got));
     });
   }
   await withCard("buttons of the traces", { view: "traces" }, time, 1100, async (page) => {
@@ -2144,7 +2159,7 @@ async function testTraces() {
     const got = await page.evaluate(() =>
       [...window.card.shadowRoot.querySelectorAll(".rp,.tc h3")].map((e) => e.firstChild.textContent.trim()).join(),
     );
-    check("a part without charts is not in the list", got === "Compare packs,MPPT,Cell 1,Solar", got);
+    check("a part without charts is not in the list", got === "MPPT,Compare packs,Solar,Cell 1", got);
   });
   await withCard("no charts", { ...TRACES, traces: [] }, time, 1100, async (page) => {
     const main = await text(page, "#main");
@@ -2154,7 +2169,7 @@ async function testTraces() {
     const got = await page.evaluate(() =>
       [...window.card.shadowRoot.querySelectorAll(".rp")].map((e) => e.textContent).join(),
     );
-    check("one battery has nothing to compare", got === "Battery,Main,MPPT,Temperature", got);
+    check("one battery has nothing to compare", got === "Battery,MPPT,Main,Temperature", got);
   });
   await withCard("packs in the traces", TRACES, time, 1100, async (page) => {
     const lines = () =>
@@ -2305,6 +2320,12 @@ async function testTraces() {
     ["a year", { ...TRACES, period: "year" }, 1100],
   ]) {
     await withCard(`full bars ${name}`, config, time, width, async (page) => {
+      // A chart draws when it comes close to the screen.
+      await page.evaluate(() => {
+        const id = window.card._drawn.energy ? "charge" : "power";
+        window.card.shadowRoot.querySelector(`[data-chart="${id}"]`).scrollIntoView({ block: "center" });
+      });
+      await page.waitForTimeout(150);
       const off = (zoom) =>
         page.evaluate(async (zoom) => {
           const card = window.card;
@@ -2474,6 +2495,213 @@ async function testSameValues() {
     same("m:solar", "solar");
     same("m:to_battery", "power");
     check("the traces have the values of the Dashboard", wrong.length === 0, wrong.join(" | "));
+  });
+}
+
+/** The buttons that hide a pack work with a real mouse and a finger, although they stand between the charts. */
+async function testPackButtons() {
+  const states = { now: "2026-12-27T14:20:00+01:00", statistics: STATISTICS };
+  for (const touch of [false, true]) {
+    const { browser, page, errors } = await launch({ width: 1100, height: 900 }, { hasTouch: touch });
+    await installMock(page, TRACES, states);
+    await page.waitForTimeout(200);
+    await openPart(page, "compare");
+    await page.waitForTimeout(300);
+    const hidden = () => page.evaluate(() => [...window.card._hidden].join());
+    const press = async (pack) => {
+      const at = await page.evaluate((i) => {
+        const r = window.card.shadowRoot.querySelector(`[data-pack="${i}"]`).getBoundingClientRect();
+        return [r.x + r.width / 2, r.y + r.height / 2];
+      }, pack);
+      if (touch) await page.touchscreen.tap(...at);
+      else await page.mouse.click(...at, { delay: 40 });
+      await page.waitForTimeout(40);
+    };
+    const got = [];
+    for (const pack of [1, 1, 2, 0, 1, 0, 2]) {
+      await press(pack);
+      got.push((await hidden()) || "-");
+    }
+    const name = touch ? "a finger" : "a mouse";
+    // The last pack that shows cannot be hidden.
+    check(`${name} hides a pack and shows it again`, got.join(" ") === "1 - 2 2,0 2,0 2 -", got.join(" "));
+    const zoom = await page.evaluate(() => window.card._zoom);
+    check(`pressing twice with ${name} does not zoom`, zoom === null, JSON.stringify(zoom));
+    check(`${name}: no page errors`, errors.length === 0, errors.join(" | "));
+    await browser.close();
+  }
+}
+
+/** The values of the inverter in the traces. The reactive power is off, because the battery gives it no values. */
+async function testInverter() {
+  const time = { now: "2026-12-27T20:20:00+01:00", statistics: STATISTICS };
+  const IDS = ["apparent_power", "frequency", "power_factor", "reactive_power"];
+  const read = (page) =>
+    page.evaluate(
+      (ids) =>
+        ids.map((id) => {
+          const tile = window.card.shadowRoot.querySelector(`[data-tile="${id}"]`);
+          return tile ? tile.querySelector(".lg").textContent.replace(/\s+/g, " ").trim() : "-";
+        }),
+      IDS,
+    );
+  const show = async (page) => {
+    await page.evaluate(() =>
+      window.card.shadowRoot.querySelector('[data-tile="power_factor"]').scrollIntoView({ block: "center" }),
+    );
+    await page.waitForTimeout(200);
+  };
+  await withCard("the inverter", TRACES, time, 1100, async (page) => {
+    await show(page);
+    const got = await read(page);
+    const ok = /^Inverter 428 VA,Inverter (49|50)\.\d\d Hz,Inverter 98 %,-$/.test(got.join());
+    check("the traces have three values of the inverter", ok, got.join());
+  });
+  await withCard("the inverter with all charts", { ...TRACES, traces: "all" }, time, 1100, async (page) => {
+    await show(page);
+    const got = await read(page);
+    check("with all charts there is the reactive power too", got[3] === "Inverter 90 var", got.join());
+  });
+  await withCard("the inverter in a month", { ...TRACES, period: "month" }, time, 1100, async (page) => {
+    await show(page);
+    const got = await read(page);
+    check("a month has the averages of the inverter", /VA,.* Hz,Inverter (99|100) %/.test(got.join()), got.join());
+  });
+  const none = { ...time, states: battery({ inverter_reactive_power: null }) };
+  await withCard(
+    "no reactive power",
+    { ...TRACES, traces: ["power_factor", "reactive_power"] },
+    none,
+    1100,
+    async (page) => {
+      await show(page);
+      const got = await read(page);
+      check("without values the chart is empty", got[3] === "Inverter – var", got.join());
+    },
+  );
+}
+
+/** After zooming in far, the part that shows has the states of the history, down to steps of a second. */
+async function testSeconds() {
+  const time = { now: "2026-12-27T14:20:02+01:00", statistics: STATISTICS };
+  const at = (h, m = 0, s = 0) => (h * 3600 + m * 60 + s) / 86400;
+  const zoom = async (page, from, seconds) => {
+    await page.evaluate(([a, w]) => window.card._applyZoom(a, w), [from, seconds / 86400]);
+    await page.waitForTimeout(300);
+  };
+  const state = (page) =>
+    page.evaluate(() => {
+      const card = window.card;
+      const d = card._drawn;
+      const g = card._geo;
+      const [a, b] = card._inView(g);
+      const svg = card.shadowRoot.querySelector("svg.c");
+      return {
+        step: d.detail || 0,
+        shows: Math.round((g.v1 - g.v0) / 1000),
+        steps: b - a + 1,
+        empty: d.s.power.slice(a, b + 1).filter((v) => v === null).length,
+        power: d.s.power[a],
+        names: [...svg.querySelectorAll('.ax:not([text-anchor="end"])')].map((e) => e.textContent).join(),
+        moment: card.shadowRoot.querySelector("#moment").textContent,
+        asks: window.historyAsks.filter((q) => q.entity_ids.length > 1).length,
+      };
+    });
+  for (const res of ["1min", "15min"]) {
+    await withCard(`seconds from ${res}`, { ...TRACES, resolution_today: res }, time, 1100, async (page) => {
+      await page.evaluate(() => (window.statesEvery = 5000));
+      await zoom(page, at(10), 5400);
+      const far = await state(page);
+      check(`${res}: an hour and a half keeps its steps`, far.step === 0, JSON.stringify(far));
+      await zoom(page, at(10), 1500);
+      const near = await state(page);
+      check(
+        `${res}: 25 minutes have steps of 5 seconds`,
+        near.step === 5000 && near.steps === 300,
+        JSON.stringify(near),
+      );
+      await zoom(page, at(10), 1);
+      const all = await state(page);
+      const ok = all.step === 1000 && all.shows === 30 && all.steps === 30 && !all.empty;
+      check(`${res}: it zooms in to 30 seconds, second by second`, ok, JSON.stringify(all));
+      check(
+        "the time axis and the moment have seconds",
+        all.names.startsWith("10:00:00,10:00:05,10:00:10") && all.moment === "10:00:29",
+        JSON.stringify(all),
+      );
+      check("the value is the state of that second", Math.abs(all.power - 546) < 3, String(all.power));
+      const asks = all.asks;
+      await zoom(page, at(10, 0, 10), 30);
+      check("a small move asks for nothing", (await state(page)).asks === asks, String((await state(page)).asks));
+      await zoom(page, at(10, 5), 30);
+      const moved = await state(page);
+      check("a large move reads the next part", moved.asks === asks + 1 && !moved.empty, JSON.stringify(moved));
+      // A chart further down has its states when it comes into view.
+      await openPart(page, "pack-1");
+      await page.waitForTimeout(300);
+      const pack = await page.evaluate(() => {
+        const detail = window.card._detail;
+        return (detail.rows.battery_pack_1_current || []).filter((v) => v !== null).length;
+      });
+      check("another chart gets its states too", pack === 90, String(pack));
+      await page.evaluate(() => window.card._choose(window.card._drawn.last - 5, true));
+      const chosen = () => page.evaluate(() => window.card._drawn.starts[window.card._at]);
+      const before = await chosen();
+      await page.evaluate(() => window.card._applyZoom(0, 1));
+      await page.waitForTimeout(200);
+      await page.evaluate(() => window.card._update());
+      await page.waitForTimeout(100);
+      const end = await state(page);
+      const off = Math.abs((await chosen()) - before);
+      check("without the zoom the steps are as before", end.step === 0, JSON.stringify(end));
+      check("the chosen moment stays", off <= (res === "1min" ? 60000 : 900000), String(off));
+    });
+  }
+  await withCard("the newest seconds", { ...TRACES, resolution_today: "1min" }, time, 1100, async (page) => {
+    await page.evaluate(() => (window.statesEvery = 5000));
+    await zoom(page, at(14, 19), 120);
+    const last = () =>
+      page.evaluate(() => {
+        const d = window.card._drawn;
+        return new Date(d.starts[d.last]).toISOString().slice(14, 19);
+      });
+    check("the line goes on to this moment", (await last()) === "20:01", await last());
+    await page.clock.setFixedTime(new Date("2026-12-27T14:20:09+01:00"));
+    await setStates(page, { battery_power: -505 });
+    await page.waitForTimeout(300);
+    const ask = await page.evaluate(() => {
+      const q = window.historyAsks[window.historyAsks.length - 1];
+      return Math.round((Date.parse(q.end_time) - Date.parse(q.start_time)) / 1000);
+    });
+    check("new states follow within seconds", (await last()) === "20:08", await last());
+    check("only the last seconds are read again", ask < 10, String(ask));
+  });
+  await withCard("no history", { ...TRACES, resolution_today: "15min" }, time, 1100, async (page) => {
+    await page.evaluate(() => {
+      const call = window.hassNow.callWS;
+      window.hassNow.callWS = (msg) => (msg.type.startsWith("history") ? Promise.reject(new Error("no")) : call(msg));
+    });
+    await zoom(page, at(10), 30);
+    const got = await page.evaluate(() => {
+      const note = window.card.shadowRoot.querySelector("#tnote").lastElementChild.textContent;
+      return `${window.card._failed} ${note} ${window.card.shadowRoot.querySelectorAll("svg.c .li").length > 0}`;
+    });
+    check("without the history the charts keep their own steps", got === "false  true", got);
+  });
+  await withCard("an old day", TRACES, time, 1100, async (page) => {
+    await page.evaluate(() => {
+      window.card._ui.date = "2026-12-01";
+      window.card._update();
+    });
+    await page.waitForTimeout(300);
+    const got = await page.evaluate(() => `${window.card._drawn.res} ${window.card._hasDetail(window.card._drawn)}`);
+    check("an old day has no seconds", got === "hour false", got);
+  });
+  const am = { ...TRACES, time_format: "12", axis_am_pm: false };
+  await withCard("seconds without AM and PM", am, time, 1100, async (page) => {
+    await zoom(page, at(13), 30);
+    const got = (await state(page)).names;
+    check("the seconds follow the clock of the user", /^0?1:00:00,0?1:00:05/.test(got) && !got.includes("M"), got);
   });
 }
 
@@ -2690,10 +2918,17 @@ async function testCharts() {
     // In one call, because a chart that comes into sight can be drawn between two calls.
     const without = () =>
       page.evaluate(() => {
-        const charts = [...window.card.shadowRoot.querySelectorAll("svg.c")];
+        const charts = [...window.card.shadowRoot.querySelectorAll("svg.c")].filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.bottom > 0 && r.top < window.innerHeight;
+        });
         return charts.length ? charts.filter((el) => !el.classList.contains("on")).length : "no charts";
       });
-    check("the pointer marks the moment in every chart", (await without()) === 0, String(await without()));
+    check(
+      "the pointer marks the moment in every chart on the screen",
+      (await without()) === 0,
+      String(await without()),
+    );
     await page.mouse.move(box.x - 60, box.y + 50);
     check("next to the charts there is no mark", (await marks()) === 0);
     await page.mouse.click(box.x + 300, box.y + 50);
@@ -2710,9 +2945,9 @@ async function testCharts() {
     check("until the mouse chooses another one", (await page.evaluate(() => window.card._at)) === clicked);
   });
   for (const [width, want] of [
-    [402, 138],
-    [1100, 168],
-    [1800, 168],
+    [402, 207],
+    [1100, 252],
+    [1800, 252],
   ]) {
     await withCard(`height ${width}`, TRACES, time, width, async (page) => {
       const got = await page.evaluate(() => {
@@ -2864,7 +3099,7 @@ async function testCharts() {
   await withCard("no controls", { ...TRACES, show_controls: false }, time, 1100, async (page) => {
     check(
       "all buttons can be off",
-      (await count(page, "#ctl button,.rail button")) === 0 && (await count(page, ".tc")) === 47,
+      (await count(page, "#ctl button,.rail button")) === 0 && (await count(page, ".tc")) === 50,
     );
   });
 }
@@ -4461,13 +4696,21 @@ async function testEditor() {
   await act('[data-d="traces"][data-v="voltage"]');
   check(
     "the editor turns charts on and off",
-    all === 31 && left === 30 && (await last()).traces === undefined,
+    all === 34 && left === 33 && (await last()).traces === undefined,
     `${all} ${left}`,
   );
+  check("the reactive power is off by default", (await count('[data-v="reactive_power"][aria-checked="false"]')) === 1);
+  await act('[data-d="traces"][data-v="reactive_power"]');
+  check("and the editor turns it on", (await charts()) === 35 && (await last()).traces.includes("reactive_power"));
+  await config({ traces: "all" });
+  await go("traces");
+  check("with all, every chart is on", (await charts()) === 35, String(await charts()));
+  await config({});
+  await go("traces");
   const groups = await page.evaluate(() =>
     [...window.ed.shadowRoot.querySelectorAll("h4")].map((e) => e.textContent).join(),
   );
-  check("the charts stand in their parts", groups === "Battery,Main and packs,Compare packs,MPPT,Temperature", groups);
+  check("the charts stand in their parts", groups === "Battery,MPPT,Main and packs,Compare packs,Temperature", groups);
   const label = await page.evaluate(() => window.ed.shadowRoot.querySelector('[data-v="pack_voltage"]').ariaLabel);
   check("a switch of a chart also names its part", label === "Main and packs: Voltage", label);
   const slide = (value, event) =>
@@ -4588,6 +4831,9 @@ async function testEditor() {
     testAverage,
     testTraces,
     testSameValues,
+    testSeconds,
+    testInverter,
+    testPackButtons,
     testCharts,
     testTouch,
     testPatch,

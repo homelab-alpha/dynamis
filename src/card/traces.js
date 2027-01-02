@@ -284,10 +284,14 @@ class DynamisCardTraces {
     return this._ticks(lo, hi, most, chart.dec);
   }
 
-  /** The time under the axis: the hour, with the minutes and AM or PM as the options say. */
-  _axisTime(t, minutes) {
+  /** The time under the axis: the hour, with the minutes and AM or PM as the options say, or also with the seconds. */
+  _axisTime(t, minutes, seconds) {
     const { axis_am_pm: half, axis_minutes: always } = this._config;
     const long = minutes || always;
+    if (seconds) {
+      const all = this._seconds(new Date(t));
+      return half && this._hour12() !== false ? all : /\d+(\D\d+)+/.exec(all)?.[0] || all;
+    }
     const text = long ? this._time(new Date(t)) : this._date("hour", new Date(t), { hour: "2-digit" });
     // "2 PM" without AM or PM; a language can write a word such as "uur" or "Uhr" next to the hour.
     if (half && this._hour12() !== false) return text;
@@ -355,13 +359,15 @@ class DynamisCardTraces {
     const long = d.span.days > 1;
     const day = (t) => this._weekday(this._ymd(new Date(t)));
     const room = long ? wide(day(v0)) : 0;
-    const fits = (list, minutes) =>
+    const fits = (list, minutes, seconds) =>
       list.find((h) => {
-        const need = wide(this._axisTime(t0 + 22 * DYNAMIS_HOUR_MS, minutes));
+        const need = wide(this._axisTime(t0 + 22 * DYNAMIS_HOUR_MS, minutes, seconds));
         return h * DYNAMIS_HOUR_MS * px >= Math.max(need, room);
       });
     const zoomed = v1 - v0 <= 12 * DYNAMIS_HOUR_MS;
-    const part = zoomed && fits([1 / 60, 1 / 30, 1 / 12, 1 / 6, 1 / 4, 1 / 2], true);
+    const second = 1 / 3600;
+    const short = this._hasDetail(d) && zoomed && fits([5 * second, 10 * second, 15 * second, 30 * second], true, true);
+    const part = short || (zoomed && fits([1 / 60, 1 / 30, 1 / 12, 1 / 6, 1 / 4, 1 / 2], true));
     const hours = part || fits(zoomed ? [1, 2, 3, 4, 6, 12] : [2, 3, 4, 6, 12], false) || 24;
     // Every hour has a line, also without a name.
     const step = Math.min(1, hours) * DYNAMIS_HOUR_MS;
@@ -371,7 +377,8 @@ class DynamisCardTraces {
       const p = this._ymd(new Date(t));
       // The end of a day is 24:00, and not the 0:00 of the next day.
       const end = !long && t === d.starts[d.count] && this._hour12() !== true;
-      const name = long && t === this._midnight(p) ? day(t) : end ? this._axisTime24() : this._axisTime(t, !!part);
+      const name =
+        long && t === this._midnight(p) ? day(t) : end ? this._axisTime24() : this._axisTime(t, !!part, !!short);
       marks.push({ t, text: n % every ? "" : name });
     }
     return marks;
@@ -424,26 +431,34 @@ class DynamisCardTraces {
     const plot = this._el.main.querySelector("#plot");
     if (!plot) return;
     if (this._look()) this._loadTraces();
-    const d = this._trace || this._emptyTrace();
+    const d = this._trace ? this._detailed(this._trace) : this._emptyTrace();
     const prev = this._drawn;
     if (prev && prev.key !== d.key) {
       // Another period starts without zoom and without a chosen moment; other steps keep the zoom.
       if (prev.span.t0 !== d.span.t0 || prev.span.t1 !== d.span.t1) this._zoom = null;
       this._pin = this._at = null;
+    } else if (prev && this._at !== null && (prev.detail || d.detail)) {
+      // The chosen moment stays when the steps around it get longer or shorter.
+      const i = Math.min(d.last, this._stepOf(d.starts, (prev.starts[this._at] + prev.starts[this._at + 1]) / 2));
+      this._at = i < 0 ? null : i;
+      if (this._pin !== null) this._pin = this._at;
     }
     this._drawn = d;
+    this._askDetail(d);
     const cfg = this._config;
     const k = this._k;
     const first = plot.querySelector(".cv");
     const W = Math.max(200, (first && first.clientWidth) || Math.floor(this._room - 32 * k));
-    const H = Math.round((this._el.root.dataset.mode === "compact" ? 138 : 168) * k);
+    const H = Math.round((this._el.root.dataset.mode === "compact" ? 207 : 252) * k);
     // The values of the axis have their own room, the same in all charts, so one moment is at one place in all of them.
     const ml = Math.ceil(52 * k);
     const pw = W - ml - Math.ceil(10 * k);
     const scale = this._timeScale(d, ml, pw);
     const { v0, v1 } = scale;
     // Bars that would be too thin become a line. After zooming in there can be room for them.
-    const pitch = (pw * (d.starts[d.count] - d.starts[0])) / d.count / (v1 - v0);
+    const mid = this._stepOf(d.starts, (v0 + v1) / 2);
+    const length = d.detail ? d.starts[mid + 1] - d.starts[mid] : (d.starts[d.count] - d.starts[0]) / d.count;
+    const pitch = (pw * length) / (v1 - v0);
     const style = this._style(d.energy) === "bars" && pitch >= DYNAMIS_BAR_PX ? "bars" : "line";
     plot.dataset.style = style;
     const time = Date.now();
@@ -554,7 +569,9 @@ class DynamisCardTraces {
     if (d.res === "day") return day(p);
     if (d.res === "month") return this._dayText("my", { month: "long", year: "numeric" }, p);
     if (d.res === "week") return this._dayText("range", { month: "short", day: "numeric" }, p, this._addDays(p, 6));
-    const time = `${this._time(from)} – ${this._time(to)}`;
+    const size = d.starts[i + 1] - d.starts[i];
+    const clock = size < DYNAMIS_MINUTE_MS ? (t) => this._seconds(t) : (t) => this._time(t);
+    const time = size <= 1000 ? clock(from) : `${clock(from)} – ${clock(to)}`;
     return d.span.days === 1 ? time : `${day(p)}, ${time}`;
   }
 
@@ -569,7 +586,7 @@ class DynamisCardTraces {
       d.span.days <= 14
         ? this._dayText("wd", { weekday: "short" }, p)
         : `${this._dayText("md", { month: "short", day: "numeric" }, p)},`;
-    return `${day} ${this._time(from)}`;
+    return `${day} ${d.starts[i + 1] - d.starts[i] < DYNAMIS_MINUTE_MS ? this._seconds(from) : this._time(from)}`;
   }
 
   /** The series that get a dot at the chosen moment. */
@@ -624,6 +641,8 @@ class DynamisCardTraces {
     main.querySelectorAll(".tc").forEach((tile) => {
       const c = this._series[tile.dataset.tile];
       const svg = tile.querySelector("svg.c");
+      // A chart far from the screen only loses its old mark.
+      if (svg && !c) svg.classList.remove("on");
       if (!c || !svg) return;
       // On a narrow card the buttons scroll away, so there the time takes the place of the words about the chart.
       tile.querySelector(".wh").textContent = chosen && i >= 0 ? this._stepShort(i) : "";

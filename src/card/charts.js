@@ -6,7 +6,8 @@ class DynamisCardCharts {
   _chartOn(id) {
     const { traces } = this._config;
     const [kind] = id.split("-");
-    return (this._ui.charts || {})[kind] ?? (!Array.isArray(traces) || traces.includes(kind));
+    const list = Array.isArray(traces) ? traces : traces === "all" ? DYNAMIS_TRACES : DYNAMIS_TRACES_AUTO;
+    return (this._ui.charts || {})[kind] ?? list.includes(kind);
   }
 
   /** Whether the list of the charts has checkboxes. */
@@ -20,9 +21,9 @@ class DynamisCardCharts {
     const { battery, pack, compare, mppt, heat } = DYNAMIS_TRACE_PARTS;
     const parts = [
       { id: "battery", name: this._t("part_battery"), charts: battery },
+      { id: "mppt", name: "MPPT", charts: mppt },
       ...packs.map((i) => ({ id: `pack-${i}`, name: this._packTitle(i), charts: pack.map((kind) => `${kind}-${i}`) })),
       ...(packs.length > 1 ? [{ id: "compare", name: this._t("part_compare"), charts: compare }] : []),
-      { id: "mppt", name: "MPPT", charts: mppt },
       {
         id: "heat",
         name: this._t("c_temperatures"),
@@ -79,6 +80,10 @@ class DynamisCardCharts {
       battery_soc: () => this._levelChart(d, "soc", "all"),
       battery_solar: () => this._solarChart(d, style, true),
       charge: () => this._chargeChart(d, style),
+      apparent_power: () => this._inverterChart(d.s.apparent_power, { unit: "VA", dec: 0, min: [0, 100] }),
+      frequency: () => this._inverterChart(d.s.frequency, { unit: "Hz", dec: 2, span: 0.1 }),
+      power_factor: () => this._inverterChart(d.s.power_factor, { unit: "%", dec: 0, min: [0, 100] }),
+      reactive_power: () => this._inverterChart(d.s.reactive_power, { unit: "var", dec: 0, min: [0, 100] }),
       pack_cells: () => this._cellsChart(d, i),
       pack_voltage: () => this._oneLine(d.s[`voltage_${i}`], { ...volt, span: 0.02, about: "temperature", i }),
       pack_current: () => this._flowChart(d, style, "amps", { unit: "A", dec: 1, about: "temperature", i }),
@@ -162,6 +167,11 @@ class DynamisCardCharts {
   _oneLine(v, { i, odd, c = "label", ...rest }) {
     const name = i === undefined ? this._t("total") : this._packTitle(i);
     return this._linesChart([{ v, c, name, odd: odd && [odd, i] }], rest);
+  }
+
+  /** One value of the inverter. */
+  _inverterChart(v, options) {
+    return this._linesChart([{ v, c: "label", name: this._t("inverter") }], { ...options, about: "of_inverter" });
   }
 
   /** Both cells of a pack. */

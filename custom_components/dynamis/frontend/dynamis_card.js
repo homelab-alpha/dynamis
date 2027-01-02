@@ -44,7 +44,8 @@
  *                              display (true by default). Without the entity there is none.
  *     weather_entity           The weather entity of Home Assistant, `weather.buienradar` by default.
  *   Traces (charts with the past, from the statistics of Home Assistant)
- *     traces                   all (default), or a list of the charts that show, with the names in DYNAMIS_TRACE_PARTS.
+ *     traces                   auto (default: all charts but the reactive power) | all, or a list of the charts that
+ *                              show, with the names in DYNAMIS_TRACE_PARTS.
  *     show_checkboxes          A checkbox for each chart in the list next to the charts (false by default).
  *     period                   day (default) | week | month | year: the period in which the traces start.
  *     resolution_today         1min (default) | 5min | 15min: the steps in which today starts.
@@ -114,7 +115,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.26";
+const DYNAMIS_VERSION = "0.13.0.33";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -133,12 +134,24 @@ const DYNAMIS_CHART_STYLES = ["auto", "bars", "line"];
  * for each pack, and `compare` has all packs in one chart. A chart of one pack has its number behind its name: `pack_soc-1`.
  */
 const DYNAMIS_TRACE_PARTS = {
-  battery: ["battery_voltage", "battery_current", "power", "battery_soc", "battery_solar", "charge"],
+  battery: [
+    "battery_voltage",
+    "battery_current",
+    "power",
+    "apparent_power",
+    "reactive_power",
+    "power_factor",
+    "frequency",
+    "battery_solar",
+    "battery_soc",
+    "charge",
+  ],
+  mppt: ["mppt_voltage", "mppt_current", "mppt_power", "solar"],
   pack: ["pack_cells", "pack_voltage", "pack_current", "pack_power", "pack_soc", "pack_soh", "pack_dod"],
   compare: [
-    "voltage",
     "cell_1",
     "cell_2",
+    "voltage",
     "current",
     "power_packs",
     "soc",
@@ -148,10 +161,11 @@ const DYNAMIS_TRACE_PARTS = {
     "mos",
     "heating",
   ],
-  mppt: ["solar", "mppt_voltage", "mppt_current", "mppt_power"],
-  heat: ["temperature_packs", "temperature_mppt", "temperature_inverter"],
+  heat: ["temperature_inverter", "temperature_packs", "temperature_mppt"],
 };
 const DYNAMIS_TRACES = Object.values(DYNAMIS_TRACE_PARTS).flat();
+/** The charts that show with `traces: auto`. The battery has a sensor for the reactive power, but gives it no values. */
+const DYNAMIS_TRACES_AUTO = DYNAMIS_TRACES.filter((kind) => kind !== "reactive_power");
 /** The names of the charts that are not `c_` with the name of the chart. */
 const DYNAMIS_TRACE_TITLES = {
   battery_voltage: "c_voltage",
@@ -185,7 +199,7 @@ const DYNAMIS_TRACE_FIELDS = {
 /** The charge in % at which the battery always stops. */
 const DYNAMIS_STOP = 5;
 /** A chart this many pixels outside the screen already loads and draws. */
-const DYNAMIS_NEAR_PX = 500;
+const DYNAMIS_NEAR_PX = 750;
 /** After a choice in the list, the page stays at that place until this long after the last values. */
 const DYNAMIS_SETTLE_MS = 300;
 /** What the user does to scroll, or to choose something else. */
@@ -255,6 +269,18 @@ const DYNAMIS_HOUR_MS = 3600000;
 const DYNAMIS_DAY_MS = 86400000;
 /** The steps of the traces that show power. Longer steps show energy. */
 const DYNAMIS_STEPS_MS = { "1min": 60000, "5min": 300000, "15min": 900000, hour: DYNAMIS_HOUR_MS };
+/**
+ * After zooming in, the traces have shorter steps: in a part of at most this long, steps of that length, both in
+ * milliseconds. Below the last number the zoom stops. The battery is read every five seconds.
+ */
+const DYNAMIS_DETAIL = [
+  [300000, 1000],
+  [1800000, 5000],
+];
+const DYNAMIS_DETAIL_LEAST_MS = 30000;
+/** The newest states come this often, and a question waits this long until the zoom is at rest. */
+const DYNAMIS_DETAIL_MS = 5000;
+const DYNAMIS_DETAIL_WAIT_MS = 150;
 /** The least room in pixels for one bar. With less, the charts show lines. */
 const DYNAMIS_BAR_PX = 2.8;
 /** A drag over the charts that is shorter than this many pixels is a click, as in Home Assistant. */
@@ -306,7 +332,7 @@ const DYNAMIS_DEFAULTS = {
   show_weather: true,
   weather_entity: "weather.buienradar",
   // Traces
-  traces: "all",
+  traces: "auto",
   show_checkboxes: false,
   period: "day",
   resolution_today: "1min",
@@ -1534,11 +1560,11 @@ function dynamisMs(t) {
 }
 
 /**
- * The average of every minute from `from` to `end`, weighted by time, from states of the history (`s` the state and `lu`
- * its time in seconds): `{ start, mean }`. A minute without a known state is left out.
+ * The average of every step of `size` milliseconds from `from` to `end`, weighted by time, from states of the history (`s`
+ * the state and `lu` its time in seconds): `{ start, mean }`. A step without a known state is left out.
  */
-function dynamisMinutes(states, from, end) {
-  const count = Math.ceil((end - from) / DYNAMIS_MINUTE_MS);
+function dynamisAverages(states, from, end, size) {
+  const count = Math.ceil((end - from) / size);
   const sum = new Array(count).fill(0);
   const time = new Array(count).fill(0);
   states.forEach((x, i) => {
@@ -1547,15 +1573,15 @@ function dynamisMinutes(states, from, end) {
     let a = Math.max(from, x.lu * 1000);
     const b = i + 1 < states.length ? Math.min(end, states[i + 1].lu * 1000) : end;
     while (a < b) {
-      const n = Math.floor((a - from) / DYNAMIS_MINUTE_MS);
-      const to = Math.min(b, from + (n + 1) * DYNAMIS_MINUTE_MS);
+      const n = Math.floor((a - from) / size);
+      const to = Math.min(b, from + (n + 1) * size);
       sum[n] += value * (to - a);
       time[n] += to - a;
       a = to;
     }
   });
   return sum
-    .map((v, n) => ({ start: from + n * DYNAMIS_MINUTE_MS, mean: time[n] ? v / time[n] : null }))
+    .map((v, n) => ({ start: from + n * size, mean: time[n] ? v / time[n] : null }))
     .filter((r) => r.mean !== null);
 }
 
@@ -1893,6 +1919,7 @@ const DYNAMIS_I18N_EN = {
   about_temperatures: "battery, MOS, and heating",
   about_each_input: "of each input",
   about_inverter: "transformer",
+  about_of_inverter: "of the inverter",
   about_peak: "highest of each step",
   about_solar: "all inputs",
   about_inputs: "per input",
@@ -1918,6 +1945,10 @@ const DYNAMIS_I18N_EN = {
   charged: "Charged",
   discharged: "Discharged",
   c_charge: "Energy",
+  c_apparent_power: "Apparent power",
+  c_frequency: "Frequency",
+  c_power_factor: "Power factor",
+  c_reactive_power: "Reactive power",
   charge: "Charge",
   tr_none: "No data for this period.",
   tr_failed: "The history could not be read. The card tries again.",
@@ -2491,6 +2522,7 @@ const DYNAMIS_I18N_NL = {
   about_temperatures: "accu, MOS en verwarming",
   about_each_input: "van elke ingang",
   about_inverter: "transformator",
+  about_of_inverter: "van de omvormer",
   about_peak: "hoogste van elke stap",
   about_solar: "alle ingangen",
   about_inputs: "per ingang",
@@ -2516,6 +2548,10 @@ const DYNAMIS_I18N_NL = {
   charged: "Geladen",
   discharged: "Ontladen",
   c_charge: "Energie",
+  c_apparent_power: "Schijnbaar vermogen",
+  c_frequency: "Frequentie",
+  c_power_factor: "Arbeidsfactor",
+  c_reactive_power: "Blindvermogen",
   charge: "Lading",
   tr_none: "Geen gegevens voor deze periode.",
   tr_failed: "De geschiedenis kan niet worden gelezen. De kaart probeert het opnieuw.",
@@ -3487,7 +3523,7 @@ svg.c:not(.on) :is(.cur,.lit,.ds),svg.c.bars .cur,svg.c:not(.bars) .lit{display:
 svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
 .nil{fill:var(--label2)}.sel{fill:var(--accent);opacity:.18}
 /* The zoom bar, shaped like the one of Home Assistant. It stays in view while the charts scroll. */
-.zb{direction:ltr;position:sticky;bottom:8px;z-index:3;display:flex;align-items:center;gap:8px;margin-top:12px;
+.zb{direction:ltr;position:sticky;bottom:23px;z-index:3;display:flex;align-items:center;gap:8px;margin-top:12px;
   padding:6px 12px 6px 6px;border-radius:16px;background:var(--surface);
   box-shadow:0 0 0 var(--hair) var(--sep),0 6px 20px rgba(0,0,0,.28)}
 .zb.off{position:absolute;bottom:0;inset-inline:0;clip-path:inset(50%);pointer-events:none}
@@ -3753,6 +3789,9 @@ class DynamisCard extends HTMLElement {
     this._cal = null;
     this._zoom = null;
     this._zoomRaf = 0;
+    // The short steps after zooming in, the period with them in it, and the last question for them.
+    this._detail = this._detailMade = this._detailTimer = null;
+    this._detailAsked = "";
     // The chosen step of the traces, and whether it stays; the fingers on the charts.
     this._at = this._pin = null;
     this._touch = new Map();
@@ -3830,10 +3869,10 @@ class DynamisCard extends HTMLElement {
     oneOf("weather_effects_real_size", DYNAMIS_MOTION);
     const { traces } = config;
     if (
-      ![undefined, "all"].includes(traces) &&
+      ![undefined, "auto", "all"].includes(traces) &&
       !(Array.isArray(traces) && traces.every((t) => DYNAMIS_TRACES.includes(t)))
     )
-      throw new Error(`traces must be all, or a list of: ${DYNAMIS_TRACES.join(", ")}`);
+      throw new Error(`traces must be auto, all, or a list of: ${DYNAMIS_TRACES.join(", ")}`);
     const days = config.holiday_days;
     if (
       ![undefined, "auto"].includes(days) &&
@@ -3873,6 +3912,7 @@ class DynamisCard extends HTMLElement {
     )
       this._ui = {};
     this._trace = null;
+    this._dropDetail();
     this._now24 = null;
     this._askedToday = "";
     this._good = {};
@@ -3956,6 +3996,7 @@ class DynamisCard extends HTMLElement {
     if (this._raf) cancelAnimationFrame(this._raf);
     if (this._zoomRaf) cancelAnimationFrame(this._zoomRaf);
     this._raf = this._zoomRaf = 0;
+    this._dropDetail();
     this._closeCalendar();
   }
 
@@ -4178,6 +4219,11 @@ class DynamisCardFormat {
 
   _time(date) {
     return this._date("time", date, { hour: "2-digit", minute: "2-digit" });
+  }
+
+  /** The time with its seconds. */
+  _seconds(date) {
+    return this._date("seconds", date, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   }
 
   /** The time of a moment; with the weekday when it is not today. */
@@ -9472,6 +9518,10 @@ class DynamisCardHistory {
       battery_soc: () => ["backup_reserve_soc", "battery_soc_high_precision", "battery_soc_total"],
       battery_solar: () => ["pv_output", total("solar")],
       charge: () => [total("charged"), total("discharged")],
+      apparent_power: () => ["inverter_apparant_power"],
+      frequency: () => ["inverter_frequency"],
+      power_factor: () => ["inverter_power_factor"],
+      reactive_power: () => ["inverter_reactive_power"],
       pack_cells: cells,
       pack_voltage: () => one("voltage"),
       pack_current: () => one("current"),
@@ -9675,47 +9725,59 @@ class DynamisCardHistory {
       before.length === names.length
         ? Math.max(starts[0], (Math.floor(Math.min(...before) / DYNAMIS_MINUTE_MS) - 1) * DYNAMIS_MINUTE_MS)
         : starts[0];
+    return this._states(names, from, end, DYNAMIS_MINUTE_MS).then((result) => {
+      const rows = { until: end };
+      for (const name of names) {
+        const id = this._id(name);
+        const old = from > starts[0] ? known.rows[name].filter((r) => r.start < from) : [];
+        rows[id] = old.concat(result[id]);
+      }
+      return rows;
+    });
+  }
+
+  /** The average of every step of `size` milliseconds from the states of some sensors, by entity ID. */
+  _states(names, from, end, size) {
     if (!this._hass || typeof this._hass.callWS !== "function") return Promise.reject(new Error("No history"));
+    const ids = names.map((n) => this._id(n));
     return this._hass
       .callWS({
         type: "history/history_during_period",
         start_time: new Date(from).toISOString(),
         end_time: new Date(end).toISOString(),
-        entity_ids: names.map((n) => this._id(n)),
+        entity_ids: ids,
         minimal_response: true,
         no_attributes: true,
         significant_changes_only: false,
       })
-      .then((result) => {
-        const rows = { until: end };
-        for (const name of names) {
-          const id = this._id(name);
-          const old = from > starts[0] ? known.rows[name].filter((r) => r.start < from) : [];
-          rows[id] = old.concat(dynamisMinutes((result && result[id]) || [], from, end));
-        }
-        return rows;
-      });
+      .then((result) =>
+        Object.fromEntries(ids.map((id) => [id, dynamisAverages((result && result[id]) || [], from, end, size)])),
+      );
   }
 
-  /** Puts the statistics in one list per series, with one place for every step: the average, or the sum of energy. */
-  _traceData(span, res, packs, rows) {
-    const starts = this._starts(span, res);
+  /**
+   * Puts the statistics in one list per series, with one place for every step: the average, or the sum of energy.
+   * `detail` has the short steps for the part that shows, see `_askDetail`.
+   */
+  _traceData(span, res, packs, rows, detail) {
+    const own = this._starts(span, res);
+    const starts = detail ? this._detailStarts(own, detail) : own;
     const count = starts.length - 1;
     const energy = !DYNAMIS_STEPS_MS[res];
     const s = {};
     /** One list from a sensor. `pick` takes the value of a row, and `join` puts the rows of a step together. */
-    const list = (sensor, pick, join) => {
-      const out = new Array(count).fill(null);
-      const n = new Array(count).fill(0);
+    const list = (sensor, pick, join, shared) => {
+      const out = new Array(own.length - 1).fill(null);
+      const n = new Array(own.length - 1).fill(0);
       for (const row of rows[sensor] || []) {
         const t = dynamisMs(row.start);
         const v = pick(row);
-        if (t < starts[0] || t >= starts[count] || !Number.isFinite(v)) continue;
-        const i = this._stepOf(starts, t);
+        if (t < own[0] || t >= own[own.length - 1] || !Number.isFinite(v)) continue;
+        const i = this._stepOf(own, t);
         n[i] += 1;
         out[i] = out[i] === null ? v : join(out[i], v, n[i]);
       }
-      return out;
+      return detail ? this._spread(out, own, starts, detail, sensor, shared) : out;
     };
     const mean = (sensor) =>
       list(
@@ -9750,6 +9812,7 @@ class DynamisCardHistory {
         sensor,
         (r) => Math.max(0, r.change) * factor,
         (a, v) => a + v,
+        true,
       );
       // `solar` is the power, so the energy has a name of its own.
       s[name === "solar" ? "solar_kwh" : name] = change;
@@ -9774,6 +9837,13 @@ class DynamisCardHistory {
     for (const n of [1, 2, 3, 4])
       for (const field of ["voltage", "current", "temperature"]) s[`mppt_${field}_${n}`] = mean(`mppt_${n}_${field}`);
     s.inverter = mean("transformer_temperature");
+    s.apparent_power = mean("inverter_apparant_power");
+    s.reactive_power = mean("inverter_reactive_power");
+    s.frequency = mean("inverter_frequency");
+    // The battery reports 1 for 100%, see `_factor`.
+    const factor = mean("inverter_power_factor");
+    const ratio = factor.every((v) => Math.abs(v) <= 1);
+    s.power_factor = factor.map((v) => (v === null || !ratio ? v : v * 100));
     // The battery always reports a depth of discharge of 0%, so it follows from the charge.
     for (const i of packs) s[`dod_${i}`] = s[`soc_${i}`].map((v) => (v === null ? null : 100 - v));
     // The solar inputs that gave power in this period. The average of a whole day is low, also with some sun.
@@ -9834,6 +9904,151 @@ class DynamisCardHistory {
   }
 }
 
+// --- src/card/detail.js ---
+
+// The traces down to the seconds: after zooming in far, the part that shows gets short steps from the states of the
+// history. The rest of the period keeps its own steps. Mixed into DynamisCard (see card/assemble.js).
+
+class DynamisCardDetail {
+  /** Whether the history of Home Assistant still has every state of a period: up to two weeks, and not too long ago. */
+  _hasDetail(d) {
+    return !d.energy && d.span.days <= 14 && !this._onlyHours(d.span);
+  }
+
+  /** The part that shows, in milliseconds, as `[start, end]`. */
+  _window({ span: { t0, t1 } }) {
+    const z = this._zoom || { a: 0, b: 1 };
+    return [t0 + z.a * (t1 - t0), t0 + z.b * (t1 - t0)];
+  }
+
+  /** The size of the short steps for the part that shows, in milliseconds, or 0 when the steps of the period fit. */
+  _detailSize(d) {
+    if (!this._zoom || !this._hasDetail(d)) return 0;
+    const [v0, v1] = this._window(d);
+    const level = DYNAMIS_DETAIL.find(([most]) => v1 - v0 <= most + 1);
+    if (level) return level[1];
+    // Less than six steps of the period would show too little.
+    return v1 - v0 < 6 * DYNAMIS_STEPS_MS[d.res] ? DYNAMIS_MINUTE_MS : 0;
+  }
+
+  /** The period with the short steps in it, or the period itself while there are none. */
+  _detailed(d) {
+    const detail = this._detail;
+    const past = this._past.get(d.key);
+    if (!detail || !past || detail.key !== d.key) return d;
+    const made = this._detailMade;
+    if (made && made.of === d && made.detail === detail) return made.data;
+    const data = {
+      ...this._traceData(d.span, d.res, d.packs, past.rows, detail),
+      key: d.key,
+      loaded: d.loaded,
+      detail: detail.size,
+    };
+    this._detailMade = { of: d, detail, data };
+    return data;
+  }
+
+  /** The steps of the period with the short steps of `detail` in place of its own. */
+  _detailStarts(starts, { from, to, size }) {
+    const own = [];
+    for (let t = from; t < to; t += size) own.push(t);
+    return [...starts.filter((t) => t < from), ...own, to, ...starts.filter((t) => t > to)];
+  }
+
+  /**
+   * Spreads a list of the period over the steps with `detail`. A short step has the value of its own states. Without
+   * them it has the value of the step around it, or with `shared` its part of that step, for energy.
+   */
+  _spread(list, old, starts, { from, to, size, rows }, name, shared) {
+    const own = !shared && rows[name];
+    const now = Date.now();
+    return starts.slice(0, -1).map((t, n) => {
+      if (own && t >= from && t < to) return own[Math.round((t - from) / size)] ?? null;
+      const i = this._stepOf(old, (t + starts[n + 1]) / 2);
+      if (list[i] === null || t >= now) return null;
+      return shared ? (list[i] * (starts[n + 1] - t)) / (old[i + 1] - old[i]) : list[i];
+    });
+  }
+
+  /**
+   * Asks for the states of the part that shows, with the same room on both sides, for the charts near the screen. It waits
+   * until the zoom is at rest. While the present moment shows, the newest states follow every few seconds.
+   */
+  _askDetail(d) {
+    clearTimeout(this._detailTimer);
+    const size = d.key ? this._detailSize(d) : 0;
+    if (!size) {
+      this._detail = this._detailMade = null;
+      this._detailAsked = "";
+      return;
+    }
+    const { t0, t1 } = d.span;
+    const [v0, v1] = this._window(d);
+    const names = [
+      ...new Set(
+        this._shown()
+          .filter((id) => this._near.has(id) && d.loaded.has(id))
+          .flatMap((id) => this._chartSensors(id, d.packs)),
+      ),
+    ];
+    const old = this._detail;
+    const same = old && old.key === d.key && old.size === size && old.from <= v0 && old.to >= v1 ? old : null;
+    const fresh = names.filter((name) => !same || same.rows[name] === undefined);
+    const now = Date.now();
+    const late = !!same && same.until < same.to && now - same.until >= Math.max(DYNAMIS_DETAIL_MS, size);
+    if ((!fresh.length && !late) || now < this._pause) return;
+    const room = v1 - v0;
+    const from = same ? same.from : Math.max(t0, t0 + Math.floor((v0 - room - t0) / size) * size);
+    const to = same ? same.to : Math.min(t1, t0 + Math.ceil((v1 + room - t0) / size) * size);
+    const asked = [d.key, size, from, to, late ? "late" : "", ...fresh].join("|");
+    if (this._detailAsked === asked) return;
+    const read = () => this._readDetail({ key: d.key, size, from, to }, same, fresh, late, asked);
+    this._detailTimer = setTimeout(read, same ? 0 : DYNAMIS_DETAIL_WAIT_MS);
+  }
+
+  _readDetail(part, same, fresh, late, asked) {
+    this._detailAsked = asked;
+    const { from, to, size } = part;
+    const end = Math.min(Date.now(), to);
+    const old = late ? Object.keys(same.rows) : [];
+    // The last step was not over, so it is read again.
+    const since = late ? from + Math.floor((same.until - from) / size) * size : from;
+    const read = (names, start) =>
+      names.length && end > start ? this._states(names, start, end, size) : Promise.resolve({});
+    Promise.all([read(old, since), read(fresh, from)])
+      .then(([tail, all]) => {
+        if (this._detailAsked !== asked) return;
+        this._detailAsked = "";
+        const rows = same ? { ...same.rows } : {};
+        const put = (name, answer, list) => {
+          const states = answer[this._id(name)];
+          // Without an answer the steps of the period stay. Null says that it was asked.
+          if (!states || !states.length) return rows[name] === undefined ? (rows[name] = null) : undefined;
+          for (const row of states) list[Math.round((row.start - from) / size)] = row.mean;
+          rows[name] = list;
+          return undefined;
+        };
+        old.forEach((name) => put(name, tail, rows[name] ? [...rows[name]] : []));
+        fresh.forEach((name) => put(name, all, []));
+        this._detail = { ...part, rows, until: late || !same ? end : same.until };
+        this._update();
+      })
+      .catch(() => {
+        if (this._detailAsked !== asked) return;
+        this._detailAsked = "";
+        this._pause = Date.now() + DYNAMIS_MINUTE_MS / 2;
+      });
+  }
+
+  /** Lets go of the short steps, for another period or when the card goes away. */
+  _dropDetail() {
+    clearTimeout(this._detailTimer);
+    this._detailTimer = null;
+    this._detail = this._detailMade = null;
+    this._detailAsked = "";
+  }
+}
+
 // --- src/card/charts.js ---
 
 // The charts of the traces: which ones show, and what each of them draws, as bars or as lines. Mixed into DynamisCard (see
@@ -9844,7 +10059,8 @@ class DynamisCardCharts {
   _chartOn(id) {
     const { traces } = this._config;
     const [kind] = id.split("-");
-    return (this._ui.charts || {})[kind] ?? (!Array.isArray(traces) || traces.includes(kind));
+    const list = Array.isArray(traces) ? traces : traces === "all" ? DYNAMIS_TRACES : DYNAMIS_TRACES_AUTO;
+    return (this._ui.charts || {})[kind] ?? list.includes(kind);
   }
 
   /** Whether the list of the charts has checkboxes. */
@@ -9858,9 +10074,9 @@ class DynamisCardCharts {
     const { battery, pack, compare, mppt, heat } = DYNAMIS_TRACE_PARTS;
     const parts = [
       { id: "battery", name: this._t("part_battery"), charts: battery },
+      { id: "mppt", name: "MPPT", charts: mppt },
       ...packs.map((i) => ({ id: `pack-${i}`, name: this._packTitle(i), charts: pack.map((kind) => `${kind}-${i}`) })),
       ...(packs.length > 1 ? [{ id: "compare", name: this._t("part_compare"), charts: compare }] : []),
-      { id: "mppt", name: "MPPT", charts: mppt },
       {
         id: "heat",
         name: this._t("c_temperatures"),
@@ -9917,6 +10133,10 @@ class DynamisCardCharts {
       battery_soc: () => this._levelChart(d, "soc", "all"),
       battery_solar: () => this._solarChart(d, style, true),
       charge: () => this._chargeChart(d, style),
+      apparent_power: () => this._inverterChart(d.s.apparent_power, { unit: "VA", dec: 0, min: [0, 100] }),
+      frequency: () => this._inverterChart(d.s.frequency, { unit: "Hz", dec: 2, span: 0.1 }),
+      power_factor: () => this._inverterChart(d.s.power_factor, { unit: "%", dec: 0, min: [0, 100] }),
+      reactive_power: () => this._inverterChart(d.s.reactive_power, { unit: "var", dec: 0, min: [0, 100] }),
       pack_cells: () => this._cellsChart(d, i),
       pack_voltage: () => this._oneLine(d.s[`voltage_${i}`], { ...volt, span: 0.02, about: "temperature", i }),
       pack_current: () => this._flowChart(d, style, "amps", { unit: "A", dec: 1, about: "temperature", i }),
@@ -10000,6 +10220,11 @@ class DynamisCardCharts {
   _oneLine(v, { i, odd, c = "label", ...rest }) {
     const name = i === undefined ? this._t("total") : this._packTitle(i);
     return this._linesChart([{ v, c, name, odd: odd && [odd, i] }], rest);
+  }
+
+  /** One value of the inverter. */
+  _inverterChart(v, options) {
+    return this._linesChart([{ v, c: "label", name: this._t("inverter") }], { ...options, about: "of_inverter" });
   }
 
   /** Both cells of a pack. */
@@ -10656,10 +10881,14 @@ class DynamisCardTraces {
     return this._ticks(lo, hi, most, chart.dec);
   }
 
-  /** The time under the axis: the hour, with the minutes and AM or PM as the options say. */
-  _axisTime(t, minutes) {
+  /** The time under the axis: the hour, with the minutes and AM or PM as the options say, or also with the seconds. */
+  _axisTime(t, minutes, seconds) {
     const { axis_am_pm: half, axis_minutes: always } = this._config;
     const long = minutes || always;
+    if (seconds) {
+      const all = this._seconds(new Date(t));
+      return half && this._hour12() !== false ? all : /\d+(\D\d+)+/.exec(all)?.[0] || all;
+    }
     const text = long ? this._time(new Date(t)) : this._date("hour", new Date(t), { hour: "2-digit" });
     // "2 PM" without AM or PM; a language can write a word such as "uur" or "Uhr" next to the hour.
     if (half && this._hour12() !== false) return text;
@@ -10727,13 +10956,15 @@ class DynamisCardTraces {
     const long = d.span.days > 1;
     const day = (t) => this._weekday(this._ymd(new Date(t)));
     const room = long ? wide(day(v0)) : 0;
-    const fits = (list, minutes) =>
+    const fits = (list, minutes, seconds) =>
       list.find((h) => {
-        const need = wide(this._axisTime(t0 + 22 * DYNAMIS_HOUR_MS, minutes));
+        const need = wide(this._axisTime(t0 + 22 * DYNAMIS_HOUR_MS, minutes, seconds));
         return h * DYNAMIS_HOUR_MS * px >= Math.max(need, room);
       });
     const zoomed = v1 - v0 <= 12 * DYNAMIS_HOUR_MS;
-    const part = zoomed && fits([1 / 60, 1 / 30, 1 / 12, 1 / 6, 1 / 4, 1 / 2], true);
+    const second = 1 / 3600;
+    const short = this._hasDetail(d) && zoomed && fits([5 * second, 10 * second, 15 * second, 30 * second], true, true);
+    const part = short || (zoomed && fits([1 / 60, 1 / 30, 1 / 12, 1 / 6, 1 / 4, 1 / 2], true));
     const hours = part || fits(zoomed ? [1, 2, 3, 4, 6, 12] : [2, 3, 4, 6, 12], false) || 24;
     // Every hour has a line, also without a name.
     const step = Math.min(1, hours) * DYNAMIS_HOUR_MS;
@@ -10743,7 +10974,8 @@ class DynamisCardTraces {
       const p = this._ymd(new Date(t));
       // The end of a day is 24:00, and not the 0:00 of the next day.
       const end = !long && t === d.starts[d.count] && this._hour12() !== true;
-      const name = long && t === this._midnight(p) ? day(t) : end ? this._axisTime24() : this._axisTime(t, !!part);
+      const name =
+        long && t === this._midnight(p) ? day(t) : end ? this._axisTime24() : this._axisTime(t, !!part, !!short);
       marks.push({ t, text: n % every ? "" : name });
     }
     return marks;
@@ -10796,26 +11028,34 @@ class DynamisCardTraces {
     const plot = this._el.main.querySelector("#plot");
     if (!plot) return;
     if (this._look()) this._loadTraces();
-    const d = this._trace || this._emptyTrace();
+    const d = this._trace ? this._detailed(this._trace) : this._emptyTrace();
     const prev = this._drawn;
     if (prev && prev.key !== d.key) {
       // Another period starts without zoom and without a chosen moment; other steps keep the zoom.
       if (prev.span.t0 !== d.span.t0 || prev.span.t1 !== d.span.t1) this._zoom = null;
       this._pin = this._at = null;
+    } else if (prev && this._at !== null && (prev.detail || d.detail)) {
+      // The chosen moment stays when the steps around it get longer or shorter.
+      const i = Math.min(d.last, this._stepOf(d.starts, (prev.starts[this._at] + prev.starts[this._at + 1]) / 2));
+      this._at = i < 0 ? null : i;
+      if (this._pin !== null) this._pin = this._at;
     }
     this._drawn = d;
+    this._askDetail(d);
     const cfg = this._config;
     const k = this._k;
     const first = plot.querySelector(".cv");
     const W = Math.max(200, (first && first.clientWidth) || Math.floor(this._room - 32 * k));
-    const H = Math.round((this._el.root.dataset.mode === "compact" ? 138 : 168) * k);
+    const H = Math.round((this._el.root.dataset.mode === "compact" ? 207 : 252) * k);
     // The values of the axis have their own room, the same in all charts, so one moment is at one place in all of them.
     const ml = Math.ceil(52 * k);
     const pw = W - ml - Math.ceil(10 * k);
     const scale = this._timeScale(d, ml, pw);
     const { v0, v1 } = scale;
     // Bars that would be too thin become a line. After zooming in there can be room for them.
-    const pitch = (pw * (d.starts[d.count] - d.starts[0])) / d.count / (v1 - v0);
+    const mid = this._stepOf(d.starts, (v0 + v1) / 2);
+    const length = d.detail ? d.starts[mid + 1] - d.starts[mid] : (d.starts[d.count] - d.starts[0]) / d.count;
+    const pitch = (pw * length) / (v1 - v0);
     const style = this._style(d.energy) === "bars" && pitch >= DYNAMIS_BAR_PX ? "bars" : "line";
     plot.dataset.style = style;
     const time = Date.now();
@@ -10926,7 +11166,9 @@ class DynamisCardTraces {
     if (d.res === "day") return day(p);
     if (d.res === "month") return this._dayText("my", { month: "long", year: "numeric" }, p);
     if (d.res === "week") return this._dayText("range", { month: "short", day: "numeric" }, p, this._addDays(p, 6));
-    const time = `${this._time(from)} – ${this._time(to)}`;
+    const size = d.starts[i + 1] - d.starts[i];
+    const clock = size < DYNAMIS_MINUTE_MS ? (t) => this._seconds(t) : (t) => this._time(t);
+    const time = size <= 1000 ? clock(from) : `${clock(from)} – ${clock(to)}`;
     return d.span.days === 1 ? time : `${day(p)}, ${time}`;
   }
 
@@ -10941,7 +11183,7 @@ class DynamisCardTraces {
       d.span.days <= 14
         ? this._dayText("wd", { weekday: "short" }, p)
         : `${this._dayText("md", { month: "short", day: "numeric" }, p)},`;
-    return `${day} ${this._time(from)}`;
+    return `${day} ${d.starts[i + 1] - d.starts[i] < DYNAMIS_MINUTE_MS ? this._seconds(from) : this._time(from)}`;
   }
 
   /** The series that get a dot at the chosen moment. */
@@ -10996,6 +11238,8 @@ class DynamisCardTraces {
     main.querySelectorAll(".tc").forEach((tile) => {
       const c = this._series[tile.dataset.tile];
       const svg = tile.querySelector("svg.c");
+      // A chart far from the screen only loses its old mark.
+      if (svg && !c) svg.classList.remove("on");
       if (!c || !svg) return;
       // On a narrow card the buttons scroll away, so there the time takes the place of the words about the chart.
       tile.querySelector(".wh").textContent = chosen && i >= 0 ? this._stepShort(i) : "";
@@ -11054,9 +11298,12 @@ class DynamisCardTraces {
 // of Home Assistant: `ha-chart-zoom-slider`. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardZoom {
-  /** The smallest part of the period that can show: six steps. */
+  /** The smallest part of the period that can show: six steps, or some seconds when the history still has every state. */
   _minZoom() {
-    return Math.min(1, 6 / Math.max(1, this._drawn ? this._drawn.count : 1));
+    const d = this._drawn;
+    if (!d) return 1;
+    if (this._hasDetail(d)) return DYNAMIS_DETAIL_LEAST_MS / (d.span.t1 - d.span.t0);
+    return Math.min(1, 6 / Math.max(1, d.count));
   }
 
   /** Sets the window from its start and its width, both as a part of the period. The full width ends the zoom. */
@@ -11237,6 +11484,11 @@ class DynamisCardZoom {
 // card/assemble.js).
 
 class DynamisCardGestures {
+  /** The charts below the pointer. A button between them, such as one that hides a pack, is not a part of them. */
+  _plotOf(e) {
+    return e.target.closest("button") ? null : e.target.closest(".plot");
+  }
+
   /** The place of the pointer in the charts, from 0 to 1. */
   _fraction(clientX) {
     const svg = this._el.main.querySelector("svg.c");
@@ -11256,7 +11508,7 @@ class DynamisCardGestures {
 
   _onDown(e) {
     if (this._barDown(e)) return;
-    const plot = e.target.closest(".plot");
+    const plot = this._plotOf(e);
     if (!plot || !this._geo || (e.pointerType === "mouse" && (e.button !== 0 || e.ctrlKey))) return;
     try {
       plot.setPointerCapture(e.pointerId);
@@ -11400,7 +11652,7 @@ class DynamisCardGestures {
 
   _onDouble(e) {
     // Touch has its own double tap, because not every browser sends this event.
-    if (!this._geo || !e.target.closest(".plot") || this._coarse()) return;
+    if (!this._geo || !this._plotOf(e) || this._coarse()) return;
     this._choose(null);
     this._zoomToggle(e.clientX);
   }
@@ -11571,6 +11823,7 @@ dynamisMix(
   DynamisCardPeriod,
   DynamisCardCalendar,
   DynamisCardHistory,
+  DynamisCardDetail,
   DynamisCardCharts,
   DynamisCardMarks,
   DynamisCardTraces,
@@ -11675,7 +11928,8 @@ const DYNAMIS_ED_EN = {
     show_stats: "The three tiles at the bottom of the Dashboard.",
     show_energy_chart: "The bars above the totals of today.",
     show_panel_angle: "The best angle of the panels in each season.",
-    traces: "The charts that show. A chart of a pack counts for the main battery and all packs.",
+    traces:
+      "The charts that show. A chart of a pack counts for the main battery and all packs. The reactive power is off, because the battery gives it no values.",
     show_checkboxes:
       "A checkbox for each chart in the list next to the charts. It counts for as long as the page is open.",
     period: "The period in which the traces start.",
@@ -11815,6 +12069,10 @@ const DYNAMIS_ED_EN = {
     battery_solar: "Solar",
     power: "Power",
     charge: "Energy",
+    apparent_power: "Apparent power",
+    frequency: "Frequency",
+    power_factor: "Power factor",
+    reactive_power: "Reactive power",
     pack_cells: "Cell voltage",
     pack_voltage: "Voltage",
     pack_current: "Current",
@@ -11994,7 +12252,8 @@ const DYNAMIS_ED_NL = {
     show_stats: "De drie tegels onderaan het dashboard.",
     show_energy_chart: "De balken boven de totalen van vandaag.",
     show_panel_angle: "De beste hoek van de panelen per seizoen.",
-    traces: "De grafieken die je ziet. Een grafiek van een pack geldt voor de hoofdaccu en alle packs.",
+    traces:
+      "De grafieken die je ziet. Een grafiek van een pack geldt voor de hoofdaccu en alle packs. Het blindvermogen staat uit, omdat de accu daarvoor geen waarden geeft.",
     show_checkboxes: "Een vinkje voor elke grafiek in de lijst naast de grafieken. Het geldt zolang de pagina open is.",
     period: "De periode waarin het verloop start.",
     resolution_today: "Stappen van 1 minuut zijn een lijn, tot je inzoomt.",
@@ -12133,6 +12392,10 @@ const DYNAMIS_ED_NL = {
     battery_solar: "Zon",
     power: "Vermogen",
     charge: "Energie",
+    apparent_power: "Schijnbaar vermogen",
+    frequency: "Frequentie",
+    power_factor: "Arbeidsfactor",
+    reactive_power: "Blindvermogen",
     pack_cells: "Celspanning",
     pack_voltage: "Spanning",
     pack_current: "Stroom",
@@ -13038,15 +13301,15 @@ class DynamisCardEditorSync {
     this._render();
   }
 
-  /** The names that are on without a list in the config: all charts, and the holidays of the country. */
+  /** The names that are on without a list in the config: the charts with values, and the holidays of the country. */
   _ownList(key) {
-    return key === "traces" ? DYNAMIS_TRACES : dynamisOwnHolidays(this._hass);
+    return key === "traces" ? DYNAMIS_TRACES_AUTO : dynamisOwnHolidays(this._hass);
   }
 
   /** The names that are on in a list. */
   _list(key) {
     const v = this._val(key);
-    return Array.isArray(v) ? v : this._ownList(key);
+    return Array.isArray(v) ? v : v === "all" ? DYNAMIS_ROWS[key].o : this._ownList(key);
   }
 
   /** Turns one name of a list on or off. */

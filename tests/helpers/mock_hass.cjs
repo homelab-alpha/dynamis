@@ -208,6 +208,10 @@ async function installMock(
         if (name.startsWith("battery_soc")) return soc;
         if (name === "backup_reserve_soc") return 10;
         if (name === "solar_panels_performance") return sun * (window.sunPart ?? 60);
+        if (name === "inverter_frequency") return 50 + 0.02 * Math.sin(h);
+        if (name === "inverter_power_factor") return night ? 0.98 : 1;
+        if (name === "inverter_apparant_power") return night * 0.94 + 5;
+        if (name === "inverter_reactive_power") return night * 0.2;
         if (name === "ac_input") return sun * 20;
         if (name === "ac_output") return night * 0.92 + 5;
         if (name.endsWith("_voltage") && !name.includes("cell")) return 6.4 + soc / 200 + i * 0.01;
@@ -225,7 +229,7 @@ async function installMock(
         if (name.includes("cell")) return 3.2 + soc / 700 + (name.includes("cell_2") ? 0.004 : 0) + i * 0.003;
         return 17 - i * 2 + sun * 6 + (night ? 3 : 0);
       };
-      // The history has a state every 30 seconds, with the value of the statistics of that time.
+      // The history has a state every 30 seconds, or every `statesEvery` ms, with the value of the statistics of that time.
       window.historyAsks = [];
       const states30 = (msg) => {
         window.historyAsks.push(msg);
@@ -233,7 +237,7 @@ async function installMock(
         for (const id of msg.entity_ids) {
           const list = [];
           const end = Math.min(Date.parse(msg.end_time), Date.now());
-          for (let t = Date.parse(msg.start_time); t < end; t += 30000) {
+          for (let t = Date.parse(msg.start_time); t < end; t += window.statesEvery || 30000) {
             list.push({ s: String(value(id.slice(prefix.length), t, 0)), lu: t / 1000 });
           }
           if (all[id]) out[id] = list;

@@ -33,6 +33,9 @@ class DynamisCard extends HTMLElement {
     this._cal = null;
     this._zoom = null;
     this._zoomRaf = 0;
+    // The short steps after zooming in, the period with them in it, and the last question for them.
+    this._detail = this._detailMade = this._detailTimer = null;
+    this._detailAsked = "";
     // The chosen step of the traces, and whether it stays; the fingers on the charts.
     this._at = this._pin = null;
     this._touch = new Map();
@@ -110,10 +113,10 @@ class DynamisCard extends HTMLElement {
     oneOf("weather_effects_real_size", DYNAMIS_MOTION);
     const { traces } = config;
     if (
-      ![undefined, "all"].includes(traces) &&
+      ![undefined, "auto", "all"].includes(traces) &&
       !(Array.isArray(traces) && traces.every((t) => DYNAMIS_TRACES.includes(t)))
     )
-      throw new Error(`traces must be all, or a list of: ${DYNAMIS_TRACES.join(", ")}`);
+      throw new Error(`traces must be auto, all, or a list of: ${DYNAMIS_TRACES.join(", ")}`);
     const days = config.holiday_days;
     if (
       ![undefined, "auto"].includes(days) &&
@@ -153,6 +156,7 @@ class DynamisCard extends HTMLElement {
     )
       this._ui = {};
     this._trace = null;
+    this._dropDetail();
     this._now24 = null;
     this._askedToday = "";
     this._good = {};
@@ -236,6 +240,7 @@ class DynamisCard extends HTMLElement {
     if (this._raf) cancelAnimationFrame(this._raf);
     if (this._zoomRaf) cancelAnimationFrame(this._zoomRaf);
     this._raf = this._zoomRaf = 0;
+    this._dropDetail();
     this._closeCalendar();
   }
 

@@ -88,11 +88,11 @@ function dynamisMs(t) {
 }
 
 /**
- * The average of every minute from `from` to `end`, weighted by time, from states of the history (`s` the state and `lu`
- * its time in seconds): `{ start, mean }`. A minute without a known state is left out.
+ * The average of every step of `size` milliseconds from `from` to `end`, weighted by time, from states of the history (`s`
+ * the state and `lu` its time in seconds): `{ start, mean }`. A step without a known state is left out.
  */
-function dynamisMinutes(states, from, end) {
-  const count = Math.ceil((end - from) / DYNAMIS_MINUTE_MS);
+function dynamisAverages(states, from, end, size) {
+  const count = Math.ceil((end - from) / size);
   const sum = new Array(count).fill(0);
   const time = new Array(count).fill(0);
   states.forEach((x, i) => {
@@ -101,15 +101,15 @@ function dynamisMinutes(states, from, end) {
     let a = Math.max(from, x.lu * 1000);
     const b = i + 1 < states.length ? Math.min(end, states[i + 1].lu * 1000) : end;
     while (a < b) {
-      const n = Math.floor((a - from) / DYNAMIS_MINUTE_MS);
-      const to = Math.min(b, from + (n + 1) * DYNAMIS_MINUTE_MS);
+      const n = Math.floor((a - from) / size);
+      const to = Math.min(b, from + (n + 1) * size);
       sum[n] += value * (to - a);
       time[n] += to - a;
       a = to;
     }
   });
   return sum
-    .map((v, n) => ({ start: from + n * DYNAMIS_MINUTE_MS, mean: time[n] ? v / time[n] : null }))
+    .map((v, n) => ({ start: from + n * size, mean: time[n] ? v / time[n] : null }))
     .filter((r) => r.mean !== null);
 }
 

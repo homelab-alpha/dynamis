@@ -72,7 +72,7 @@ file does.
 | The real weather, in every view                       | `card/weather.js`                                                         |
 | **Traces:** the page, the list, and scrolling         | `card/traces.js`                                                          |
 | **Traces:** the charts, and how they are drawn        | `card/charts.js` and `card/marks.js`                                      |
-| **Traces:** the past from Home Assistant              | `card/history.js`                                                         |
+| **Traces:** the past from Home Assistant              | `card/history.js`, and after zooming in `card/detail.js`                  |
 | **Traces:** periods, the calendar, and zoom           | `card/period.js`, `card/calendar.js`, and `card/zoom.js`                  |
 | The views Data, API, and Help                         | `card/tables.js`, `card/reference.js`, and `card/help.js`                 |
 | The buttons, clicks, keys, and touch                  | `card/controls.js`, `card/input.js`, and `card/gestures.js`               |
@@ -221,7 +221,8 @@ Run a part of the browser tests with the names of the functions, for example
   sensor for that value, and shows an issue in Repairs.
 - The traces read `recorder/statistics_during_period` (`src/card/history.js`),
   not the states. A sensor in the traces needs a `state_class`. Only steps of 1
-  minute read the states, with `history/history_during_period`.
+  minute, and the shorter ones after zooming in, read the states, with
+  `history/history_during_period`.
 - Update a part of the card with `dynamisPatch`, not with `innerHTML`: that
   makes the page jump to the top in WebKit (Safari and the app on iPhone and
   iPad).

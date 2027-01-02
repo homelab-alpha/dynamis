@@ -39,7 +39,8 @@
  *                              display (true by default). Without the entity there is none.
  *     weather_entity           The weather entity of Home Assistant, `weather.buienradar` by default.
  *   Traces (charts with the past, from the statistics of Home Assistant)
- *     traces                   all (default), or a list of the charts that show, with the names in DYNAMIS_TRACE_PARTS.
+ *     traces                   auto (default: all charts but the reactive power) | all, or a list of the charts that
+ *                              show, with the names in DYNAMIS_TRACE_PARTS.
  *     show_checkboxes          A checkbox for each chart in the list next to the charts (false by default).
  *     period                   day (default) | week | month | year: the period in which the traces start.
  *     resolution_today         1min (default) | 5min | 15min: the steps in which today starts.
@@ -109,7 +110,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.26";
+const DYNAMIS_VERSION = "0.13.0.33";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -128,12 +129,24 @@ const DYNAMIS_CHART_STYLES = ["auto", "bars", "line"];
  * for each pack, and `compare` has all packs in one chart. A chart of one pack has its number behind its name: `pack_soc-1`.
  */
 const DYNAMIS_TRACE_PARTS = {
-  battery: ["battery_voltage", "battery_current", "power", "battery_soc", "battery_solar", "charge"],
+  battery: [
+    "battery_voltage",
+    "battery_current",
+    "power",
+    "apparent_power",
+    "reactive_power",
+    "power_factor",
+    "frequency",
+    "battery_solar",
+    "battery_soc",
+    "charge",
+  ],
+  mppt: ["mppt_voltage", "mppt_current", "mppt_power", "solar"],
   pack: ["pack_cells", "pack_voltage", "pack_current", "pack_power", "pack_soc", "pack_soh", "pack_dod"],
   compare: [
-    "voltage",
     "cell_1",
     "cell_2",
+    "voltage",
     "current",
     "power_packs",
     "soc",
@@ -143,10 +156,11 @@ const DYNAMIS_TRACE_PARTS = {
     "mos",
     "heating",
   ],
-  mppt: ["solar", "mppt_voltage", "mppt_current", "mppt_power"],
-  heat: ["temperature_packs", "temperature_mppt", "temperature_inverter"],
+  heat: ["temperature_inverter", "temperature_packs", "temperature_mppt"],
 };
 const DYNAMIS_TRACES = Object.values(DYNAMIS_TRACE_PARTS).flat();
+/** The charts that show with `traces: auto`. The battery has a sensor for the reactive power, but gives it no values. */
+const DYNAMIS_TRACES_AUTO = DYNAMIS_TRACES.filter((kind) => kind !== "reactive_power");
 /** The names of the charts that are not `c_` with the name of the chart. */
 const DYNAMIS_TRACE_TITLES = {
   battery_voltage: "c_voltage",
@@ -180,7 +194,7 @@ const DYNAMIS_TRACE_FIELDS = {
 /** The charge in % at which the battery always stops. */
 const DYNAMIS_STOP = 5;
 /** A chart this many pixels outside the screen already loads and draws. */
-const DYNAMIS_NEAR_PX = 500;
+const DYNAMIS_NEAR_PX = 750;
 /** After a choice in the list, the page stays at that place until this long after the last values. */
 const DYNAMIS_SETTLE_MS = 300;
 /** What the user does to scroll, or to choose something else. */
@@ -250,6 +264,18 @@ const DYNAMIS_HOUR_MS = 3600000;
 const DYNAMIS_DAY_MS = 86400000;
 /** The steps of the traces that show power. Longer steps show energy. */
 const DYNAMIS_STEPS_MS = { "1min": 60000, "5min": 300000, "15min": 900000, hour: DYNAMIS_HOUR_MS };
+/**
+ * After zooming in, the traces have shorter steps: in a part of at most this long, steps of that length, both in
+ * milliseconds. Below the last number the zoom stops. The battery is read every five seconds.
+ */
+const DYNAMIS_DETAIL = [
+  [300000, 1000],
+  [1800000, 5000],
+];
+const DYNAMIS_DETAIL_LEAST_MS = 30000;
+/** The newest states come this often, and a question waits this long until the zoom is at rest. */
+const DYNAMIS_DETAIL_MS = 5000;
+const DYNAMIS_DETAIL_WAIT_MS = 150;
 /** The least room in pixels for one bar. With less, the charts show lines. */
 const DYNAMIS_BAR_PX = 2.8;
 /** A drag over the charts that is shorter than this many pixels is a click, as in Home Assistant. */

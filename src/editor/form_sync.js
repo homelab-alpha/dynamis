@@ -88,15 +88,15 @@ class DynamisCardEditorSync {
     this._render();
   }
 
-  /** The names that are on without a list in the config: all charts, and the holidays of the country. */
+  /** The names that are on without a list in the config: the charts with values, and the holidays of the country. */
   _ownList(key) {
-    return key === "traces" ? DYNAMIS_TRACES : dynamisOwnHolidays(this._hass);
+    return key === "traces" ? DYNAMIS_TRACES_AUTO : dynamisOwnHolidays(this._hass);
   }
 
   /** The names that are on in a list. */
   _list(key) {
     const v = this._val(key);
-    return Array.isArray(v) ? v : this._ownList(key);
+    return Array.isArray(v) ? v : v === "all" ? DYNAMIS_ROWS[key].o : this._ownList(key);
   }
 
   /** Turns one name of a list on or off. */

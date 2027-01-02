@@ -201,6 +201,7 @@ class ValuesTest(unittest.TestCase):
         self.assertEqual(self.state("system_event", {11006: None}), "No Events")
         self.assertEqual(self.state("system_event", {11006: 8}), "Standby")
         self.assertEqual(self.state("system_event", {11006: 99}), "Unknown (99)")
+        self.assertIsNone(self.state("system_event", {11006: "x"}))
 
     def test_two_keys(self) -> None:
         """The key and the codes of older firmware are the reserve."""

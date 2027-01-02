@@ -112,8 +112,6 @@ class Schedule:
 
     def next(self, now: float) -> tuple[Request | None, float]:
         """Return the request to send now, or None and the time to wait."""
-        if not self.requests:
-            return None, 60.0
         if now < self._free_at:
             return None, self._free_at - now
         if self._failures >= AWAY_FAILURES:

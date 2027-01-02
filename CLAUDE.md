@@ -159,7 +159,7 @@ Run a part of the browser tests with the names of the functions, for example
   import Home Assistant, so `npm run test:integration` runs without it.
 - `smoke_test.yml` runs `tests/integration/home_assistant.py` and
   `find_battery.py` in a real Home Assistant, and `check_coverage.py` fails when
-  a module has 95% or less, or the config flow less than 100%. Run
+  the tests miss a line of the integration, so a new line needs a test. Run
   `home_assistant.py` by hand after a change of the setup or the sensors.
 - Home Assistant 2026.12 uses `probatio` for schemas, not `voluptuous`.
 - The API of the battery accepts at most 60 keys in one request. The integration

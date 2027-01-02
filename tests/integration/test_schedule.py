@@ -535,6 +535,29 @@ class BatteryTest(unittest.TestCase):
         self.assertEqual(self.levels(logs), ["CRITICAL stopped"])
         self.assertTrue(logs.records[0].exc_info)
 
+    def test_the_battery_stops_during_the_start(self) -> None:
+        """Dynamis starts with the values that it has, and reads the others when the battery answers again."""
+
+        async def run() -> None:
+            client = FakeClient()
+            client.fault = lambda keys, now: Failure.TIMEOUT if len(client.log) >= 2 else None
+            battery = battery_module.Battery(client, INTERVALS)
+            await battery.async_connect()
+            self.assertEqual(len(client.log), 3, "it does not wait for more requests that fail")
+            self.assertEqual(battery.packs, {1, 2})
+            installed = [item for item in definitions.SENSORS if item.pack in (0, 1, 2)]
+            known = [battery.is_recent(item) for item in installed]
+            self.assertTrue(any(known) and not all(known))
+
+            client.fault = lambda keys, now: None
+            task = asyncio.create_task(battery.async_run())
+            await asyncio.sleep(120)
+            self.assertTrue(all(battery.is_recent(item) for item in installed))
+            task.cancel()
+
+        with asyncio.Runner(loop_factory=JumpingLoop) as runner:
+            runner.run(run())
+
     def test_no_battery_at_the_start(self) -> None:
         """Home Assistant has to try again later."""
 

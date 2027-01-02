@@ -40,7 +40,7 @@ class MockBattery:
         """Prepare the server on this computer."""
         self.silent: set[str] = set()
         self.values = dict(VALUES)
-        self.info: dict[str, Any] | None = None
+        self.info: Any = None
         self.delay = 0.0
         self.status = 200
         self.is_empty = False

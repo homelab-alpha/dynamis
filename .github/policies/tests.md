@@ -1,7 +1,7 @@
 # Tests
 
 - **Policy ID:** ENG-TEST-001
-- **Version:** 1.8.1
+- **Version:** 1.9.0
 - **Status:** Active
 - **Effective Date:** 2027-01-02
 - **Owner:** Homelab-Alpha
@@ -68,7 +68,7 @@ tests/
     ├── test_calculated.py            # The calculated sensors and their texts
     ├── home_assistant.py             # The setup and the sensors in a real Home Assistant
     ├── find_battery.py               # Finding the battery in the network
-    ├── check_coverage.py             # Fails when the coverage of a module is too low
+    ├── check_coverage.py             # Fails when the tests miss a line
     ├── coverage.ini                  # Settings of the coverage
     ├── requirements.txt              # The Python packages for the tests with Home Assistant
     ├── sensors.json                  # The fixed list of the sensors, as they were released
@@ -277,10 +277,10 @@ While 100% coverage is not a strict requirement, the following guidelines apply:
 - **Examples**: Not required to have automated test coverage, but example
   scripts must be manually verified to work correctly.
 
-The integration follows the quality scale of Home Assistant: more than 95% of
-the lines of every module, and every line of the config flow. The job **Test
-with Home Assistant** in `smoke_test.yml` measures this, shows it in its
-summary, and fails when a module has less.
+The integration is the exception: its tests run every line of every module. That
+is more than the quality scale of Home Assistant asks. The job **Test with Home
+Assistant** in `smoke_test.yml` measures this, shows it in its summary, and
+fails when a line is missing.
 
 Coverage reports should be generated as part of the test run and reviewed during
 pull request review for any significant regressions.
@@ -362,3 +362,4 @@ For more details on the linting setup, see
 | 1.7.0   | 2027-01-01 | Homelab-Alpha | Add the weather, the bypass, the vehicles, the grid, and the new order of the traces. |
 | 1.8.0   | 2027-01-02 | Homelab-Alpha | Remove the tests of the takeover, and test the setup and a battery pack that goes.    |
 | 1.8.1   | 2027-01-02 | Homelab-Alpha | Add the power between the parts, the routine, and the space between the parts.        |
+| 1.9.0   | 2027-01-02 | Homelab-Alpha | Check that the tests run every line of the integration.                               |

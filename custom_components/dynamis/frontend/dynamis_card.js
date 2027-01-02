@@ -117,7 +117,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.40";
+const DYNAMIS_VERSION = "0.13.0.41";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -259,6 +259,8 @@ const DYNAMIS_WEATHER_ID = /^weather\.[a-z0-9_]+$/;
 const DYNAMIS_HOLD_MS = 60000;
 /** Power below this many watts counts as no flow. */
 const DYNAMIS_IDLE_W = 5;
+/** The same for the smart meter, which always moves a little around 0 while the battery follows the home. */
+const DYNAMIS_METER_W = 25;
 /** A pack with less current than this many amperes rests. Its cells have another voltage than those of a busy pack. */
 const DYNAMIS_REST_A = 3;
 /** Below this many watts the time that remains has no meaning. */
@@ -1976,6 +1978,7 @@ const DYNAMIS_I18N_EN = {
   little_in: "Only {w} W into the battery",
   little_out: "Only {w} W out of the battery",
   sun_home: "The sun feeds the home",
+  sun_grid: "The sun feeds the home and the grid",
   same_time: "at this time",
   in_battery: "In the battery",
   of_all: "of {a}",
@@ -2054,6 +2057,8 @@ const DYNAMIS_I18N_EN = {
   end_of_life: "Expected end of life",
   of: "{a} of {b}",
   from_grid: "From grid",
+  to_grid: "To grid",
+  home_use: "Home {w} W",
   to_home: "To home",
   ready: "Ready to use",
   reserve: "Reserve",
@@ -2580,6 +2585,7 @@ const DYNAMIS_I18N_NL = {
   little_in: "Maar {w} W naar de accu",
   little_out: "Maar {w} W uit de accu",
   sun_home: "De zon voedt het huis",
+  sun_grid: "De zon voedt het huis en het net",
   same_time: "op dit moment",
   in_battery: "In de accu",
   of_all: "van {a}",
@@ -2658,6 +2664,8 @@ const DYNAMIS_I18N_NL = {
   end_of_life: "Verwacht einde",
   of: "{a} van {b}",
   from_grid: "Van het net",
+  to_grid: "Naar het net",
+  home_use: "Woning {w} W",
   to_home: "Naar huis",
   ready: "Beschikbaar",
   reserve: "Reserve",
@@ -4535,6 +4543,36 @@ class DynamisCardModel {
     return list.length && list.every((x) => x !== null) ? this._sum(...list) : null;
   }
 
+  /**
+   * The way of the power between the grid, the home, and the battery, from the smart meter: it is positive while power comes
+   * from the grid, and negative while it goes back. All power of the battery and of the roof goes to the home first, and only
+   * what the home does not use goes to the grid.
+   * - `meter` is the power of the smart meter, or null without one: then only the power of the battery is known.
+   * - `battery` is what the battery takes from the grid, and `home` what the home takes from it, or gives back (negative).
+   * - `line` is what the battery gives to the home. It is negative while the battery takes the power of the roof.
+   * - `use` is what the home uses, or null when it is not known.
+   */
+  _net(m) {
+    const connected = this._txt("p1_meter_connection_status") !== "Disconnected" && !this._bypass(m).cut;
+    const meter = connected ? this._val("p1_meter_power") : null;
+    if (meter === null) return { meter, battery: m.acIn, home: 0, line: m.home, use: null };
+    const take = m.acIn || 0;
+    const from = Math.max(0, meter);
+    // The values are not measured at the same moment, so a small difference has no meaning.
+    const roof = take - from < DYNAMIS_METER_W ? 0 : take - from;
+    const home = meter - (take - roof);
+    const own = this._config.roof_entities.length ? this._roofPower() : 0;
+    // Less than nothing means that there is another source, such as solar panels without a sensor.
+    const use = m.home === null || m.acIn === null || own === null ? null : meter + own + m.home - m.acIn;
+    return {
+      meter,
+      battery: take - roof,
+      home: Math.abs(home) < DYNAMIS_METER_W ? 0 : home,
+      line: m.home === null ? null : m.home - roof,
+      use: use !== null && use >= 0 ? use : null,
+    };
+  }
+
   _model() {
     const v = (n) => this._val(n);
     const m = {};
@@ -4569,6 +4607,8 @@ class DynamisCardModel {
     const { micro, w } = this._bypass(m);
     m.device = m.acOut === null ? null : micro ? 0 : Math.min(w || 0, Math.max(0, m.acOut));
     m.home = m.acOut === null ? null : m.acOut - m.device;
+
+    m.net = this._net(m);
 
     const all = (...x) => x.every((y) => y !== null);
     const loss = all(raw, m.pv, m.acIn, m.acOut) ? m.pv + m.acIn + raw - m.acOut : null;
@@ -5385,7 +5425,7 @@ class DynamisCardStreet {
     if (m.state === "standby") {
       // A few watts are no flow, but the tile with the power shows them, so the words name them too.
       const little = Math.round(m.power || 0) > 0 ? (m.discharge > 0 ? "little_out" : "little_in") : "no_power";
-      const line = full && this._flows(m.pv) ? "sun_home" : little;
+      const line = full && this._flows(m.pv) ? (m.net.home < 0 ? "sun_grid" : "sun_home") : little;
       return [this._t(full ? "is_full" : "standby"), [this._t(line, { w })]];
     }
     const word = m.power === null ? "" : this._t(`${m.state}_with`, { w });
@@ -5699,7 +5739,7 @@ class DynamisCardScene {
     // The bypass stands free from the battery and the solar panels, also with something next to it.
     return (
       `<g>${this._towerHtml(m)}</g><g class="lights">${this._towerLights(m)}</g><g>${panels.join("")}</g>` +
-      `<g>${dynamisGrid(this._gridLook(), 292, -10, 1.35, 190, this._flows(m.acIn), b.cut)}</g>` +
+      `<g>${dynamisGrid(this._gridLook(), 292, -10, 1.35, 190, this._gridFlows(m), b.cut)}</g>` +
       `<g>${dynamisShadow(52, 209, 92, 241)}${dynamisBlock(52, 205, 0, 88, 235, 46)}` +
       `${this._socketHtml(b, [70, 235, 24], 1, false)}${this._thingHtml(b, near, [70, 235 + DYNAMIS_PLUG, 24], 1)}</g>`
     );
@@ -5719,7 +5759,12 @@ class DynamisCardScene {
     const sun = this._sunLanes(m, (i) => this._sunLane(i));
     return (
       (sun.length ? this._lightHtml(sun, m.pv, "solar", { pace: "solar" }) : "") +
-      this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.home, "home", { pace: "home" }) +
+      (m.net.meter === null
+        ? ""
+        : this._lightHtml(one([292, -10], [292, -150], [52, -150], [52, DYNAMIS_FRONT]), m.net.home, "grid", {
+            pace: "meter",
+          })) +
+      this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.net.line, this._lineColor(m), { pace: "home" }) +
       this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color, { pace: "bypass" })
     );
   }
@@ -5739,13 +5784,18 @@ class DynamisCardScene {
       return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" class="port"/>`;
     });
     return (
-      this._lightHtml([{ points: grid }], m.acIn, "grid", { pace: "grid", turn: 10 }) +
+      this._lightHtml([{ points: grid }], m.net.battery, "grid", { pace: "grid", turn: 10 }) +
       this._lightHtml([{ points: [[100, 22, inverter], packs[0]] }], ...this._packFlow(m), {
         pace: "battery",
         size: 0.8,
       }) +
       `<g>${dots.join("")}</g>`
     );
+  }
+
+  /** The color of the line between the battery and the home: that of the sun while the battery takes the power of the roof. */
+  _lineColor(m) {
+    return m.net.line < 0 && this._flows(this._roofPower()) ? "solar" : "home";
   }
 
   /** The power between the inverter and the packs, with its color. It is negative while the packs discharge. */
@@ -5934,10 +5984,11 @@ class DynamisCardScene {
   }
 
   /** A value next to a part: its name, the value, and a second line. */
-  _say(x, y, name, value, more, look = "") {
+  _say(x, y, name, value, more, look = "", last = "") {
     return (
       `<g class="say${look}"><text x="${x}" y="${y}">${name}</text><text x="${x}" y="${y + 35}" class="big">${value}</text>` +
-      `${more ? `<text x="${x}" y="${y + 58}">${more}</text>` : ""}</g>`
+      `${more ? `<text x="${x}" y="${y + 58}">${more}</text>` : ""}` +
+      `${last ? `<text x="${x}" y="${y + (more ? 81 : 58)}">${last}</text>` : ""}</g>`
     );
   }
 
@@ -6016,7 +6067,8 @@ class DynamisCardScene {
   }
 
   _outName(m, right) {
-    return this._say(right - 40, 52, this._th("r_ac_output"), this._watt(m.acOut), this._gridTexts(m)[0], " end");
+    const [volt] = this._gridTexts(m);
+    return this._say(right - 40, 52, this._th("r_ac_output"), this._watt(m.acOut), volt, " end", this._homeUse(m));
   }
 
   /** The power of the panels on the roof. A large installation shows kW, so that the value fits. */
@@ -6031,7 +6083,25 @@ class DynamisCardScene {
 
   _gridName(m, x, y) {
     const more = this._gridTexts(m).filter(Boolean).join(", ");
-    return this._say(x.toFixed(1), y, this._th("grid"), this._watt(m.acIn), more, " end");
+    const [name, watt] = this._gridPower(m);
+    return this._say(x.toFixed(1), y, this._th(name), this._watt(watt), more, " end");
+  }
+
+  /** The name and the power of the grid: the smart meter with its direction, or without one the power to the battery. */
+  _gridPower(m) {
+    const { meter } = m.net;
+    if (meter === null) return ["grid", m.acIn];
+    return [Math.abs(meter) < DYNAMIS_METER_W ? "grid" : meter > 0 ? "from_grid" : "to_grid", meter];
+  }
+
+  /** Whether power comes from the grid or goes back to it. */
+  _gridFlows(m) {
+    return this._flows(m.net.battery) || this._flows(m.net.home);
+  }
+
+  /** What the home uses, when the smart meter tells it. */
+  _homeUse(m) {
+    return m.net.use === null ? "" : this._th("home_use", { w: this._num(m.net.use) });
   }
 
   /** The bypass is dim while it is off, and orange with too much power. */
@@ -6363,8 +6433,11 @@ class DynamisCardProportion {
     const one = (...points) => [{ points }];
     return (
       (sun.length ? this._lightHtml(sun, m.pv, "solar", { pace: "solar" }) : "") +
-      this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.home, "home", { pace: "home" }) +
-      this._lightHtml(one([41, -70], [41, -211]), m.acIn, "grid", { pace: "grid" }) +
+      (m.net.meter === null
+        ? ""
+        : this._lightHtml(one([48, -72], [66, -72], [66, DYNAMIS_FRONT]), m.net.home, "grid", { pace: "meter" })) +
+      this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.net.line, this._lineColor(m), { pace: "home" }) +
+      this._lightHtml(one([41, -70], [41, -211]), m.net.battery, "grid", { pace: "grid" }) +
       this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color, { pace: "bypass" })
     );
   }
@@ -6396,7 +6469,7 @@ class DynamisCardProportion {
         [93 + DYNAMIS_PLUG * 0.19, -214.5, 9.4],
         b.micro ? 0.55 : 0.36,
       )}</g>` +
-      `<g>${dynamisGrid(this._gridLook(), ...DYNAMIS_REAL_GRID, this._flows(m.acIn), b.cut)}</g>`
+      `<g>${dynamisGrid(this._gridLook(), ...DYNAMIS_REAL_GRID, this._gridFlows(m), b.cut)}</g>`
     );
   }
 
@@ -7003,7 +7076,10 @@ class DynamisCardHomes {
     const home = this._home();
     const { cut } = this._bypass(m);
     // With `light_at_night`, the time decides and not the power. Without the grid, no home has light.
-    const lit = (c.light_at_night ? outside.dark && !cut : this._flows(m.home)) ? "pane on" : "pane";
+    const feeds = [m.net.line, m.net.home, this._roofPower()];
+    const lit = (c.light_at_night ? outside.dark && !cut : feeds.some((w) => w > 0 && this._flows(w)))
+      ? "pane on"
+      : "pane";
     const light = c.show_neighbors && !cut ? this._neighbors(outside.alt) : () => "";
     const other = (which, room) => ({ on: "pane near", tv: "pane near tv" })[light(which, room)] || "pane";
     const { season } = outside;
@@ -8348,9 +8424,10 @@ class DynamisCardWall {
   /** What the picture shows, in words. */
   _wallWords(m) {
     const b = this._bypass(m);
+    const [grid, watt] = this._gridPower(m);
     const flows = [
       ["solar", this._solarPower(m)],
-      ["from_grid", m.acIn],
+      [grid === "grid" ? "from_grid" : grid, watt],
       ["from_battery", m.discharge],
       ["to_battery", m.charge],
       ["to_home", m.home],
@@ -8360,6 +8437,7 @@ class DynamisCardWall {
     const bypass = b.off ? this._stateHtml("Disabled") : b.odd || b.text;
     return [
       ...flows.map(([name, w]) => `${this._th(name)} ${this._num(Math.abs(w))} W`),
+      ...[this._homeUse(m)].filter(Boolean),
       ...(bypass ? [`${this._th("t_bypass")}: ${bypass}`] : []),
       ...(b.cut ? [`${this._th("grid")}: ${this._th("no_flow")}`] : []),
       ...packs,
@@ -8379,11 +8457,12 @@ class DynamisCardWall {
     });
     const inverter = this._inverter(m);
     const [volt, hertz] = this._gridTexts(m);
+    const [grid, watt] = this._gridPower(m);
     const b = this._bypass(m);
     const parts = [
       power("inverter", inverter.w, inverter.text, inverter.w > 0 ? "grid" : "home"),
-      power("r_ac_output", m.acOut, volt, "home"),
-      power("grid", m.acIn, hertz || volt, "grid"),
+      power("r_ac_output", m.acOut, this._homeUse(m) || volt, "home"),
+      cell(this._th(grid), this._watt(watt), hertz || volt, this._gridFlows(m), "grid"),
       cell(
         this._th("t_bypass"),
         this._watt(b.w),

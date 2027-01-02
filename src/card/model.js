@@ -17,6 +17,36 @@ class DynamisCardModel {
     return list.length && list.every((x) => x !== null) ? this._sum(...list) : null;
   }
 
+  /**
+   * The way of the power between the grid, the home, and the battery, from the smart meter: it is positive while power comes
+   * from the grid, and negative while it goes back. All power of the battery and of the roof goes to the home first, and only
+   * what the home does not use goes to the grid.
+   * - `meter` is the power of the smart meter, or null without one: then only the power of the battery is known.
+   * - `battery` is what the battery takes from the grid, and `home` what the home takes from it, or gives back (negative).
+   * - `line` is what the battery gives to the home. It is negative while the battery takes the power of the roof.
+   * - `use` is what the home uses, or null when it is not known.
+   */
+  _net(m) {
+    const connected = this._txt("p1_meter_connection_status") !== "Disconnected" && !this._bypass(m).cut;
+    const meter = connected ? this._val("p1_meter_power") : null;
+    if (meter === null) return { meter, battery: m.acIn, home: 0, line: m.home, use: null };
+    const take = m.acIn || 0;
+    const from = Math.max(0, meter);
+    // The values are not measured at the same moment, so a small difference has no meaning.
+    const roof = take - from < DYNAMIS_METER_W ? 0 : take - from;
+    const home = meter - (take - roof);
+    const own = this._config.roof_entities.length ? this._roofPower() : 0;
+    // Less than nothing means that there is another source, such as solar panels without a sensor.
+    const use = m.home === null || m.acIn === null || own === null ? null : meter + own + m.home - m.acIn;
+    return {
+      meter,
+      battery: take - roof,
+      home: Math.abs(home) < DYNAMIS_METER_W ? 0 : home,
+      line: m.home === null ? null : m.home - roof,
+      use: use !== null && use >= 0 ? use : null,
+    };
+  }
+
   _model() {
     const v = (n) => this._val(n);
     const m = {};
@@ -51,6 +81,8 @@ class DynamisCardModel {
     const { micro, w } = this._bypass(m);
     m.device = m.acOut === null ? null : micro ? 0 : Math.min(w || 0, Math.max(0, m.acOut));
     m.home = m.acOut === null ? null : m.acOut - m.device;
+
+    m.net = this._net(m);
 
     const all = (...x) => x.every((y) => y !== null);
     const loss = all(raw, m.pv, m.acIn, m.acOut) ? m.pv + m.acIn + raw - m.acOut : null;

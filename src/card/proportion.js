@@ -19,8 +19,11 @@ class DynamisCardProportion {
     const one = (...points) => [{ points }];
     return (
       (sun.length ? this._lightHtml(sun, m.pv, "solar", { pace: "solar" }) : "") +
-      this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.home, "home", { pace: "home" }) +
-      this._lightHtml(one([41, -70], [41, -211]), m.acIn, "grid", { pace: "grid" }) +
+      (m.net.meter === null
+        ? ""
+        : this._lightHtml(one([48, -72], [66, -72], [66, DYNAMIS_FRONT]), m.net.home, "grid", { pace: "meter" })) +
+      this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.net.line, this._lineColor(m), { pace: "home" }) +
+      this._lightHtml(one([41, -70], [41, -211]), m.net.battery, "grid", { pace: "grid" }) +
       this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color, { pace: "bypass" })
     );
   }
@@ -52,7 +55,7 @@ class DynamisCardProportion {
         [93 + DYNAMIS_PLUG * 0.19, -214.5, 9.4],
         b.micro ? 0.55 : 0.36,
       )}</g>` +
-      `<g>${dynamisGrid(this._gridLook(), ...DYNAMIS_REAL_GRID, this._flows(m.acIn), b.cut)}</g>`
+      `<g>${dynamisGrid(this._gridLook(), ...DYNAMIS_REAL_GRID, this._gridFlows(m), b.cut)}</g>`
     );
   }
 

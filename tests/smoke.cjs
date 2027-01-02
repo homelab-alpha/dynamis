@@ -2583,6 +2583,103 @@ async function testNoInputs() {
   });
 }
 
+/** The power between the grid, the home, and the battery, with the smart meter. The roof has 1,800 W. */
+async function testNet() {
+  const weather = { "sensor.a": { state: "1800", attributes: { unit_of_measurement: "W" } } };
+  const full = {
+    battery_soc_total: 100,
+    battery_soc_high_precision: 100,
+    battery_operating_state: "Standby",
+    battery_power: 0,
+  };
+  const sun = { pv_output: 400, ac_input: 0, ac_output: 384 };
+  const roof = ["sensor.a"];
+  const GONE = { p1_meter_connection_status: "Disconnected", p1_meter_power: 0 };
+  const CUT = { system_event: "Off-grid Charging", p1_meter_power: 0 };
+  // For each line: its color, and whether its light runs to the home (+), or away from it (-). `net` is that of the grid.
+  for (const [name, config, states, want] of [
+    [
+      "a full battery",
+      {},
+      { ...full, ...sun, p1_meter_power: -150 },
+      "To grid 150 W;Home 234 W;home +home;meter -grid",
+    ],
+    [
+      "with the roof",
+      { roof_entities: roof },
+      { ...full, ...sun, p1_meter_power: -1750 },
+      "To grid 1,750 W;Home 434 W;home +home;meter -grid;roof",
+    ],
+    [
+      "the home uses more",
+      {},
+      { ...full, ...sun, p1_meter_power: 300 },
+      "From grid 300 W;Home 684 W;home +home;meter +grid",
+    ],
+    [
+      "charging with the roof",
+      { roof_entities: roof },
+      { p1_meter_power: -900 },
+      "To grid 900 W;Home 420 W;home -solar;meter -grid;roof",
+    ],
+    [
+      "charging with both",
+      { roof_entities: roof },
+      { ac_input: 2000, p1_meter_power: 700 },
+      "From grid 700 W;Home 520 W;home -solar;grid;roof",
+    ],
+    ["panels without a sensor", {}, { p1_meter_power: -900 }, "To grid 900 W;;home -home;meter -grid"],
+    ["charging from the grid", {}, { p1_meter_power: 912 }, "From grid 912 W;Home 432 W;home +home;meter +grid;grid"],
+    [
+      "the battery follows the home",
+      {},
+      { ...sun, pv_output: 0, battery_power: 420, p1_meter_power: -8 },
+      "Grid 8 W;Home 376 W;home +home",
+    ],
+    ["without a meter", {}, GONE, "Grid 500 W;;home +home;grid"],
+    [
+      "an older integration",
+      {},
+      { p1_meter_connection_status: undefined, p1_meter_power: undefined },
+      "Grid 500 W;;home +home;grid",
+    ],
+    ["a power cut", {}, { ...CUT, ac_input: 0, ac_output: 0 }, "Grid 0 W;;"],
+  ])
+    // prettier-ignore
+    for (const real_size of [false, true]) {
+      const title = `the grid, ${name}${real_size ? ", real size" : ""}`;
+      await withWall(title, { ...config, real_size }, { states: battery(states), weather }, [1280, 800], async (page) => {
+        const got = await page.evaluate(() => {
+          const root = window.card.shadowRoot;
+          const say = [...root.querySelectorAll(".scene .say")].map((e) => [...e.querySelectorAll("text")].map((t) => t.textContent)); // prettier-ignore
+          const grid = say.find(([title]) => /grid/i.test(title));
+          const use = say.find(([title]) => title === "AC output").find((t) => t.startsWith("Home")) || "";
+          const line = (pace) => root.querySelector(`.scene .beam ~ [data-pace="${pace}"]`);
+          const way = (pace) => {
+            const el = line(pace);
+            if (!el) return [];
+            const path = el.lastElementChild;
+            const up = path.getPointAtLength(path.getTotalLength()).y < path.getPointAtLength(0).y;
+            return `${pace} ${up ? "+" : "-"}${el.parentNode.style.getPropertyValue("--c").slice(6, -1)}`;
+          };
+          const rest = ["grid", "roof"].filter(line);
+          return {
+            text: [`${grid[0]} ${grid[1]}`, use, ...[way("home"), way("meter")].flat(), ...rest].join(";"),
+            bad: /NaN|undefined/.test(root.querySelector(".scene").innerHTML),
+            over: [...root.querySelectorAll(".w-main *")].some((e) => e.scrollWidth > e.clientWidth + 1),
+            base: root.querySelectorAll(".base.on").length,
+          };
+        });
+        check(title, got.text === want.replace(/;$/, ";").replace(/^(Grid 0 W;);$/, "$1") && !got.bad && !got.over, JSON.stringify(got));
+      });
+    }
+  // On a narrow screen the values stand below the picture.
+  await withWall("the grid on a narrow screen", {}, { states: battery({ ...full, ...sun, p1_meter_power: -1250 }), language: "nl" }, [600, 960], async (page) => {
+    const text = await page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".val, .w-main")].map((e) => e.textContent).join("|"));
+    check("the direction of the grid in Dutch", text.includes("Naar het net1.250 W") && text.includes("De zon voedt het huis en het net"), text);
+  }); // prettier-ignore
+}
+
 /** The pace and the direction of the light on the wall display. */
 async function checkPace(page) {
   const read = (pace) =>
@@ -3441,7 +3538,8 @@ async function testWall() {
     check("each value has its line of today, and the charge that of yesterday", got.lines === "3,2,2,2,2,2", got.lines);
     const names =
       "Solar 400 W | MPPT 1 200 W 36.2 V | MPPT 2 – | MPPT 3 100 W 33.1 V | MPPT 4 100 W 33.0 V | " +
-      "Inverter 480 W AC to DC | AC output 20 W 231.4 V | Grid 500 W 231.4 V, 50.01 Hz | Bypass 0 W";
+      "Inverter 480 W AC to DC | AC output 20 W 231.4 V Home 32 W | " +
+      "From grid 512 W 231.4 V, 50.01 Hz | Bypass 0 W";
     check("the values stand next to the parts", got.names === names, got.names);
     check("the tower has a layer for each pack", got.tower === "Pack 2 55 % Pack 1 56 % Main 55 % Inverter", got.tower);
     check("an input without a panel has a cross", got.cross === 1, String(got.cross));
@@ -3451,7 +3549,8 @@ async function testWall() {
       got.beams,
     );
     check("the home has light", got.lit === 5, String(got.lit));
-    const words = "Solar 400 W, From grid 500 W, To battery 800 W, To home 20 W, Main 55 %, Pack 1 56 %, Pack 2 55 %";
+    const words =
+      "Solar 400 W, From grid 512 W, To battery 800 W, To home 20 W, Home 32 W, Main 55 %, Pack 1 56 %, Pack 2 55 %";
     check("the picture also exists in words", got.sr === words, got.sr);
     const asked = await page.evaluate(() => window.statAsks.map((a) => a.statistic_ids.length).join());
     check("one question for all lines", asked === "20", asked);
@@ -3461,6 +3560,7 @@ async function testWall() {
       ac_input: 0,
       ac_output: 0,
       bypass_power: 200,
+      p1_meter_power: 0,
       inverter_event: "Grid Connection Disconnected",
     });
     await page.waitForTimeout(80);
@@ -3644,7 +3744,7 @@ async function testBypass() {
   await withWall(
     "only a device on the bypass",
     {},
-    { states: battery({ ...real, ac_output: 44 }) },
+    { states: battery({ ...real, ac_output: 44, p1_meter_power: 0 }) },
     [1280, 800],
     async (page) => {
       const got = await page.evaluate(() => {
@@ -5258,6 +5358,7 @@ async function testEditor() {
     testInverter,
     testPackButtons,
     testNoInputs,
+    testNet,
     testCharts,
     testTouch,
     testPatch,

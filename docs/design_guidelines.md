@@ -242,8 +242,12 @@ The street shows the charge of today, with a house for each hour.
   battery runs down to the packs while they charge, and up while they discharge.
   The light in the charge of a pack runs the same way.
 - The panels on the roof have the same light on their cells as those on the
-  ground. Their power runs over the wall to the home, beside the windows. It
-  never goes to the battery, because no sensor knows that.
+  ground. Their power runs over the wall to the home, beside the windows.
+- With a smart meter, power goes to the home first. What the home does not use
+  goes to the battery, and the rest to the grid. The line between the battery
+  and the home has the color of the sun while the battery takes the power of the
+  roof. A value of the meter around 0 has no light and no direction, because it
+  changes all the time.
 - More power makes the light run faster. With another pace it goes on from where
   it is. All lights take a step at the same moment, 30 times in a second, so a
   tablet has less work.

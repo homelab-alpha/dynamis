@@ -665,6 +665,8 @@ place of the views, the card then shows the battery in three dimensions:
   solar inputs come together in one line;
 - a line on the side of the battery, between the inverter and the packs. The
   light runs down while the packs charge, and up while they discharge;
+- with a smart meter, the power that your home takes from the grid or gives back
+  to it, and what your home uses, see [Smart Meter](#smart-meter);
 - the charge, the time at which the battery is full or at its reserve, and the
   warnings of the battery;
 - six values with their line of today, and the clock with the date. The voltage
@@ -716,6 +718,30 @@ reads the events every minute, so the picture can change a minute later.
 The AC output of the battery also counts a device on the bypass. So **To home**
 on the Dashboard is the AC output without that device, and the device has a part
 of its own while it takes power.
+
+#### Smart Meter
+
+Is a smart meter (P1 meter) connected to the battery in the app of Indevolt? The
+wall display then also shows the power between your home and the grid. The power
+of the sun goes in this order:
+
+1. to your home;
+2. to the battery, when it can take it;
+3. to the grid, only what is left.
+
+So with a full battery, your home gets its power first, and the rest goes on to
+the grid. The value at the grid is that of the meter: **From grid** or **To
+grid**. Below the AC output stands what your home uses.
+
+- Dynamis calculates what your home uses from the meter, the AC input and output
+  of the battery, and the sensors of `roof_entities`. With solar panels that
+  have no such sensor, the value is too low, or it does not show.
+- Below 25 W the grid has no light and no direction, because the meter always
+  moves a little around 0.
+- A positive value of **P1 Meter Power** is power from the grid, and a negative
+  value is power to the grid. The documentation of Indevolt does not say this.
+- Without a meter, the picture shows only the power between the grid and the
+  battery, and between the battery and your home.
 
 #### Grid
 
@@ -775,9 +801,8 @@ a name it has a number. With `voltage`, the row also shows the voltage of the
 panels, from a sensor in mV, V, or kV. More than four inverters have one row
 together, without a voltage.
 
-In the picture, the power runs from the panels over the wall to your home. How
-much of it then goes on to the grid is not known, because Dynamis has no sensor
-for that.
+In the picture, the power runs from the panels over the wall to your home. Where
+it goes from there, you see with a [smart meter](#smart-meter).
 
 Only the wall display counts this power. It does not go through the battery, so
 the Dashboard and the traces do not have it.

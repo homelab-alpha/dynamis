@@ -143,7 +143,7 @@ class DynamisCardScene {
     // The bypass stands free from the battery and the solar panels, also with something next to it.
     return (
       `<g>${this._towerHtml(m)}</g><g class="lights">${this._towerLights(m)}</g><g>${panels.join("")}</g>` +
-      `<g>${dynamisGrid(this._gridLook(), 292, -10, 1.35, 190, this._flows(m.acIn), b.cut)}</g>` +
+      `<g>${dynamisGrid(this._gridLook(), 292, -10, 1.35, 190, this._gridFlows(m), b.cut)}</g>` +
       `<g>${dynamisShadow(52, 209, 92, 241)}${dynamisBlock(52, 205, 0, 88, 235, 46)}` +
       `${this._socketHtml(b, [70, 235, 24], 1, false)}${this._thingHtml(b, near, [70, 235 + DYNAMIS_PLUG, 24], 1)}</g>`
     );
@@ -163,7 +163,12 @@ class DynamisCardScene {
     const sun = this._sunLanes(m, (i) => this._sunLane(i));
     return (
       (sun.length ? this._lightHtml(sun, m.pv, "solar", { pace: "solar" }) : "") +
-      this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.home, "home", { pace: "home" }) +
+      (m.net.meter === null
+        ? ""
+        : this._lightHtml(one([292, -10], [292, -150], [52, -150], [52, DYNAMIS_FRONT]), m.net.home, "grid", {
+            pace: "meter",
+          })) +
+      this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.net.line, this._lineColor(m), { pace: "home" }) +
       this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color, { pace: "bypass" })
     );
   }
@@ -183,13 +188,18 @@ class DynamisCardScene {
       return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" class="port"/>`;
     });
     return (
-      this._lightHtml([{ points: grid }], m.acIn, "grid", { pace: "grid", turn: 10 }) +
+      this._lightHtml([{ points: grid }], m.net.battery, "grid", { pace: "grid", turn: 10 }) +
       this._lightHtml([{ points: [[100, 22, inverter], packs[0]] }], ...this._packFlow(m), {
         pace: "battery",
         size: 0.8,
       }) +
       `<g>${dots.join("")}</g>`
     );
+  }
+
+  /** The color of the line between the battery and the home: that of the sun while the battery takes the power of the roof. */
+  _lineColor(m) {
+    return m.net.line < 0 && this._flows(this._roofPower()) ? "solar" : "home";
   }
 
   /** The power between the inverter and the packs, with its color. It is negative while the packs discharge. */
@@ -378,10 +388,11 @@ class DynamisCardScene {
   }
 
   /** A value next to a part: its name, the value, and a second line. */
-  _say(x, y, name, value, more, look = "") {
+  _say(x, y, name, value, more, look = "", last = "") {
     return (
       `<g class="say${look}"><text x="${x}" y="${y}">${name}</text><text x="${x}" y="${y + 35}" class="big">${value}</text>` +
-      `${more ? `<text x="${x}" y="${y + 58}">${more}</text>` : ""}</g>`
+      `${more ? `<text x="${x}" y="${y + 58}">${more}</text>` : ""}` +
+      `${last ? `<text x="${x}" y="${y + (more ? 81 : 58)}">${last}</text>` : ""}</g>`
     );
   }
 
@@ -460,7 +471,8 @@ class DynamisCardScene {
   }
 
   _outName(m, right) {
-    return this._say(right - 40, 52, this._th("r_ac_output"), this._watt(m.acOut), this._gridTexts(m)[0], " end");
+    const [volt] = this._gridTexts(m);
+    return this._say(right - 40, 52, this._th("r_ac_output"), this._watt(m.acOut), volt, " end", this._homeUse(m));
   }
 
   /** The power of the panels on the roof. A large installation shows kW, so that the value fits. */
@@ -475,7 +487,25 @@ class DynamisCardScene {
 
   _gridName(m, x, y) {
     const more = this._gridTexts(m).filter(Boolean).join(", ");
-    return this._say(x.toFixed(1), y, this._th("grid"), this._watt(m.acIn), more, " end");
+    const [name, watt] = this._gridPower(m);
+    return this._say(x.toFixed(1), y, this._th(name), this._watt(watt), more, " end");
+  }
+
+  /** The name and the power of the grid: the smart meter with its direction, or without one the power to the battery. */
+  _gridPower(m) {
+    const { meter } = m.net;
+    if (meter === null) return ["grid", m.acIn];
+    return [Math.abs(meter) < DYNAMIS_METER_W ? "grid" : meter > 0 ? "from_grid" : "to_grid", meter];
+  }
+
+  /** Whether power comes from the grid or goes back to it. */
+  _gridFlows(m) {
+    return this._flows(m.net.battery) || this._flows(m.net.home);
+  }
+
+  /** What the home uses, when the smart meter tells it. */
+  _homeUse(m) {
+    return m.net.use === null ? "" : this._th("home_use", { w: this._num(m.net.use) });
   }
 
   /** The bypass is dim while it is off, and orange with too much power. */

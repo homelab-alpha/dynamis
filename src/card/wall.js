@@ -90,9 +90,10 @@ class DynamisCardWall {
   /** What the picture shows, in words. */
   _wallWords(m) {
     const b = this._bypass(m);
+    const [grid, watt] = this._gridPower(m);
     const flows = [
       ["solar", this._solarPower(m)],
-      ["from_grid", m.acIn],
+      [grid === "grid" ? "from_grid" : grid, watt],
       ["from_battery", m.discharge],
       ["to_battery", m.charge],
       ["to_home", m.home],
@@ -102,6 +103,7 @@ class DynamisCardWall {
     const bypass = b.off ? this._stateHtml("Disabled") : b.odd || b.text;
     return [
       ...flows.map(([name, w]) => `${this._th(name)} ${this._num(Math.abs(w))} W`),
+      ...[this._homeUse(m)].filter(Boolean),
       ...(bypass ? [`${this._th("t_bypass")}: ${bypass}`] : []),
       ...(b.cut ? [`${this._th("grid")}: ${this._th("no_flow")}`] : []),
       ...packs,
@@ -121,11 +123,12 @@ class DynamisCardWall {
     });
     const inverter = this._inverter(m);
     const [volt, hertz] = this._gridTexts(m);
+    const [grid, watt] = this._gridPower(m);
     const b = this._bypass(m);
     const parts = [
       power("inverter", inverter.w, inverter.text, inverter.w > 0 ? "grid" : "home"),
-      power("r_ac_output", m.acOut, volt, "home"),
-      power("grid", m.acIn, hertz || volt, "grid"),
+      power("r_ac_output", m.acOut, this._homeUse(m) || volt, "home"),
+      cell(this._th(grid), this._watt(watt), hertz || volt, this._gridFlows(m), "grid"),
       cell(
         this._th("t_bypass"),
         this._watt(b.w),

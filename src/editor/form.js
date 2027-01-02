@@ -213,8 +213,7 @@ const DYNAMIS_PAGES = [
       {
         id: "around",
         rows: [
-          { k: "roof_panels", t: "bool" },
-          { k: "roof_entities", t: "entities", pick: "power", dep: "roof_panels" },
+          { k: "roof_entities", t: "entities", pick: "power" },
           { k: "show_garden", t: "bool" },
           { k: "show_car", t: "bool" },
         ],

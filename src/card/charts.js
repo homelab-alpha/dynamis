@@ -18,16 +18,24 @@ class DynamisCardCharts {
   /** The parts of the traces with their charts. Without checkboxes, a part without charts is not in the list. */
   _traceParts() {
     const packs = this._packs();
+    // A battery without solar inputs has no charts of the sun.
+    const sun = this._hasInputs();
     const { battery, pack, compare, mppt, heat } = DYNAMIS_TRACE_PARTS;
     const parts = [
-      { id: "battery", name: this._t("part_battery"), charts: battery },
-      { id: "mppt", name: "MPPT", charts: mppt },
+      {
+        id: "battery",
+        name: this._t("part_battery"),
+        charts: battery.filter((kind) => sun || kind !== "battery_solar"),
+      },
+      ...(sun ? [{ id: "mppt", name: "MPPT", charts: mppt }] : []),
       ...packs.map((i) => ({ id: `pack-${i}`, name: this._packTitle(i), charts: pack.map((kind) => `${kind}-${i}`) })),
       ...(packs.length > 1 ? [{ id: "compare", name: this._t("part_compare"), charts: compare }] : []),
       {
         id: "heat",
         name: this._t("c_temperatures"),
-        charts: heat.flatMap((kind) => (kind === "temperature_packs" ? packs.map((i) => `${kind}-${i}`) : [kind])),
+        charts: heat
+          .filter((kind) => sun || kind !== "temperature_mppt")
+          .flatMap((kind) => (kind === "temperature_packs" ? packs.map((i) => `${kind}-${i}`) : [kind])),
       },
     ];
     return this._hasBoxes() ? parts : parts.filter((p) => p.charts.some((id) => this._chartOn(id)));

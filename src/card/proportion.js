@@ -18,7 +18,7 @@ class DynamisCardProportion {
     const socket = [[46, -214], [88, -214]]; // prettier-ignore
     const one = (...points) => [{ points }];
     return (
-      this._lightHtml(sun, m.pv, "solar") +
+      (sun.length ? this._lightHtml(sun, m.pv, "solar") : "") +
       this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.home, "home") +
       this._lightHtml(one([41, -70], [41, -211]), m.acIn, "grid") +
       this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color)

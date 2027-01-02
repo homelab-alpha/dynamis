@@ -32,6 +32,7 @@ ICONS = {
     "battery_discharging_daily_kwh": "mdi:battery-minus-outline",
     "battery_discharging_total_kwh": "mdi:battery-minus",
     "battery_capacity": "mdi:battery-high",
+    "number_of_solar_inputs": "mdi:solar-panel",
     "battery_time_remaining": "mdi:timer-sand",
     "battery_time_remaining_historical_data": "mdi:timer-outline",
     "battery_completion_time": "mdi:clock-check-outline",

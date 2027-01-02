@@ -272,6 +272,9 @@
       "mppt_operating_mode": {
         "name": "Operating Mode"
       },
+      "number_of_solar_inputs": {
+        "name": "Number Of Solar Inputs"
+      },
       "off_grid_bypass_output_daily_wh": {
         "name": "Off-grid Output (daily Wh)"
       },

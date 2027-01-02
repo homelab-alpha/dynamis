@@ -480,10 +480,11 @@ your own sensor or script. Choose a battery, an interface, and a list:
 
 > [!IMPORTANT]
 >
-> Only the 177 keys of the HTTP API of the SolidFlex 2000 are tested with a real
-> battery, except those of packs 3, 4, and 5. Dynamis does not use Modbus and
-> MQTT, and it does not support the BK1600. Those numbers are not tested, and
-> their button **Tested** shows 0.
+> Only 177 keys of the HTTP API of the SolidFlex 2000 are tested with a real
+> battery, except those of packs 3, 4, and 5. Key 120, the number of solar
+> inputs, comes from the documentation. Dynamis does not use Modbus and MQTT,
+> and it does not support the BK1600. Those numbers are not tested, and their
+> button **Tested** shows 0.
 
 The numbers come from the
 [documentation of Indevolt](https://docs.indevolt.com/nl/docs/hardware/open-data/http-api),
@@ -495,10 +496,10 @@ SolidFlex 2000:
 
 | Color  | Button           | Keys | Meaning                                                     |
 | :----- | :--------------- | ---: | :---------------------------------------------------------- |
-| None   | Correct          |  172 | The documentation has the same key, or the key is confirmed |
+| None   | Correct          |  173 | The documentation has the same key, or the key is confirmed |
 | Orange | Several keys     |    0 | The documentation has a second key for the same value       |
 | Purple | Not in the docs  |    5 | Only Dynamis has this key                                   |
-| Blue   | Only in the docs |   36 | Dynamis has no sensor for this key                          |
+| Blue   | Only in the docs |   35 | Dynamis has no sensor for this key                          |
 
 For the others, purple is a sensor without a number, such as the voltage of a
 cell over Modbus. For the BK1600, orange is another key than for the
@@ -750,20 +751,13 @@ Choose the home with `home_type`:
 | `penthouse`        | Penthouse           | Yes       |
 
 **Solar panels on the roof.** Do you already have solar panels that are not
-connected to the battery? Turn on `roof_panels`, and choose the sensors of your
-solar inverters with `roof_entities`. Every sensor of a power works. The panels
-shine while they give power. Without a sensor they are only a picture. The
-panels of the battery stay on the ground.
-
-The power stands below the solar inputs, as **Roof**. With two to four sensors
-the total comes first, and then each inverter. With more, only the total shows.
-Give an inverter a name of your own in the visual editor, or with `name`. In the
-picture a name has at most 15 letters. Without a name it has a number.
+connected to the battery? Choose the sensors of your solar inverters with
+`roof_entities`, or in the visual editor. Every sensor of a power works. The
+panels then show on the roof, and shine while they give power.
 
 ```yaml
 type: custom:dynamis-card
 kiosk: true
-roof_panels: true
 roof_entities:
   - entity: sensor.solar_power_1
     name: East
@@ -771,8 +765,18 @@ roof_entities:
     name: West
 ```
 
-The card only shows this power. It does not count in any other value, such as
-**Solar** or **To home**.
+Each inverter has a row below the solar inputs of the battery, and **Solar** is
+all of them together: MPPT 1 to 4, and every sensor. Give an inverter a name of
+your own with `name`. In the picture a name has at most 15 letters, and without
+a name it has a number. More than four inverters have one row together.
+
+Only the wall display counts this power. It does not go through the battery, so
+the Dashboard and the traces do not have it.
+
+**A battery without solar inputs.** The SolidFlex 2000 ECO has no MPPT. Dynamis
+finds that out with the sensor **Number Of Solar Inputs**. The card then shows
+no solar inputs, no panels on the ground, and no charts of the sun, and they are
+in no calculation.
 
 The windows of your home have light while power goes to it, or with
 `light_at_night` when it is dark outside. In a building with more homes, only
@@ -921,7 +925,6 @@ how many options of a page you changed, and **Reset this page** sets them back.
 | `grid_type`                 | `lattice`              | The grid on the wall display, see [Grid](#grid)                                                            |
 | `grid_type_real_size`       | `station`              | The same with `real_size`                                                                                  |
 | `home_type`                 | `modern`               | The home on the wall display, see [Homes](#homes)                                                          |
-| `roof_panels`               | `false`                | Solar panels on the roof that you already have, next to those of the battery                               |
 | `roof_entities`             | `[]`                   | The sensors with the power of the panels on the roof, in W, kW, or MW                                      |
 | `show_garden`               | `false`                | Trees and grass that change with the season, and bushes                                                    |
 | `show_car`                  | `false`                | An electric vehicle that fits the home, with a charging station. It is only a picture                      |
@@ -1052,8 +1055,8 @@ and **Help** stay available.
 
 ## Sensors
 
-The integration makes 193 sensors: 142 for a battery with two extra packs, and
-17 for each of the packs 3, 4, and 5. Dynamis calculates 17 of the 142 itself;
+The integration makes 194 sensors: 143 for a battery with two extra packs, and
+17 for each of the packs 3, 4, and 5. Dynamis calculates 17 of the 143 itself;
 see [Calculated Sensors](#calculated-sensors). Their entity IDs start with
 `sensor.indevolt_api_`. The integration only reads; it does not change the
 battery. It supports one battery.

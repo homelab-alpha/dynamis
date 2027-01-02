@@ -102,9 +102,9 @@
  *     grid_type                The grid: lattice (default) | wintrack | pole | station.
  *     grid_type_real_size      The grid with real_size: station (default) | station_lattice | station_wintrack | lattice |
  *                              wintrack | pole.
- *     roof_panels              Solar panels on the roof that are not connected to the battery (false by default).
- *     roof_entities            A list of sensors with the power of the panels on the roof, in W, kW, or MW: one for each
- *                              inverter (none by default). A sensor can have a name: `{ entity, name }`.
+ *     roof_entities            A list of sensors with the power of solar panels that are not connected to the battery, in
+ *                              W, kW, or MW: one for each inverter (none by default). They show on the roof. A sensor can
+ *                              have a name: `{ entity, name }`.
  *     show_garden, show_car    A garden, and an electric vehicle that fits the home (false by default). They are only a
  *                              picture, and the vehicle has simulated times.
  *     light_at_night           Light in the home when it is dark, in place of when power goes to it (false by default).
@@ -117,7 +117,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.36";
+const DYNAMIS_VERSION = "0.13.0.37";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -386,7 +386,6 @@ const DYNAMIS_DEFAULTS = {
   home_type: "modern",
   grid_type: "lattice",
   grid_type_real_size: "station",
-  roof_panels: false,
   roof_entities: [],
   show_garden: false,
   show_car: false,
@@ -520,6 +519,7 @@ const DYNAMIS_TABLES = {
     ["system_event", 11006],
     ["cluster_role", 606],
     ["cluster_type", 669],
+    ["number_of_solar_inputs", 120],
     ["master_battery_ems_firmware_version", 1118],
     ["master_battery_pcs_firmware_version", 1119],
     ["device_serial_number", 0],
@@ -941,7 +941,7 @@ const DYNAMIS_API = {
       a_t_solar: [
         ["r_battery_power", "1501", "Total DC Output Power", "W"],
         ["a_power_second_key", "8500", "PV total power", ""],
-        ["a_number_of_inputs", "120", "Maximum MPPT Channels", ""],
+        ["r_number_of_solar_inputs", "120", "Maximum MPPT Channels", ""],
         ["a_rated_power", "11031", "MPPT rated power", "W"],
       ],
       t_grid: [
@@ -1078,7 +1078,7 @@ const DYNAMIS_API = {
       ],
       a_t_solar: [
         ["r_battery_power", "2250", "PV total power, uint16", "W", "R"],
-        ["a_number_of_inputs", "78", "Maximum MPPT Channels, uint16", "", "R"],
+        ["r_number_of_solar_inputs", "78", "Maximum MPPT Channels, uint16", "", "R"],
         ["a_rated_power", "7540", "MPPT rated power, uint16", "W", "R"],
       ],
       t_grid: [
@@ -1965,7 +1965,6 @@ const DYNAMIS_I18N_EN = {
   tr_none: "No data for this period.",
   tr_failed: "The history could not be read. The card tries again.",
   solar: "Solar",
-  roof: "Solar on the roof",
   roof_short: "Roof",
   is_full: "Fully charged",
   charging_with: "Charging with {w} W",
@@ -2123,6 +2122,7 @@ const DYNAMIS_I18N_EN = {
   r_battery_soc_total: "State of charge",
   r_battery_soc_high_precision: "State of charge, precise",
   r_battery_capacity: "Capacity",
+  r_number_of_solar_inputs: "Number of solar inputs",
   r_master_battery_dod: "Depth of discharge",
   r_depth_of_discharge: "Depth of discharge",
   r_battery_charging_daily_kwh: "Charged today",
@@ -2331,7 +2331,6 @@ const DYNAMIS_I18N_EN = {
   a_load: "Load",
   a_load_points_1_to_48: "Load points 1 to 48",
   a_module_reset: "Module reset",
-  a_number_of_inputs: "Number of inputs",
   a_off_grid_output_today: "Off-grid output today",
   a_off_grid_output_total: "Off-grid output total",
   a_off_grid_rated_frequency: "Off-grid rated frequency",
@@ -2570,7 +2569,6 @@ const DYNAMIS_I18N_NL = {
   tr_none: "Geen gegevens voor deze periode.",
   tr_failed: "De geschiedenis kan niet worden gelezen. De kaart probeert het opnieuw.",
   solar: "Zon",
-  roof: "Zon op het dak",
   roof_short: "Dak",
   is_full: "Volledig geladen",
   charging_with: "Laadt met {w} W",
@@ -2728,6 +2726,7 @@ const DYNAMIS_I18N_NL = {
   r_battery_soc_total: "Lading",
   r_battery_soc_high_precision: "Lading, precies",
   r_battery_capacity: "Capaciteit",
+  r_number_of_solar_inputs: "Aantal zonne-ingangen",
   r_master_battery_dod: "Ontlaaddiepte",
   r_depth_of_discharge: "Ontlaaddiepte",
   r_battery_charging_daily_kwh: "Geladen vandaag",
@@ -2990,7 +2989,6 @@ const DYNAMIS_I18N_NL = {
   a_load: "Verbruiker",
   a_load_points_1_to_48: "Verbruikspunten 1 tot 48",
   a_module_reset: "Herstart module",
-  a_number_of_inputs: "Aantal ingangen",
   a_off_grid_output_today: "Uitvoer zonder net vandaag",
   a_off_grid_output_total: "Uitvoer zonder net totaal",
   a_off_grid_rated_frequency: "Nominale frequentie zonder net",
@@ -4423,18 +4421,27 @@ class DynamisCardValues {
 
   /**
    * The solar panels on the roof, one `{ name, w }` for each sensor of `roof_entities`, with the power in W. Null is a value
-   * that is not known. Some inverters use a little power at night, which counts as 0. Without the panels or a sensor the list
-   * is empty.
+   * that is not known. Some inverters use a little power at night, which counts as 0.
    */
   _roofPowers() {
-    const { roof_panels: show, roof_entities: list } = this._config;
-    return (show ? list : []).map(dynamisEntry).map(({ id, name }) => {
+    return this._config.roof_entities.map(dynamisEntry).map(({ id, name }) => {
       this._used.add(id);
       const st = this._hass && this._hass.states && this._hass.states[id];
       const watt = DYNAMIS_WATT[((st && st.attributes) || {}).unit_of_measurement || "W"];
       const v = st && st.state.trim() !== "" ? Number(st.state) * watt : NaN;
       return { name, w: Number.isFinite(v) ? Math.max(0, v) : null };
     });
+  }
+
+  /**
+   * Whether the battery has solar inputs (MPPT). The SolidFlex 2000 ECO has none, and then its own sensor says 0. Without that
+   * sensor, a battery that reports nothing for all its inputs has none.
+   */
+  _hasInputs() {
+    const count = this._val("number_of_solar_inputs");
+    if (count !== null) return count > 0;
+    const known = (n) => ["power", "voltage", "event"].some((field) => this._txt(`mppt_${n}_${field}`) !== null);
+    return [1, 2, 3, 4].some(known) || this._val("battery_power") === null;
   }
 
   /** The power of all panels on the roof together, or null while no sensor has a value. */
@@ -4535,7 +4542,9 @@ class DynamisCardModel {
     // charges. Without the power, the state that the battery reports.
     const said = { Charging: "charging", Discharging: "discharging" }[this._txt("battery_operating_state")];
     m.state = raw === null ? said || "standby" : !this._flows(raw) ? "standby" : raw < 0 ? "charging" : "discharging";
-    m.pv = v("pv_output");
+    // A battery without solar inputs has no panels, so they count as 0 and do not show.
+    const inputs = this._hasInputs();
+    m.pv = inputs ? v("pv_output") : 0;
     m.acIn = v("ac_input");
     m.acOut = v("ac_output");
     m.bypass = v("bypass_power");
@@ -4555,7 +4564,7 @@ class DynamisCardModel {
     m.end = end === null ? null : Math.round(end / 60000) * 60000;
     m.minutes = end === null ? null : Math.max(1, Math.round((end - Date.now()) / 60000));
 
-    m.mppt = [1, 2, 3, 4].map((n) => ({
+    m.mppt = (inputs ? [1, 2, 3, 4] : []).map((n) => ({
       n,
       power: v(`mppt_${n}_power`),
       voltage: v(`mppt_${n}_voltage`),
@@ -5584,8 +5593,10 @@ const DYNAMIS_SHRINK = [700, 640];
 const DYNAMIS_ROOF_Y = 230;
 /** The most letters of a name in that list. */
 const DYNAMIS_ROOF_NAME = 15;
-/** With more inverters than this, only the power of the whole roof shows. */
+/** With more inverters than this, the roof has one row. */
 const DYNAMIS_ROOFS = 4;
+/** How far the picture moves to the right without panels on the ground, on a small and on a wide screen. */
+const DYNAMIS_ASIDE = [92, 110];
 /** On a small screen, the weather goes on behind the charge and the clock, up to this far above the picture. */
 const DYNAMIS_ABOVE = 360;
 
@@ -5607,7 +5618,7 @@ class DynamisCardScene {
     for (let i = -720; i <= 720; i += 60) grid += dynamisWay([i, -720], [i, 720]) + dynamisWay([-720, i], [720, i]);
     const real = c.real_size;
     const { x, y, z } = DYNAMIS_REAL;
-    const size = names && !real ? this._roofScale(left) : 1;
+    const size = names && !real ? this._roofScale(m, left) : 1;
     const [dx, dy] = DYNAMIS_SHRINK.map((v) => (v * (1 - size)).toFixed(1));
     const small = size < 1 ? ` transform="translate(${dx} ${dy}) scale(${size.toFixed(4)})"` : "";
     const place = `<g${real ? ` transform="translate(${x} ${y}) scale(${z})"` : small}>`;
@@ -5674,7 +5685,7 @@ class DynamisCardScene {
     const socket = [[70, 56], [70, 206]]; // prettier-ignore
     const sun = this._sunLanes(m, (i) => [[x0(i), 128], [x0(i), 0], [-100, 0]]); // prettier-ignore
     return (
-      this._lightHtml(sun, m.pv, "solar") +
+      (sun.length ? this._lightHtml(sun, m.pv, "solar") : "") +
       this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.home, "home") +
       this._lightHtml(one([292, -10], [100, -10]), m.acIn, "grid") +
       this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color)
@@ -5811,29 +5822,30 @@ class DynamisCardScene {
     const inputs = m.mppt.map((x, i) =>
       row(122 + i * 25, this._flows(x.power), `MPPT ${x.n}`, ...this._inputTexts(x, i)),
     );
-    // The panels on the roof are not a part of the solar power above it, so there is some room between them.
-    const roof = rows.map(({ name, w }, i) =>
-      row(DYNAMIS_ROOF_Y + i * 25, this._flows(w), name, this._roofText(w), "", far),
-    );
-    return this._say(left + 40, 52, this._th("solar"), this._watt(m.pv), "") + inputs.join("") + roof.join("");
+    // The panels on the roof are not connected to the battery, so there is some room above them.
+    const top = m.mppt.length ? DYNAMIS_ROOF_Y : 122;
+    const roof = rows.map(({ name, w }, i) => row(top + i * 25, this._flows(w), name, this._roofText(w), "", far));
+    if (!inputs.length && !roof.length) return "";
+    const all = this._watt(this._solarPower(m));
+    return this._say(left + 40, 52, this._th("solar"), all, "") + inputs.join("") + roof.join("");
   }
 
-  /**
-   * The rows of the panels on the roof: all of them together, and with some inverters also each of them. A name is the one of
-   * the user, or a number. `long` is the name where there is more room.
-   */
+  /** The power of all solar panels: those of the battery, and those on the roof. */
+  _solarPower(m) {
+    return this._sum(...(m.mppt.length ? [m.pv] : []), this._roofPower());
+  }
+
+  /** The rows of the panels on the roof, one for each inverter. A name is the one of the user, or a number. */
   _roofRows() {
     const list = this._roofPowers();
-    if (!list.length) return [];
     const roof = this._th("roof_short");
     const short = (name) =>
       dynamisEsc(name.length > DYNAMIS_ROOF_NAME ? `${name.slice(0, DYNAMIS_ROOF_NAME - 1)}…` : name);
-    const only = list.length === 1 && list[0].name;
-    const each = list.length > 1 && list.length <= DYNAMIS_ROOFS ? list : [];
-    return [
-      { name: only ? short(only) : roof, long: only ? dynamisEsc(only) : this._th("roof"), w: this._roofPower() },
-      ...each.map(({ name, w }, i) => ({ name: name ? short(name) : `${roof} ${i + 1}`, w })),
-    ];
+    if (list.length > DYNAMIS_ROOFS) return [{ name: roof, w: this._roofPower() }];
+    return list.map(({ name, w }, i) => ({
+      name: name ? short(name) : list.length > 1 ? `${roof} ${i + 1}` : roof,
+      w,
+    }));
   }
 
   /**
@@ -5852,9 +5864,9 @@ class DynamisCardScene {
    * How much smaller the picture is, so that the rows of the roof stay free from the panels on the ground. Their left edge
    * goes down to the left from its top at 135, 207.
    */
-  _roofScale(left) {
+  _roofScale(m, left) {
     const { rows, roof } = this._solarColumns();
-    const count = rows.length;
+    const count = m.mppt.length ? rows.length : 0;
     if (!count) return 1;
     const [x, y] = DYNAMIS_SHRINK;
     const [end, low] = [left + 50 + roof, DYNAMIS_ROOF_Y + (count - 1) * 25 + 8];
@@ -5884,7 +5896,7 @@ class DynamisCardScene {
 
   /** The values next to the parts, between the left and the right side of the picture. */
   _namesHtml(m, left, right) {
-    const size = this._roofScale(left);
+    const size = this._roofScale(m, left);
     const at = (place) => place.map((v, i) => DYNAMIS_SHRINK[i] + (v - DYNAMIS_SHRINK[i]) * size);
     const [tx, ty] = at(dynamisIso(-100, 56, m.packs.length * Math.min(54, 250 / m.packs.length) + 58));
     const [bx, by] = at([dynamisIso(88, 205)[0] + 16, 585]);
@@ -6203,7 +6215,7 @@ class DynamisCardProportion {
     const socket = [[46, -214], [88, -214]]; // prettier-ignore
     const one = (...points) => [{ points }];
     return (
-      this._lightHtml(sun, m.pv, "solar") +
+      (sun.length ? this._lightHtml(sun, m.pv, "solar") : "") +
       this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.home, "home") +
       this._lightHtml(one([41, -70], [41, -211]), m.acIn, "grid") +
       this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color)
@@ -6824,7 +6836,7 @@ class DynamisCardHomes {
     const { season } = outside;
     return (
       `<g>${home.floor ? dynamisShadow(...home.floor) : ""}${home.draw(lit, other)}</g>` +
-      `<g>${c.roof_panels ? this._roofPanels(home) : ""}</g>` +
+      `<g>${c.roof_entities.length ? this._roofPanels(home) : ""}</g>` +
       `<g>${
         c.show_garden
           ? dynamisTree(208, -372, 30, season) +
@@ -8077,10 +8089,14 @@ class DynamisCardWall {
       `<svg class="scene" viewBox="${part.map((v) => Number(v.toFixed(1))).join(" ")}" aria-hidden="true">` +
       `${this._scene(m, names, part)}</svg>`;
     const words = `<p class="sr">${this._wallWords(m)}</p>`;
+    // Without solar inputs nothing stands on the left, so the picture moves to the middle. With real sizes there is the list
+    // of the battery.
+    const [aside, far] = m.mppt.length || this._config.real_size ? [0, 0] : DYNAMIS_ASIDE;
+    const [x, ...rest] = DYNAMIS_SCENE_SMALL;
     if (small)
       return (
         `<div class="wall small" style="--h:${H}px">${words}<div class="w-top">${this._wallCharge(m)}${this._wallClock()}</div>` +
-        `${picture(DYNAMIS_SCENE_SMALL, false)}${this._wallValues(m)}<div class="lives">${this._livesHtml(m)}</div></div>`
+        `${picture([x + aside, ...rest], false)}${this._wallValues(m)}<div class="lives">${this._livesHtml(m)}</div></div>`
       );
     // The picture fills the room above the strip, whatever the shape of the screen is.
     const shape = W / Math.max(1, H - W * 0.094);
@@ -8088,7 +8104,7 @@ class DynamisCardWall {
     const high = wide / shape;
     return (
       `<div class="wall" style="--h:${H}px">${words}` +
-      `${picture([(1240 - wide) / 2, (660 - high) / 2, wide, high], true)}<div class="w-strip">` +
+      `${picture([(1240 - wide) / 2 + far, (660 - high) / 2, wide, high], true)}<div class="w-strip">` +
       `${this._wallCharge(m)}<div class="lives">${this._livesHtml(m)}</div>${this._wallClock()}</div></div>`
     );
   }
@@ -8133,15 +8149,13 @@ class DynamisCardWall {
   _wallWords(m) {
     const b = this._bypass(m);
     const flows = [
-      ["solar", m.pv],
+      ["solar", this._solarPower(m)],
       ["from_grid", m.acIn],
       ["from_battery", m.discharge],
       ["to_battery", m.charge],
       ["to_home", m.home],
       ["t_bypass", b.w],
     ].filter(([, w]) => this._flows(w));
-    const roof = this._roofPower();
-    if (this._flows(roof)) flows.push(["roof", roof]);
     const packs = m.packs.map((p) => `${this._packShort(p)} ${this._num(p.soc)} %`);
     const bypass = b.off ? this._stateHtml("Disabled") : b.odd || b.text;
     return [
@@ -8179,11 +8193,12 @@ class DynamisCardWall {
         b.odd ? " odd" : b.off ? " idle" : "",
       ),
     ];
-    // It has a row of its own, because the other eight values fill their rows.
-    const [roof, ...each] = this._roofRows();
+    // All solar power together has a row of its own, with the inverters of the roof next to it.
+    const roof = this._roofRows();
+    const all = this._solarPower(m);
     // A name stays on one line with its value.
-    const list = each.map(({ name, w }) => `${name} ${this._roofText(w)}`.replaceAll(" ", "&nbsp;")).join(", ");
-    if (roof) parts.push(cell(roof.long, this._roofText(), list, this._flows(this._roofPower()), "solar", " row"));
+    const list = roof.map(({ name, w }) => `${name} ${this._roofText(w)}`.replaceAll(" ", "&nbsp;")).join(", ");
+    if (roof.length) parts.push(cell(this._th("solar"), this._watt(all), list, this._flows(all), "solar", " row"));
     const packs = m.packs.map(
       (p) =>
         `<div class="val"><span class="soft">${p.i || this._th("main_short")}</span><b>${this._num(p.soc)}<small>%</small></b>` +
@@ -8280,7 +8295,10 @@ class DynamisCardDashboard {
   _dashboardHtml(m) {
     const middle = this._middle(m.packs);
     const tiles = m.packs.map((p, k) => this._packTile(p, k, m.packs.length, middle));
-    if (this._config.show_stats) tiles.push(this._inputsTile(m), this._energyTile(), this._lifeTile(m));
+    const stats = [...(m.mppt.length ? [this._inputsTile(m)] : []), this._energyTile(), this._lifeTile(m)];
+    // Without solar inputs, the other two tiles have the whole row.
+    const wide = (tile) => (m.mppt.length ? tile : tile.replace(" third", " third half"));
+    if (this._config.show_stats) tiles.push(...stats.map(wide));
     // With two tiles in a row, the last one of an odd number takes the whole row.
     if (tiles.length % 2) tiles[tiles.length - 1] = tiles[tiles.length - 1].replace('class="tile', 'class="tile lone');
     return `<div class="dash">${this._powerTile(m)}${tiles.join("")}</div>`;
@@ -8346,7 +8364,8 @@ class DynamisCardDashboard {
       );
     };
     const into = side("power_in", [
-      { name: "solar", w: m.pv, color: "solar", sensor: "pv_output", chart: "solar" },
+      // A battery without solar inputs has no part for them.
+      ...(m.mppt.length ? [{ name: "solar", w: m.pv, color: "solar", sensor: "pv_output", chart: "solar" }] : []),
       { name: "from_grid", w: m.acIn, color: "grid", sensor: "ac_input" },
       { name: "from_battery", w: m.discharge, color: "green", sensor: "battery_power", chart: "power" },
     ]);
@@ -8464,7 +8483,7 @@ class DynamisCardDashboard {
       "third",
       this._th("energy_today"),
       `${this._config.show_energy_chart ? this._hoursHtml() : ""}<div class="rows">` +
-        `${row("solar", "pv_generation_daily_kwh", "solar", "solar")}` +
+        `${this._hasInputs() ? row("solar", "pv_generation_daily_kwh", "solar", "solar") : ""}` +
         `${row("charged", "battery_charging_daily_kwh", "green", "charge")}` +
         `${row("discharged", "battery_discharging_daily_kwh", "home", "charge")}</div>`,
     );
@@ -8857,7 +8876,7 @@ class DynamisCardTables {
     const left = [this._packTable(m), this._listTable("grid"), this._listTable("bypass"), this._listTable("system")];
     const right = ["battery", "energy", "limits"].map((n) => this._listTable(n));
     right.push(this._listTable("calculated", this._calculated(m)));
-    right.unshift(this._mpptTable(m));
+    if (m.mppt.length) right.unshift(this._mpptTable(m));
     return this._columns([left, right].map((c) => c.filter(Boolean).join("")));
   }
 
@@ -8940,9 +8959,13 @@ class DynamisCardReference {
     const packs = Object.entries(DYNAMIS_PACK_KEYS).map(([field, list]) => [`p_${field}`, list]);
     const inputs = Object.entries(DYNAMIS_MPPT_KEYS).map(([field, list]) => [units[field] || "h_event", list]);
     inputs.push(["r_battery_operating_state", DYNAMIS_MODE_KEYS], ["a_state_old_key", DYNAMIS_OLD_MODE_KEYS]);
+    // The number of solar inputs is a value of the system, and the documentation has it with those of the sun.
+    const count = "r_number_of_solar_inputs";
     const lists = { a_t_solar: [["r_battery_power", String(DYNAMIS_SOLAR_KEY)]] };
     for (const name of ["battery", "energy", "grid", "bypass", "limits", "system"]) {
-      lists[`t_${name}`] = DYNAMIS_TABLES[name].map(([sensor, key]) => [`r_${sensor}`, String(key)]);
+      const rows = DYNAMIS_TABLES[name].map(([sensor, key]) => [`r_${sensor}`, String(key)]);
+      lists[`t_${name}`] = rows.filter(([key]) => key !== count);
+      lists.a_t_solar.push(...rows.filter(([key]) => key === count));
     }
     return { packs, inputs, lists };
   }
@@ -10210,16 +10233,24 @@ class DynamisCardCharts {
   /** The parts of the traces with their charts. Without checkboxes, a part without charts is not in the list. */
   _traceParts() {
     const packs = this._packs();
+    // A battery without solar inputs has no charts of the sun.
+    const sun = this._hasInputs();
     const { battery, pack, compare, mppt, heat } = DYNAMIS_TRACE_PARTS;
     const parts = [
-      { id: "battery", name: this._t("part_battery"), charts: battery },
-      { id: "mppt", name: "MPPT", charts: mppt },
+      {
+        id: "battery",
+        name: this._t("part_battery"),
+        charts: battery.filter((kind) => sun || kind !== "battery_solar"),
+      },
+      ...(sun ? [{ id: "mppt", name: "MPPT", charts: mppt }] : []),
       ...packs.map((i) => ({ id: `pack-${i}`, name: this._packTitle(i), charts: pack.map((kind) => `${kind}-${i}`) })),
       ...(packs.length > 1 ? [{ id: "compare", name: this._t("part_compare"), charts: compare }] : []),
       {
         id: "heat",
         name: this._t("c_temperatures"),
-        charts: heat.flatMap((kind) => (kind === "temperature_packs" ? packs.map((i) => `${kind}-${i}`) : [kind])),
+        charts: heat
+          .filter((kind) => sun || kind !== "temperature_mppt")
+          .flatMap((kind) => (kind === "temperature_packs" ? packs.map((i) => `${kind}-${i}`) : [kind])),
       },
     ];
     return this._hasBoxes() ? parts : parts.filter((p) => p.charts.some((id) => this._chartOn(id)));
@@ -12039,8 +12070,7 @@ const DYNAMIS_ED_EN = {
     home_type: "Home",
     grid_type: "Grid",
     grid_type_real_size: "Grid",
-    roof_panels: "Solar panels on the roof",
-    roof_entities: "Sensors of the roof",
+    roof_entities: "Solar panels on the roof",
     show_garden: "Garden",
     show_car: "Electric vehicle",
     light_at_night: "Light only at night",
@@ -12117,8 +12147,7 @@ const DYNAMIS_ED_EN = {
     home_type: "The building in the picture. Only your home follows the power.",
     grid_type: "How the grid looks in the picture.",
     grid_type_real_size: "The masts next to a station stand behind the home.",
-    roof_panels: "Panels that you already have, next to those of the battery.",
-    roof_entities: "The power of these panels in W or kW. Add a sensor for each inverter.",
+    roof_entities: "Panels that are not connected to the battery. Add the sensor of each inverter, in W or kW.",
     show_garden: "Trees and grass that change with the season, and bushes.",
     show_car:
       "One that fits your home, with a charging station. A simulation with its own times to leave and to charge. It knows nothing about your real vehicle.",
@@ -12369,8 +12398,7 @@ const DYNAMIS_ED_NL = {
     home_type: "Woning",
     grid_type: "Stroomnet",
     grid_type_real_size: "Stroomnet",
-    roof_panels: "Zonnepanelen op het dak",
-    roof_entities: "Sensoren van het dak",
+    roof_entities: "Zonnepanelen op het dak",
     show_garden: "Tuin",
     show_car: "Elektrisch voertuig",
     light_at_night: "Alleen licht als het donker is",
@@ -12446,8 +12474,7 @@ const DYNAMIS_ED_NL = {
     home_type: "Het gebouw in het beeld. Alleen jouw woning volgt het vermogen.",
     grid_type: "Hoe het stroomnet eruitziet in het beeld.",
     grid_type_real_size: "De masten bij een huisje staan achter de woning.",
-    roof_panels: "Panelen die je al hebt, naast die van de accu.",
-    roof_entities: "Het vermogen van deze panelen in W of kW. Voeg een sensor toe voor elke omvormer.",
+    roof_entities: "Panelen die niet op de accu zijn aangesloten. Voeg de sensor van elke omvormer toe, in W of kW.",
     show_garden: "Bomen en gras die veranderen met het seizoen, en struiken.",
     show_car:
       "Passend bij je woning, met een laadpaal. Een simulatie met eigen tijden om te rijden en te laden. Weet niets van je echte voertuig.",
@@ -12860,8 +12887,7 @@ const DYNAMIS_PAGES = [
       {
         id: "around",
         rows: [
-          { k: "roof_panels", t: "bool" },
-          { k: "roof_entities", t: "entities", pick: "power", dep: "roof_panels" },
+          { k: "roof_entities", t: "entities", pick: "power" },
           { k: "show_garden", t: "bool" },
           { k: "show_car", t: "bool" },
         ],

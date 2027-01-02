@@ -31,10 +31,14 @@ class DynamisCardWall {
       `<svg class="scene" viewBox="${part.map((v) => Number(v.toFixed(1))).join(" ")}" aria-hidden="true">` +
       `${this._scene(m, names, part)}</svg>`;
     const words = `<p class="sr">${this._wallWords(m)}</p>`;
+    // Without solar inputs nothing stands on the left, so the picture moves to the middle. With real sizes there is the list
+    // of the battery.
+    const [aside, far] = m.mppt.length || this._config.real_size ? [0, 0] : DYNAMIS_ASIDE;
+    const [x, ...rest] = DYNAMIS_SCENE_SMALL;
     if (small)
       return (
         `<div class="wall small" style="--h:${H}px">${words}<div class="w-top">${this._wallCharge(m)}${this._wallClock()}</div>` +
-        `${picture(DYNAMIS_SCENE_SMALL, false)}${this._wallValues(m)}<div class="lives">${this._livesHtml(m)}</div></div>`
+        `${picture([x + aside, ...rest], false)}${this._wallValues(m)}<div class="lives">${this._livesHtml(m)}</div></div>`
       );
     // The picture fills the room above the strip, whatever the shape of the screen is.
     const shape = W / Math.max(1, H - W * 0.094);
@@ -42,7 +46,7 @@ class DynamisCardWall {
     const high = wide / shape;
     return (
       `<div class="wall" style="--h:${H}px">${words}` +
-      `${picture([(1240 - wide) / 2, (660 - high) / 2, wide, high], true)}<div class="w-strip">` +
+      `${picture([(1240 - wide) / 2 + far, (660 - high) / 2, wide, high], true)}<div class="w-strip">` +
       `${this._wallCharge(m)}<div class="lives">${this._livesHtml(m)}</div>${this._wallClock()}</div></div>`
     );
   }
@@ -87,15 +91,13 @@ class DynamisCardWall {
   _wallWords(m) {
     const b = this._bypass(m);
     const flows = [
-      ["solar", m.pv],
+      ["solar", this._solarPower(m)],
       ["from_grid", m.acIn],
       ["from_battery", m.discharge],
       ["to_battery", m.charge],
       ["to_home", m.home],
       ["t_bypass", b.w],
     ].filter(([, w]) => this._flows(w));
-    const roof = this._roofPower();
-    if (this._flows(roof)) flows.push(["roof", roof]);
     const packs = m.packs.map((p) => `${this._packShort(p)} ${this._num(p.soc)} %`);
     const bypass = b.off ? this._stateHtml("Disabled") : b.odd || b.text;
     return [
@@ -133,11 +135,12 @@ class DynamisCardWall {
         b.odd ? " odd" : b.off ? " idle" : "",
       ),
     ];
-    // It has a row of its own, because the other eight values fill their rows.
-    const [roof, ...each] = this._roofRows();
+    // All solar power together has a row of its own, with the inverters of the roof next to it.
+    const roof = this._roofRows();
+    const all = this._solarPower(m);
     // A name stays on one line with its value.
-    const list = each.map(({ name, w }) => `${name} ${this._roofText(w)}`.replaceAll(" ", "&nbsp;")).join(", ");
-    if (roof) parts.push(cell(roof.long, this._roofText(), list, this._flows(this._roofPower()), "solar", " row"));
+    const list = roof.map(({ name, w }) => `${name} ${this._roofText(w)}`.replaceAll(" ", "&nbsp;")).join(", ");
+    if (roof.length) parts.push(cell(this._th("solar"), this._watt(all), list, this._flows(all), "solar", " row"));
     const packs = m.packs.map(
       (p) =>
         `<div class="val"><span class="soft">${p.i || this._th("main_short")}</span><b>${this._num(p.soc)}<small>%</small></b>` +

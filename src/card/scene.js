@@ -53,8 +53,10 @@ const DYNAMIS_SHRINK = [700, 640];
 const DYNAMIS_ROOF_Y = 230;
 /** The most letters of a name in that list. */
 const DYNAMIS_ROOF_NAME = 15;
-/** With more inverters than this, only the power of the whole roof shows. */
+/** With more inverters than this, the roof has one row. */
 const DYNAMIS_ROOFS = 4;
+/** How far the picture moves to the right without panels on the ground, on a small and on a wide screen. */
+const DYNAMIS_ASIDE = [92, 110];
 /** On a small screen, the weather goes on behind the charge and the clock, up to this far above the picture. */
 const DYNAMIS_ABOVE = 360;
 
@@ -76,7 +78,7 @@ class DynamisCardScene {
     for (let i = -720; i <= 720; i += 60) grid += dynamisWay([i, -720], [i, 720]) + dynamisWay([-720, i], [720, i]);
     const real = c.real_size;
     const { x, y, z } = DYNAMIS_REAL;
-    const size = names && !real ? this._roofScale(left) : 1;
+    const size = names && !real ? this._roofScale(m, left) : 1;
     const [dx, dy] = DYNAMIS_SHRINK.map((v) => (v * (1 - size)).toFixed(1));
     const small = size < 1 ? ` transform="translate(${dx} ${dy}) scale(${size.toFixed(4)})"` : "";
     const place = `<g${real ? ` transform="translate(${x} ${y}) scale(${z})"` : small}>`;
@@ -143,7 +145,7 @@ class DynamisCardScene {
     const socket = [[70, 56], [70, 206]]; // prettier-ignore
     const sun = this._sunLanes(m, (i) => [[x0(i), 128], [x0(i), 0], [-100, 0]]); // prettier-ignore
     return (
-      this._lightHtml(sun, m.pv, "solar") +
+      (sun.length ? this._lightHtml(sun, m.pv, "solar") : "") +
       this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.home, "home") +
       this._lightHtml(one([292, -10], [100, -10]), m.acIn, "grid") +
       this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color)
@@ -280,29 +282,30 @@ class DynamisCardScene {
     const inputs = m.mppt.map((x, i) =>
       row(122 + i * 25, this._flows(x.power), `MPPT ${x.n}`, ...this._inputTexts(x, i)),
     );
-    // The panels on the roof are not a part of the solar power above it, so there is some room between them.
-    const roof = rows.map(({ name, w }, i) =>
-      row(DYNAMIS_ROOF_Y + i * 25, this._flows(w), name, this._roofText(w), "", far),
-    );
-    return this._say(left + 40, 52, this._th("solar"), this._watt(m.pv), "") + inputs.join("") + roof.join("");
+    // The panels on the roof are not connected to the battery, so there is some room above them.
+    const top = m.mppt.length ? DYNAMIS_ROOF_Y : 122;
+    const roof = rows.map(({ name, w }, i) => row(top + i * 25, this._flows(w), name, this._roofText(w), "", far));
+    if (!inputs.length && !roof.length) return "";
+    const all = this._watt(this._solarPower(m));
+    return this._say(left + 40, 52, this._th("solar"), all, "") + inputs.join("") + roof.join("");
   }
 
-  /**
-   * The rows of the panels on the roof: all of them together, and with some inverters also each of them. A name is the one of
-   * the user, or a number. `long` is the name where there is more room.
-   */
+  /** The power of all solar panels: those of the battery, and those on the roof. */
+  _solarPower(m) {
+    return this._sum(...(m.mppt.length ? [m.pv] : []), this._roofPower());
+  }
+
+  /** The rows of the panels on the roof, one for each inverter. A name is the one of the user, or a number. */
   _roofRows() {
     const list = this._roofPowers();
-    if (!list.length) return [];
     const roof = this._th("roof_short");
     const short = (name) =>
       dynamisEsc(name.length > DYNAMIS_ROOF_NAME ? `${name.slice(0, DYNAMIS_ROOF_NAME - 1)}…` : name);
-    const only = list.length === 1 && list[0].name;
-    const each = list.length > 1 && list.length <= DYNAMIS_ROOFS ? list : [];
-    return [
-      { name: only ? short(only) : roof, long: only ? dynamisEsc(only) : this._th("roof"), w: this._roofPower() },
-      ...each.map(({ name, w }, i) => ({ name: name ? short(name) : `${roof} ${i + 1}`, w })),
-    ];
+    if (list.length > DYNAMIS_ROOFS) return [{ name: roof, w: this._roofPower() }];
+    return list.map(({ name, w }, i) => ({
+      name: name ? short(name) : list.length > 1 ? `${roof} ${i + 1}` : roof,
+      w,
+    }));
   }
 
   /**
@@ -321,9 +324,9 @@ class DynamisCardScene {
    * How much smaller the picture is, so that the rows of the roof stay free from the panels on the ground. Their left edge
    * goes down to the left from its top at 135, 207.
    */
-  _roofScale(left) {
+  _roofScale(m, left) {
     const { rows, roof } = this._solarColumns();
-    const count = rows.length;
+    const count = m.mppt.length ? rows.length : 0;
     if (!count) return 1;
     const [x, y] = DYNAMIS_SHRINK;
     const [end, low] = [left + 50 + roof, DYNAMIS_ROOF_Y + (count - 1) * 25 + 8];
@@ -353,7 +356,7 @@ class DynamisCardScene {
 
   /** The values next to the parts, between the left and the right side of the picture. */
   _namesHtml(m, left, right) {
-    const size = this._roofScale(left);
+    const size = this._roofScale(m, left);
     const at = (place) => place.map((v, i) => DYNAMIS_SHRINK[i] + (v - DYNAMIS_SHRINK[i]) * size);
     const [tx, ty] = at(dynamisIso(-100, 56, m.packs.length * Math.min(54, 250 / m.packs.length) + 58));
     const [bx, by] = at([dynamisIso(88, 205)[0] + 16, 585]);

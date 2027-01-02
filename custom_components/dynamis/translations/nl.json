@@ -272,6 +272,9 @@
       "mppt_operating_mode": {
         "name": "Bedrijfsmodus"
       },
+      "number_of_solar_inputs": {
+        "name": "Aantal zonne-ingangen"
+      },
       "off_grid_bypass_output_daily_wh": {
         "name": "Uitgang zonder net (vandaag Wh)"
       },

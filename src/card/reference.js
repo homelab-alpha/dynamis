@@ -63,9 +63,13 @@ class DynamisCardReference {
     const packs = Object.entries(DYNAMIS_PACK_KEYS).map(([field, list]) => [`p_${field}`, list]);
     const inputs = Object.entries(DYNAMIS_MPPT_KEYS).map(([field, list]) => [units[field] || "h_event", list]);
     inputs.push(["r_battery_operating_state", DYNAMIS_MODE_KEYS], ["a_state_old_key", DYNAMIS_OLD_MODE_KEYS]);
+    // The number of solar inputs is a value of the system, and the documentation has it with those of the sun.
+    const count = "r_number_of_solar_inputs";
     const lists = { a_t_solar: [["r_battery_power", String(DYNAMIS_SOLAR_KEY)]] };
     for (const name of ["battery", "energy", "grid", "bypass", "limits", "system"]) {
-      lists[`t_${name}`] = DYNAMIS_TABLES[name].map(([sensor, key]) => [`r_${sensor}`, String(key)]);
+      const rows = DYNAMIS_TABLES[name].map(([sensor, key]) => [`r_${sensor}`, String(key)]);
+      lists[`t_${name}`] = rows.filter(([key]) => key !== count);
+      lists.a_t_solar.push(...rows.filter(([key]) => key === count));
     }
     return { packs, inputs, lists };
   }

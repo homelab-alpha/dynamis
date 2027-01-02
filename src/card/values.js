@@ -42,18 +42,27 @@ class DynamisCardValues {
 
   /**
    * The solar panels on the roof, one `{ name, w }` for each sensor of `roof_entities`, with the power in W. Null is a value
-   * that is not known. Some inverters use a little power at night, which counts as 0. Without the panels or a sensor the list
-   * is empty.
+   * that is not known. Some inverters use a little power at night, which counts as 0.
    */
   _roofPowers() {
-    const { roof_panels: show, roof_entities: list } = this._config;
-    return (show ? list : []).map(dynamisEntry).map(({ id, name }) => {
+    return this._config.roof_entities.map(dynamisEntry).map(({ id, name }) => {
       this._used.add(id);
       const st = this._hass && this._hass.states && this._hass.states[id];
       const watt = DYNAMIS_WATT[((st && st.attributes) || {}).unit_of_measurement || "W"];
       const v = st && st.state.trim() !== "" ? Number(st.state) * watt : NaN;
       return { name, w: Number.isFinite(v) ? Math.max(0, v) : null };
     });
+  }
+
+  /**
+   * Whether the battery has solar inputs (MPPT). The SolidFlex 2000 ECO has none, and then its own sensor says 0. Without that
+   * sensor, a battery that reports nothing for all its inputs has none.
+   */
+  _hasInputs() {
+    const count = this._val("number_of_solar_inputs");
+    if (count !== null) return count > 0;
+    const known = (n) => ["power", "voltage", "event"].some((field) => this._txt(`mppt_${n}_${field}`) !== null);
+    return [1, 2, 3, 4].some(known) || this._val("battery_power") === null;
   }
 
   /** The power of all panels on the roof together, or null while no sensor has a value. */

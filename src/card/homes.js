@@ -526,7 +526,7 @@ class DynamisCardHomes {
     const { season } = outside;
     return (
       `<g>${home.floor ? dynamisShadow(...home.floor) : ""}${home.draw(lit, other)}</g>` +
-      `<g>${c.roof_panels ? this._roofPanels(home) : ""}</g>` +
+      `<g>${c.roof_entities.length ? this._roofPanels(home) : ""}</g>` +
       `<g>${
         c.show_garden
           ? dynamisTree(208, -372, 30, season) +

@@ -97,9 +97,9 @@
  *     grid_type                The grid: lattice (default) | wintrack | pole | station.
  *     grid_type_real_size      The grid with real_size: station (default) | station_lattice | station_wintrack | lattice |
  *                              wintrack | pole.
- *     roof_panels              Solar panels on the roof that are not connected to the battery (false by default).
- *     roof_entities            A list of sensors with the power of the panels on the roof, in W, kW, or MW: one for each
- *                              inverter (none by default). A sensor can have a name: `{ entity, name }`.
+ *     roof_entities            A list of sensors with the power of solar panels that are not connected to the battery, in
+ *                              W, kW, or MW: one for each inverter (none by default). They show on the roof. A sensor can
+ *                              have a name: `{ entity, name }`.
  *     show_garden, show_car    A garden, and an electric vehicle that fits the home (false by default). They are only a
  *                              picture, and the vehicle has simulated times.
  *     light_at_night           Light in the home when it is dark, in place of when power goes to it (false by default).
@@ -112,7 +112,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.36";
+const DYNAMIS_VERSION = "0.13.0.37";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */

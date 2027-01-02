@@ -5,7 +5,10 @@ class DynamisCardDashboard {
   _dashboardHtml(m) {
     const middle = this._middle(m.packs);
     const tiles = m.packs.map((p, k) => this._packTile(p, k, m.packs.length, middle));
-    if (this._config.show_stats) tiles.push(this._inputsTile(m), this._energyTile(), this._lifeTile(m));
+    const stats = [...(m.mppt.length ? [this._inputsTile(m)] : []), this._energyTile(), this._lifeTile(m)];
+    // Without solar inputs, the other two tiles have the whole row.
+    const wide = (tile) => (m.mppt.length ? tile : tile.replace(" third", " third half"));
+    if (this._config.show_stats) tiles.push(...stats.map(wide));
     // With two tiles in a row, the last one of an odd number takes the whole row.
     if (tiles.length % 2) tiles[tiles.length - 1] = tiles[tiles.length - 1].replace('class="tile', 'class="tile lone');
     return `<div class="dash">${this._powerTile(m)}${tiles.join("")}</div>`;
@@ -71,7 +74,8 @@ class DynamisCardDashboard {
       );
     };
     const into = side("power_in", [
-      { name: "solar", w: m.pv, color: "solar", sensor: "pv_output", chart: "solar" },
+      // A battery without solar inputs has no part for them.
+      ...(m.mppt.length ? [{ name: "solar", w: m.pv, color: "solar", sensor: "pv_output", chart: "solar" }] : []),
       { name: "from_grid", w: m.acIn, color: "grid", sensor: "ac_input" },
       { name: "from_battery", w: m.discharge, color: "green", sensor: "battery_power", chart: "power" },
     ]);
@@ -189,7 +193,7 @@ class DynamisCardDashboard {
       "third",
       this._th("energy_today"),
       `${this._config.show_energy_chart ? this._hoursHtml() : ""}<div class="rows">` +
-        `${row("solar", "pv_generation_daily_kwh", "solar", "solar")}` +
+        `${this._hasInputs() ? row("solar", "pv_generation_daily_kwh", "solar", "solar") : ""}` +
         `${row("charged", "battery_charging_daily_kwh", "green", "charge")}` +
         `${row("discharged", "battery_discharging_daily_kwh", "home", "charge")}</div>`,
     );

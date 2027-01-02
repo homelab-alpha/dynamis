@@ -37,7 +37,7 @@ class SensorDefinitionsTest(unittest.TestCase):
         """Both have the same unique IDs, each once."""
         self.assertEqual(len(self.sensors), len(definitions.SENSORS))
         self.assertEqual(set(self.sensors), set(self.fixed))
-        self.assertGreaterEqual(len(self.sensors), 173)
+        self.assertGreaterEqual(len(self.sensors), 174)
 
     def test_same_properties(self) -> None:
         """The name, keys, unit, and classes are the same."""

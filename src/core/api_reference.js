@@ -66,7 +66,7 @@ const DYNAMIS_API = {
       a_t_solar: [
         ["r_battery_power", "1501", "Total DC Output Power", "W"],
         ["a_power_second_key", "8500", "PV total power", ""],
-        ["a_number_of_inputs", "120", "Maximum MPPT Channels", ""],
+        ["r_number_of_solar_inputs", "120", "Maximum MPPT Channels", ""],
         ["a_rated_power", "11031", "MPPT rated power", "W"],
       ],
       t_grid: [
@@ -203,7 +203,7 @@ const DYNAMIS_API = {
       ],
       a_t_solar: [
         ["r_battery_power", "2250", "PV total power, uint16", "W", "R"],
-        ["a_number_of_inputs", "78", "Maximum MPPT Channels, uint16", "", "R"],
+        ["r_number_of_solar_inputs", "78", "Maximum MPPT Channels, uint16", "", "R"],
         ["a_rated_power", "7540", "MPPT rated power, uint16", "W", "R"],
       ],
       t_grid: [

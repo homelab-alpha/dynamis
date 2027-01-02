@@ -114,7 +114,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.26";
+const DYNAMIS_VERSION = "0.13.0.27";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -185,7 +185,7 @@ const DYNAMIS_TRACE_FIELDS = {
 /** The charge in % at which the battery always stops. */
 const DYNAMIS_STOP = 5;
 /** A chart this many pixels outside the screen already loads and draws. */
-const DYNAMIS_NEAR_PX = 500;
+const DYNAMIS_NEAR_PX = 750;
 /** After a choice in the list, the page stays at that place until this long after the last values. */
 const DYNAMIS_SETTLE_MS = 300;
 /** What the user does to scroll, or to choose something else. */
@@ -10808,7 +10808,7 @@ class DynamisCardTraces {
     const k = this._k;
     const first = plot.querySelector(".cv");
     const W = Math.max(200, (first && first.clientWidth) || Math.floor(this._room - 32 * k));
-    const H = Math.round((this._el.root.dataset.mode === "compact" ? 138 : 168) * k);
+    const H = Math.round((this._el.root.dataset.mode === "compact" ? 207 : 252) * k);
     // The values of the axis have their own room, the same in all charts, so one moment is at one place in all of them.
     const ml = Math.ceil(52 * k);
     const pw = W - ml - Math.ceil(10 * k);

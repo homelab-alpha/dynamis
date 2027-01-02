@@ -436,7 +436,7 @@ class DynamisCardTraces {
     const k = this._k;
     const first = plot.querySelector(".cv");
     const W = Math.max(200, (first && first.clientWidth) || Math.floor(this._room - 32 * k));
-    const H = Math.round((this._el.root.dataset.mode === "compact" ? 138 : 168) * k);
+    const H = Math.round((this._el.root.dataset.mode === "compact" ? 207 : 252) * k);
     // The values of the axis have their own room, the same in all charts, so one moment is at one place in all of them.
     const ml = Math.ceil(52 * k);
     const pw = W - ml - Math.ceil(10 * k);

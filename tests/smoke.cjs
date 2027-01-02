@@ -2305,6 +2305,12 @@ async function testTraces() {
     ["a year", { ...TRACES, period: "year" }, 1100],
   ]) {
     await withCard(`full bars ${name}`, config, time, width, async (page) => {
+      // A chart draws when it comes close to the screen.
+      await page.evaluate(() => {
+        const id = window.card._drawn.energy ? "charge" : "power";
+        window.card.shadowRoot.querySelector(`[data-chart="${id}"]`).scrollIntoView({ block: "center" });
+      });
+      await page.waitForTimeout(150);
       const off = (zoom) =>
         page.evaluate(async (zoom) => {
           const card = window.card;
@@ -2690,10 +2696,17 @@ async function testCharts() {
     // In one call, because a chart that comes into sight can be drawn between two calls.
     const without = () =>
       page.evaluate(() => {
-        const charts = [...window.card.shadowRoot.querySelectorAll("svg.c")];
+        const charts = [...window.card.shadowRoot.querySelectorAll("svg.c")].filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.bottom > 0 && r.top < window.innerHeight;
+        });
         return charts.length ? charts.filter((el) => !el.classList.contains("on")).length : "no charts";
       });
-    check("the pointer marks the moment in every chart", (await without()) === 0, String(await without()));
+    check(
+      "the pointer marks the moment in every chart on the screen",
+      (await without()) === 0,
+      String(await without()),
+    );
     await page.mouse.move(box.x - 60, box.y + 50);
     check("next to the charts there is no mark", (await marks()) === 0);
     await page.mouse.click(box.x + 300, box.y + 50);
@@ -2710,9 +2723,9 @@ async function testCharts() {
     check("until the mouse chooses another one", (await page.evaluate(() => window.card._at)) === clicked);
   });
   for (const [width, want] of [
-    [402, 138],
-    [1100, 168],
-    [1800, 168],
+    [402, 207],
+    [1100, 252],
+    [1800, 252],
   ]) {
     await withCard(`height ${width}`, TRACES, time, width, async (page) => {
       const got = await page.evaluate(() => {

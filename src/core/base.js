@@ -109,7 +109,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.26";
+const DYNAMIS_VERSION = "0.13.0.27";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -180,7 +180,7 @@ const DYNAMIS_TRACE_FIELDS = {
 /** The charge in % at which the battery always stops. */
 const DYNAMIS_STOP = 5;
 /** A chart this many pixels outside the screen already loads and draws. */
-const DYNAMIS_NEAR_PX = 500;
+const DYNAMIS_NEAR_PX = 750;
 /** After a choice in the list, the page stays at that place until this long after the last values. */
 const DYNAMIS_SETTLE_MS = 300;
 /** What the user does to scroll, or to choose something else. */

@@ -7,7 +7,7 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 
 from . import DynamisConfigEntry
-from .const import CONF_MODE, SERIAL_KEYS
+from .const import SERIAL_KEYS
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: DynamisConfigEntry) -> dict[str, Any]:
@@ -17,7 +17,6 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Dynamis
     statistics = battery.statistics
     answers = sum(statistics["requests"].values()) - sum(statistics["failures"].values())
     return {
-        "mode": entry.data[CONF_MODE],
         "options": dict(entry.options),
         "battery": {"model": battery.info.model, "firmware": battery.info.firmware},
         "packs": sorted(battery.packs),

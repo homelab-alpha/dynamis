@@ -342,7 +342,9 @@ Standard and Advanced, and a wall display with its own design.
 - [x] A list of what stands out and why, and clear messages when something is
       wrong.
 - [x] A visual editor with pages and a search field.
-- [x] A dashboard with the options of v0.12.0 keeps working.
+- [x] A breaking change: nothing of a version before v0.13.0 is supported. The
+      integration does not take over old sensors any more, and the card refuses
+      old options.
 - [x] The DoD sensor of the main unit is off by default in a new installation,
       because the battery always reports 0%.
 - [x] The system efficiency counts the power to the home while the battery

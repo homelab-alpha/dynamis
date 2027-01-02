@@ -98,7 +98,10 @@ class DynamisCard extends HTMLElement {
         throw new Error(`${key} must be one of: ${values.join(", ")}`);
       }
     };
-    if (config.view !== DYNAMIS_OLD_VIEW) oneOf("view", DYNAMIS_START_VIEWS);
+    const gone = DYNAMIS_GONE.filter((key) => config[key] !== undefined);
+    if (gone.length)
+      throw new Error(`These options are gone since v0.13.0: ${gone.join(", ")}. Remove them, or add the card again`);
+    oneOf("view", DYNAMIS_START_VIEWS);
     oneOf("period", DYNAMIS_PERIODS);
     oneOf("resolution_today", DYNAMIS_RESOLUTIONS);
     oneOf("resolution_other_days", DYNAMIS_RESOLUTIONS);

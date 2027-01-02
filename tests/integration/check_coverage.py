@@ -16,7 +16,7 @@
 #   export COVERAGE_FILE=/tmp/dynamis_coverage/data
 #   python -m coverage run --rcfile=tests/integration/coverage.ini \
 #     -m unittest discover -s tests/integration
-#   python tests/integration/home_assistant.py --quick
+#   python tests/integration/home_assistant.py
 #   python tests/integration/find_battery.py
 #   python tests/integration/check_coverage.py
 

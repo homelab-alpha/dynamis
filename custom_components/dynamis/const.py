@@ -15,15 +15,10 @@ API_PATH = "/rpc/Indevolt.GetData"
 INFO_PATH = "/rpc/Sys.GetConfig"
 REQUEST_TIMEOUT = 5.0
 
-# The part of the unique IDs and entity IDs before the name of the sensor, and the text before it in the names.
-NAME_PREFIX = "Indevolt API - "
-TEST_ID_PREFIX = "dynamis_test_"
-TEST_NAME_PREFIX = "Dynamis Test - "
+# The name of the device of the system. The names of the other devices start with it.
+SYSTEM_NAME = "Indevolt API"
 
 CONF_ADDRESS = "address"
-CONF_MODE = "mode"
-MODE_NORMAL = "normal"
-MODE_TEST = "test"
 
 CONF_FAST = "fast_seconds"
 CONF_NORMAL = "normal_seconds"

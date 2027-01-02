@@ -12,16 +12,6 @@
           "address": "Het IP-adres van de batterij, bijvoorbeeld 192.168.1.100. De poort is standaard 8080."
         }
       },
-      "existing": {
-        "title": "Bestaande sensoren",
-        "description": "Home Assistant heeft al {count} sensoren van deze batterij, uit de RESTful-bestanden. Wat wil je doen?",
-        "data": {
-          "mode": "Sensoren"
-        },
-        "data_description": {
-          "mode": "Kies de test om de sensoren eerst te vergelijken. Je kunt de oude sensoren later overnemen, in de instellingen van Dynamis."
-        }
-      },
       "reconfigure": {
         "title": "Adres wijzigen",
         "data": {
@@ -38,11 +28,7 @@
     },
     "error": {
       "cannot_connect": "De batterij antwoordt niet. Controleer het adres, en of de lokale API aanstaat in de app van de batterij.",
-      "invalid_address": "Dit is geen geldig adres.",
-      "still_starting": "Home Assistant is nog aan het opstarten. Probeer het over een minuut opnieuw.",
-      "config_invalid": "De configuratie van Home Assistant bevat een fout. Los die eerst op.",
-      "restful_in_config": "De RESTful-bestanden staan nog in de configuratie van Home Assistant. Verwijder de bestanden, herstart Home Assistant, en probeer het opnieuw. Verwijder de sensoren niet.",
-      "restart_first": "De RESTful-sensoren zijn nog actief. Herstart Home Assistant en probeer het opnieuw."
+      "invalid_address": "Dit is geen geldig adres."
     },
     "abort": {
       "already_configured": "Dynamis is al ingesteld.",
@@ -58,7 +44,6 @@
         "menu_options": {
           "schedule": "Tijdschema",
           "calculated": "Berekende waarden",
-          "takeover": "Bestaande sensoren overnemen",
           "cleanup": "Sensoren opruimen van accu's die er niet zijn"
         }
       },
@@ -96,29 +81,13 @@
           "battery_cycles": "Het aantal laadcycli in de levensduur van de batterij, met één cyclus per dag."
         }
       },
-      "takeover": {
-        "title": "Bestaande sensoren overnemen",
-        "description": "Dynamis neemt {count} RESTful-sensoren over, met hun entiteits-ID's, namen, ruimtes, en geschiedenis. De testsensoren worden verwijderd.\n\n1. Maak een back-up.\n2. Verwijder de RESTful-bestanden, en herstart Home Assistant. Verwijder de sensoren niet.\n3. Verzend dit formulier."
-      },
       "cleanup": {
         "title": "Sensoren opruimen van accu's die er niet zijn",
         "description": "Dynamis verwijdert {count} sensoren van deze extra accu's, omdat de batterij ze niet meldt: {packs}. Doe dit alleen als je deze accu's niet hebt.\n\nEen accu die je later toevoegt, krijgt vanzelf zijn sensoren."
       }
-    },
-    "error": {
-      "still_starting": "Home Assistant is nog aan het opstarten. Probeer het over een minuut opnieuw.",
-      "config_invalid": "De configuratie van Home Assistant bevat een fout. Los die eerst op.",
-      "restful_in_config": "De RESTful-bestanden staan nog in de configuratie van Home Assistant. Verwijder de bestanden, herstart Home Assistant, en probeer het opnieuw. Verwijder de sensoren niet.",
-      "restart_first": "De RESTful-sensoren zijn nog actief. Herstart Home Assistant en probeer het opnieuw."
     }
   },
   "selector": {
-    "mode": {
-      "options": {
-        "test": "Ernaast testen, met tijdelijke namen",
-        "normal": "Overnemen, met hun geschiedenis"
-      }
-    },
     "language": {
       "options": {
         "auto": "Automatisch (zoals Home Assistant)",
@@ -364,16 +333,6 @@
   "exceptions": {
     "no_answer": {
       "message": "De batterij antwoordt niet: {reason}"
-    }
-  },
-  "issues": {
-    "old_card": {
-      "title": "Verwijder de oude Dynamis-kaart",
-      "description": "De Dynamis-kaart is nu een onderdeel van de integratie, maar de kaart van een eerdere versie wordt nog geladen: `{url}`. De browser kan dan de oude kaart tonen.\n\nOpen **Instellingen**, **Dashboards**, het menu met drie puntjes, **Bronnen**, en verwijder deze bron. Is de kaart geïnstalleerd met de Marketplace of HACS, verwijder haar dan daar. Herstart daarna Home Assistant en herlaad de browser."
-    },
-    "template_sensors": {
-      "title": "Dynamis kan je templatesensoren overnemen",
-      "description": "Dynamis berekent {count} waarden die templatesensoren in je configuratie ook berekenen, zoals `{example}`. Het kan deze sensoren overnemen, met hun entiteits-ID's, namen, ruimtes, en geschiedenis.\n\n1. Maak een back-up.\n2. Verwijder deze templatesensoren uit de YAML-bestanden van Home Assistant. Verwijder de sensoren niet in de gebruikersinterface, want dan verdwijnt hun geschiedenis.\n3. Herstart Home Assistant. Dynamis neemt ze dan vanzelf over.\n\nWil je je eigen templatesensoren houden? Negeer dan deze melding. Dynamis voegt deze waarden dan niet toe."
     }
   }
 }

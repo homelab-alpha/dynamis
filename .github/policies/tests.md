@@ -1,9 +1,9 @@
 # Tests
 
 - **Policy ID:** ENG-TEST-001
-- **Version:** 1.7.0
+- **Version:** 1.8.0
 - **Status:** Active
-- **Effective Date:** 2027-01-01
+- **Effective Date:** 2027-01-02
 - **Owner:** Homelab-Alpha
 - **Applies To:** All repositories using GitHub Actions within the organization
 
@@ -66,15 +66,13 @@ tests/
     ├── test_models.py                # The names of the models
     ├── test_icons.py                 # The icons, also those that follow the state
     ├── test_calculated.py            # The calculated sensors and their texts
-    ├── home_assistant.py             # Setup and takeover in a real Home Assistant
+    ├── home_assistant.py             # The setup and the sensors in a real Home Assistant
     ├── find_battery.py               # Finding the battery in the network
     ├── check_coverage.py             # Fails when the coverage of a module is too low
     ├── coverage.ini                  # Settings of the coverage
     ├── requirements.txt              # The Python packages for the tests with Home Assistant
     ├── sensors.json                  # The fixed list of the sensors, as they were released
     ├── calculated.json               # The fixed list of the calculated sensors
-    ├── restful.py                    # The RESTful sensors up to v0.7.1, for the takeover
-    ├── old_templates.py              # The template sensors up to v0.2.0, for the takeover
     ├── mock_battery.py               # Simulated battery with the local API
     └── load.py                       # Loads the integration without Home Assistant
 ```
@@ -117,7 +115,8 @@ It covers, among others:
 - The homes of the wall display, the lights of the neighbors, the garden in
   every season, and the first and last moment of the holidays.
 - The display modes, and the layout on several widths, in English and Dutch.
-- The validation of the options, and the options of older versions.
+- The validation of the options, and the error for an option of an older
+  version.
 - The visual editor: its pages, the search, the keyboard, wrong values, the
   dates of the holidays, and a narrow dialog.
 
@@ -145,15 +144,14 @@ library, without Home Assistant:
   of a status follows its state.
 
 `tests/integration/home_assistant.py` starts a real Home Assistant with a
-simulated battery. It compares all sensors with the RESTful sensors, lets the
-integration take them over, and checks the entity IDs, the history, and the
-statistics. It does the same with the template sensors. It also checks the
-devices, the names in both languages, the icons, and the decimals, and that Home
-Assistant loads the card. It also changes the settings and the address, and
-gives wrong answers, such as a timeout or no JSON. It takes about 15 minutes, or
-about six with `--quick`, which does not wait for the statistics; the start of
-the file lists what it needs. CI runs it with `--quick`. Run it without
-`--quick` by hand after a change of the setup, the sensors, or the takeover.
+simulated battery. It adds the integration, and checks the entity ID, the
+properties, and the state of every sensor, also after a restart. It also checks
+the devices, the names in both languages, the icons, and the decimals, a battery
+pack that comes and goes, and that Home Assistant loads the card. It also
+changes the settings and the address, and gives wrong answers, such as a timeout
+or no JSON. It takes about five minutes; the start of the file lists what it
+needs. CI runs it too. Run it by hand after a change of the setup or the
+sensors.
 
 `tests/integration/find_battery.py` checks if Home Assistant finds a simulated
 battery that reports itself with mDNS, and if Dynamis follows a new address. It
@@ -357,3 +355,4 @@ For more details on the linting setup, see
 | 1.6.9   | 2026-12-31 | Homelab-Alpha | Add the pages of the visual editor.                                                   |
 | 1.6.10  | 2026-12-31 | Homelab-Alpha | Add how to make the screenshots.                                                      |
 | 1.7.0   | 2027-01-01 | Homelab-Alpha | Add the weather, the bypass, the vehicles, the grid, and the new order of the traces. |
+| 1.8.0   | 2027-01-02 | Homelab-Alpha | Remove the tests of the takeover, and test the setup and a battery pack that goes.    |

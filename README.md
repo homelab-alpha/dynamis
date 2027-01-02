@@ -749,6 +749,23 @@ Choose the home with `home_type`:
 | `apartment_luxury` | Luxury apartments   | Yes       |
 | `penthouse`        | Penthouse           | Yes       |
 
+**Solar panels on the roof.** Do you already have solar panels that are not
+connected to the battery? Turn on `roof_panels`, and choose their sensor with
+`roof_entity`. Every sensor of a power works, for example that of your solar
+inverter. The panels shine while they give power, and their value stands below
+the AC output. Without a sensor they are only a picture. The panels of the
+battery stay on the ground.
+
+```yaml
+type: custom:dynamis-card
+kiosk: true
+roof_panels: true
+roof_entity: sensor.solar_power
+```
+
+The card only shows this power. It does not count in any other value, such as
+**Solar** or **To home**.
+
 The windows of your home have light while power goes to it, or with
 `light_at_night` when it is dark outside. In a building with more homes, only
 your home has light. With `show_neighbors`, the other homes have their own
@@ -896,7 +913,8 @@ how many options of a page you changed, and **Reset this page** sets them back.
 | `grid_type`                 | `lattice`              | The grid on the wall display, see [Grid](#grid)                                                            |
 | `grid_type_real_size`       | `station`              | The same with `real_size`                                                                                  |
 | `home_type`                 | `modern`               | The home on the wall display, see [Homes](#homes)                                                          |
-| `roof_panels`               | `false`                | The solar panels on the roof, in place of on the ground                                                    |
+| `roof_panels`               | `false`                | Solar panels on the roof that you already have, next to those of the battery                               |
+| `roof_entity`               |                        | The sensor with the power of the panels on the roof, in W, kW, or MW                                       |
 | `show_garden`               | `false`                | Trees and grass that change with the season, and bushes                                                    |
 | `show_car`                  | `false`                | An electric vehicle that fits the home, with a charging station. It is only a picture                      |
 | `light_at_night`            | `false`                | Light in the home when it is dark outside, in place of when power goes to it                               |

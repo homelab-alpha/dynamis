@@ -3,7 +3,7 @@
 /**
  * The pages in the order in which somebody sets up the card. A row has the name of its option `k` and a type `t`:
  * - `bool` is a switch, `seg` a few choices next to each other, `select` a list, and `range` a slider for a percentage;
- * - `weather` is a list with the weather entities of Home Assistant;
+ * - `entity` is a list with entities of Home Assistant: those of the weather, or the sensors of a power (`pick`);
  * - `text` and `num` are fields, `pictures` is a list with pictures, and `set` is a switch for every name of a list.
  *
  * A row with `dep` only shows while that option is on, or while it has one of the values `is`. It stands a little to the
@@ -63,7 +63,7 @@ const DYNAMIS_PAGES = [
         id: "weather",
         rows: [
           { k: "show_weather", t: "bool" },
-          { k: "weather_entity", t: "weather", dep: "show_weather" },
+          { k: "weather_entity", t: "entity", pick: "weather", dep: "show_weather" },
         ],
       },
       {
@@ -213,6 +213,7 @@ const DYNAMIS_PAGES = [
         id: "around",
         rows: [
           { k: "roof_panels", t: "bool" },
+          { k: "roof_entity", t: "entity", pick: "power", dep: "roof_panels" },
           { k: "show_garden", t: "bool" },
           { k: "show_car", t: "bool" },
         ],

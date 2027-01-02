@@ -47,18 +47,21 @@ class DynamisCardEditorForm {
           `<div class="sl"><select data-s="${r.k}" ${about}>` +
           `${r.o.map((o) => `<option value="${o}">${name(o)}</option>`).join("")}</select>${dynamisIcon("down")}</div>`
         );
-      case "weather": {
+      case "entity": {
         const now = this._val(r.k);
-        const all = this._weathers();
+        const all = this._entities(r.pick);
         const states = (this._hass && this._hass.states) || {};
         const item = (id) => {
           const own = ((states[id] || {}).attributes || {}).friendly_name;
           return `<option value="${dynamisEsc(id)}">${dynamisEsc(own ? `${own} (${id})` : id)}</option>`;
         };
-        const gone = `<p class="gone" role="status">${dynamisEsc(this._e("ui", "no_weather"))}</p>`;
+        // The weather always has an entity. Without a sensor of a power, the card shows none.
+        const none = r.pick === "power" ? `<option value="">${dynamisEsc(this._e("ui", "no_sensor"))}</option>` : "";
+        const there = all.includes(now) || (none && !now);
+        const gone = `<p class="gone" role="status">${dynamisEsc(this._e("ui", `no_${r.pick}`))}</p>`;
         return (
-          `<div class="sl"><select data-s="${r.k}" ${about}>${[...(all.includes(now) ? [] : [now]), ...all].map(item).join("")}` +
-          `</select>${dynamisIcon("down")}</div>${all.includes(now) ? "" : gone}`
+          `<div class="sl"><select data-s="${r.k}" ${about}>${none}${[...(there ? [] : [now]), ...all].map(item).join("")}` +
+          `</select>${dynamisIcon("down")}</div>${there ? "" : gone}`
         );
       }
       case "range":
@@ -76,11 +79,18 @@ class DynamisCardEditorForm {
     }
   }
 
-  /** The weather entities of Home Assistant. */
-  _weathers() {
-    return Object.keys((this._hass && this._hass.states) || {})
-      .filter((id) => DYNAMIS_WEATHER_ID.test(id))
-      .sort();
+  /** The entities of Home Assistant for a list: of the weather, or the sensors of a power that are not of the battery. */
+  _entities(pick) {
+    const states = (this._hass && this._hass.states) || {};
+    const own = this._val("entity_prefix");
+    const fits = {
+      weather: (id) => DYNAMIS_WEATHER_ID.test(id),
+      power: (id) => {
+        const { device_class: kind, unit_of_measurement: unit } = (states[id] || {}).attributes || {};
+        return DYNAMIS_SENSOR_ID.test(id) && kind === "power" && !!DYNAMIS_WATT[unit] && !id.startsWith(own);
+      },
+    }[pick];
+    return Object.keys(states).filter(fits).sort();
   }
 
   _switchHtml(attributes) {

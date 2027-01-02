@@ -25,9 +25,9 @@ class DynamisCardEditor extends HTMLElement {
     this._hass = hass;
     const { country } = hass.config || {};
     // The language is only known once Home Assistant passes `hass`, and the country decides which holidays are on.
-    const weather = this._weathers().join();
-    const same = this._builtLang === this._lang() && this._country === country && this._weather === weather;
-    [this._country, this._weather] = [country, weather];
+    const list = [...this._entities("weather"), ...this._entities("power")].join();
+    const same = this._builtLang === this._lang() && this._country === country && this._entityList === list;
+    [this._country, this._entityList] = [country, list];
     if (this._built && !same) this._render();
     this._applyScheme();
   }

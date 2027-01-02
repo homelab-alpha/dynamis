@@ -4016,7 +4016,8 @@ async function testHomes() {
     { width: 1280, height: 800 },
     { screen: { width: 1280, height: 800 } },
   );
-  await installMock(page, { kiosk: true }, { now: evening, home: NL });
+  const sun = { "sensor.roof": { state: "850", attributes: { unit_of_measurement: "W" } } };
+  await installMock(page, { kiosk: true }, { now: evening, home: NL, weather: sun });
   const set = async (config) => {
     await page.evaluate((c) => window.card.setConfig({ type: "custom:dynamis-card", kiosk: true, ...c }), config);
     await page.waitForTimeout(40);
@@ -4038,14 +4039,26 @@ async function testHomes() {
     const [lit, dark] = [await count(page, ".pane.on"), await count(page, ".pane:not(.on)")];
     check(`${home}: the picture is complete, and the user has light`, !got.bad && lit > 2, `${lit}`);
     if (shared.includes(home)) check(`${home}: the neighbors have their own windows`, dark > 3, String(dark));
-    await set({ home_type: home, roof_panels: true });
+    await set({ home_type: home, roof_panels: true, roof_entity: "sensor.roof" });
     const bad = await page.evaluate(() =>
       /NaN|undefined/.test(window.card.shadowRoot.querySelector(".scene").innerHTML),
     );
+    const roof = await count(page, ".home .glass.on");
     check(
-      `${home}: four panels on the roof`,
-      !bad && (await count(page, ".home .glass")) === 4 && (await count(page, ".glass")) === 4,
+      `${home}: panels on the roof, next to those of the battery`,
+      !bad && roof >= 4 && (await count(page, ".glass")) === roof + 4,
+      String(roof),
     );
+    // All panels have the same size, and none of them lies over another one.
+    const sizes = await page.evaluate((type) => {
+      const all = window
+        .eval("DYNAMIS_HOMES")
+        [type].roof.map(({ glass: [a, b, , d] }) =>
+          [b, d].map((p) => Math.round(Math.hypot(...p.map((v, k) => v - a[k])))).sort((x, y) => x - y),
+        );
+      return [...new Set(all.map(String))].join(" ");
+    }, home);
+    check(`${home}: the panels have one size`, ["20,32", "19,32"].includes(sizes), sizes);
   }
   check("every home is different", seen.size === names.length);
   const beams = () =>
@@ -4054,12 +4067,34 @@ async function testHomes() {
         .map((g) => g.style.getPropertyValue("--c").slice(6, -1))
         .join(),
     );
-  check("the panels on the roof have one line of light", (await beams()) === "solar,home,grid", await beams());
-  const left = () =>
-    page.evaluate(() => Number(window.card.shadowRoot.querySelector(".scene").getAttribute("viewBox").split(" ")[0]));
-  const onRoof = await left();
+  check("the panels of the battery keep their light", (await beams()) === "solar,home,grid", await beams());
+  // The panels on the roof have a sensor of their own, which another integration gives.
+  const roof = async (state, unit_of_measurement = "W") => {
+    await page.evaluate(
+      ([value, unit]) =>
+        window.setWeather({ "sensor.roof": { state: value, attributes: { unit_of_measurement: unit } } }),
+      [state, unit_of_measurement],
+    );
+    await page.waitForTimeout(60);
+    const text = await page.evaluate(() => {
+      const names = [...window.card.shadowRoot.querySelectorAll(".scene .say")].map((e) => e.textContent);
+      return names.find((t) => t.startsWith("Solar on the roof")) || "";
+    });
+    return `${text.replace("Solar on the roof", "")} ${await count(page, ".home .glass.on")}`;
+  };
+  await set({ roof_panels: true, roof_entity: "sensor.roof" });
+  const many = await count(page, ".home .glass");
+  check("the roof shows its power in W", (await roof("850")) === `850 W ${many}`, await roof("850"));
+  check("a sensor in kW counts too", (await roof("3.42", "kW")) === `3,420 W ${many}`, await roof("3.42", "kW"));
+  check("a large installation shows kW", (await roof("12340")) === `12.3 kW ${many}`, await roof("12340"));
+  check("at night the panels are dark", (await roof("0")) === "0 W 0" && (await roof("-4")) === "0 W 0");
+  check("without a value there is a dash", (await roof("unavailable")) === "– 0", await roof("unavailable"));
+  check("another unit than a power is not read", (await roof("5", "kWh")) === "– 0", await roof("5", "kWh"));
+  await set({ roof_panels: true });
+  const bare = [await roof("850"), await count(page, ".home .glass")].join();
+  check("without a sensor the roof has dark panels and no value", bare === ` 0,${many}`, bare);
   await set({});
-  check("the picture moves to the middle", onRoof - (await left()) === 110, String(onRoof));
+  check("without the option the roof is empty", (await count(page, ".home .glass")) === 0);
   check("the garden and the car are off by default", (await count(page, ".wheel, [class^=lawn], .branch")) === 0);
   await set({ show_garden: true, show_car: true });
   check(
@@ -4395,6 +4430,8 @@ async function testConfig() {
       { weather_effects: "yes" },
       { weather_entity: "sensor.rain" },
       { weather_entity: 5 },
+      { roof_entity: "weather.home" },
+      { roof_entity: 5 },
       { grid_type: "station_lattice" },
       { grid_type_real_size: "none" },
       { holidays: "yes" },
@@ -4605,6 +4642,39 @@ async function testEditor() {
   await act('[data-b="show_weather"]');
   check("without the weather there is no sensor to choose", !(await rows()).includes("weather_entity"));
   await go("wall");
+  // The panels on the roof: only sensors of a power that are not those of the battery.
+  check("the sensor of the roof needs its panels", !(await rows()).includes("roof_entity"));
+  await page.evaluate(() => {
+    const entity = (friendly_name, unit_of_measurement, device_class = "power") => ({
+      state: "1",
+      attributes: { friendly_name, unit_of_measurement, device_class },
+    });
+    const states = {
+      ...window.ed._hass.states,
+      "sensor.solar_roof": entity("Solar roof", "W"),
+      "sensor.garage": entity("Garage", "kW"),
+      "sensor.energy": entity("Energy", "kWh", "energy"),
+      "sensor.indevolt_api_pv_output": entity("Battery", "W"),
+    };
+    window.ed.hass = { ...window.ed._hass, states };
+  });
+  await act('[data-b="roof_panels"]');
+  const roofs = await page.evaluate(() =>
+    [...window.ed.shadowRoot.querySelectorAll('[data-s="roof_entity"] option')].map((o) => o.textContent).join(),
+  );
+  const power = "No sensor,Garage (sensor.garage),Solar roof (sensor.solar_roof)";
+  check("the list has the sensors of a power", roofs === power && (await count(".gone")) === 0, roofs);
+  const choose = (value) =>
+    page.evaluate((v) => {
+      const el = window.ed.shadowRoot.querySelector('[data-s="roof_entity"]');
+      el.value = v;
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    }, value);
+  await choose("sensor.solar_roof");
+  check("a sensor for the roof can be chosen", (await last()).roof_entity === "sensor.solar_roof");
+  await choose("");
+  check("and taken away again", (await last()).roof_entity === undefined, JSON.stringify(await last()));
+  await act('[data-b="roof_panels"]');
   check("and no weather in the picture", !(await rows()).includes("weather_effects"), await rows());
   await config({});
   await go("wall");

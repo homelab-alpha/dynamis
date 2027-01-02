@@ -40,6 +40,20 @@ class DynamisCardValues {
     return Number.isFinite(n) ? n : null;
   }
 
+  /**
+   * The power in W of the solar panels on the roof, from a sensor of another integration. Null without a known value, and
+   * also without a sensor or while the panels do not show. Some inverters use a little power at night, which counts as 0.
+   */
+  _roofPower() {
+    const { roof_panels: show, roof_entity: id } = this._config;
+    if (!show || !id) return null;
+    this._used.add(id);
+    const st = this._hass && this._hass.states && this._hass.states[id];
+    const watt = DYNAMIS_WATT[((st && st.attributes) || {}).unit_of_measurement || "W"];
+    const v = st && st.state.trim() !== "" ? Number(st.state) * watt : NaN;
+    return Number.isFinite(v) ? Math.max(0, v) : null;
+  }
+
   /** Name of the sensor of a pack; index 0 is the main unit. */
   _packName(i, field) {
     return `${i ? `battery_pack_${i}` : "master_battery"}_${field}`;
@@ -68,8 +82,8 @@ class DynamisCardValues {
     let t = 0;
     for (const id of this._used) {
       const st = this._hass.states[id];
-      // The weather is not about the battery.
-      if (id === this._config.weather_entity) continue;
+      // The weather and the panels on the roof are not about the battery.
+      if ([this._config.weather_entity, this._config.roof_entity].includes(id)) continue;
       if (!st || st.state === "unavailable") continue;
       t = Math.max(t, Date.parse(st.last_updated) || 0);
     }

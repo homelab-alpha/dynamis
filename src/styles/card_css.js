@@ -470,6 +470,7 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .val .soft{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .val i{flex:none;width:.57em;height:.57em;border-radius:.2em;background:var(--c,var(--w-groove))}
 .val b{font-size:1.43em;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+.val.row{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;padding-block:.55em}.val.row small{display:none}
 .val.idle b{color:var(--label2)}.val.odd :is(b,small){color:var(--orange)}
 .val small{font-size:.93em;font-weight:400;letter-spacing:0;color:var(--label2)}
 .small .lives{grid-template-columns:repeat(6,minmax(0,1fr))}

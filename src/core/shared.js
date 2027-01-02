@@ -78,6 +78,7 @@ const DYNAMIS_DEFAULTS = {
   grid_type: "lattice",
   grid_type_real_size: "station",
   roof_panels: false,
+  roof_entity: "",
   show_garden: false,
   show_car: false,
   light_at_night: false,

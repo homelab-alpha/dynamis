@@ -15,11 +15,10 @@ class DynamisCardProportion {
   _realLights(m) {
     const b = this._bypass(m);
     const sun = this._sunLanes(m, (i) => [[dynamisRealPanelX(i) + 14, -160], [dynamisRealPanelX(i) + 14, -214], [36, -214]]); // prettier-ignore
-    const roof = [{ points: [[36, DYNAMIS_FRONT], [36, -217]] }]; // prettier-ignore
     const socket = [[46, -214], [88, -214]]; // prettier-ignore
     const one = (...points) => [{ points }];
     return (
-      this._lightHtml(this._config.roof_panels ? roof : sun, m.pv, "solar") +
+      this._lightHtml(sun, m.pv, "solar") +
       this._lightHtml(one([44, -217], [44, DYNAMIS_FRONT]), m.home, "home") +
       this._lightHtml(one([41, -70], [41, -211]), m.acIn, "grid") +
       this._lightHtml(one(...(b.micro ? [...socket].reverse() : socket)), b.w, b.color)
@@ -43,7 +42,7 @@ class DynamisCardProportion {
     const top = count * DYNAMIS_MODULE;
     const at = { edge: dynamisIso(93, -217)[0], side: 1, space: DYNAMIS_BYPASS_SPACE / DYNAMIS_REAL.z };
     return (
-      `<g>${this._config.roof_panels ? "" : m.mppt.map((x, i) => this._realPanel(x, i)).join("")}</g>` +
+      `<g>${m.mppt.map((x, i) => this._realPanel(x, i)).join("")}</g>` +
       `<g class="tiny">${dynamisShadow(33, -220, 49, -208)}${modules.reverse().join("")}` +
       `<g>${dynamisBlock(36, -216.4, top, 46, -211.6, top + DYNAMIS_MODULE)}</g></g>` +
       `<g>${dynamisBlock(88, -217, 0, 93, -212, 14)}${this._socketHtml(b, [93, -214.5, 9.4], 0.19, true)}` +
@@ -104,6 +103,7 @@ class DynamisCardProportion {
       `${this._th("inverter")}</text><text x="${x + 14}" y="${top - 16}" class="big">${this._watt(inverter.w)}</text>` +
       `<text x="${x + 258}" y="${top - 16}" class="end">${inverter.text}</text></g>${rows.join("")}` +
       this._outName(m, right) +
+      this._roofName(right) +
       this._gridName(m, gx - half - 12, gy - 62) +
       this._bypassName(m, px + 2, py + 75)
     );

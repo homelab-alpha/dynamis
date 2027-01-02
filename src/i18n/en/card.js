@@ -130,6 +130,7 @@ const DYNAMIS_I18N_EN = {
   tr_none: "No data for this period.",
   tr_failed: "The history could not be read. The card tries again.",
   solar: "Solar",
+  roof: "Solar on the roof",
   is_full: "Fully charged",
   charging_with: "Charging with {w} W",
   discharging_with: "Discharging with {w} W",

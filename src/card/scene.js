@@ -49,8 +49,6 @@ const dynamisPanelX = (i) => -442 + i * 96;
 const DYNAMIS_SCENE_SMALL = [38, 24, 1130, 600];
 /** On a small screen, the weather goes on behind the charge and the clock, up to this far above the picture. */
 const DYNAMIS_ABOVE = 360;
-/** How far the picture moves to the right with the panels on the roof, on a small and on a wide screen. */
-const DYNAMIS_ASIDE = [92, 110];
 
 class DynamisCardScene {
   /** The picture, as the content of an SVG. With `names` it has the values too, between `left` and `left + wide`. */
@@ -109,9 +107,7 @@ class DynamisCardScene {
   /** The battery, the solar panels, the grid, and the bypass around it. */
   _partsHtml(m) {
     const b = this._bypass(m);
-    const panels = this._config.roof_panels
-      ? []
-      : m.mppt.map((x, i) => this._panelHtml(i, this._flows(x.power), this._noPanel(x, i)));
+    const panels = m.mppt.map((x, i) => this._panelHtml(i, this._flows(x.power), this._noPanel(x, i)));
     const near = { edge: dynamisIso(52, 235)[0], side: -1, space: DYNAMIS_BYPASS_SPACE, floor: b.micro ? 595 : 592 };
     // The bypass stands free from the battery and the solar panels, also with something next to it.
     return (
@@ -134,10 +130,7 @@ class DynamisCardScene {
     const one = (...points) => [{ points }];
     const b = this._bypass(m);
     const socket = [[70, 56], [70, 206]]; // prettier-ignore
-    // Panels on the roof have one line, from the home.
-    const sun = this._config.roof_panels
-      ? one([58, DYNAMIS_FRONT], [58, -56])
-      : this._sunLanes(m, (i) => [[x0(i), 128], [x0(i), 0], [-100, 0]]); // prettier-ignore
+    const sun = this._sunLanes(m, (i) => [[x0(i), 128], [x0(i), 0], [-100, 0]]); // prettier-ignore
     return (
       this._lightHtml(sun, m.pv, "solar") +
       this._lightHtml(one([30, -56], [30, DYNAMIS_FRONT]), m.home, "home") +
@@ -280,6 +273,18 @@ class DynamisCardScene {
     return this._say(right - 40, 52, this._th("r_ac_output"), this._watt(m.acOut), this._gridTexts(m)[0], " end");
   }
 
+  /** The power of the panels on the roof, below the AC output. */
+  _roofName(right) {
+    if (!this._config.roof_panels || !this._config.roof_entity) return "";
+    return this._say(right - 40, 143, this._th("roof"), this._roofText(), "", " end");
+  }
+
+  /** A large installation in kW, so that the value stays next to the home. */
+  _roofText() {
+    const w = this._roofPower();
+    return w !== null && w >= 10000 ? `${this._num(w / 1000, 1)} kW` : this._watt(w);
+  }
+
   _gridName(m, x, y) {
     const more = this._gridTexts(m).filter(Boolean).join(", ");
     return this._say(x.toFixed(1), y, this._th("grid"), this._watt(m.acIn), more, " end");
@@ -302,6 +307,7 @@ class DynamisCardScene {
       `<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="3" class="spot"/>` +
       this._say(446, 60, this._th("inverter"), this._watt(inverter.w), inverter.text, " end") +
       this._outName(m, right) +
+      this._roofName(right) +
       this._gridName(m, right - 40, 500) +
       this._bypassName(m, dynamisIso(88, 205)[0] + 16, 585)
     );

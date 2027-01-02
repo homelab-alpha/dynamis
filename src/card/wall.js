@@ -31,13 +31,10 @@ class DynamisCardWall {
       `<svg class="scene" viewBox="${part.map((v) => Number(v.toFixed(1))).join(" ")}" aria-hidden="true">` +
       `${this._scene(m, names, part)}</svg>`;
     const words = `<p class="sr">${this._wallWords(m)}</p>`;
-    // With the panels on the roof, nothing stands on the left, so the picture moves to the middle.
-    const [aside, far] = this._config.roof_panels ? DYNAMIS_ASIDE : [0, 0];
-    const [x, ...rest] = DYNAMIS_SCENE_SMALL;
     if (small)
       return (
         `<div class="wall small" style="--h:${H}px">${words}<div class="w-top">${this._wallCharge(m)}${this._wallClock()}</div>` +
-        `${picture([x + aside, ...rest], false)}${this._wallValues(m)}<div class="lives">${this._livesHtml(m)}</div></div>`
+        `${picture(DYNAMIS_SCENE_SMALL, false)}${this._wallValues(m)}<div class="lives">${this._livesHtml(m)}</div></div>`
       );
     // The picture fills the room above the strip, whatever the shape of the screen is.
     const shape = W / Math.max(1, H - W * 0.094);
@@ -45,7 +42,7 @@ class DynamisCardWall {
     const high = wide / shape;
     return (
       `<div class="wall" style="--h:${H}px">${words}` +
-      `${picture([(1240 - wide) / 2 + far, (660 - high) / 2, wide, high], true)}<div class="w-strip">` +
+      `${picture([(1240 - wide) / 2, (660 - high) / 2, wide, high], true)}<div class="w-strip">` +
       `${this._wallCharge(m)}<div class="lives">${this._livesHtml(m)}</div>${this._wallClock()}</div></div>`
     );
   }
@@ -97,6 +94,8 @@ class DynamisCardWall {
       ["to_home", m.home],
       ["t_bypass", b.w],
     ].filter(([, w]) => this._flows(w));
+    const roof = this._roofPower();
+    if (this._flows(roof)) flows.push(["roof", roof]);
     const packs = m.packs.map((p) => `${this._packShort(p)} ${this._num(p.soc)} %`);
     const bypass = b.off ? this._stateHtml("Disabled") : b.odd || b.text;
     return [
@@ -134,6 +133,9 @@ class DynamisCardWall {
         b.odd ? " odd" : b.off ? " idle" : "",
       ),
     ];
+    // It has a row of its own, because the other eight values fill their rows.
+    if (this._config.roof_panels && this._config.roof_entity)
+      parts.push(cell(this._th("roof"), this._roofText(), "", this._flows(this._roofPower()), "solar", " row"));
     const packs = m.packs.map(
       (p) =>
         `<div class="val"><span class="soft">${p.i || this._th("main_short")}</span><b>${this._num(p.soc)}<small>%</small></b>` +

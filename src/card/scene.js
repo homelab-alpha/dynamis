@@ -62,7 +62,9 @@ function dynamisSteps(watt) {
 /** The line y of the front of the home. */
 const DYNAMIS_FRONT = -288;
 /** The place of a solar panel on the floor, for the inputs 0 to 3. */
-const dynamisPanelX = (i) => -442 + i * 96;
+const dynamisPanelX = (i) => -393 + i * 96;
+/** The line y of the high side of the solar panels. They stand in the open part of the floor, in front of the battery. */
+const DYNAMIS_PANEL_Y = 182;
 /** The part of the floor that a picture shows without the values next to it: x, y, width, and height. */
 const DYNAMIS_SCENE_SMALL = [38, 24, 1130, 600];
 /** The point to which the picture gets smaller when the list of the solar power needs room, see `_roofScale`. */
@@ -143,13 +145,13 @@ class DynamisCardScene {
   _partsHtml(m) {
     const b = this._bypass(m);
     const panels = m.mppt.map((x, i) => this._panelHtml(i, this._flows(x.power), this._noPanel(x, i)));
-    const near = { edge: dynamisIso(52, 235)[0], side: -1, space: DYNAMIS_BYPASS_SPACE, floor: b.micro ? 595 : 592 };
+    const near = { edge: dynamisIso(70, 235)[0], side: -1, space: DYNAMIS_BYPASS_SPACE, floor: b.micro ? 604 : 601 };
     // The bypass stands free from the battery and the solar panels, also with something next to it.
     return (
       `<g>${this._towerHtml(m)}</g><g class="lights">${this._towerLights(m)}</g><g>${panels.join("")}</g>` +
       `<g>${dynamisGrid(this._gridLook(), 292, -10, 1.35, 190, this._gridFlows(m) && this._gridColor(m), b.cut)}</g>` +
-      `<g>${dynamisShadow(52, 209, 92, 241)}${dynamisBlock(52, 205, 0, 88, 235, 46)}` +
-      `${this._socketHtml(b, [70, 235, 24], 1, false)}${this._thingHtml(b, near, [70, 235 + DYNAMIS_PLUG, 24], 1)}</g>`
+      `<g>${dynamisShadow(70, 209, 110, 241)}${dynamisBlock(70, 205, 0, 106, 235, 46)}` +
+      `${this._socketHtml(b, [88, 235, 24], 1, false)}${this._thingHtml(b, near, [88, 235 + DYNAMIS_PLUG, 24], 1)}</g>`
     );
   }
 
@@ -163,7 +165,7 @@ class DynamisCardScene {
   _lightsHtml(m) {
     const one = (...points) => [{ points }];
     const b = this._bypass(m);
-    const socket = [[70, 56], [70, 206]]; // prettier-ignore
+    const socket = [[88, 56], [88, 206]]; // prettier-ignore
     const sun = this._sunLanes(m, (i) => this._sunLane(i));
     return (
       (sun.length ? this._lightHtml(sun, m.pv, "solar", { pace: "solar" }) : "") +
@@ -232,7 +234,9 @@ class DynamisCardScene {
       return [[x, -160], [x, -214], [36, -214]]; // prettier-ignore
     }
     const x = dynamisPanelX(i) + 42;
-    return [[x, 128], [x, 0], [-100, 0]]; // prettier-ignore
+    // The last panel stands right in front of the battery. The others come together behind it.
+    if (x > -100) return [[x, DYNAMIS_PANEL_Y], [x, 56]]; // prettier-ignore
+    return [[x, DYNAMIS_PANEL_Y], [x, 0], [-100, 0]]; // prettier-ignore
   }
 
   /** The lines of the solar inputs. Only inputs with power have light, or all of them when their power is not known. */
@@ -342,19 +346,21 @@ class DynamisCardScene {
   /** A solar panel that leans to the sun. A cross says that there is no panel. */
   _panelHtml(i, on, none) {
     const x = dynamisPanelX(i);
-    const glass = [[x, 128, 78], [x + 84, 128, 78], [x + 84, 214, 14], [x, 214, 14]]; // prettier-ignore
+    const y = DYNAMIS_PANEL_Y;
+    const glass = [[x, y, 78], [x + 84, y, 78], [x + 84, y + 86, 14], [x, y + 86, 14]]; // prettier-ignore
     const across = (a, b) => dynamisWay(a, b);
-    const legs = across([x + 8, 128, 74], [x + 8, 128, 0]) + across([x + 76, 128, 74], [x + 76, 128, 0]);
+    const legs = across([x + 8, y, 74], [x + 8, y, 0]) + across([x + 76, y, 74], [x + 76, y, 0]);
     const cells =
-      across([x + 28, 128, 78], [x + 28, 214, 14]) +
-      across([x + 56, 128, 78], [x + 56, 214, 14]) +
-      across([x, 157, 56.4], [x + 84, 157, 56.4]) +
-      across([x, 185, 35.6], [x + 84, 185, 35.6]);
-    const cross = across([x + 30, 158, 56], [x + 54, 184, 36]) + across([x + 54, 158, 56], [x + 30, 184, 36]);
+      across([x + 28, y, 78], [x + 28, y + 86, 14]) +
+      across([x + 56, y, 78], [x + 56, y + 86, 14]) +
+      across([x, y + 29, 56.4], [x + 84, y + 29, 56.4]) +
+      across([x, y + 57, 35.6], [x + 84, y + 57, 35.6]);
+    const cross =
+      across([x + 30, y + 30, 56], [x + 54, y + 56, 36]) + across([x + 54, y + 30, 56], [x + 30, y + 56, 36]);
     return (
-      `<g>${dynamisShadow(x + 6, 134, x + 90, 226)}<path d="${legs}" class="leg"/>` +
+      `<g>${dynamisShadow(x + 6, y + 6, x + 90, y + 98)}<path d="${legs}" class="leg"/>` +
       `${dynamisShape(glass, on ? "glass on" : "glass")}<path d="${cells}" class="lattice"/>` +
-      `<path d="${across([x, 214, 14], [x + 84, 214, 14])}" class="edge"/>` +
+      `<path d="${across([x, y + 86, 14], [x + 84, y + 86, 14])}" class="edge"/>` +
       `${none ? `<path d="${cross}" class="cross"/>` : ""}</g>`
     );
   }
@@ -446,8 +452,8 @@ class DynamisCardScene {
   }
 
   /**
-   * How much smaller the picture is, so that the rows of the roof stay free from the panels on the ground. Their left edge
-   * goes down to the left from its top at 135, 207.
+   * How much smaller the picture is, so that the rows of the roof stay free from the panels on the ground. The left edge of
+   * the first panel goes down to the left from its highest corner.
    */
   _roofScale(m, left) {
     const { rows, roof, volt } = this._solarColumns();
@@ -455,8 +461,12 @@ class DynamisCardScene {
     if (!count) return 1;
     const [x, y] = DYNAMIS_SHRINK;
     const last = rows.some(({ wide }) => wide) ? volt : roof;
+    const [px, py] = dynamisIso(dynamisPanelX(0), DYNAMIS_PANEL_Y, 78);
     const [end, low] = [left + 50 + last, DYNAMIS_ROOF_Y + (count - 1) * 25 + 8];
-    return dynamisClamp((x - end + 0.7 * (y - low)) / (x - 135 + 0.7 * (y - 207)), 0.7, 1);
+    // The list stands on the left of the edge of the first panel, or above its highest corner.
+    const beside = (x - end + 0.7 * (y - low)) / (x - px + 0.7 * (y - py));
+    const above = (y - low - 18) / (y - py);
+    return dynamisClamp(Math.max(beside, above), 0.7, 1);
   }
 
   _outName(m, right) {
@@ -510,7 +520,7 @@ class DynamisCardScene {
     const at = (place) => place.map((v, i) => DYNAMIS_SHRINK[i] + (v - DYNAMIS_SHRINK[i]) * size);
     const [tx, ty] = at(dynamisIso(-100, 56, m.packs.length * Math.min(54, 250 / m.packs.length) + 58));
     // A smaller picture goes down a bit, but its lowest text stays above the strip, and free from the line to the bypass.
-    const [near, low] = at([dynamisIso(88, 205)[0] + 16, 585]);
+    const [near, low] = at([dynamisIso(106, 205)[0] + 16, 585]);
     const by = Math.min(low, 593);
     const bx = near + (low - by) * 1.8;
     const inverter = this._inverter(m);

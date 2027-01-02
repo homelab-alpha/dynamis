@@ -802,18 +802,26 @@ type: custom:dynamis-card
 kiosk: true
 roof_entities:
   - entity: sensor.solar_power_1
-    name: East
+    name: east
     voltage: sensor.solar_voltage_1
   - entity: sensor.solar_power_2
-    name: West
+    name: Workshop
 ```
 
 Each inverter has a row below the solar inputs of the battery, and **Solar** is
-all of them together: MPPT 1 to 4, and every sensor. Give an inverter a name of
-your own with `name`. In the picture a name has at most 15 letters, and without
-a name it has a number. With `voltage`, the row also shows the voltage of the
-panels, from a sensor in mV, V, or kV. More than four inverters have one row
-together, without a voltage.
+all of them together: MPPT 1 to 4, and every sensor. Give an inverter a name
+with `name`. In the visual editor you choose one from a list, or **Your own
+name**. These names show in the language of the card:
+
+- Directions: `north`, `north_east`, `east`, `south_east`, `south`,
+  `south_west`, `west`, and `north_west`.
+- Places: `house`, `flat_roof`, `dormer`, `extension`, `facade`, `balcony`,
+  `garage`, `carport`, `shed`, and `garden`.
+
+Any other name shows as you typed it. In the picture a name has at most 15
+letters, and without a name it has a number. With `voltage`, the row also shows
+the voltage of the panels, from a sensor in mV, V, or kV. More than four
+inverters have one row together, without a voltage.
 
 In the picture, the power runs from the panels over the wall to your home. Where
 it goes from there, you see with a [smart meter](#smart-meter).

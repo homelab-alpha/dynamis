@@ -83,6 +83,12 @@ function dynamisEntry(item) {
   return { id: entity, name: typeof name === "string" ? name.trim() : "", voltage: voltage || "" };
 }
 
+/** The name of an inverter in a language, for the names in DYNAMIS_INVERTERS. Another name is the one of the user. */
+function dynamisInverter(name, lang) {
+  const known = Object.values(DYNAMIS_INVERTERS).some((list) => list.includes(name));
+  return known ? (DYNAMIS_I18N[lang] || DYNAMIS_I18N.en)[`inv_${name}`] : name;
+}
+
 /** Limits a number to a range. */
 function dynamisClamp(v, lo, hi) {
   return Math.min(hi, Math.max(lo, v));

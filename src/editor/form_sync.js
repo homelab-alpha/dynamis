@@ -36,10 +36,11 @@ class DynamisCardEditorSync {
     });
     root.addEventListener("change", (e) => {
       const t = e.target;
-      const { s, l, m, u, i, r, t: text, n } = t.dataset;
+      const { s, l, m, u, w, i, r, t: text, n } = t.dataset;
       if (s) this._set(s, t.value);
       else if (l) this._setEntity(l, Number(i), { entity: t.value });
       else if (m) this._setEntity(m, Number(i), { name: t.value.trim() });
+      else if (w) this._pickName(w, Number(i), t.value);
       else if (u) this._setEntity(u, Number(i), { voltage: t.value });
       else if (r) this._set(r, Number(t.value));
       else if (text) this._typed(text, t.value.trim(), this._checkText(text, t.value.trim()));
@@ -132,6 +133,28 @@ class DynamisCardEditorSync {
     this._set(key, next.entity ? list : list.filter((_, n) => n !== i));
   }
 
+  /** The choice in the list with names of an inverter: a name that has a translation, `*` for one of the user, or nothing. */
+  _inverterPick(key, i) {
+    const { id, name } = this._entry(key, i);
+    const known = Object.values(DYNAMIS_INVERTERS).some((list) => list.includes(name));
+    return this._ownNames.has(id) || (name && !known) ? "*" : name;
+  }
+
+  /** Saves the choice of a name. A name of the user starts with the one that was there, and its field gets the focus. */
+  _pickName(key, i, pick) {
+    const { id, name } = this._entry(key, i);
+    if (pick !== "*") {
+      this._ownNames.delete(id);
+      this._setEntity(key, i, { name: pick });
+      return;
+    }
+    this._ownNames.add(id);
+    this._setEntity(key, i, { name: dynamisInverter(name, this._lang()) });
+    const field = this.shadowRoot.querySelector(`[data-m="${key}"][data-i="${i}"]`);
+    field.focus();
+    field.select();
+  }
+
   /** Whether a row has no effect, because the option above it is off or has another value, or has no effect itself. */
   _idle({ dep, is, also }) {
     if (also && !this._val(also)) return true;
@@ -164,6 +187,7 @@ class DynamisCardEditorSync {
     each("[data-s]", (el) => (el.value = String(this._val(el.dataset.s))));
     each("[data-l]", (el) => (el.value = this._entry(el.dataset.l, el.dataset.i).id || ""));
     each("[data-u]", (el) => (el.value = this._entry(el.dataset.u, el.dataset.i).voltage));
+    each("[data-w]", (el) => (el.value = this._inverterPick(el.dataset.w, Number(el.dataset.i))));
     each("[data-m]", (el) => {
       if (el !== root.activeElement) el.value = this._entry(el.dataset.m, el.dataset.i).name;
     });

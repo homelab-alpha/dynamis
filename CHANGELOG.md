@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - fix(card): keep the place on the page [b65ab93](https://github.com/homelab-alpha/dynamis/commit/b65ab93e38598f8f1392172ebd11b6e52abc6657) by [@homelab-alpha](https://github.com/homelab-alpha)
 - fix(wall): keep the masts out of the home [3f03139](https://github.com/homelab-alpha/dynamis/commit/3f03139ee17128e4fe5185498e0667d718e152d3) by [@homelab-alpha](https://github.com/homelab-alpha)
 - fix(wall): let the sky run behind the clock [fdcce76](https://github.com/homelab-alpha/dynamis/commit/fdcce768704e21ebeea21c2a321eeacef5979d3b) by [@homelab-alpha](https://github.com/homelab-alpha)
+- fix(wall): show a power cut of the grid [69b48f3](https://github.com/homelab-alpha/dynamis/commit/69b48f3f696f341d3af85db8d8fdf262cc7874f8) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ## [0.12.0] - 2026-12-31
 

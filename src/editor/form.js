@@ -222,7 +222,9 @@ const DYNAMIS_PAGES = [
       {
         id: "lights",
         rows: [
-          { k: "light_at_night", t: "bool" },
+          { k: "home_routine", t: "bool" },
+          // A routine only has light in the dark.
+          { k: "light_at_night", t: "bool", dep: "home_routine", is: ["false"], apart: true },
           // Only a building with more homes has neighbors.
           { k: "show_neighbors", t: "bool", dep: "home_type", is: DYNAMIS_SHARED_HOMES, apart: true },
         ],

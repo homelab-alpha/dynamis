@@ -13,11 +13,15 @@ function dynamisRandom(n) {
 
 /** The kinds of a room: the hall, the living room, and a bedroom. A number between them is another room of that kind. */
 const [DYNAMIS_HALL, DYNAMIS_LIVING, DYNAMIS_BED] = [0, 10, 20];
+/** Only the home of the user has a kitchen, and the hall that it shares with its neighbors. That hall always has light. */
+const [DYNAMIS_KITCHEN, DYNAMIS_SHARED] = [30, 40];
+/** The home of the user in the simulation of the lights. The neighbors have a number from 0. */
+const DYNAMIS_MINE = -18;
 
 /**
  * The homes by their name:
- * - `draw(lit, other)` draws the home. `lit` is the class of a window of the user. In a building with more homes, the other
- *   windows get their class from `other(home, room)`.
+ * - `draw(lit, other)` draws the home. A window of the user gets its class from `lit(room)`. In a building with more homes,
+ *   the other windows get theirs from `other(home, room)`.
  * - `floor` is the part of the floor with its shadow; a home on the water has none.
  * - `gift` is a place on the roof.
  * - `roof` has the solar panels: the corners of the `glass`, and on a flat roof the `side` below it.
@@ -26,6 +30,7 @@ const [DYNAMIS_HALL, DYNAMIS_LIVING, DYNAMIS_BED] = [0, 10, 20];
 const DYNAMIS_HOMES = (() => {
   const [way, shape, block] = [dynamisWay, dynamisShape, dynamisBlock];
   const [HALL, LIVING, BED] = [DYNAMIS_HALL, DYNAMIS_LIVING, DYNAMIS_BED];
+  const [KITCHEN, SHARED] = [DYNAMIS_KITCHEN, DYNAMIS_SHARED];
   const F = DYNAMIS_FRONT;
   const edge = (...points) => `<path d="${way(...points)}" class="edge"/>`;
   const line = (d) => `<path d="${d}" class="rail"/>`;
@@ -168,12 +173,12 @@ const DYNAMIS_HOMES = (() => {
       wire: [[56, F, 138], [56, F, 0], [52, F, 0]], // prettier-ignore
       draw: (lit) =>
         block(-80, -430, 0, 140, F, 74) +
-        pane(-62, 14, 20, 56, lit) +
-        pane(32, 50, 0, 56, lit) +
-        pane(68, 122, 20, 56, lit) +
+        pane(-62, 14, 20, 56, lit(LIVING)) +
+        pane(32, 50, 0, 56, lit(HALL)) +
+        pane(68, 122, 20, 56, lit(KITCHEN)) +
         block(-80, -430, 74, 62, F, 138) +
-        pane(-62, -14, 92, 124, lit) +
-        pane(0, 44, 92, 124, lit),
+        pane(-62, -14, 92, 124, lit(BED)) +
+        pane(0, 44, 92, 124, lit(BED + 1)),
     },
     // One home with a roof, a chimney, and a garage next to it.
     detached: {
@@ -183,15 +188,15 @@ const DYNAMIS_HOMES = (() => {
       wire: [[77, F, 80], [77, F, 0], [42, F, 0]], // prettier-ignore
       draw: (lit) =>
         block(-70, -410, 0, 82, F, 80) +
-        sidePane(82, -372, -330, 56, 72, lit) +
+        sidePane(82, -372, -330, 56, 72, lit(BED + 2)) +
         chimney(48, -372, 96, 152) +
         roofAlong(-70, -410, 82, F, 80, 52) +
-        pane(-54, 10, 16, 50, lit) +
-        pane(22, 40, 0, 46, lit) +
-        pane(52, 72, 16, 50, lit) +
-        pane(-54, -26, 60, 74, lit) +
-        pane(-8, 20, 60, 74, lit) +
-        pane(38, 66, 60, 74, lit) +
+        pane(-54, 10, 16, 50, lit(LIVING)) +
+        pane(22, 40, 0, 46, lit(HALL)) +
+        pane(52, 72, 16, 50, lit(KITCHEN)) +
+        pane(-54, -26, 60, 74, lit(BED)) +
+        pane(-8, 20, 60, 74, lit(HALL + 1)) +
+        pane(38, 66, 60, 74, lit(BED + 1)) +
         block(82, -400, 0, 148, -304, 46) +
         pane(92, 138, 0, 34, "pane", -304),
     },
@@ -203,7 +208,7 @@ const DYNAMIS_HOMES = (() => {
       wire: [[133, F, 82], [133, F, 0], [52, F, 0]], // prettier-ignore
       draw: (lit, other) => {
         const half = (right) => {
-          const name = (room) => (right ? lit : other(0, room));
+          const name = (room) => (right ? lit(room) : other(0, room));
           const at = (a, b) => (right ? [24 + a, 24 + b] : [24 - b, 24 - a]);
           return (
             pane(...at(8, 26), 0, 46, name(HALL)) +
@@ -214,7 +219,7 @@ const DYNAMIS_HOMES = (() => {
         };
         return (
           block(-92, -400, 0, 140, F, 82) +
-          sidePane(140, -366, -322, 24, 56, lit) +
+          sidePane(140, -366, -322, 24, 56, lit(KITCHEN)) +
           chimney(24, -362, 100, 154) +
           roofAlong(-92, -400, 140, F, 82, 50) +
           half(true) +
@@ -235,7 +240,7 @@ const DYNAMIS_HOMES = (() => {
         roofAlong(-128, -392, 176, F, 78, 46) +
         [-128, -52, 24, 100]
           .map((x, i) => {
-            const name = (room) => (i === 2 ? lit : other(i, room));
+            const name = (room) => (i === 2 ? lit(room) : other(i, room));
             return (
               pane(x + 6, x + 22, 0, 44, name(HALL)) +
               pane(x + 31, x + 68, 14, 46, name(LIVING)) +
@@ -258,7 +263,7 @@ const DYNAMIS_HOMES = (() => {
         const bell = [[0, 0], [0.08, 12], [0.24, 22], [0.32, 36], [0.5, 42]]; // prettier-ignore
         return (
           canalHouse(-58, 1, 104, 32, neck, (room) => other(0, room)) +
-          canalHouse(2, 62, 112, 34, steps, () => lit) +
+          canalHouse(2, 62, 112, 34, steps, lit) +
           canalHouse(63, 122, 92, 30, bell, (room) => other(1, room))
         );
       },
@@ -271,12 +276,12 @@ const DYNAMIS_HOMES = (() => {
       wire: [[48, F + 8, 44], [48, F, 40], [48, F, 0], [44, F, 0]], // prettier-ignore
       draw: (lit) =>
         block(-108, -400, 0, 158, F, 44) +
-        sidePane(158, -376, -320, 10, 36, lit) +
-        pane(-96, -40, 8, 37, lit) +
-        pane(-30, 8, 8, 37, lit) +
-        pane(20, 42, 0, 37, lit) +
-        pane(54, 98, 12, 37, lit) +
-        pane(110, 148, 12, 37, lit) +
+        sidePane(158, -376, -320, 10, 36, lit(BED + 1)) +
+        pane(-96, -40, 8, 37, lit(LIVING)) +
+        pane(-30, 8, 8, 37, lit(LIVING)) +
+        pane(20, 42, 0, 37, lit(HALL)) +
+        pane(54, 98, 12, 37, lit(KITCHEN)) +
+        pane(110, 148, 12, 37, lit(BED)) +
         chimney(96, -360, 56, 96) +
         roofHip(-116, -408, 166, F + 8, 44, 34, 62),
     },
@@ -293,17 +298,17 @@ const DYNAMIS_HOMES = (() => {
           block(-106, -420, 0, 64, F, 92) +
           roofHip(-112, -426, 70, F + 6, 92, 46, 56) +
           [
-            [12, 42],
-            [56, 82],
+            [12, 42, LIVING, LIVING],
+            [56, 82, BED, BED + 1],
           ]
-            .map(([c, d]) => pane(-94, -62, c, d, lit) + pane(-52, -20, c, d, lit))
+            .map(([c, d, one, two]) => pane(-94, -62, c, d, lit(one)) + pane(-52, -20, c, d, lit(two)))
             .join("") +
-          pane(18, 44, 56, 82, lit) +
-          pane(18, 44, 0, 42, lit) +
+          pane(18, 44, 56, 82, lit(HALL + 1)) +
+          pane(18, 44, 0, 42, lit(HALL)) +
           block(64, -412, 0, 166, -306, 52) +
-          pane(78, 112, 12, 42, lit, -306) +
-          pane(122, 156, 12, 42, lit, -306) +
-          sidePane(166, -384, -334, 12, 42, lit) +
+          pane(78, 112, 12, 42, lit(KITCHEN), -306) +
+          pane(122, 156, 12, 42, lit(KITCHEN), -306) +
+          sidePane(166, -384, -334, 12, 42, lit(BED + 2)) +
           roofHip(64, -418, 172, -300, 52, 34, 46) +
           block(-2, F, 0, 62, -270, 4) +
           block(2, -276, 4, 7, -271, 46) +
@@ -324,11 +329,11 @@ const DYNAMIS_HOMES = (() => {
         block(-74, -416, 0, 68, F, 46) +
         chimney(-30, -376, 80, 136) +
         roofAlong(-80, -420, 74, F + 4, 46, 62) +
-        sidePane(74, -368, -340, 60, 76, lit) +
-        pane(-62, -34, 14, 38, lit) +
-        pane(-24, 4, 14, 38, lit) +
-        pane(20, 40, 0, 38, lit) +
-        pane(48, 62, 14, 38, lit) +
+        sidePane(74, -368, -340, 60, 76, lit(BED)) +
+        pane(-62, -34, 14, 38, lit(LIVING)) +
+        pane(-24, 4, 14, 38, lit(LIVING)) +
+        pane(20, 40, 0, 38, lit(HALL)) +
+        pane(48, 62, 14, 38, lit(KITCHEN)) +
         block(92, -424, 0, 176, -306, 54) +
         roofAcross(88, -428, 180, -302, 54, 42) +
         pane(110, 158, 0, 42, "pane", -306) +
@@ -348,10 +353,10 @@ const DYNAMIS_HOMES = (() => {
       draw: (lit) =>
         block(-36, -360, 0, 88, -266, 6) +
         block(-22, -352, 6, 68, F, 60) +
-        sidePane(68, -338, -304, 22, 46, lit) +
-        pane(-14, 14, 20, 48, lit) +
-        pane(22, 40, 6, 48, lit) +
-        pane(48, 62, 26, 48, lit) +
+        sidePane(68, -338, -304, 22, 46, lit(BED)) +
+        pane(-14, 14, 20, 48, lit(LIVING)) +
+        pane(22, 40, 6, 48, lit(HALL)) +
+        pane(48, 62, 26, 48, lit(KITCHEN)) +
         chimney(-6, -332, 70, 106) +
         roofAlong(-26, -356, 72, F + 4, 60, 30),
     },
@@ -375,11 +380,11 @@ const DYNAMIS_HOMES = (() => {
           block(-104, -396, 0, 132, -292, 16) +
           terrace(-104, 132, -292, 16, 104) +
           block(-72, -388, 16, 104, -306, 62) +
-          sideRow(104, -380, -314, 26, 54, lit, 2) +
-          pane(-62, -14, 26, 54, lit, -306) +
-          pane(-4, 12, 26, 54, lit, -306) +
-          pane(22, 42, 16, 54, lit, -306) +
-          pane(54, 94, 26, 54, lit, -306) +
+          sideRow(104, -380, -314, 26, 54, (i) => lit(BED + i), 2) +
+          pane(-62, -14, 26, 54, lit(LIVING), -306) +
+          pane(-4, 12, 26, 54, lit(HALL + 1), -306) +
+          pane(22, 42, 16, 54, lit(HALL), -306) +
+          pane(54, 94, 26, 54, lit(KITCHEN), -306) +
           block(18, -306, 14, 46, -256, 17)
         ); // prettier-ignore
       },
@@ -394,7 +399,7 @@ const DYNAMIS_HOMES = (() => {
         const level = (f) => {
           const z = f * 34;
           // Two homes on each floor. The right one also has the windows in the side.
-          const name = (right, room) => (f === 2 && right ? lit : other(f * 2 + right, room));
+          const name = (right, room) => (f === 2 && right ? lit(room) : other(f * 2 + right, room));
           const front = [[-84, -50], [-40, -6], [58, 84], [90, 112]].map(([a, b], i) =>
             pane(a, b, z + 11, z + 28, name(i > 1 ? 1 : 0, i % 2 ? BED : LIVING)),
           ); // prettier-ignore
@@ -402,7 +407,7 @@ const DYNAMIS_HOMES = (() => {
             block(a, F, z + 2, b, F + 9, z + 5) + line(way([a, F + 9, z + 13], [b, F + 9, z + 13]));
           return (
             front.join("") +
-            (f ? pane(20, 38, z + 9, z + 28, lit) : pane(14, 46, 0, 27, lit)) +
+            (f ? pane(20, 38, z + 9, z + 28, lit(SHARED)) : pane(14, 46, 0, 27, lit(SHARED))) +
             (f ? balcony(-88, -2) + balcony(54, 116) : "") +
             sidePane(120, -372, -350, z + 11, z + 28, name(1, BED + 1)) +
             sidePane(120, -334, -312, z + 11, z + 28, name(1, LIVING))
@@ -420,7 +425,7 @@ const DYNAMIS_HOMES = (() => {
       draw: (lit, other) =>
         block(-100, -416, 0, 150, F, 40) +
         row(-90, 6, 6, 32, (i) => other(0, i < 2 ? LIVING : BED), 4) +
-        pane(18, 44, 0, 32, lit) +
+        pane(18, 44, 0, 32, lit(SHARED)) +
         row(58, 142, 6, 32, () => other(1, LIVING), 3) +
         sideRow(150, -404, -300, 6, 32, (i) => other(1, i > 1 ? LIVING : BED), 4) +
         block(-100, -416, 40, 150, F, 80) +
@@ -428,8 +433,8 @@ const DYNAMIS_HOMES = (() => {
         sideRow(150, -404, -300, 46, 73, (i) => other(3, i > 1 ? LIVING : BED + 1), 4) +
         terrace(-100, 150, F, 80) +
         block(-88, -412, 80, 112, -312, 120) +
-        row(-80, 106, 85, 113, lit, 7, -312) +
-        sideRow(112, -402, -320, 85, 113, lit, 3) +
+        row(-80, 106, 85, 113, (i) => lit(i < 2 ? BED + i : i < 5 ? LIVING : KITCHEN), 7, -312) +
+        sideRow(112, -402, -320, 85, 113, (i) => lit(i > 1 ? KITCHEN : BED + 2), 3) +
         terrace(-88, 112, -312, 120) +
         block(-76, -408, 120, 66, -334, 162) +
         row(-70, 60, 124, 155, (i) => other(4, i < 3 ? LIVING : BED), 5, -334) +
@@ -456,13 +461,13 @@ const DYNAMIS_HOMES = (() => {
           block(-62, -394, 0, 94, F, 132) +
           list(5, level) +
           row(-54, 10, 3, 18, (i) => other(0, i < 2 ? LIVING : BED), 3) +
-          pane(16, 44, 0, 18, lit) +
+          pane(16, 44, 0, 18, lit(SHARED)) +
           row(50, 88, 3, 18, () => other(1, LIVING), 2) +
           sideRow(94, -386, -296, 3, 18, (i) => other(2, i < 2 ? LIVING : BED), 4) +
           terrace(-62, 94, F, 132, 106) +
           block(-44, -386, 132, 66, -318, 180) +
-          row(-38, 60, 136, 173, lit, 4, -318) +
-          sideRow(66, -378, -326, 136, 173, lit, 2) +
+          row(-38, 60, 136, 173, (i) => lit(i < 3 ? LIVING : KITCHEN), 4, -318) +
+          sideRow(66, -378, -326, 136, 173, (i) => lit(BED + i), 2) +
           block(-50, -392, 180, 72, -308, 186)
         );
       },
@@ -537,11 +542,19 @@ class DynamisCardHomes {
     // Power that only goes on to the battery gives no light.
     const { meter, use, home: grid } = m.net;
     const feeds = [m.home, use, meter !== null && use === null ? grid : 0, this._roofPower()];
-    const lit = (c.light_at_night ? outside.dark && !cut : feeds.some((w) => w > 0 && this._flows(w)))
-      ? "pane on"
-      : "pane";
-    const light = c.show_neighbors && !cut ? this._neighbors(outside.alt) : () => "";
-    const other = (which, room) => ({ on: "pane near", tv: "pane near tv" })[light(which, room)] || "pane";
+    const night = outside.dark && !cut;
+    const all = (c.light_at_night ? night : feeds.some((w) => w > 0 && this._flows(w))) ? "pane on" : "pane";
+    const lights = (c.show_neighbors || c.home_routine) && !cut ? this._routine(outside.alt) : () => "";
+    const look = (which, room) => ({ on: "pane near", tv: "pane near tv" })[lights(which, room)] || "pane";
+    const other = c.show_neighbors ? look : () => "pane";
+    // With `home_routine`, each room has its own light. The hall of a building has light all night.
+    const own = (room) =>
+      room === DYNAMIS_SHARED
+        ? night
+          ? "pane on"
+          : "pane"
+        : { on: "pane on", tv: "pane on tv" }[lights(DYNAMIS_MINE, room)] || "pane";
+    const lit = c.home_routine ? own : () => all;
     const { season } = outside;
     return (
       `<g>${home.floor ? dynamisShadow(...home.floor) : ""}${home.draw(lit, other)}</g>` +
@@ -589,13 +602,13 @@ class DynamisCardHomes {
   }
 
   /**
-   * The lights of the neighbors: a simulation that knows nothing about real neighbors. It returns a function that gives
-   * "on", "tv", or an empty text for a home and a room. Each home has its own times to get up, to come home, and to go to
+   * The lights of the neighbors, and with `home_routine` those of the user: a simulation that knows nothing about real
+   * people. It returns a function that gives "on", "tv", or an empty text for a home and a room. Each home has its own times to get up, to come home, and to go to
    * bed, with small changes each day, and some evenings nobody is at home. In some homes, somebody is at home all day, and
    * on a free day in most of them: they have light as soon as it is dark. The lights depend only on the time and the
    * height of the sun, so they do not jump when the card draws again.
    */
-  _neighbors(alt) {
+  _routine(alt) {
     const { hour, minute } = this._parts(new Date());
     // The night belongs to the evening before it, so nobody changes at midnight.
     const evening = this._ymd(new Date(Date.now() - DYNAMIS_DAY_MS / 2));
@@ -610,8 +623,14 @@ class DynamisCardHomes {
       // Some people turn the light on earlier than others.
       if (alt > 4 * own(1) - 1 || today(1) < 0.08) return "";
       const kind = Math.floor(room / 10) * 10;
+      // A kitchen has light as often as a bedroom when people get up, and is in between in the evening.
       const chance = (hall, living, bed) =>
-        ({ [DYNAMIS_HALL]: hall, [DYNAMIS_LIVING]: living, [DYNAMIS_BED]: bed })[kind];
+        ({
+          [DYNAMIS_HALL]: hall,
+          [DYNAMIS_LIVING]: living,
+          [DYNAMIS_BED]: bed,
+          [DYNAMIS_KITCHEN]: living > 0.5 ? (living + hall) / 2 : hall,
+        })[kind];
       const up = 1440 + 375 + 100 * own(2) + 20 * today(2);
       const inside = free ? today(6) < 0.75 : own(6) < 0.35 && today(6) < 0.85;
       const back = inside ? 720 : 985 + 110 * own(3) + 40 * today(3);

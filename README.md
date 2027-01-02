@@ -831,9 +831,14 @@ The windows of your home have light while power goes to it, or with
 your home has light. With `show_neighbors`, the other homes have their own
 lights in the evening.
 
+With `home_routine`, your home has a routine like the neighbors. Each room has
+light at its own times: somebody gets up, comes home, cooks, watches television,
+and goes to bed. By day, and while the grid is gone, the windows are dark. This
+option takes the place of `light_at_night`.
+
 > [!NOTE]
 >
-> The garden, the vehicle, and the lights of the neighbors are only a picture.
+> The garden, the vehicle, the routine, and the neighbors are only a picture.
 > They show nothing about your real garden, vehicle, or neighbors. The lights
 > and the times of the vehicle are a simulation in your browser, that only uses
 > the time.
@@ -977,6 +982,7 @@ how many options of a page you changed, and **Reset this page** sets them back.
 | `roof_entities`             | `[]`                   | The sensors with the power of the panels on the roof, in W, kW, or MW                                      |
 | `show_garden`               | `false`                | Trees and grass that change with the season, and bushes                                                    |
 | `show_car`                  | `false`                | An electric vehicle that fits the home, with a charging station. It is only a picture                      |
+| `home_routine`              | `false`                | Each room of your home has light at its own times in the evening and the morning. It is a simulation       |
 | `light_at_night`            | `false`                | Light in the home when it is dark outside, in place of when power goes to it                               |
 | `show_neighbors`            | `false`                | A simulation of the lights of the neighbors, for a building with more homes                                |
 | `holidays`                  | `animated`             | Decorations on [holidays](#holidays): `animated`, `still`, or `off`                                        |

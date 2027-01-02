@@ -193,10 +193,10 @@ class DynamisCardScene {
   }
 
   /**
-   * The color of a line says where its power comes from. Between the battery and the home it is that of the battery. It is that
-   * of the sun with a full battery: below 100 %, the battery stores the power of its solar inputs, and what it gives is its
-   * own. With `solar_first: home`, that power always goes to the home first. While the battery charges over the home, the
-   * line has the color of the sun or the grid.
+   * The color of a line says where its power comes from. Between the battery and the home it is that of the sun while the solar
+   * inputs give more than the battery itself, and otherwise that of the battery. With `solar_first: battery`, the battery
+   * stores the power of its solar inputs below 100 %, so then only a full battery lets it through. While the battery charges
+   * over the home, the line has the color of the sun or the grid.
    */
   _lineColor(m) {
     const { line, sun } = m.net;

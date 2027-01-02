@@ -733,20 +733,20 @@ So with a full battery, your home gets its power first, and the rest goes on to
 the grid. The value at the grid is that of the meter: **From grid** or **To
 grid**. Below the AC output stands what your home uses.
 
-- The solar inputs are connected to the battery itself. Below 100%, the battery
-  stores their power. At 100%, their power goes to your home, and what is left
-  to the grid. Less than 50 W stays in the battery.
-- Does your battery do it the other way around? Set `solar_first: home`, or
-  choose **Home** in the visual editor. The power of the solar inputs then goes
-  to your home first, then to the battery, and to the grid when the battery is
-  full. The card only shows what your battery does, and changes nothing in it.
+- The power of the solar inputs goes to your home first, then to the battery,
+  and to the grid when the battery is full. A full battery keeps less than 50 W
+  for itself.
+- Does your battery do it the other way around? Set `solar_first: battery`, or
+  choose **Battery** in the visual editor. Below 100%, the battery then stores
+  the power of its solar inputs, and only a full battery gives it to your home.
+  The card only shows what your battery does, and changes nothing in it.
 - Dynamis calculates what your home uses from the meter, the AC input and output
   of the battery, and the sensors of `roof_entities`. With solar panels that
   have no such sensor, the value is too low, or it does not show.
 - The color of a line says where the power comes from: yellow from the sun,
   purple from the grid, and blue from the battery. Power of the sun that goes
-  back to the grid is green. With a full battery, the line to your home is
-  yellow, because that power comes from the sun. When the battery takes power
+  back to the grid is green. The line from the battery to your home is yellow
+  while the sun gives more than the battery itself. When the battery takes power
   from the sun and from the grid, its line has the color of the largest part.
 - Below 25 W the grid has no light and no direction, because the meter always
   moves a little around 0.
@@ -929,7 +929,7 @@ how many options of a page you changed, and **Reset this page** sets them back.
 | `show_panel_angle`          | `false`                | The best angle of the solar panels in each season, below the solar inputs                                  |
 | `panel_direction`           | `south`                | The side to which the panels look: `south`, `southeast_southwest`, `east_west`, or `custom`                |
 | `panel_azimuth`             | `180`                  | That side in degrees, with `custom`: `0` is north, `90` east, `180` south, and `270` west                  |
-| `solar_first`               | `battery`              | Where the power of the solar inputs goes first: `battery` or `home`, see [Smart Meter](#smart-meter)       |
+| `solar_first`               | `home`                 | Where the power of the solar inputs goes first: `home` or `battery`, see [Smart Meter](#smart-meter)       |
 | `traces`                    | `auto`                 | The charts of the traces: `auto` (all but the reactive power), `all`, or a list, see [Traces](#traces)     |
 | `show_checkboxes`           | `false`                | A checkbox for each chart in the list next to the charts                                                   |
 | `period`                    | `day`                  | The period in which the traces start: `day`, `week`, `month`, or `year`                                    |

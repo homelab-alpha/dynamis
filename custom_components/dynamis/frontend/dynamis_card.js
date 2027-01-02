@@ -22,8 +22,8 @@
  *     panel_direction          south (default; north below the equator) | southeast_southwest | east_west | custom: the side
  *                              to which the solar panels look, for the clouds and the best angle.
  *     panel_azimuth            The direction in degrees with `custom`: 0 is north, 90 east, 180 south (default), 270 west.
- *     solar_first              Where the power of the solar inputs of the battery goes first: battery (default: to the home
- *                              only through a full battery) | home (what the home does not use goes to the battery). It is
+ *     solar_first              Where the power of the solar inputs of the battery goes first: home (default: what the home
+ *                              does not use goes to the battery) | battery (to the home only through a full battery). It is
  *                              what the battery does; the card only shows it.
  *   Header
  *     show_header, title       The logo and the title (default `Dynamis`).
@@ -120,7 +120,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.46";
+const DYNAMIS_VERSION = "0.13.0.47";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -219,7 +219,7 @@ const DYNAMIS_WALL_PX = 600;
 /** The side to which the solar panels look. */
 const DYNAMIS_DIRECTIONS = ["south", "southeast_southwest", "east_west", "custom"];
 /** Where the power of the solar inputs goes first, see the option `solar_first`. */
-const DYNAMIS_FIRST = ["battery", "home"];
+const DYNAMIS_FIRST = ["home", "battery"];
 /** The holidays of the wall display in the order of the year, and those that show outside the Netherlands. */
 const DYNAMIS_HOLIDAYS = [
   "new_year",
@@ -325,7 +325,7 @@ const DYNAMIS_DEFAULTS = {
   // Solar panels
   panel_direction: "south",
   panel_azimuth: 180,
-  solar_first: "battery",
+  solar_first: "home",
   // Header
   show_header: true,
   title: "Dynamis",
@@ -5797,10 +5797,10 @@ class DynamisCardScene {
   }
 
   /**
-   * The color of a line says where its power comes from. Between the battery and the home it is that of the battery. It is that
-   * of the sun with a full battery: below 100 %, the battery stores the power of its solar inputs, and what it gives is its
-   * own. With `solar_first: home`, that power always goes to the home first. While the battery charges over the home, the
-   * line has the color of the sun or the grid.
+   * The color of a line says where its power comes from. Between the battery and the home it is that of the sun while the solar
+   * inputs give more than the battery itself, and otherwise that of the battery. With `solar_first: battery`, the battery
+   * stores the power of its solar inputs below 100 %, so then only a full battery lets it through. While the battery charges
+   * over the home, the line has the color of the sun or the grid.
    */
   _lineColor(m) {
     const { line, sun } = m.net;

@@ -7,7 +7,7 @@ const DYNAMIS_DEFAULTS = {
   // Solar panels
   panel_direction: "south",
   panel_azimuth: 180,
-  solar_first: "battery",
+  solar_first: "home",
   // Header
   show_header: true,
   title: "Dynamis",

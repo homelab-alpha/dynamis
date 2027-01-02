@@ -12,6 +12,16 @@
           "address": "Het IP-adres van de batterij, bijvoorbeeld 192.168.1.100. De poort is standaard 8080."
         }
       },
+      "password": {
+        "title": "Aanmelden bij de accu",
+        "description": "De lokale API van de accu vraagt om een wachtwoord, omdat het protocol HTTP Digest is. Dynamis meldt zich aan met de gebruikersnaam opend.",
+        "data": {
+          "password": "Wachtwoord"
+        },
+        "data_description": {
+          "password": "Het wachtwoord dat je voor de lokale API hebt ingesteld. Een nieuwe accu heeft eerst een eigen wachtwoord nodig, zie de documentatie van Indevolt."
+        }
+      },
       "reconfigure": {
         "title": "Adres wijzigen",
         "data": {
@@ -28,13 +38,15 @@
     },
     "error": {
       "cannot_connect": "De batterij antwoordt niet. Controleer het adres, en of de lokale API aanstaat in de app van de batterij.",
-      "invalid_address": "Dit is geen geldig adres."
+      "invalid_address": "Dit is geen geldig adres.",
+      "wrong_password": "De accu weigert dit wachtwoord."
     },
     "abort": {
       "already_configured": "Dynamis is al ingesteld.",
       "cannot_connect": "De batterij antwoordt niet.",
       "reconfigure_successful": "Het adres is gewijzigd.",
-      "single_instance_allowed": "Dynamis is al ingesteld. Het ondersteunt één batterij."
+      "single_instance_allowed": "Dynamis is al ingesteld. Het ondersteunt één batterij.",
+      "reauth_successful": "Het wachtwoord is opgeslagen."
     }
   },
   "options": {
@@ -333,6 +345,9 @@
   "exceptions": {
     "no_answer": {
       "message": "De batterij antwoordt niet: {reason}"
+    },
+    "refused": {
+      "message": "De accu weigert het wachtwoord"
     }
   }
 }

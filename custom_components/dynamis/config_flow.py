@@ -2,11 +2,20 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from ipaddress import ip_address
 import logging
 from typing import Any, override
 
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import (
+    SOURCE_REAUTH,
+    SOURCE_RECONFIGURE,
+    ConfigEntry,
+    ConfigEntryState,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -17,13 +26,16 @@ from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
 )
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 import probatio
 from yarl import URL
 
 from .api import DynamisClient, normalize_address
-from .calculated import CALCULATED_SENSORS
+from .calculated import CALCULATED_SENSORS, CalculatedDefinition
 from .const import (
     CALCULATED_LIMITS,
     CONF_ADDRESS,
@@ -31,6 +43,7 @@ from .const import (
     CONF_FAST,
     CONF_LANGUAGE,
     CONF_NORMAL,
+    CONF_PASSWORD,
     CONF_SLOW,
     CONF_SOLAR_POWER,
     DEFAULT_OPTIONS,
@@ -41,11 +54,20 @@ from .const import (
     PACK_KEYS,
 )
 from .log import Outcome, log_event
-from .schedule import ReadError
-from .sensor_definitions import SENSORS
+from .schedule import Failure, ReadError
+from .sensor_definitions import SENSORS, SensorDefinition
 from .texts import DUTCH, ENGLISH
 
 ADDRESS_SCHEMA = probatio.Schema({probatio.Required(CONF_ADDRESS): str})
+PASSWORD_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(probatio.Secret(CONF_PASSWORD)): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.PASSWORD, autocomplete="current-password")
+        )
+    }
+)
+# What is wrong when the battery asks for a password, or for another one.
+REFUSED = {CONF_PASSWORD: "wrong_password"}
 UNITS = {
     CONF_FAST: "s",
     CONF_NORMAL: "s",
@@ -68,7 +90,9 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         """Start without an address."""
         self._url = ""
+        self._password: str | None = None
         self._serial: str | None = None
+        self._is_refused = False
 
     @staticmethod
     @callback
@@ -87,6 +111,8 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
             errors = await self._async_check(user_input[CONF_ADDRESS])
             if not errors:
                 return await self._async_add()
+            if errors == REFUSED:
+                return await self.async_step_password()
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(ADDRESS_SCHEMA, user_input),
@@ -105,8 +131,10 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
         # A battery that the user ignores.
         await self.async_set_unique_id(discovery_info.hostname.removesuffix(".local."))
         self._abort_if_unique_id_configured()
-        if await self._async_check(address):
+        errors = await self._async_check(address)
+        if errors and errors != REFUSED:
             return self.async_abort(reason="cannot_connect")
+        self._is_refused = bool(errors)
         self.context["title_placeholders"] = {"address": address}
         return await self.async_step_discovered()
 
@@ -115,7 +143,7 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
         if self._async_current_entries(include_ignore=False):
             return self.async_abort(reason="single_instance_allowed")
         if user_input is not None:
-            return await self._async_add()
+            return await (self.async_step_password() if self._is_refused else self._async_add())
         self._set_confirm_only()
         return self.async_show_form(
             step_id="discovered", description_placeholders={"address": self.context["title_placeholders"]["address"]}
@@ -126,9 +154,11 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
         known = URL(entry.data[CONF_ADDRESS])
         if known.host == address or not _is_ip_address(known.host) or entry.unique_id is None:
             return
-        if not await self._async_check(str(known)):
+        password = entry.data.get(CONF_PASSWORD)
+        # An address that refuses the password answers too.
+        if await self._async_check(str(known), password) in ({}, REFUSED):
             return
-        if await self._async_check(str(known.with_host(address))) or self._serial != entry.unique_id:
+        if await self._async_check(str(known.with_host(address)), password) or self._serial != entry.unique_id:
             return
         log_event(logging.INFO, "The battery has a new address", "address_changed")
         self.hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_ADDRESS: self._url})
@@ -138,29 +168,63 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _async_add(self) -> ConfigFlowResult:
         """Add the battery."""
         await self.async_set_unique_id(self._serial, raise_on_progress=False)
-        return self.async_create_entry(title="Dynamis", data={CONF_ADDRESS: self._url})
+        return self.async_create_entry(title="Dynamis", data=self._data())
+
+    def _data(self) -> dict[str, str]:
+        """Return the address, and the password when the battery asks for it."""
+        return {CONF_ADDRESS: self._url} | ({CONF_PASSWORD: self._password} if self._password else {})
+
+    def _update(self, entry: ConfigEntry, reason: str) -> ConfigFlowResult:
+        """Use another address or password. An entry that runs starts again by itself."""
+        result = self.async_update_and_abort(entry, data=self._data(), reason=reason)
+        if entry.state is not ConfigEntryState.LOADED:
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        return result
+
+    async def async_step_password(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask for the password of the protocol HTTP Digest, and check it."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = await self._async_check(self._url, user_input[CONF_PASSWORD])
+            if not errors:
+                if self.source == SOURCE_REAUTH:
+                    return self._update(self._get_reauth_entry(), "reauth_successful")
+                if self.source == SOURCE_RECONFIGURE:
+                    return self._update(self._get_reconfigure_entry(), "reconfigure_successful")
+                return await self._async_add()
+            # The form has no field for the address.
+            errors = {"base": next(iter(errors.values()))}
+        return self.async_show_form(step_id="password", data_schema=PASSWORD_SCHEMA, errors=errors)
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        """Ask for the password again, because the battery refuses it."""
+        self._url = entry_data[CONF_ADDRESS]
+        return await self.async_step_password()
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Change the address."""
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
-            errors = await self._async_check(user_input[CONF_ADDRESS])
+            errors = await self._async_check(user_input[CONF_ADDRESS], entry.data.get(CONF_PASSWORD))
             if not errors:
-                return self.async_update_and_abort(entry, data_updates={CONF_ADDRESS: self._url})
+                return self._update(entry, "reconfigure_successful")
+            if errors == REFUSED:
+                return await self.async_step_password()
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(ADDRESS_SCHEMA, user_input or entry.data),
             errors=errors,
         )
 
-    async def _async_check(self, address: str) -> dict[str, str]:
+    async def _async_check(self, address: str, password: str | None = None) -> dict[str, str]:
         """Read the battery once, and return what is wrong."""
+        self._password = password
         try:
             self._url = normalize_address(address)
         except ValueError:
             return {CONF_ADDRESS: "invalid_address"}
-        client = DynamisClient(async_get_clientsession(self.hass), self._url)
+        client = DynamisClient(async_get_clientsession(self.hass), self._url, password)
         try:
             values = await client.read((KEY_SERIAL, *PACK_KEYS[1]))
         except ReadError as err:
@@ -172,7 +236,7 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
                 reason=err.failure,
                 detail=err,
             )
-            return {CONF_ADDRESS: "cannot_connect"}
+            return REFUSED if err.failure is Failure.REFUSED else {CONF_ADDRESS: "cannot_connect"}
         self._serial = str(values.get(KEY_SERIAL) or "") or None
         return {}
 
@@ -202,7 +266,8 @@ class DynamisOptionsFlow(OptionsFlow):
         if entry.state is not ConfigEntryState.LOADED or entry.runtime_data.is_away:
             return []
         packs = entry.runtime_data.packs
-        unused = {item.unique_id for item in (*SENSORS, *CALCULATED_SENSORS) if item.pack and item.pack not in packs}
+        definitions: tuple[SensorDefinition | CalculatedDefinition, ...] = (*SENSORS, *CALCULATED_SENSORS)
+        unused = {item.unique_id for item in definitions if item.pack and item.pack not in packs}
         return [
             item.entity_id
             for item in er.async_entries_for_config_entry(er.async_get(self.hass), entry.entry_id)

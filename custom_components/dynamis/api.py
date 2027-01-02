@@ -21,6 +21,7 @@ from .const import (
     MAX_TEXT,
     REQUEST_TIMEOUT,
 )
+from .digest import DigestAuth
 from .schedule import Failure, ReadError
 
 HEADERS = {"Accept": "application/json", "Connection": "close"}
@@ -44,10 +45,11 @@ def normalize_address(text: str) -> str:
 class DynamisClient:
     """Read keys from the battery, one request at a time."""
 
-    def __init__(self, session: aiohttp.ClientSession, url: str) -> None:
-        """Keep the session and the URL."""
+    def __init__(self, session: aiohttp.ClientSession, url: str, password: str | None = None) -> None:
+        """Keep the session and the URL. The password is for the protocol HTTP Digest."""
         self._session = session
         self._url = url
+        self._middlewares = (DigestAuth(password),) if password else ()
         self._lock = asyncio.Lock()
 
     async def read(self, keys: Iterable[int]) -> dict[int, Any]:
@@ -76,7 +78,9 @@ class DynamisClient:
             try:
                 async with (
                     asyncio.timeout(REQUEST_TIMEOUT),
-                    self._session.get(url, headers=HEADERS, allow_redirects=False) as response,
+                    self._session.get(
+                        url, headers=HEADERS, allow_redirects=False, middlewares=self._middlewares
+                    ) as response,
                 ):
                     status = response.status
                     body = await _read_body(response) if status == 200 else b""
@@ -84,6 +88,8 @@ class DynamisClient:
                 raise ReadError(Failure.TIMEOUT, f"no answer within {REQUEST_TIMEOUT:.0f} seconds") from err
             except (aiohttp.ClientError, OSError) as err:
                 raise ReadError(Failure.TIMEOUT, f"no connection: {type(err).__name__}") from err
+        if status == 401:
+            raise ReadError(Failure.REFUSED, "the password is missing or wrong")
         if status != 200:
             raise ReadError(Failure.ERROR, f"HTTP status {status}")
         try:

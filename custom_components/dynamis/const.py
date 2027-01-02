@@ -24,6 +24,7 @@ MAX_NUMBER = 1e15
 SYSTEM_NAME = "Indevolt API"
 
 CONF_ADDRESS = "address"
+CONF_PASSWORD = "password"
 
 CONF_FAST = "fast_seconds"
 CONF_NORMAL = "normal_seconds"

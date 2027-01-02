@@ -15,6 +15,7 @@ from collections import deque
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+import math
 
 from .sensor_definitions import Group
 
@@ -40,7 +41,8 @@ PROBE_KEYS = 3
 # Try a failed request again after this time, and longer each time.
 RETRY = 10.0
 
-# Halve a request that fails this often while other requests succeed. Try the full size again after 6 hours.
+# Halve a request that fails this often while other requests succeed. Try the full size again after 6 hours. A request
+# that is refused stays whole, because its size does not matter.
 SPLIT_FAILURES = {"timeout": 3, "error": 2, "empty": 2}
 SPLIT_TIME = 21600.0
 
@@ -51,6 +53,7 @@ class Failure(StrEnum):
     TIMEOUT = "timeout"  # no connection, or no answer in time
     ERROR = "error"  # an answer that is not valid
     EMPTY = "empty"  # an answer without any value
+    REFUSED = "refused"  # a password that is missing or wrong
 
 
 class ReadError(Exception):
@@ -178,7 +181,7 @@ class Schedule:
             request.first_failure = now
         request.failures += 1
         if (
-            request.failures >= SPLIT_FAILURES[failure]
+            request.failures >= SPLIT_FAILURES.get(failure, math.inf)
             and len(request.keys) > 1
             and self._last_success > request.first_failure
         ):

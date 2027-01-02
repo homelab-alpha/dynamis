@@ -44,10 +44,11 @@ A Home Assistant integration and dashboard card for Indevolt home batteries (gen
    4. [Getting Started](#getting-started)
       1. [Requirements](#requirements)
       2. [Install Dynamis](#install-dynamis)
-      3. [Reload the Browser](#reload-the-browser)
-      4. [Upgrade from v0.12.0 or Earlier](#upgrade-from-v0120-or-earlier)
-      5. [Adjust Dynamis to Your System](#adjust-dynamis-to-your-system)
-      6. [Remove Dynamis](#remove-dynamis)
+      3. [Use a Password](#use-a-password)
+      4. [Reload the Browser](#reload-the-browser)
+      5. [Upgrade from v0.12.0 or Earlier](#upgrade-from-v0120-or-earlier)
+      6. [Adjust Dynamis to Your System](#adjust-dynamis-to-your-system)
+      7. [Remove Dynamis](#remove-dynamis)
    5. [Card](#card)
       1. [Views](#views)
       2. [API Reference](#api-reference)
@@ -248,12 +249,12 @@ The page Holidays:
 
 - Home Assistant 2026.12.3 or newer, on the same network as the battery.
 - An Indevolt SolidFlex 2000 with the local API switched on in the Indevolt app,
-  with the protocol HTTP.
+  with the protocol HTTP, or HTTP Digest for [a password](#use-a-password).
 - Recommended: a fixed address for the battery, for example a DHCP reservation
   in your router.
 - Recommended: keep the battery in a network that you trust, and never open its
   port to the internet. With the protocol HTTP, its local API asks for no
-  password. Dynamis does not support the protocol HTTP Digest yet.
+  password.
 
 ### Install Dynamis
 
@@ -297,6 +298,26 @@ To install without the Marketplace, copy
 [`custom_components/dynamis/`](./custom_components/dynamis/) to
 `custom_components/dynamis/` in the configuration folder of Home Assistant, and
 continue with the restart in step 2.
+
+### Use a Password
+
+With the protocol **HTTP Digest**, only somebody with the password can use the
+local API of the battery. The password itself is never on the network.
+
+1. Choose **HTTP Digest** in the settings of the local API in the Indevolt app.
+2. Give the battery a password of your own. A new battery answers nothing else
+   before that. The
+   [documentation of Indevolt](https://docs.indevolt.com/docs/hardware/open-data/http)
+   tells how.
+3. Add Dynamis, or use it as before. It asks for the password when the battery
+   does, and signs in with the username `opend`.
+
+Did the password change? Then Home Assistant shows that Dynamis needs attention,
+and asks for the new one.
+
+> [!NOTE]
+>
+> This works with a simulated battery, and is not tested with a real one yet.
 
 ### Reload the Browser
 
@@ -1304,7 +1325,7 @@ actions:
 
 | Problem                                       | What to do                                                                                                                                                |
 | :-------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "The battery does not answer" during setup    | Check the address, and check that the local API is on in the Indevolt app, with the protocol HTTP                                                         |
+| "The battery does not answer" during setup    | Check the address, and check that the local API is on in the Indevolt app, with the protocol HTTP or HTTP Digest                                          |
 | All sensors are unavailable                   | Check that the battery is on and in the network. Did its address change, and does Dynamis not find the new one? Use **Reconfigure**                       |
 | Values are late, or the log shows timeouts    | Stop other programs that read the battery, or make the intervals longer in the settings                                                                   |
 | The sensors of a battery pack are unavailable | Do you not have this pack? See [Battery Packs](#battery-packs)                                                                                            |
@@ -1319,7 +1340,7 @@ Dynamis uses the five levels of Home Assistant, and `TRACE` below them:
 | :--------- | :-------------------------------------------------------------------------------------------------------------- | :--------- |
 | `CRITICAL` | The time schedule stopped after an error in the program. Reload Dynamis                                         | Visible    |
 | `ERROR`    | The battery does not answer for an hour, or an error in the program while reading                               | Visible    |
-| `WARNING`  | The battery does not answer for three minutes                                                                   | Visible    |
+| `WARNING`  | The battery does not answer for three minutes, or refuses the password                                          | Visible    |
 | `INFO`     | Dynamis starts or stops, the battery answers again or has a new address, a new battery pack, or sensors removed | Hidden     |
 | `DEBUG`    | Every request, and every decision of the schedule                                                               | Hidden     |
 | `TRACE`    | Every key with its value                                                                                        | Hidden     |
@@ -1380,6 +1401,7 @@ Every line has a sentence, and then the facts as `name=value`:
 | `sensors_removed`       | The sensors of battery packs that are not installed are removed               |
 | `address_changed`       | Dynamis uses a new address of the battery                                     |
 | `connection_test`       | The battery does not answer when it is added, or at an old or a new address   |
+| `refused`               | The battery refuses the password                                              |
 
 The times have the form of ISO 8601, with the time zone. Dynamis does not log
 the address, the MAC address, and the serial numbers, and it logs the measured

@@ -4616,8 +4616,16 @@ async function testHomes() {
       const got = await columns(name, voltage);
       check(`the voltages stand below each other: ${name || "no name"}, ${voltage}`, got === "1 1 false", got);
     }
-  await named("Carport");
-  check("the values stand below each other", (await end(0)) === (await end(4)), `${await end(0)} ${await end(4)}`);
+  // How far the value of the roof is to the right of those of the solar inputs. A device with a wide font has less room
+  // for a name, and then the value stands below the voltages.
+  const shift = async (name) => {
+    await named(name);
+    return Math.round((await end(4)) - (await end(0)));
+  };
+  const short = await shift("Shed");
+  check("the values stand below each other", short === 0, String(short));
+  const longer = await shift("Carport");
+  check("the value of a longer name stands in a column", [0, 86].includes(longer), String(longer));
   await set({ roof_entities: [...abc, "sensor.d", "sensor.e"] });
   check("many inverters have one row", (await roofs()).join() === "Roof 1,240 W", (await roofs()).join());
   await set({});

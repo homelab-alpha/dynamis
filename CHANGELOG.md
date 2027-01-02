@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - feat(traces): zoom in to the seconds [056c696](https://github.com/homelab-alpha/dynamis/commit/056c6969077436ff6b137d7be05ae3106c23435e) by [@homelab-alpha](https://github.com/homelab-alpha)
 - feat(wall): show the inverters of the roof [f41e061](https://github.com/homelab-alpha/dynamis/commit/f41e061a061ef2ac6e2fe07f8adc21caff993f93) by [@homelab-alpha](https://github.com/homelab-alpha)
 - feat(wall): show where the power goes [3623c45](https://github.com/homelab-alpha/dynamis/commit/3623c4567a3386bb50e7c2f47b51e35a79a974d0) by [@homelab-alpha](https://github.com/homelab-alpha)
+- feat(integration): sign in with HTTP Digest [19c5567](https://github.com/homelab-alpha/dynamis/commit/19c556772c7ddab17037e13aeada6cb61714cb01) by [@homelab-alpha](https://github.com/homelab-alpha)
 
 ### Changed
 

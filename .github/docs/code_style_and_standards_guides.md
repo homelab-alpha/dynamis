@@ -316,7 +316,9 @@ both contexts.
 
 - Set a `timeout-minutes` on all jobs to prevent runaway executions.
 - Infrastructure-as-code security checks (Checkov) skip `CKV_TF_1` and
-  `CKV_GHA_7` as configured in `.github/linters/.checkov.yaml`.
+  `CKV_GHA_7` as configured in `.github/linters/.checkov.yaml`. The check
+  `CKV_SECRET_6` is off for the translations of the integration only, because
+  the label of the password field looks like a secret.
 
 For a complete reference on workflow naming, logging, and job summary
 requirements, see

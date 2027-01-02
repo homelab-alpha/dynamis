@@ -2602,13 +2602,13 @@ async function testNet() {
       "a full battery",
       {},
       { ...full, ...sun, p1_meter_power: -150 },
-      "To grid 150 W;Home 234 W;home +home;meter -grid",
+      "To grid 150 W;Home 234 W;home +home;meter -green",
     ],
     [
       "with the roof",
       { roof_entities: roof },
       { ...full, ...sun, p1_meter_power: -1750 },
-      "To grid 1,750 W;Home 434 W;home +home;meter -grid;roof",
+      "To grid 1,750 W;Home 434 W;home +home;meter -green;roof",
     ],
     [
       "the home uses more",
@@ -2620,7 +2620,7 @@ async function testNet() {
       "charging with the roof",
       { roof_entities: roof },
       { p1_meter_power: -900 },
-      "To grid 900 W;Home 420 W;home -solar;meter -grid;roof",
+      "To grid 900 W;Home 420 W;home -solar;meter -green;roof",
     ],
     [
       "charging with both",
@@ -2628,13 +2628,19 @@ async function testNet() {
       { ac_input: 2000, p1_meter_power: 700 },
       "From grid 700 W;Home 520 W;home -solar;grid;roof",
     ],
-    ["panels without a sensor", {}, { p1_meter_power: -900 }, "To grid 900 W;;home -home;meter -grid"],
+    ["panels without a sensor", {}, { p1_meter_power: -900 }, "To grid 900 W;;home -solar;meter -green"],
     ["charging from the grid", {}, { p1_meter_power: 912 }, "From grid 912 W;Home 432 W;home +home;meter +grid;grid"],
     [
       "the battery follows the home",
       {},
       { ...sun, pv_output: 0, battery_power: 420, p1_meter_power: -8 },
       "Grid 8 W;Home 376 W;home +home",
+    ],
+    [
+      "the battery feeds the grid",
+      {},
+      { ...sun, pv_output: 0, battery_power: 420, p1_meter_power: -200 },
+      "To grid 200 W;Home 184 W;home +home;meter -home",
     ],
     ["without a meter", {}, GONE, "Grid 500 W;;home +home;grid"],
     [
@@ -2667,10 +2673,12 @@ async function testNet() {
             text: [`${grid[0]} ${grid[1]}`, use, ...[way("home"), way("meter")].flat(), ...rest].join(";"),
             bad: /NaN|undefined/.test(root.querySelector(".scene").innerHTML),
             over: [...root.querySelectorAll(".w-main *")].some((e) => e.scrollWidth > e.clientWidth + 1),
-            base: root.querySelectorAll(".base.on").length,
+            base: [...root.querySelectorAll(".base.on")].map((e) => e.style.getPropertyValue("--c").slice(6, -1)).join(),
+            // Only lines have light: the panels and the charge of a pack have none.
+            loose: root.querySelectorAll(".lattice + [data-pace], .level + [data-pace]").length,
           };
         });
-        check(title, got.text === want.replace(/;$/, ";").replace(/^(Grid 0 W;);$/, "$1") && !got.bad && !got.over, JSON.stringify(got));
+        check(title, got.text === want.replace(/;$/, ";").replace(/^(Grid 0 W;);$/, "$1") && !got.bad && !got.over && !got.loose && !(got.base && want.includes("meter -") && !want.includes(`meter -${got.base}`)), JSON.stringify(got));
       });
     }
   // On a narrow screen the values stand below the picture.
@@ -2704,7 +2712,7 @@ async function checkPace(page) {
   };
   await go({ battery_power: -300, ac_input: 300 });
   const calm = await read("battery");
-  check("charging runs down to the packs, and into their charge", calm.down && calm.count === 4, JSON.stringify(calm));
+  check("charging runs down to the packs", calm.down && calm.count === 1, JSON.stringify(calm));
   await go({ battery_power: -2300, ac_input: 2400 });
   const fast = await read("battery");
   check("more power runs faster", fast.rate > calm.rate * 1.5, `${calm.rate} ${fast.rate}`);
@@ -4100,8 +4108,8 @@ async function testScene() {
     const all = [...window.card.shadowRoot.querySelectorAll(".scene .pulse")].flatMap((e) => e.getAnimations());
     return `${all.length} ${new Set(all.map((a) => a.startTime)).size}`;
   });
-  // Three dashes for the lines of the inputs, the cells, the home, the grid, the packs, and the charge of each pack.
-  check("the lights of a flow move in step", lights === "42 1", lights);
+  // Three dashes for the lines of the inputs, the home, the grid, and the packs.
+  check("the lights of a flow move in step", lights === "21 1", lights);
   await checkPace(page);
   const thick = await page.evaluate(() => {
     const root = window.card.shadowRoot;
@@ -4316,20 +4324,6 @@ async function testHomes() {
       return `${line.closest("g").style.getPropertyValue("--c")} ${long > 20} ${hit.length}`;
     });
     check(`${home}: the power of the roof runs beside the windows`, wire === "var(--solar) true 0", wire);
-    // The light on the panels: on each of them, down to the low side, and in step for the panels of a row.
-    const cells = await page.evaluate((type) => {
-      const all = [...window.card.shadowRoot.querySelectorAll(".home [data-pace='roof']")][0];
-      const lights = [...all.querySelectorAll(".pulse:not(.tail)")];
-      const down = lights.every((e) => e.getPointAtLength(0).y < e.getPointAtLength(10).y);
-      const rows = new Map();
-      window.eval("DYNAMIS_HOMES")[type].roof.forEach(({ glass: [[x, y, z]] }, i) => {
-        const key = type === "canal_house" ? `${x} ${z}` : `${y} ${z}`;
-        rows.set(key, [...(rows.get(key) || []), Number.parseFloat(lights[i].style.getPropertyValue("--o"))]);
-      });
-      const step = [...rows.values()].every((list) => Math.max(...list) - Math.min(...list) < 0.2);
-      return `${lights.length} ${down} ${step}`;
-    }, home);
-    check(`${home}: light runs over every panel of the roof, in step`, cells === `${roof} true true`, cells);
   }
   check("every home is different", seen.size === names.length);
   const beams = () =>

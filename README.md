@@ -736,6 +736,9 @@ grid**. Below the AC output stands what your home uses.
 - Dynamis calculates what your home uses from the meter, the AC input and output
   of the battery, and the sensors of `roof_entities`. With solar panels that
   have no such sensor, the value is too low, or it does not show.
+- The color of a line says where the power comes from: yellow from the sun,
+  purple from the grid, and blue from the battery. Power of the sun that goes
+  back to the grid is green.
 - Below 25 W the grid has no light and no direction, because the meter always
   moves a little around 0.
 - A positive value of **P1 Meter Power** is power from the grid, and a negative

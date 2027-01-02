@@ -136,7 +136,7 @@ function dynamisGridHalf(name, size, tall) {
 
 /**
  * The grid at x, y. `size` is that of a station, where 1 is in proportion to the home, and `tall` is the height of a mast.
- * `on` is whether it gives power. During a power cut (`cut`) it is pale with a cross.
+ * `on` is the color of its light while it gives or takes power. During a power cut (`cut`) it is pale with a cross.
  */
 function dynamisGrid(name, x, y, size, tall, on, cut) {
   const { near } = DYNAMIS_GRIDS[name];
@@ -145,7 +145,7 @@ function dynamisGrid(name, x, y, size, tall, on, cut) {
   const half = dynamisGridHalf(name, size, tall);
   const base =
     `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${half.toFixed(1)}" ry="${(half / 2).toFixed(1)}" ` +
-    `class="${on ? "base on" : "base"}"/>`;
+    `${on ? `class="base on" style="--c:var(--${on})"` : 'class="base"'}/>`;
   const body = station ? dynamisStation(x, y, size) : base + DYNAMIS_MASTS[near](x, y, tall);
   if (!cut) return `<g class="net">${body}</g>`;
   const r = 9 + 3 * size;

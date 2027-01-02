@@ -4216,6 +4216,20 @@ async function testHomes() {
       return `${line.closest("g").style.getPropertyValue("--c")} ${long > 20} ${hit.length}`;
     });
     check(`${home}: the power of the roof runs beside the windows`, wire === "var(--solar) true 0", wire);
+    // The light on the panels: on each of them, down to the low side, and in step for the panels of a row.
+    const cells = await page.evaluate((type) => {
+      const all = [...window.card.shadowRoot.querySelectorAll(".home [data-pace='roof']")][0];
+      const lights = [...all.querySelectorAll(".pulse:not(.tail)")];
+      const down = lights.every((e) => e.getPointAtLength(0).y < e.getPointAtLength(10).y);
+      const rows = new Map();
+      window.eval("DYNAMIS_HOMES")[type].roof.forEach(({ glass: [[x, y, z]] }, i) => {
+        const key = type === "canal_house" ? `${x} ${z}` : `${y} ${z}`;
+        rows.set(key, [...(rows.get(key) || []), Number.parseFloat(lights[i].style.getPropertyValue("--o"))]);
+      });
+      const step = [...rows.values()].every((list) => Math.max(...list) - Math.min(...list) < 0.2);
+      return `${lights.length} ${down} ${step}`;
+    }, home);
+    check(`${home}: light runs over every panel of the roof, in step`, cells === `${roof} true true`, cells);
   }
   check("every home is different", seen.size === names.length);
   const beams = () =>

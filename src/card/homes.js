@@ -575,11 +575,24 @@ class DynamisCardHomes {
       return Math.hypot(a - x, b - y);
     };
     const [start] = roof.flatMap(({ glass }) => glass).sort((a, b) => away(a) - away(b));
+    const line = [start, ...wire];
+    const turn = 4;
+    // The light runs over the cells from the high to the low side, in step on all panels of a row. It goes on in the next
+    // row, and after the last one in the line.
+    const rest = dynamisLane(line, turn).far;
+    const cells = roof.map(({ glass: [a, b, c, d] }) => {
+      const at = (p, q, part) => p.map((v, k) => v + (q[k] - v) * part);
+      const ways = [0.25, 0.75].map((part) => dynamisLane([at(d, c, part), at(a, b, part)], 0));
+      const down = a.map((v, k) => v - d[k]);
+      const rows = down.reduce((sum, v, k) => sum + v * (start[k] - a[k]), 0) / down.reduce((sum, v) => sum + v * v, 0);
+      return { d: ways.map((way) => way.d).join(""), far: ways[0].far, after: rows * ways[0].far + rest };
+    });
     return (
       `<g class="thin">${roof
         .map(({ glass, side }) => (side ? dynamisShape(side, "b3") : "") + dynamisShape(glass, look))
         .join("")}</g>` +
-      `<g class="lights thin">${this._lightHtml([{ points: [start, ...wire] }], watt, "solar", { pace: "roof", size: 0.45, turn: 4 })}</g>`
+      `<g class="lights thin">${this._flows(watt) ? this._runHtml(cells, 1.1, { pace: "roof", watt }) : ""}</g>` +
+      `<g class="lights thin">${this._lightHtml([{ points: line }], watt, "solar", { pace: "roof", size: 0.45, turn })}</g>`
     );
   }
 

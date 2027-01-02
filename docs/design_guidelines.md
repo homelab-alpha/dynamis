@@ -241,8 +241,9 @@ The street shows the charge of today, with a house for each hour.
   the power of the grid goes up to the inverter, and a line on the side of the
   battery runs down to the packs while they charge, and up while they discharge.
   The light in the charge of a pack runs the same way.
-- The power of the panels on the roof runs over the wall to the home, beside the
-  windows. It never goes to the battery, because no sensor knows that.
+- The panels on the roof have the same light on their cells as those on the
+  ground. Their power runs over the wall to the home, beside the windows. It
+  never goes to the battery, because no sensor knows that.
 - More power makes the light run faster. With another pace it goes on from where
   it is. All lights take a step at the same moment, 30 times in a second, so a
   tablet has less work.

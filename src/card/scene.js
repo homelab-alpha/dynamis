@@ -261,14 +261,15 @@ class DynamisCardScene {
 
   /**
    * The lights that run over lanes. The first lane is the longest. The others stop where they meet it, so no light is there
-   * twice. `after` is the way that a light still has to go after the lane, so that it goes on in the next one.
+   * twice. `after` is the way that a light still has to go after the lane, so that it goes on in the next one. A
+   * lane can have its own.
    */
   _runHtml(lanes, px, { pace, watt, after = 0 }) {
     const run = ([cls, ahead]) =>
       lanes
         .map(
-          ({ d, branch, far }, k) =>
-            `<path d="${(k && branch) || d}" class="${cls}" style="--o:${(ahead - far - after).toFixed(1)}px" ` +
+          ({ d, branch, far, after: own = after }, k) =>
+            `<path d="${(k && branch) || d}" class="${cls}" style="--o:${(ahead - far - own).toFixed(1)}px" ` +
             `stroke-width="${px.toFixed(1)}"/>`,
         )
         .join("");

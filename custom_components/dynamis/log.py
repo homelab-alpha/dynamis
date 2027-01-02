@@ -71,7 +71,7 @@ def _line(event: str, outcome: Outcome, facts: dict[str, Any]) -> str:
 
 
 def _text(value: Any) -> str:
-    """Return a value without spaces around it, or between quotes when it has spaces."""
+    """Return a value as it is, or between quotes when it has spaces. Characters that do not print are escaped."""
     if isinstance(value, float):
         return f"{value:.2f}"
     if isinstance(value, list | tuple | set | frozenset):
@@ -79,4 +79,6 @@ def _text(value: Any) -> str:
     if isinstance(value, dict):
         value = ",".join(f"{name}:{item}" for name, item in value.items())
     text = str(value)
-    return json.dumps(text, ensure_ascii=False) if not text or any(char in text for char in ' "=\n') else text
+    if not text.isprintable():
+        return json.dumps(text)
+    return json.dumps(text, ensure_ascii=False) if not text or any(char in text for char in ' "=') else text

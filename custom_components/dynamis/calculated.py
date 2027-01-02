@@ -306,7 +306,11 @@ class CalculatedDefinition:
 
     def state(self, calculator: Calculator) -> State:
         """Return the rounded state, or None when it is unknown."""
-        value = self.calculate(calculator)
+        try:
+            value = self.calculate(calculator)
+        except OverflowError:
+            # An odd value of the battery gives a date that is too far away.
+            return None
         return round(value, self.digits) if isinstance(value, float) else value
 
 

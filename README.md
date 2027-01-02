@@ -251,6 +251,9 @@ The page Holidays:
   with the protocol HTTP.
 - Recommended: a fixed address for the battery, for example a DHCP reservation
   in your router.
+- Recommended: keep the battery in a network that you trust, and never open its
+  port to the internet. With the protocol HTTP, its local API asks for no
+  password. Dynamis does not support the protocol HTTP Digest yet.
 
 ### Install Dynamis
 
@@ -266,7 +269,8 @@ The page Holidays:
    continue with step 5.
 4. Is it not there? Select **Add integration** and **Dynamis**, and fill in the
    IP address of the battery. The port is 8080; add another port after the
-   address, for example `192.168.1.100:8081`.
+   address, for example `192.168.1.100:8081`. An address with `https://`, such
+   as that of your own proxy, needs a certificate that Home Assistant trusts.
 5. [Reload the browser](#reload-the-browser), and add the card **Dynamis** to a
    dashboard. The integration loads the card itself, so it needs no dashboard
    resource.

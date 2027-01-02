@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+from pathlib import Path
+import ssl
+import subprocess
 import threading
 import time
 from typing import Any
@@ -45,6 +48,8 @@ class MockBattery:
         self.status = 200
         self.is_empty = False
         self.body: bytes | None = None
+        self.location: str | None = None
+        self.was_followed = False
         self.max_keys = 60
         self.requests: list[tuple[float, float, tuple[int, ...]]] = []
         battery = self
@@ -55,6 +60,10 @@ class MockBattery:
                     return
                 if "Sys.GetConfig" in self.path and battery.info is not None:
                     self._send(200, json.dumps({"device": battery.info}).encode())
+                    return
+                if self.path == "/elsewhere":
+                    battery.was_followed = True
+                    self._send(200, json.dumps({str(key): value for key, value in battery.values.items()}).encode())
                     return
                 if "GetData" not in self.path:
                     # The integration for Indevolt of Home Assistant itself also finds the battery.
@@ -73,6 +82,8 @@ class MockBattery:
                 try:
                     self.send_response(status)
                     self.send_header("Content-Type", "application/json")
+                    if battery.location and "GetData" in self.path:
+                        self.send_header("Location", battery.location)
                     self.send_header("Content-Length", str(len(body)))
                     self.end_headers()
                     self.wfile.write(body)
@@ -89,6 +100,16 @@ class MockBattery:
     def address(self) -> str:
         """Return the URL of the API."""
         return f"http://127.0.0.1:{self.port}/rpc/Indevolt.GetData"
+
+    def encrypt(self, folder: Path) -> None:
+        """Answer with https, and a certificate that nobody trusts."""
+        files = (str(folder / "certificate.pem"), str(folder / "key.pem"))
+        command = ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=localhost"]
+        subprocess.run([*command, "-out", files[0], "-keyout", files[1]], check=True, capture_output=True)
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        context.load_cert_chain(*files)
+        self._server.socket = context.wrap_socket(self._server.socket, server_side=True)
 
     def start(self) -> None:
         """Start to answer."""

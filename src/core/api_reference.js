@@ -1,10 +1,11 @@
 // The numbers in the documentation of Indevolt, for the tab API. The card itself uses only the keys
-// in core/shared.js. All numbers were compared with the documentation by script on December 31, 2026: https://docs.indevolt.com, "Open data".
+// in core/shared.js. All numbers were compared with the documentation by script on December 31, 2026:
+// https://docs.indevolt.com, "Open data".
 
 /**
  * A row of `packs` (main unit and pack 1 to 5) and `inputs` (MPPT 1 to 4): the translation, the numbers, the name at
- * Indevolt with the type for Modbus, and the unit. A row of `lists`: the translation, the numbers as text, the name, the
- * unit, and for Modbus the access: `R` to read, `RW` to read and write. `write` only changes the battery.
+ * Indevolt with the type for Modbus, and the unit. A row of `lists`: the translation, the numbers as text, the name,
+ * the unit, and for Modbus the access: `R` to read, `RW` to read and write. `write` only changes the battery.
  */
 const DYNAMIS_API = {
   // The HTTP API. MQTT has the same numbers.
@@ -369,8 +370,8 @@ const DYNAMIS_API_CONFIRMED = [
 ];
 
 /**
- * Keys with other codes than the documentation has, for a note in the view Help: the translation, the keys, the codes in
- * the documentation, and the codes of the battery with their state. The sensors use the codes of the battery.
+ * Keys with other codes than the documentation has, for a note in the view Help: the translation, the keys, the codes
+ * in the documentation, and the codes of the battery with their state. The sensors use the codes of the battery.
  */
 const DYNAMIS_API_CODES = [
   ["x_n_pack_5_state", 9278, "0, 1, 2", { 1000: "Standby", 1001: "Charging", 1002: "Discharging", 1003: "Protection" }],

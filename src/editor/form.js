@@ -7,9 +7,9 @@
  * - `entities` is the same, for a list of some of them;
  * - `text` and `num` are fields, `pictures` is a list with pictures, and `set` is a switch for every name of a list.
  *
- * A row with `dep` only shows while that option is on, or while it has one of the values `is`. It stands a little to the
- * right, below the option that it belongs to; with `apart` it is a row of its own. A row with `also` only shows while that
- * option is on too.
+ * A row with `dep` only shows while that option is on, or while it has one of the values `is`. It stands a little to
+ * the right, below the option that it belongs to; with `apart` it is a row of its own. A row with `also` only shows
+ * while that option is on too.
  */
 const DYNAMIS_PAGES = [
   {
@@ -255,7 +255,8 @@ function dynamisSizePicture(real, home) {
   const four = (get) => [0, 1, 2, 3].map(get).join("");
   const level = (x1, x2, y, z) => `<path d="${dynamisWay([x1, y, z], [x1 + (x2 - x1) * 0.75, y, z])}" class="level"/>`;
   const panel = (x, y, w, d, z) =>
-    dynamisShape([[x, y, z], [x + w, y, z], [x + w, y + d, z * 0.16], [x, y + d, z * 0.16]], "glass on"); // prettier-ignore
+    // prettier-ignore
+    dynamisShape([[x, y, z], [x + w, y, z], [x + w, y + d, z * 0.16], [x, y + d, z * 0.16]], "glass on");
   const html = real
     ? four((i) => panel(dynamisRealPanelX(i), -160, 27, 32, 25)) +
       `<g class="tiny">${four((i) => {
@@ -290,5 +291,6 @@ const DYNAMIS_PAGE_ICONS = {
   limits: '<path d="M12 4 21 19.5H3ZM12 10v4.5M12 16.8v.2"/>',
   wall: '<path d="M4 11.5 12 5l8 6.5M6 10v9.5h12V10M10 19.5V14h4v5.5"/>',
   holidays:
-    '<rect x="3.5" y="9" width="17" height="4"/><path d="M5 13v7.5h14V13M12 9v11.5M12 9C8 9 6.5 4 9 4s3 5 3 5 .5-5 3-5 1 5-3 5"/>',
+    `<rect x="3.5" y="9" width="17" height="4"/><path d="M5 13v7.5h14V13M12 9v11.5M12 9C8 9 6.5 4 9 4s3 5 3 5 .5-5 ` +
+    `3-5 1 5-3 5"/>`,
 };

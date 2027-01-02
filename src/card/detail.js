@@ -63,8 +63,8 @@ class DynamisCardDetail {
   }
 
   /**
-   * Asks for the states of the part that shows, with the same room on both sides, for the charts near the screen. It waits
-   * until the zoom is at rest. While the present moment shows, the newest states follow every few seconds.
+   * Asks for the states of the part that shows, with the same room on both sides, for the charts near the screen. It
+   * waits until the zoom is at rest. While the present moment shows, the newest states follow every few seconds.
    */
   _askDetail(d) {
     clearTimeout(this._detailTimer);

@@ -260,8 +260,8 @@ const DYNAMIS_VEHICLE_OF = {
  * The habits of each vehicle, in hours:
  * - `work` is when it leaves and comes back on a working day. The real times differ up to twelve minutes each day. The
  *   boat has none: it only makes trips on free days outside the winter.
- * - `charge` is when it starts to charge, or `null` for as soon as it is back, and how long that takes. Some use the sun of
- *   the afternoon, some the evening, and some the quiet hours of the night.
+ * - `charge` is when it starts to charge, or `null` for as soon as it is back, and how long that takes. Some use the
+ *   sun of the afternoon, some the evening, and some the quiet hours of the night.
  */
 const DYNAMIS_HABITS = {
   tractor: { work: [6.2, 11.8], charge: [null, 4] },
@@ -281,8 +281,8 @@ const DYNAMIS_HABITS = {
 
 /**
  * What a vehicle does on a day, in days since 1970, at `t` minutes after midnight. On most working days it leaves and
- * comes back at its own times, and on other days it makes a shorter trip. Every day it charges once, also past midnight,
- * and it stands without a cable for the rest of the day. The same moment always gives the same picture.
+ * comes back at its own times, and on other days it makes a shorter trip. Every day it charges once, also past
+ * midnight, and it stands without a cable for the rest of the day. The same moment always gives the same picture.
  */
 function dynamisVehicleDay(name, day, t, winter) {
   const { work, charge } = DYNAMIS_HABITS[name];
@@ -298,7 +298,9 @@ function dynamisVehicleDay(name, day, t, winter) {
   };
   const [from, to] = trip(day) || [Infinity, Infinity];
   const [hour, long] = charge;
-  /** The charge that belongs to a day, in minutes of today: the cable goes in, the start, the end, and the cable out. */
+  /**
+   * The charge that belongs to a day, in minutes of today: the cable goes in, the start, the end, and the cable out.
+   */
   const turn = (x) => {
     const found = trip(x);
     const ready = (found ? found[1] : 780) + 8;

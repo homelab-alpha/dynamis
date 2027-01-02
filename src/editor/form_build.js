@@ -1,7 +1,10 @@
 // Builds the rows of the visual editor from DYNAMIS_PAGES. Mixed into DynamisCardEditor (see editor/assemble.js).
 
 class DynamisCardEditorForm {
-  /** A row: the name and the hint of an option, and its control. `some` shows only the names of a list that fit the search. */
+  /**
+   * A row: the name and the hint of an option, and its control. `some` shows only the names of a list that fit the
+   * search.
+   */
   _rowHtml(r, some = false) {
     if (this._idle(r)) return "";
     if (r.t === "set") return this._setHtml(r, some);
@@ -11,9 +14,10 @@ class DynamisCardEditorForm {
     const wide = !["bool", "num"].includes(r.t);
     const value = r.t === "range" ? `<b>${this._val(r.k)} %</b>` : "";
     return (
-      `<div class="er${wide ? " wide" : ""}${r.dep && !r.apart ? " child" : ""}${bad ? " bad" : ""}" data-row="${r.k}">` +
-      `<div class="lb"><span class="t"><span>${label}</span>${value}</span>` +
-      `<span class="d" id="d-${r.k}"${bad ? ' role="alert"' : ""}>${hint}</span></div>${this._controlHtml(r, label, bad)}</div>`
+      `<div class="er${wide ? " wide" : ""}${r.dep && !r.apart ? " child" : ""}${bad ? " bad" : ""}" ` +
+      `data-row="${r.k}"><div class="lb"><span class="t"><span>${label}</span>${value}</span>` +
+      `<span class="d" id="d-${r.k}"${bad ? ' role="alert"' : ""}>${hint}</span></div>` +
+      `${this._controlHtml(r, label, bad)}</div>`
     );
   }
 
@@ -33,8 +37,8 @@ class DynamisCardEditorForm {
         const list =
           r.k === "view" ? r.o.filter((o) => o !== "data" || this._val("show_data") || this._val("view") === o) : r.o;
         return (
-          `<div class="seg${free ? " free" : ""}" role="radiogroup" ${about} data-g="${r.k}" style="--n:${list.length}">` +
-          `<span class="th"></span>${list.map((o) => radio(o, name(o))).join("")}</div>`
+          `<div class="seg${free ? " free" : ""}" role="radiogroup" ${about} data-g="${r.k}" ` +
+          `style="--n:${list.length}"><span class="th"></span>${list.map((o) => radio(o, name(o))).join("")}</div>`
         );
       }
       case "pictures":
@@ -85,7 +89,10 @@ class DynamisCardEditorForm {
         const more =
           rest.length || !now.length ? this._entityHtml(field(now.length), rest, this._e("ui", "no_sensor")) : "";
         const gone = now.some((id) => !all.includes(id)) ? this._goneHtml(r.pick) : "";
-        return `<div class="ents">${rows.join("")}${more}</div>${gone}${lost.includes(true) ? this._goneHtml("voltage") : ""}`;
+        return (
+          `<div class="ents">${rows.join("")}${more}</div>${gone}` +
+          `${lost.includes(true) ? this._goneHtml("voltage") : ""}`
+        );
       }
       case "range":
         return `<input type="range" min="0" max="100" step="${this._val(r.k) % 5 ? 1 : 5}" data-r="${r.k}" ${about}>`;
@@ -112,7 +119,8 @@ class DynamisCardEditorForm {
         `<optgroup label="${dynamisEsc(this._e("ui", group))}">` +
         `${names.map((name) => item(name, dynamisInverter(name, this._lang()))).join("")}</optgroup>`,
     );
-    const own = `<optgroup label="${dynamisEsc(this._e("ui", "other"))}">${item("*", this._e("ui", "custom"))}</optgroup>`;
+    const other = dynamisEsc(this._e("ui", "other"));
+    const own = `<optgroup label="${other}">${item("*", this._e("ui", "custom"))}</optgroup>`;
     return (
       `<div class="sl"><select data-w="${key}" data-i="${i}" ${about("name")}>${item("", this._e("ui", "name"))}` +
       `${groups.join("")}${own}</select>${dynamisIcon("down")}</div>` +
@@ -134,7 +142,10 @@ class DynamisCardEditorForm {
   _entityHtml(attributes, list, none = "") {
     const item = (id) => `<option value="${dynamisEsc(id)}">${dynamisEsc(this._entityName(id))}</option>`;
     const first = none ? `<option value="">${dynamisEsc(none)}</option>` : "";
-    return `<div class="sl"><select ${attributes}>${first}${list.map(item).join("")}</select>${dynamisIcon("down")}</div>`;
+    return (
+      `<div class="sl"><select ${attributes}>${first}${list.map(item).join("")}</select>` +
+      `${dynamisIcon("down")}</div>`
+    );
   }
 
   _goneHtml(pick) {
@@ -203,7 +214,8 @@ class DynamisCardEditorForm {
       );
     });
     const all = (on) =>
-      `<button type="button" data-all="${on ? "on" : "off"}" data-of="${r.k}">${dynamisEsc(this._e("ui", on ? "all_on" : "all_off"))}</button>`;
+      `<button type="button" data-all="${on ? "on" : "off"}" data-of="${r.k}">` +
+      `${dynamisEsc(this._e("ui", on ? "all_on" : "all_off"))}</button>`;
     return (days && !some ? `<div class="all">${all(true)}${all(false)}</div>` : "") + rows.join("");
   }
 }

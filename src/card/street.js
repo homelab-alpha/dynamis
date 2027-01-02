@@ -1,6 +1,6 @@
-// The top of the Dashboard: the charge, what the battery does, and the street of today. Every hour is a house. The higher
-// the house, the fuller the battery, and each row of lit windows is 10%. Yesterday is the dark street behind it. Mixed
-// into DynamisCard (see card/assemble.js).
+// The top of the Dashboard: the charge, what the battery does, and the street of today. Every hour is a house. The
+// higher the house, the fuller the battery, and each row of lit windows is 10%. Yesterday is the dark street behind it.
+// Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardStreet {
   /** The charge in %. A full battery is 100, and below that it never shows as 100. */
@@ -9,7 +9,9 @@ class DynamisCardStreet {
     return v >= 100 ? this._num(100) : this._num(Math.min(v, 100 - 10 ** -dec), dec);
   }
 
-  /** What the battery does, in words: a title, and the parts of the line below it. A wall display has a `short` title. */
+  /**
+   * What the battery does, in words: a title, and the parts of the line below it. A wall display has a `short` title.
+   */
   _headline(m, short) {
     const w = this._num(m.power);
     const full = m.soc !== null && m.soc >= 100;
@@ -35,7 +37,8 @@ class DynamisCardStreet {
     const line = parts.filter(Boolean).map((x) => `<span>${dynamisEsc(x)}</span>`);
     const kwh = (v) => (v === null ? "–" : `${this._num(v, 2)} kWh`);
     const fact = (name, value, more) =>
-      `<div><div class="soft">${this._th(name)}</div><div class="wn">${value}</div><div class="soft">${more}</div></div>`;
+      `<div><div class="soft">${this._th(name)}</div><div class="wn">${value}</div><div class="soft">` +
+      `${more}</div></div>`;
     const before = this._config.show_yesterday && this._now24 ? this._now24.sameTime(Date.now()) : null;
     const facts = [
       before === null ? "" : fact("yesterday", `${this._charge(before, 2)} %`, this._th("same_time")),
@@ -44,9 +47,9 @@ class DynamisCardStreet {
     ];
     const [W, H] = [Math.max(280, this._room), this._room <= 640 ? 270 : 340];
     return (
-      `<section class="tile hero"><div class="ht0"><div class="soc">${this._charge(m.soc, m.socDec)}<small>%</small></div>` +
-      `<div class="say"><div class="wn">${dynamisEsc(title)}</div><div class="soft">${line.join(", ")}</div></div>` +
-      `${this._skyHtml(m)}<div class="facts">${facts.join("")}</div></div>` +
+      `<section class="tile hero"><div class="ht0"><div class="soc">${this._charge(m.soc, m.socDec)}` +
+      `<small>%</small></div><div class="say"><div class="wn">${dynamisEsc(title)}</div><div class="soft">` +
+      `${line.join(", ")}</div></div>${this._skyHtml(m)}<div class="facts">${facts.join("")}</div></div>` +
       this._press(
         "street",
         "street",
@@ -59,8 +62,8 @@ class DynamisCardStreet {
   }
 
   /**
-   * The houses of today, for one hour or two hours each: over (`past`), `now`, still to come (`next`), or not known. The
-   * charge is the average of the hour, and now it is the present charge. `old` is the same hour of yesterday.
+   * The houses of today, for one hour or two hours each: over (`past`), `now`, still to come (`next`), or not known.
+   * The charge is the average of the hour, and now it is the present charge. `old` is the same hour of yesterday.
    */
   _houses(m, count) {
     const each = 24 / count;
@@ -145,7 +148,8 @@ class DynamisCardStreet {
   /** The names in the street: yesterday above a house of it that is free, the time of now, and the hours. */
   _streetNames(list, yesterday, { W, count, narrow, scale, at }) {
     const label = (x, y, text, anchor = "middle", name = "") =>
-      `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" class="${name}">${dynamisEsc(text)}</text>`;
+      `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" class="${name}">` +
+      `${dynamisEsc(text)}</text>`;
     const out = [];
     const last = list.reduce((k, h, i) => (h.v === null ? k : i), 0);
     // In the evening the houses of today come near, so the name moves along until there is no room.

@@ -10,9 +10,9 @@ class DynamisCardAttention {
   }
 
   /**
-   * The middle with which a value of a pack is compared: of all charges, and per pack of the cells that do the same. The
-   * voltage of a cell is lower while it gives power and higher while it charges, so a pack that rests is only compared
-   * with other packs that rest.
+   * The middle with which a value of a pack is compared: of all charges, and per pack of the cells that do the same.
+   * The voltage of a cell is lower while it gives power and higher while it charges, so a pack that rests is only
+   * compared with other packs that rest.
    */
   _middle(packs) {
     const known = packs.every((p) => p.current !== null && p.current !== undefined);
@@ -23,7 +23,9 @@ class DynamisCardAttention {
     };
   }
 
-  /** Why a value of pack `k` in the list stands out, or an empty text. `id` is a chart, and `middle` is of `_middle`. */
+  /**
+   * Why a value of pack `k` in the list stands out, or an empty text. `id` is a chart, and `middle` is of `_middle`.
+   */
   _oddReason(id, v, middle, k) {
     if (v === null || v === undefined) return "";
     const c = this._config;
@@ -52,7 +54,9 @@ class DynamisCardAttention {
     return `<span class="odd" title="${text}">${dynamisIcon("warn")}${html}<span class="sr">, ${text}</span></span>`;
   }
 
-  /** An event of a solar input that is a problem, or null. "Disconnected" is an input without a panel, which is normal. */
+  /**
+   * An event of a solar input that is a problem, or null. "Disconnected" is an input without a panel, which is normal.
+   */
   _inputProblem(event) {
     return event && !["No Events", "Disconnected"].includes(event) ? event : null;
   }
@@ -176,16 +180,17 @@ class DynamisCardAttention {
     const state = this._hass.states[id];
     const since = status === "off" && state ? new Date(state.last_changed) : null;
     const when = () => (Date.now() - since > 6 * DYNAMIS_DAY_MS ? this._day(since) : this._moment(since));
+    const known = since && !Number.isNaN(since.getTime());
     const wall = this._view() === "wall";
     const traces =
       status === "off" && !wall && this._tabsHtml()
-        ? `<button type="button" class="btn" data-k="view" data-v="traces" data-f="off">${this._th("st_off_traces")}</button>`
+        ? `<button type="button" class="btn" data-k="view" data-v="traces" data-f="off">` +
+          `${this._th("st_off_traces")}</button>`
         : "";
     return (
       `<section class="tile msg" role="status">${dynamisIcon("no_battery")}<h3>${this._th(`st_${status}`)}</h3>` +
       `<p>${this._th(`st_${status}_d`, { id })}</p>` +
-      `${since && !Number.isNaN(since.getTime()) ? `<p class="soft">${this._th("st_off_since", { t: when() })}</p>` : ""}` +
-      `${traces}</section>`
+      `${known ? `<p class="soft">${this._th("st_off_since", { t: when() })}</p>` : ""}${traces}</section>`
     );
   }
 }

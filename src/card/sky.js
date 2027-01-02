@@ -1,5 +1,6 @@
-// The sun or the moon next to the charge, with the real height of the sun, the phase of the moon, and the clouds that the
-// weather or the solar power tells; and the best angle of the panels. Mixed into DynamisCard (see card/assemble.js).
+// The sun or the moon next to the charge, with the real height of the sun, the phase of the moon, and the clouds that
+// the weather or the solar power tells; and the best angle of the panels. Mixed into DynamisCard (see
+// card/assemble.js).
 
 /** The least light for each kind of sky, as a part of the light with a clear sky: from sunny to heavy clouds. */
 const DYNAMIS_SKIES = [0.7, 0.45, 0.28, 0.12, 0];
@@ -55,8 +56,8 @@ class DynamisCardSky {
 
   /**
    * The light of the sun, from 0 to 1: the performance of the panels as a part of what they can give with a clear sky.
-   * It is the average of ten minutes, so the clouds do not jump. In doubt the sky is clear: with a full battery, which can
-   * lower the solar power, with a sun that is too low to tell, and without the installed power of the panels.
+   * It is the average of ten minutes, so the clouds do not jump. In doubt the sky is clear: with a full battery, which
+   * can lower the solar power, with a sun that is too low to tell, and without the installed power of the panels.
    */
   _sunLight(m, sun, spot) {
     const now = this._val("solar_panels_performance");
@@ -133,7 +134,9 @@ class DynamisCardSky {
       .join("");
   }
 
-  /** The sun without a glow. It is orange near the horizon, bright with much solar power, and pale with little of it. */
+  /**
+   * The sun without a glow. It is orange near the horizon, bright with much solar power, and pale with little of it.
+   */
   _sunLook(sky, light, alt) {
     const [place] = DYNAMIS_SKY_LOOKS[sky];
     const mix = dynamisMixColor;
@@ -161,9 +164,9 @@ class DynamisCardSky {
       `<filter id="k-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.5"/></filter>` +
       `<clipPath id="k-round"><circle r="${r}"/></clipPath>` +
       `<mask id="k-lit" maskUnits="userSpaceOnUse" x="-32" y="-32" width="64" height="64">` +
-      `<path d="${dynamisMoonShape(r * 1.06, phase)}" fill="#fff" filter="url(#k-soft)" transform="rotate(${tilt.toFixed(1)})"/>` +
-      `</mask></defs><g clip-path="url(#k-round)"><circle r="${r}" class="moon"/>` +
-      `<g mask="url(#k-lit)"><circle r="${r}" fill="url(#k-ball)"/>${spots}</g></g>`
+      `<path d="${dynamisMoonShape(r * 1.06, phase)}" fill="#fff" filter="url(#k-soft)" ` +
+      `transform="rotate(${tilt.toFixed(1)})"/></mask></defs><g clip-path="url(#k-round)"><circle r="${r}" ` +
+      `class="moon"/><g mask="url(#k-lit)"><circle r="${r}" fill="url(#k-ball)"/>${spots}</g></g>`
     );
   }
 

@@ -1,10 +1,10 @@
 // The real weather outside, from a weather entity of Home Assistant, such as `weather.buienradar`. Every weather
-// integration uses the same states, so each of them works. Without the entity, or while it is unavailable, the card shows
-// no weather. Mixed into DynamisCard (see card/assemble.js).
+// integration uses the same states, so each of them works. Without the entity, or while it is unavailable, the card
+// shows no weather. Mixed into DynamisCard (see card/assemble.js).
 
 /**
- * The states of a weather entity. `sky` is the number of the sky in DYNAMIS_SKY_LOOKS. `rain`, `snow`, and `hail` are from
- * 0 to 1, and `least` is the least wind in km/h that the picture shows.
+ * The states of a weather entity. `sky` is the number of the sky in DYNAMIS_SKY_LOOKS. `rain`, `snow`, and `hail` are
+ * from 0 to 1, and `least` is the least wind in km/h that the picture shows.
  */
 const DYNAMIS_WEATHER = {
   sunny: { sky: 0 },
@@ -40,7 +40,9 @@ const DYNAMIS_OUTDOORS = (() => {
   const move = (time, part = 0) =>
     `animation-duration:${time.toFixed(1)}s;animation-delay:-${(time * part).toFixed(2)}s`;
 
-  /** Clouds that drift behind the home, between the values on the left and on the right. More wind makes them faster. */
+  /**
+   * Clouds that drift behind the home, between the values on the left and on the right. More wind makes them faster.
+   */
   const clouds = (w, real, [x, y, wide]) => {
     const count = [0, 2, 3, 4, 5][w.sky];
     const from = x + (real ? 350 : 510);
@@ -63,8 +65,8 @@ const DYNAMIS_OUTDOORS = (() => {
   };
 
   /**
-   * Rain or hail. It is one shape with all drops, drawn twice above each other. When the first has moved one height, the
-   * second stands on its place, so the movement has no end. `shift` gives each layer other places.
+   * Rain or hail. It is one shape with all drops, drawn twice above each other. When the first has moved one height,
+   * the second stands on its place, so the movement has no end. `shift` gives each layer other places.
    */
   const falling = (w, [x, y, wide, high], most, shift) => {
     const part = w.rain || w.hail;
@@ -101,7 +103,8 @@ const DYNAMIS_OUTDOORS = (() => {
 
   /** Mist that hangs low around the home. */
   const fog = () => {
-    const bands = [[900, 300, 400, 62, 19], [700, 390, 460, 58, 23], [1010, 380, 330, 60, 27], [420, 420, 380, 52, 31]]; // prettier-ignore
+    // prettier-ignore
+    const bands = [[900, 300, 400, 62, 19], [700, 390, 460, 58, 23], [1010, 380, 330, 60, 27], [420, 420, 380, 52, 31]];
     const stop = (at, clear) => `<stop offset="${at}" stop-color="var(--o-fog)" stop-opacity="${clear}"/>`;
     return (
       `<defs><radialGradient id="w-fog">${stop(0, 1)}${stop(1, 0)}</radialGradient></defs>` +
@@ -118,19 +121,23 @@ const DYNAMIS_OUTDOORS = (() => {
   /** Lightning behind the home: one soft flash in nine seconds, and never more, because flashes can be harmful. */
   const lightning = ([, top], [x, y, wide, high]) =>
     `<rect x="${x}" y="${y}" width="${wide}" height="${high}" class="flash" style="${move(9)}"/>` +
-    `<path transform="translate(722 ${top + 84})" d="M0 0L-26 46H-6L-22 92L18 34H-2L14 0Z" class="strike" style="${move(9)}"/>`;
+    `<path transform="translate(722 ${top + 84})" d="M0 0L-26 46H-6L-22 92L18 34H-2L14 0Z" class="strike" ` +
+    `style="${move(9)}"/>`;
 
   /** Lines of strong wind over the floor. */
   const gusts = (w) =>
     [[330, 200], [560, 96], [860, 420], [240, 470]]
       .map(
         ([x, y], i) =>
-          `<g transform="translate(${x} ${y}) scale(${w.side} 1)"><path pathLength="100" d="M0 0C60 -14 110 12 170 0S260 ` +
-          `-16 300 2" class="gust" style="${move(3.2 + i * 0.7, i * 0.27)}"/></g>`,
+          `<g transform="translate(${x} ${y}) scale(${w.side} 1)"><path pathLength="100" d="M0 0C60 -14 110 12 170 ` +
+          `0S260 -16 300 2" class="gust" style="${move(3.2 + i * 0.7, i * 0.27)}"/></g>`,
       )
       .join(""); // prettier-ignore
 
-  /** `part` is the picture, and `open` the same with the sky that goes on above it. Both have as many drops for their size. */
+  /**
+   * `part` is the picture, and `open` the same with the sky that goes on above it. Both have as many drops for their
+   * size.
+   */
   const drops = (w, part, open, most, shift) => falling(w, open, (most * open[3]) / part[3], shift);
 
   return {

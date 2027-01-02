@@ -41,8 +41,9 @@ class DynamisCardValues {
   }
 
   /**
-   * The solar panels on the roof, one `{ name, w, volt, wide }` for each sensor of `roof_entities`, with the power in W.
-   * Null is a value that is not known, and `wide` is whether there is a sensor of the voltage. Some inverters use a little power at night, which counts as 0.
+   * The solar panels on the roof, one `{ name, w, volt, wide }` for each sensor of `roof_entities`, with the power in
+   * W. Null is a value that is not known, and `wide` is whether there is a sensor of the voltage. Some inverters use a
+   * little power at night, which counts as 0.
    */
   _roofPowers() {
     return this._config.roof_entities.map(dynamisEntry).map(({ id, name, voltage }) => {
@@ -57,7 +58,10 @@ class DynamisCardValues {
     });
   }
 
-  /** The value of a sensor of another integration, or null. `units` has the factor of each unit, and `unit` is the usual one. */
+  /**
+   * The value of a sensor of another integration, or null. `units` has the factor of each unit, and `unit` is the usual
+   * one.
+   */
   _other(id, units, unit) {
     this._used.add(id);
     const st = this._hass && this._hass.states && this._hass.states[id];
@@ -67,8 +71,8 @@ class DynamisCardValues {
   }
 
   /**
-   * Whether the battery has solar inputs (MPPT). The SolidFlex 2000 ECO has none, and then its own sensor says 0. Without that
-   * sensor, a battery that reports nothing for all its inputs has none.
+   * Whether the battery has solar inputs (MPPT). The SolidFlex 2000 ECO has none, and then its own sensor says 0.
+   * Without that sensor, a battery that reports nothing for all its inputs has none.
    */
   _hasInputs() {
     const count = this._val("number_of_solar_inputs");

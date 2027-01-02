@@ -1,4 +1,5 @@
-// The controls below the header: the filter, and the buttons of the traces. Mixed into DynamisCard (see card/assemble.js).
+// The controls below the header: the filter, and the buttons of the traces. Mixed into DynamisCard (see
+// card/assemble.js).
 
 class DynamisCardControls {
   /** A segmented control. An option is a value, or a value with its text and, for an icon, its name. */
@@ -87,6 +88,9 @@ class DynamisCardControls {
           ])
         : "",
     ]; // prettier-ignore
-    return `<div class="when">${parts.join("")}${buttons ? "" : heading}<span class="moment" id="moment" data-keep></span></div>`;
+    return (
+      `<div class="when">${parts.join("")}${buttons ? "" : heading}<span class="moment" id="moment" ` +
+      `data-keep></span></div>`
+    );
   }
 }

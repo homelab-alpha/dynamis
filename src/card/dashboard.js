@@ -1,5 +1,5 @@
-// The Dashboard: the power in and out, a tile for each battery, and the tiles with the solar inputs, the energy of today,
-// and the efficiency. Mixed into DynamisCard (see card/assemble.js).
+// The Dashboard: the power in and out, a tile for each battery, and the tiles with the solar inputs, the energy of
+// today, and the efficiency. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardDashboard {
   _dashboardHtml(m) {
@@ -15,9 +15,9 @@ class DynamisCardDashboard {
   }
 
   /**
-   * What a value does when it is chosen, as attributes: `chart` opens a chart of the traces, and otherwise `sensor` opens
-   * its history in Home Assistant, which is also what happens without the buttons of the views. Null when there is nothing
-   * to open.
+   * What a value does when it is chosen, as attributes: `chart` opens a chart of the traces, and otherwise `sensor`
+   * opens its history in Home Assistant, which is also what happens without the buttons of the views. Null when there
+   * is nothing to open.
    */
   _opens(sensor, chart = "") {
     const id = this._id(sensor);
@@ -115,7 +115,8 @@ class DynamisCardDashboard {
         this._opens(sensor(`cell_${n + 1}_voltage`), `pack_cells-${p.i}`),
         // Orange is hard to read on the green of a cell, so a value that stands out is below it.
         why
-          ? `<span class="can"><span style="height:${level}%"></span></span><b>${this._flag(why, value(v, "V", 2))}</b>${name}`
+          ? `<span class="can"><span style="height:${level}%"></span></span><b>` +
+              `${this._flag(why, value(v, "V", 2))}</b>${name}`
           : `<span class="can"><span style="height:${level}%"></span><b${above}>${value(v, "V", 2)}</b></span>${name}`,
       );
     });

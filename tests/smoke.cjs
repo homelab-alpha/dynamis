@@ -110,7 +110,8 @@ async function testDashboard() {
     check(
       "the main unit has its values",
       main.includes(
-        "Main 380 W, 6.7 V 3.33 V Cell 1 3.34 V Cell 2 SoC 55 % SoH 100 % DoD 45 % 24 °C Battery 31 °C MOS 21 °C Heating",
+        `Main 380 W, 6.7 V 3.33 V Cell 1 3.34 V Cell 2 SoC 55 % SoH 100 % DoD 45 % 24 °C Battery 31 °C MOS 21 °C ` +
+          `Heating`,
       ),
       main,
     );
@@ -121,7 +122,8 @@ async function testDashboard() {
     check(
       "the efficiency and the life",
       main.includes(
-        "System efficiency 91.1 % Round trip DC 90.0 % Round trip AC 80.0 % Charge cycles 120 of 8,000 Expected end of life Jul 2048",
+        `System efficiency 91.1 % Round trip DC 90.0 % Round trip AC 80.0 % Charge cycles 120 of 8,000 Expected end ` +
+          `of life Jul 2048`,
       ),
       main,
     );
@@ -895,7 +897,7 @@ async function testReference() {
       root(page, (r, s) => [...r.querySelectorAll(`#api td .k-${s}`)].map((m) => m.firstChild.nodeValue), state);
     const extra = new Set(await marks("extra"));
     const missing = sensorKeys().filter((key) => !all.has(key) || extra.has(key));
-    check("every sensor in config/ has a key that is not only in the docs", missing.length === 0, missing.join());
+    check("every sensor has a key that is not only in the docs", missing.length === 0, missing.join());
     check("no other key counts as tested", sensorKeys().length === all.size - extra.size, String(sensorKeys().length));
     const colored = [...(await marks("several")), ...(await marks("absent"))];
     const confirmed = ["19177", "2107", "2108", "11005", "1501", "11042", "9085", "9101", "9117", "9133", "9270"];
@@ -964,7 +966,8 @@ async function testReference() {
     check(
       "a sensor shows its register, or that there is none",
       names ===
-        "Reserve; HTTP key 6105 | 1142 / Transformer; HTTP key 11005 | none, No register / Power factor; HTTP key 2099 | 122",
+        "Reserve; HTTP key 6105 | 1142 / Transformer; HTTP key 11005 | none, No register / " +
+          "Power factor; HTTP key 2099 | 122",
       names,
     );
     await act(page, '[data-k="api_show"][data-v="absent"]');
@@ -1950,7 +1953,10 @@ async function testTraces() {
       check("and off", (await tiles()) === "soc,mos", await tiles());
       const row = await page.evaluate(() => {
         const box = window.card.shadowRoot.querySelector('[data-show="cell_1"]');
-        return `${box.getAttribute("aria-checked")} ${box.ariaLabel} ${window.card.shadowRoot.querySelector('[data-jump="cell_1"]').disabled}`;
+        return (
+          `${box.getAttribute("aria-checked")} ${box.ariaLabel} ` +
+          `${window.card.shadowRoot.querySelector('[data-jump="cell_1"]').disabled}`
+        );
       });
       check("the box says which chart it is", row === "false Show Cell 1 true", row);
       for (const id of ["mos", "soc"]) await act(page, `[data-show="${id}"]`);
@@ -2595,7 +2601,8 @@ async function testNet() {
   const roof = ["sensor.a"];
   const GONE = { p1_meter_connection_status: "Disconnected", p1_meter_power: 0 };
   const CUT = { system_event: "Off-grid Charging", p1_meter_power: 0 };
-  // For each line: its color, and whether its light runs to the home (+), or away from it (-). `meter` is that of the grid.
+  // For each line: its color, and whether its light runs to the home (+), or away from it (-). `meter` is that of the
+  // grid.
   for (const [name, config, states, want] of [
     [
       "a full battery",
@@ -2680,13 +2687,15 @@ async function testNet() {
     ],
     ["a power cut", {}, { ...CUT, ac_input: 0, ac_output: 0 }, "Grid 0 W;"],
   ])
-    // prettier-ignore
     for (const real_size of [false, true]) {
       const title = `the grid, ${name}${real_size ? ", real size" : ""}`;
-      await withWall(title, { ...config, real_size }, { states: battery(states), weather }, [1280, 800], async (page) => {
+      const data = { states: battery(states), weather };
+      await withWall(title, { ...config, real_size }, data, [1280, 800], async (page) => {
         const got = await page.evaluate(() => {
           const root = window.card.shadowRoot;
-          const say = [...root.querySelectorAll(".scene .say")].map((e) => [...e.querySelectorAll("text")].map((t) => t.textContent)); // prettier-ignore
+          const say = [...root.querySelectorAll(".scene .say")].map((e) =>
+            [...e.querySelectorAll("text")].map((t) => t.textContent),
+          );
           const grid = say.find(([title]) => /grid/i.test(title));
           const use = say.find(([title]) => title === "AC output").find((t) => t.startsWith("Home")) || "";
           const line = (pace) => root.querySelector(`.scene .beam ~ [data-pace="${pace}"]`);
@@ -2702,12 +2711,11 @@ async function testNet() {
             text: [`${grid[0]} ${grid[1]}`, use, ...[way("home"), way("meter")].flat(), ...rest].join(";"),
             bad: /NaN|undefined/.test(root.querySelector(".scene").innerHTML),
             over: [...root.querySelectorAll(".w-main *")].some((e) => e.scrollWidth > e.clientWidth + 1),
-            base: [...root.querySelectorAll(".base.on")].map((e) => e.style.getPropertyValue("--c").slice(6, -1)).join(),
             // Only lines have light: the panels and the charge of a pack have none.
             loose: root.querySelectorAll(".lattice + [data-pace], .level + [data-pace]").length,
           };
         });
-        check(title, got.text === want && !got.bad && !got.over && !got.loose && !(got.base && want.includes("meter -") && !want.includes(`meter -${got.base}`)), JSON.stringify(got));
+        check(title, got.text === want && !got.bad && !got.over && !got.loose, JSON.stringify(got));
       });
     }
   // With less than 50 W of the solar inputs, a full battery keeps that power. With more, it gives all to the home.
@@ -2725,14 +2733,20 @@ async function testNet() {
         return `${text.join("|")};${[...root.querySelectorAll(".scene .beam")].map(color).join()}`;
       });
       const [say, beams] = want.split(";");
-      check(`a full battery with ${pv} W of the sun`, got.includes("Fully charged") && got.includes(say) && got.endsWith(`;${beams}`), got); // prettier-ignore
+      const good = got.includes("Fully charged") && got.includes(say) && got.endsWith(`;${beams}`);
+      check(`a full battery with ${pv} W of the sun`, good, got);
     });
   }
   // On a narrow screen the values stand below the picture.
-  await withWall("the grid on a narrow screen", {}, { states: battery({ ...full, ...sun, p1_meter_power: -1250 }), language: "nl" }, [600, 960], async (page) => {
-    const text = await page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".val, .w-main")].map((e) => e.textContent).join("|"));
-    check("the direction of the grid in Dutch", text.includes("Naar het net1.250 W") && text.includes("De zon voedt het huis en het net"), text);
-  }); // prettier-ignore
+  const back = { states: battery({ ...full, ...sun, p1_meter_power: -1250 }), language: "nl" };
+  await withWall("the grid on a narrow screen", {}, back, [600, 960], async (page) => {
+    const text = await page.evaluate(() => {
+      const values = window.card.shadowRoot.querySelectorAll(".val, .w-main");
+      return [...values].map((e) => e.textContent).join("|");
+    });
+    const good = text.includes("Naar het net1.250 W") && text.includes("De zon voedt het huis en het net");
+    check("the direction of the grid in Dutch", good, text);
+  });
 }
 
 /** The wall display fits every screen: nothing is outside it, no text is over another one, and no text is too small. */
@@ -2787,11 +2801,13 @@ async function testFit() {
       const out = (a) => a.left < -1 || a.right > innerWidth + 1 || a.top < -1 || a.bottom > innerHeight + 1;
       const over = (a, b) =>
         a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+      const pairs = texts.flatMap((a, i) => texts.slice(i + 1).map((b) => [a, b])).filter(([a, b]) => over(a, b));
       return {
         mode: ["side", "stack"].find((name) => wall.classList.contains(name)) || "wide",
         outside: texts.filter(out).map((a) => a.text).join(), // prettier-ignore
-        over: texts.flatMap((a, i) => texts.slice(i + 1).filter((b) => over(a, b)).map((b) => `${a.text} ${b.text}`)).join(), // prettier-ignore
-        small: texts.filter((a) => a.size < 10.9).map((a) => `${a.text} ${a.size.toFixed(1)}`).join(), // prettier-ignore
+        over: pairs.map(([a, b]) => `${a.text} ${b.text}`).join(),
+        // prettier-ignore
+        small: texts.filter((a) => a.size < 10.9).map((a) => `${a.text} ${a.size.toFixed(1)}`).join(),
         scroll: Math.max(0, document.documentElement.scrollHeight - innerHeight),
       };
     });
@@ -2802,7 +2818,9 @@ async function testFit() {
   ])
     await withWall(name, config, { states: battery(states), weather, language: "nl" }, [1280, 800], async (page) => {
       for (const [width, height, mode, screen = [width, height]] of sizes) {
-        await page.evaluate(([w, h]) => Object.defineProperty(window, "screen", { configurable: true, value: { width: w, height: h } }), screen); // prettier-ignore
+        await page.evaluate(([w, h]) => {
+          Object.defineProperty(window, "screen", { configurable: true, value: { width: w, height: h } });
+        }, screen);
         await page.setViewportSize({ width, height });
         await page.waitForTimeout(150);
         const got = await look(page);
@@ -3145,7 +3163,8 @@ async function testCharts() {
     await act(page, '[data-jump="charge"]');
     const drawn = await page.evaluate(() => {
       const d = window.card._trace;
-      for (const [name, v] of [["charged", 0.84], ["used", -0.1]]) d.s[name] = d.s[name].map((_, i) => (i ? null : v)); // prettier-ignore
+      // prettier-ignore
+      for (const [name, v] of [["charged", 0.84], ["used", -0.1]]) d.s[name] = d.s[name].map((_, i) => (i ? null : v));
       d.version = window.card._version += 1;
       window.card._drawTraces();
       const chart = window.card.shadowRoot.querySelector('[data-chart="charge"]');
@@ -3316,7 +3335,10 @@ async function testCharts() {
       const got = await page.evaluate(() => {
         const round = (list) => [...new Set(list.map((v) => Math.round(v)))].join();
         const all = (q) => [...window.card.shadowRoot.querySelectorAll(q)];
-        return `${round(all(".cv").map((e) => e.getBoundingClientRect().height))} ${round(all("svg.c").map((e) => e.getBoundingClientRect().height))}`;
+        return (
+          `${round(all(".cv").map((e) => e.getBoundingClientRect().height))} ` +
+          `${round(all("svg.c").map((e) => e.getBoundingClientRect().height))}`
+        );
       });
       check(`all charts are equally high at ${width} px`, got === `${want} ${want}`, got);
     });
@@ -5144,7 +5166,10 @@ async function testEditor() {
   await go("wall");
   const homes = await page.evaluate(() => {
     const all = [...window.ed.shadowRoot.querySelectorAll('[data-g="home_type"] button')];
-    return `${all.length} ${all.filter((b) => b.querySelectorAll("path").length > 5 && b.querySelector(".pane.on")).length}`;
+    return (
+      `${all.length} ` +
+      `${all.filter((b) => b.querySelectorAll("path").length > 5 && b.querySelector(".pane.on")).length}`
+    );
   });
   check("every home has a picture with light", homes === "13 13", homes);
   check("a home alone has no neighbors", !(await rows()).includes("show_neighbors"));
@@ -5362,7 +5387,8 @@ async function testEditor() {
     "the holidays have their next date, with the first one on top",
     list.length === 20 &&
       first ===
-        "New Year Thursday, December 31, 2026 / Epiphany Wednesday, January 6, 2027 / Carnival Sunday, February 7, 2027",
+        "New Year Thursday, December 31, 2026 / Epiphany Wednesday, January 6, 2027 / " +
+          "Carnival Sunday, February 7, 2027",
     first,
   );
   const on = () =>

@@ -2,7 +2,10 @@
 // microinverter. When the grid is gone, it is the only part with power. Mixed into DynamisCard (see card/assemble.js).
 // Source: docs.indevolt.com/nl/docs/hardware/technical-note/bypass.
 
-/** The most power in W that the socket can have for a long time, for a device and a microinverter: [with, without the grid]. */
+/**
+ * The most power in W that the socket can have for a long time, for a device and a microinverter: [with, without the
+ * grid].
+ */
 const DYNAMIS_BYPASS_W = { device: [3600, 2400], micro: [2400, 1200] };
 /** How far the plug comes out of the socket, for a drawing with size 1. */
 const DYNAMIS_PLUG = 9;
@@ -11,9 +14,9 @@ const DYNAMIS_BYPASS_SPACE = 28;
 
 class DynamisCardBypass {
   /**
-   * The bypass of this moment. `text` says what it does. On and off have no text: the socket and its value are dim while
-   * it is off. `odd` is a text while its power is too high. `cut` is a power cut: the system event says that the battery is
-   * off the grid. The state of the battery does not know this: it is then charging, discharging, or standby.
+   * The bypass of this moment. `text` says what it does. On and off have no text: the socket and its value are dim
+   * while it is off. `odd` is a text while its power is too high. `cut` is a power cut: the system event says that the
+   * battery is off the grid. The state of the battery does not know this: it is then charging, discharging, or standby.
    */
   _bypass(m) {
     const off = this._txt("bypass_status") === "Disabled";
@@ -39,13 +42,14 @@ class DynamisCardBypass {
   }
 
   /**
-   * The socket on a side of the post, with a plug while something is connected. x, y, z is its middle. `right` is the side
-   * of the post that looks to the right, otherwise it is the one that looks to the left.
+   * The socket on a side of the post, with a plug while something is connected. x, y, z is its middle. `right` is the
+   * side of the post that looks to the right, otherwise it is the one that looks to the left.
    */
   _socketHtml(b, [x, y, z], size, right) {
     const sin = right ? -DYNAMIS_SIN : DYNAMIS_SIN;
     const on = (out, html) =>
-      `<g transform="matrix(${DYNAMIS_COS} ${sin} 0 1 ${dynamisSpot(x + (right ? out : 0), y + (right ? 0 : out), z)}) ` +
+      `<g transform="matrix(${DYNAMIS_COS} ${sin} 0 1 ` +
+      `${dynamisSpot(x + (right ? out : 0), y + (right ? 0 : out), z)}) ` +
       `scale(${size})">${html}</g>`;
     const pins = [-3.8, 3.8].map((cx) => `<circle cx="${cx}" r="1.7" class="pin"/>`).join("");
     const socket = on(
@@ -61,8 +65,8 @@ class DynamisCardBypass {
   }
 
   /**
-   * The solar panel of a microinverter. It looks like the other panels. Its line goes over the floor from `from`, up at `up`,
-   * and into the plug at `plug`. It is there at night too, and not while the bypass is off.
+   * The solar panel of a microinverter. It looks like the other panels. Its line goes over the floor from `from`, up at
+   * `up`, and into the plug at `plug`. It is there at night too, and not while the bypass is off.
    */
   _microPanel(b, { place, from, up, plug }) {
     if (!b.used) return "";
@@ -75,9 +79,9 @@ class DynamisCardBypass {
   }
 
   /**
-   * A lamp for a device, next to the socket at `from`. `size` is 1 in the picture with the large battery. `edge` is the side
-   * of the post in the picture, `side` is -1 for the left and 1 for the right, `space` the distance to the post, and `floor`
-   * the height of its foot on the floor.
+   * A lamp for a device, next to the socket at `from`. `size` is 1 in the picture with the large battery. `edge` is the
+   * side of the post in the picture, `side` is -1 for the left and 1 for the right, `space` the distance to the post,
+   * and `floor` the height of its foot on the floor.
    */
   _lampHtml(b, { edge, side, space, floor }, from, size) {
     if (!b.used) return "";
@@ -86,9 +90,10 @@ class DynamisCardBypass {
     const [ax, ay] = dynamisIso(...from);
     const text = (...v) => v.map((n) => n.toFixed(1)).join(" ");
     return (
-      `<g class="thing"><path d="M${text(ax, ay)}Q${text((ax + to[0]) / 2, Math.max(ay, to[1]) + s(14))} ${text(...to)}" ` +
-      `class="cable" style="stroke-width:${(1.2 + 1.2 * size).toFixed(1)}"/><g transform="translate(${text(...to)})">` +
-      `<ellipse rx="${s(24)}" ry="${s(12)}" class="gleam"/><ellipse rx="${s(9)}" ry="${s(4.5)}" class="wheel"/>` +
+      `<g class="thing"><path d="M${text(ax, ay)}Q${text((ax + to[0]) / 2, Math.max(ay, to[1]) + s(14))} ` +
+      `${text(...to)}" class="cable" style="stroke-width:${(1.2 + 1.2 * size).toFixed(1)}"/>` +
+      `<g transform="translate(${text(...to)})"><ellipse rx="${s(24)}" ry="${s(12)}" class="gleam"/>` +
+      `<ellipse rx="${s(9)}" ry="${s(4.5)}" class="wheel"/>` +
       `<path d="M0 0V${-s(54)}" class="mast" style="stroke-width:${(1 + 1.6 * size).toFixed(1)}"/>` +
       `<path d="M${-s(8)} ${-s(74)}H${s(8)}L${s(15)} ${-s(52)}H${-s(15)}Z" class="shade"/></g></g>`
     );

@@ -1,27 +1,33 @@
 // The homes of the wall display, see the option `home_type`, and what stands around them: the panels on the roof, the
-// garden, and the vehicle (see card/vehicles.js). Every home stands on the same place: its front is the line y = -288, and its door is where the light
-// of the power arrives (x = 30).
+// garden, and the vehicle (see card/vehicles.js). Every home stands on the same place: its front is the line y = -288,
+// and its door is where the light of the power arrives (x = 30).
 
 /** The part of the picture with a home, for the visual editor. */
 const DYNAMIS_HOME_BOX = "750 14 412 372";
 
-/** A number from 0 to 1 that is always the same for the same `n`, so a picture does not change when it is drawn again. */
+/**
+ * A number from 0 to 1 that is always the same for the same `n`, so a picture does not change when it is drawn again.
+ */
 function dynamisRandom(n) {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return v - Math.floor(v);
 }
 
-/** The kinds of a room: the hall, the living room, and a bedroom. A number between them is another room of that kind. */
+/**
+ * The kinds of a room: the hall, the living room, and a bedroom. A number between them is another room of that kind.
+ */
 const [DYNAMIS_HALL, DYNAMIS_LIVING, DYNAMIS_BED] = [0, 10, 20];
-/** Only the home of the user has a kitchen, and the hall that it shares with its neighbors. That hall always has light. */
+/**
+ * Only the home of the user has a kitchen, and the hall that it shares with its neighbors. That hall always has light.
+ */
 const [DYNAMIS_KITCHEN, DYNAMIS_SHARED] = [30, 40];
 /** The home of the user in the simulation of the lights. The neighbors have a number from 0. */
 const DYNAMIS_MINE = -18;
 
 /**
  * The homes by their name:
- * - `draw(lit, other)` draws the home. A window of the user gets its class from `lit(room)`. In a building with more homes,
- *   the other windows get theirs from `other(home, room)`.
+ * - `draw(lit, other)` draws the home. A window of the user gets its class from `lit(room)`. In a building with more
+ *   homes, the other windows get theirs from `other(home, room)`.
  * - `floor` is the part of the floor with its shadow; a home on the water has none.
  * - `gift` is a place on the roof.
  * - `roof` has the solar panels: the corners of the `glass`, and on a flat roof the `side` below it.
@@ -37,8 +43,10 @@ const DYNAMIS_HOMES = (() => {
   const list = (n, get) => Array.from({ length: n }, (_, i) => get(i)).join("");
 
   /** A window in the front, from a to b and from height c to d, and one in the right side. */
-  const pane = (a, b, c, d, name, y = F) => shape([[a, y, c], [b, y, c], [b, y, d], [a, y, d]], name); // prettier-ignore
-  const sidePane = (x, a, b, c, d, name) => shape([[x, a, c], [x, b, c], [x, b, d], [x, a, d]], name); // prettier-ignore
+  // prettier-ignore
+  const pane = (a, b, c, d, name, y = F) => shape([[a, y, c], [b, y, c], [b, y, d], [a, y, d]], name);
+  // prettier-ignore
+  const sidePane = (x, a, b, c, d, name) => shape([[x, a, c], [x, b, c], [x, b, d], [x, a, d]], name);
   /** A row of `n` windows in the front and in the side. `name` is a class, or gives the class of each window. */
   const row = (a, b, c, d, name, n, y) =>
     list(n, (i) => {
@@ -92,9 +100,10 @@ const DYNAMIS_HOMES = (() => {
   };
 
   /**
-   * The solar panels on a slope. `low` is the middle of its lower edge, `along` one step to the right on that edge, and `up`
-   * the way from the edge to the ridge. `wide` is the length of the edge, and `top` that of the ridge, which is shorter on a
-   * roof that slopes on all sides. All panels have the same size, and as many as fit lie in the middle of the slope.
+   * The solar panels on a slope. `low` is the middle of its lower edge, `along` one step to the right on that edge, and
+   * `up` the way from the edge to the ridge. `wide` is the length of the edge, and `top` that of the ridge, which is
+   * shorter on a roof that slopes on all sides. All panels have the same size, and as many as fit lie in the middle of
+   * the slope.
    */
   const onSlope = (low, along, up, wide, top = wide) => {
     const deep = Math.hypot(...up);
@@ -139,7 +148,9 @@ const DYNAMIS_HOMES = (() => {
     }); // prettier-ignore
   };
 
-  /** A narrow house at a canal. `top` is half of its gable: pairs of a part of the width and a height above the wall. */
+  /**
+   * A narrow house at a canal. `top` is half of its gable: pairs of a part of the width and a height above the wall.
+   */
   const canalHouse = (x1, x2, z, h, top, name) => {
     const at = (part) => x1 + (x2 - x1) * part;
     const gable = [
@@ -259,7 +270,8 @@ const DYNAMIS_HOMES = (() => {
       wire: [[60, F, 112], [60, F, 0], [42, F, 0]], // prettier-ignore
       draw: (lit, other) => {
         const neck = [[0, 0], [0.22, 6], [0.28, 30], [0.4, 32], [0.5, 42]]; // prettier-ignore
-        const steps = [[0, 0], [0, 9], [0.13, 9], [0.13, 20], [0.27, 20], [0.27, 31], [0.41, 31], [0.41, 43]]; // prettier-ignore
+        // prettier-ignore
+        const steps = [[0, 0], [0, 9], [0.13, 9], [0.13, 20], [0.27, 20], [0.27, 31], [0.41, 31], [0.41, 43]];
         const bell = [[0, 0], [0.08, 12], [0.24, 22], [0.32, 36], [0.5, 42]]; // prettier-ignore
         return (
           canalHouse(-58, 1, 104, 32, neck, (room) => other(0, room)) +
@@ -421,7 +433,8 @@ const DYNAMIS_HOMES = (() => {
       gift: [-60, -306, 80],
       floor: [-110, -424, 160, -276],
       roof: onFlat(-82, -414, 74, -326, 167),
-      wire: [[63, -326, 162], [63, -334, 160], [63, -334, 120], [63, -312, 120], [109, -312, 120], [109, -312, 82]], // prettier-ignore
+      // prettier-ignore
+      wire: [[63, -326, 162], [63, -334, 160], [63, -334, 120], [63, -312, 120], [109, -312, 120], [109, -312, 82]],
       draw: (lit, other) =>
         block(-100, -416, 0, 150, F, 40) +
         row(-90, 6, 6, 32, (i) => other(0, i < 2 ? LIVING : BED), 4) +
@@ -504,7 +517,8 @@ function dynamisTree(x, y, size, season) {
 function dynamisBush(x, y, size) {
   const [px, py] = dynamisIso(x, y);
   // Each top: its place, and its radius.
-  const tops = [[-0.95, -0.42, 0.62], [0.95, -0.4, 0.6], [-0.35, -0.82, 0.72], [0.42, -0.74, 0.68], [0, -0.45, 0.74]]; // prettier-ignore
+  // prettier-ignore
+  const tops = [[-0.95, -0.42, 0.62], [0.95, -0.4, 0.6], [-0.35, -0.82, 0.72], [0.42, -0.74, 0.68], [0, -0.45, 0.74]];
   const at = (dx, dy) => `${(px + dx * size).toFixed(1)} ${(py + dy * size).toFixed(1)}`;
   const ball = (dx, dy, r) =>
     `<circle cx="${(px + dx * size).toFixed(1)}" cy="${(py + dy * size).toFixed(1)}" r="${(r * size).toFixed(1)}"/>`;
@@ -580,8 +594,8 @@ class DynamisCardHomes {
   }
 
   /**
-   * The solar panels on the roof, and the line of their power to the home. They are not connected to the battery, and shine
-   * while their own sensor has power.
+   * The solar panels on the roof, and the line of their power to the home. They are not connected to the battery, and
+   * shine while their own sensor has power.
    */
   _roofPanels({ roof, wire }) {
     const watt = this._roofPower();
@@ -597,16 +611,17 @@ class DynamisCardHomes {
       `<g class="thin">${roof
         .map(({ glass, side }) => (side ? dynamisShape(side, "b3") : "") + dynamisShape(glass, look))
         .join("")}</g>` +
-      `<g class="lights thin">${this._lightHtml([{ points: [start, ...wire] }], watt, "solar", { pace: "roof", size: 0.45, turn: 4 })}</g>`
+      `<g class="lights thin">` +
+      `${this._lightHtml([{ points: [start, ...wire] }], watt, "solar", { pace: "roof", size: 0.45, turn: 4 })}</g>`
     );
   }
 
   /**
    * The lights of the neighbors, and with `home_routine` those of the user: a simulation that knows nothing about real
-   * people. It returns a function that gives "on", "tv", or an empty text for a home and a room. Each home has its own times to get up, to come home, and to go to
-   * bed, with small changes each day, and some evenings nobody is at home. In some homes, somebody is at home all day, and
-   * on a free day in most of them: they have light as soon as it is dark. The lights depend only on the time and the
-   * height of the sun, so they do not jump when the card draws again.
+   * people. It returns a function that gives "on", "tv", or an empty text for a home and a room. Each home has its own
+   * times to get up, to come home, and to go to bed, with small changes each day, and some evenings nobody is at home.
+   * In some homes, somebody is at home all day, and on a free day in most of them: they have light as soon as it is
+   * dark. The lights depend only on the time and the height of the sun, so they do not jump when the card draws again.
    */
   _routine(alt) {
     const { hour, minute } = this._parts(new Date());

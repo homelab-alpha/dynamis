@@ -2,7 +2,9 @@
 // of Home Assistant: `ha-chart-zoom-slider`. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardZoom {
-  /** The smallest part of the period that can show: six steps, or some seconds when the history still has every state. */
+  /**
+   * The smallest part of the period that can show: six steps, or some seconds when the history still has every state.
+   */
   _minZoom() {
     const d = this._drawn;
     if (!d) return 1;

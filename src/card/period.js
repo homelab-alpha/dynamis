@@ -104,8 +104,9 @@ class DynamisCardPeriod {
     const nav = (dir, icon) => `<button type="button" class="nav" data-act="${dir}">${dynamisIcon(icon)}</button>`;
     return (
       `<div class="dwrap" role="group" aria-label="${this._th("g_date")}">${nav("back", "left")}` +
-      `<button type="button" class="cbtn" data-act="calendar" aria-haspopup="dialog" title="${this._th("choose_date")}">` +
-      `${dynamisIcon("calendar")}<span></span></button>${nav("forward", "right")}<div class="cal"></div></div>`
+      `<button type="button" class="cbtn" data-act="calendar" aria-haspopup="dialog" ` +
+      `title="${this._th("choose_date")}">${dynamisIcon("calendar")}<span></span></button>${nav("forward", "right")}` +
+      `<div class="cal"></div></div>`
     );
   }
 

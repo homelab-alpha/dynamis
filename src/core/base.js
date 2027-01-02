@@ -2,8 +2,8 @@
  * Dynamis
  *
  * Home Assistant custom card (Lovelace) for an Indevolt home battery. It reads the sensors of the integration
- * in this repository and shows them in views: the Dashboard with the present values, and the traces with the past. Tables
- * with every sensor, the API keys, and help are extra views, which are off by default.
+ * in this repository and shows them in views: the Dashboard with the present values, and the traces with the past.
+ * Tables with every sensor, the API keys, and help are extra views, which are off by default.
  *
  * Rendering: HTML and hand-written SVG inside a Shadow DOM. No runtime dependencies, no web fonts.
  * `.github/scripts/build.py` joins the files of `src/` into `custom_components/dynamis/frontend/dynamis_card.js`.
@@ -14,12 +14,13 @@
  *     entity_prefix            First part of the entity ids, `sensor.indevolt_api_` by default.
  *     packs                    auto (default: the packs that report values) | 0 to 5: battery packs next to the main
  *                              battery.
- *     panel_direction          south (default; north below the equator) | southeast_southwest | east_west | custom: the side
- *                              to which the solar panels look, for the clouds and the best angle.
- *     panel_azimuth            The direction in degrees with `custom`: 0 is north, 90 east, 180 south (default), 270 west.
- *     solar_first              Where the power of the solar inputs of the battery goes first: home (default: what the home
- *                              does not use goes to the battery) | battery (to the home only through a full battery). It is
- *                              what the battery does; the card only shows it.
+ *     panel_direction          south (default; north below the equator) | southeast_southwest | east_west | custom: the
+ *                              side to which the solar panels look, for the clouds and the best angle.
+ *     panel_azimuth            The direction in degrees with `custom`: 0 is north, 90 east, 180 south (default), 270
+ *                              west.
+ *     solar_first              Where the power of the solar inputs of the battery goes first: home (default: what the
+ *                              home does not use goes to the battery) | battery (to the home only through a full
+ *                              battery). It is what the battery does; the card only shows it.
  *   Header
  *     show_header, title       The logo and the title (default `Dynamis`).
  *   View
@@ -29,12 +30,12 @@
  *     show_api                 The view with the API keys, to look something up (false by default).
  *     show_help                The view that explains the words of the card (false by default).
  *   Elements
- *     show_summary             The charge and the street of today, at the top of the Dashboard. When it is off, the header
- *                              has the charge and the state.
+ *     show_summary             The charge and the street of today, at the top of the Dashboard. When it is off, the
+ *                              header has the charge and the state.
  *     show_sun, show_moon      The sun by day and the moon at night, next to the charge (true by default).
  *     show_yesterday           The street of yesterday behind that of today (true by default).
- *     show_stats               The three tiles at the bottom of the Dashboard: the solar inputs, the energy of today, and
- *                              the efficiency and life.
+ *     show_stats               The three tiles at the bottom of the Dashboard: the solar inputs, the energy of today,
+ *                              and the efficiency and life.
  *     show_energy_chart        The bars above the energy of today (true by default).
  *     show_panel_angle         The best angle of the solar panels in each season (false by default).
  *   Weather
@@ -48,8 +49,8 @@
  *     period                   day (default) | week | month | year: the period in which the traces start.
  *     resolution_today         1min (default) | 5min | 15min: the steps in which today starts.
  *     resolution_other_days    1min | 5min (default) | 15min: the steps in which another day starts.
- *     chart_style              auto (default: bars for steps of a day or longer, lines for shorter steps) | bars | line.
- *                              Bars that are too thin become a line.
+ *     chart_style              auto (default: bars for steps of a day or longer, lines for shorter steps) | bars |
+ *                              line. Bars that are too thin become a line.
  *     calendar_value           discharged (default) | charged | solar: the energy of each day in the calendar.
  *     show_mppt                Every solar input (MPPT) that gave power, on top of each other (true by default).
  *   Chart elements
@@ -87,23 +88,24 @@
  *                              720 px card width and regular above.
  *     display_mode_touch       Display mode on tablet and smartphone (touch screens), same values as above.
  *   Wall display
- *     kiosk                    The wall display in place of the views (false by default). It needs a screen of which the
- *                              shortest side is 600 px or more; a smaller screen shows the views. It is dark, unless
- *                              color_scheme is light.
+ *     kiosk                    The wall display in place of the views (false by default). It needs a screen of which
+ *                              the shortest side is 600 px or more; a smaller screen shows the views. It is dark,
+ *                              unless color_scheme is light.
  *     show_clock, show_date    The time and the date on it (true by default).
- *     real_size                Everything in proportion: the home is the largest part, and the battery has its real size next
- *                              to it (false by default: a large battery with its values).
+ *     real_size                Everything in proportion: the home is the largest part, and the battery has its real
+ *                              size next to it (false by default: a large battery with its values).
  *     weather_effects          The weather in the picture with a large battery: animated | still | off (default).
  *     weather_effects_real_size  The same with real_size: animated (default) | still | off.
- *     home_type                The home: modern (default) | detached | semi_detached | terraced | canal_house | bungalow |
- *                              villa | farmhouse | tiny_house | houseboat | apartment | apartment_luxury | penthouse.
+ *     home_type                The home: modern (default) | detached | semi_detached | terraced | canal_house |
+ *                              bungalow | villa | farmhouse | tiny_house | houseboat | apartment | apartment_luxury |
+ *                              penthouse.
  *     grid_type                The grid: lattice (default) | wintrack | pole | station.
- *     grid_type_real_size      The grid with real_size: station (default) | station_lattice | station_wintrack | lattice |
- *                              wintrack | pole.
- *     roof_entities            A list of sensors with the power of solar panels that are not connected to the battery, in
- *                              W, kW, or MW: one for each inverter (none by default). They show on the roof. A sensor can
- *                              have a name, and a sensor of its voltage: `{ entity, name, voltage }`. The names in
- *                              DYNAMIS_INVERTERS, such as `south`, show in the language of the card.
+ *     grid_type_real_size      The grid with real_size: station (default) | station_lattice | station_wintrack |
+ *                              lattice | wintrack | pole.
+ *     roof_entities            A list of sensors with the power of solar panels that are not connected to the battery,
+ *                              in W, kW, or MW: one for each inverter (none by default). They show on the roof. A
+ *                              sensor can have a name, and a sensor of its voltage: `{ entity, name, voltage }`. The
+ *                              names in DYNAMIS_INVERTERS, such as `south`, show in the language of the card.
  *     show_garden, show_car    A garden, and an electric vehicle that fits the home (false by default). They are only a
  *                              picture, and the vehicle has simulated times.
  *     home_routine             Each room of the home has its own light in the evening, like the neighbors (false by
@@ -111,14 +113,14 @@
  *     light_at_night           Light in the home when it is dark, in place of when power goes to it (false by default).
  *     show_neighbors           A simulation of the lights of the neighbors (false by default).
  *     holidays                 Decorations on holidays: animated (default) | still | off.
- *     holiday_days             auto (default: all Dutch holidays in the Netherlands, and elsewhere Easter, Christmas, and
- *                              New Year), or a list of the names in DYNAMIS_HOLIDAYS.
+ *     holiday_days             auto (default: all Dutch holidays in the Netherlands, and elsewhere Easter, Christmas,
+ *                              and New Year), or a list of the names in DYNAMIS_HOLIDAYS.
  *     pixel_shift              Moves its content slightly every five minutes, against burn-in.
  *
  * An option of a version before v0.13.0, such as `mode`, gives an error that names it (DYNAMIS_GONE).
  */
 
-const DYNAMIS_VERSION = "0.13.0.56";
+const DYNAMIS_VERSION = "0.13.0.57";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -143,8 +145,9 @@ const DYNAMIS_RESOLUTIONS = ["1min", "5min", "15min"];
 /** `auto` has bars for steps of a day or longer, and lines for shorter steps. */
 const DYNAMIS_CHART_STYLES = ["auto", "bars", "line"];
 /**
- * The charts of the traces by their part, in the order of the page. The charts of `pack` are there for the main battery and
- * for each pack, and `compare` has all packs in one chart. A chart of one pack has its number behind its name: `pack_soc-1`.
+ * The charts of the traces by their part, in the order of the page. The charts of `pack` are there for the main battery
+ * and for each pack, and `compare` has all packs in one chart. A chart of one pack has its number behind its name:
+ * `pack_soc-1`.
  */
 const DYNAMIS_TRACE_PARTS = {
   battery: [
@@ -177,7 +180,9 @@ const DYNAMIS_TRACE_PARTS = {
   heat: ["temperature_inverter", "temperature_packs", "temperature_mppt"],
 };
 const DYNAMIS_TRACES = Object.values(DYNAMIS_TRACE_PARTS).flat();
-/** The charts that show with `traces: auto`. The battery has a sensor for the reactive power, but gives it no values. */
+/**
+ * The charts that show with `traces: auto`. The battery has a sensor for the reactive power, but gives it no values.
+ */
 const DYNAMIS_TRACES_AUTO = DYNAMIS_TRACES.filter((kind) => kind !== "reactive_power");
 /** The names of the charts that are not `c_` with the name of the chart. */
 const DYNAMIS_TRACE_TITLES = {
@@ -253,8 +258,8 @@ const DYNAMIS_HOLIDAYS = [
 ];
 const DYNAMIS_HOLIDAYS_ABROAD = ["new_year", "easter", "christmas"];
 /**
- * The names that an inverter of `roof_entities` can have in the language of the card, in the order of the visual editor. Any
- * other name is the one of the user, and shows as it is.
+ * The names that an inverter of `roof_entities` can have in the language of the card, in the order of the visual
+ * editor. Any other name is the one of the user, and shows as it is.
  */
 const DYNAMIS_INVERTERS = {
   direction: ["north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west"],

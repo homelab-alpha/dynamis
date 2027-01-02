@@ -1,6 +1,6 @@
 // Today and yesterday from the statistics of Home Assistant: the charge of each hour for the street, the energy of each
-// hour, the highest power of a solar input, the performance of the panels, and the lines of the wall display. Mixed into
-// DynamisCard (see card/assemble.js).
+// hour, the highest power of a solar input, the performance of the panels, and the lines of the wall display. Mixed
+// into DynamisCard (see card/assemble.js).
 
 class DynamisCardToday {
   /**
@@ -32,9 +32,8 @@ class DynamisCardToday {
         acOut: "ac_output",
         heat: "transformer_temperature",
       }),
-      ...Object.fromEntries(
-        packs.flatMap((i) => [[`volt_${i}`, this._packName(i, "voltage")], [`amps_${i}`, this._packName(i, "current")]]),
-      ), // prettier-ignore
+      ...Object.fromEntries(packs.map((i) => [`volt_${i}`, this._packName(i, "voltage")])),
+      ...Object.fromEntries(packs.map((i) => [`amps_${i}`, this._packName(i, "current")])),
     };
     const inputs = [1, 2, 3, 4].map((n) => this._id(`mppt_${n}_power`));
     const ids = [...Object.values(names).map((n) => this._id(n)), ...inputs];
@@ -51,7 +50,7 @@ class DynamisCardToday {
   _todayData(rows, names, inputs, { before, start, end }) {
     const of = (name) =>
       ((names[name] && rows[this._id(names[name])]) || [])
-        .map((row) => ({ ...row, t: dynamisMs(row.start) }))
+        .map((row) => ({ ...row, t: row.start }))
         .sort((a, b) => a.t - b.t);
     // A day can have 23 or 25 hours.
     const count = Math.round((end - start) / DYNAMIS_HOUR_MS);
@@ -82,7 +81,7 @@ class DynamisCardToday {
     };
     const sun = known(of("sun"));
     const best = inputs.flatMap((id) =>
-      (rows[id] || []).filter((row) => dynamisMs(row.start) >= start).map((row) => row.max || 0),
+      (rows[id] || []).filter((row) => row.start >= start).map((row) => row.max || 0),
     );
     /** The averages of a day as points: the part of the day that is over, from 0 to 1, and the value. */
     const line = (list, from = start, to = end) =>

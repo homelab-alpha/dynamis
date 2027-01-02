@@ -2679,7 +2679,7 @@ async function testNet() {
       { p1_meter_connection_status: undefined, p1_meter_power: undefined },
       "Grid 500 W;;home -grid;meter +grid",
     ],
-    ["a power cut", {}, { ...CUT, ac_input: 0, ac_output: 0 }, "Grid 0 W;;"],
+    ["a power cut", {}, { ...CUT, ac_input: 0, ac_output: 0 }, "Grid 0 W;"],
   ])
     // prettier-ignore
     for (const real_size of [false, true]) {
@@ -2708,7 +2708,7 @@ async function testNet() {
             loose: root.querySelectorAll(".lattice + [data-pace], .level + [data-pace]").length,
           };
         });
-        check(title, got.text === want.replace(/;$/, ";").replace(/^(Grid 0 W;);$/, "$1") && !got.bad && !got.over && !got.loose && !(got.base && want.includes("meter -") && !want.includes(`meter -${got.base}`)), JSON.stringify(got));
+        check(title, got.text === want && !got.bad && !got.over && !got.loose && !(got.base && want.includes("meter -") && !want.includes(`meter -${got.base}`)), JSON.stringify(got));
       });
     }
   // With less than 50 W of the solar inputs, a full battery keeps that power. With more, it gives all to the home.

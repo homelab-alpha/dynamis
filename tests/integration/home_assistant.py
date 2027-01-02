@@ -40,7 +40,7 @@ from homeassistant.util import slugify
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(Path(__file__).resolve().parent)]
 
-from mock_battery import INFO, VALUES, MockBattery  # noqa: E402
+from mock_battery import INFO, NONCE, VALUES, MockBattery  # noqa: E402
 
 from custom_components.dynamis.calculated import CALCULATED_SENSORS  # noqa: E402
 from custom_components.dynamis.device import PARTS  # noqa: E402
@@ -428,6 +428,7 @@ async def check_settings(hass: HomeAssistant, battery: MockBattery, entry_id: st
     step = await hass.post(path, {"address": f"localhost:{battery.port}"})
     check("the address is changed", ok=step.get("reason") == "reconfigure_successful")
     await asyncio.sleep(10)
+    await check_password(hass, battery, entry_id)
     sensors = {key: item["entity_id"] for key, item in (await hass.registry()).items() if key[0] == "dynamis"}
     check("the sensors stay with a new address", ok=("dynamis", TOTAL.removeprefix("sensor.")) in sensors
           and (await hass.states())[TOTAL]["state"] != "unavailable")  # fmt: skip
@@ -492,10 +493,73 @@ async def check_settings(hass: HomeAssistant, battery: MockBattery, entry_id: st
     check("removing Dynamis removes its sensors", [key for key in registry if key[0] == "dynamis"])
     check("removing Dynamis removes its devices", list(await devices(hass, entry_id)))
     step = await hass.post(f"{flows}/flow", {"handler": "dynamis"})
-    step = await hass.post(f"{flows}/flow/{step['flow_id']}", {"address": f"127.0.0.1:{battery.port}"})
+    path = f"{flows}/flow/{step['flow_id']}"
+    battery.lock()
+    step = await hass.post(path, {"address": f"127.0.0.1:{battery.port}"})
+    check("a new installation asks for the password", ok=step["step_id"] == "password")
+    step = await hass.post(path, {"password": battery.password})
     check("Dynamis can be added again", ok=step["type"] == "create_entry")
     await asyncio.sleep(10)
     check("the new sensors have the usual entity IDs", ok=(await hass.states())[TOTAL]["state"] != "unavailable")
+
+
+async def check_password(hass: HomeAssistant, battery: MockBattery, entry_id: str) -> None:
+    """Use the protocol HTTP Digest, and change the password while Dynamis runs and while it starts."""
+    flows = "/api/config/config_entries"
+
+    async def forms() -> list[dict[str, Any]]:
+        """Return the forms that wait for the user."""
+        active = await hass.call("config_entries/flow/progress")
+        return [flow for flow in active if flow["handler"] == "dynamis" and flow["context"]["source"] == "reauth"]
+
+    async def is_reading() -> bool:
+        return (await hass.states())[TOTAL]["state"] not in ("unavailable", "unknown")
+
+    # The battery gets a password while Dynamis runs.
+    battery.lock()
+    await asyncio.sleep(40)
+    waiting = await forms()
+    check("Dynamis asks for the password when the battery refuses it", ok=len(waiting) == 1)
+    path = f"{flows}/flow/{waiting[0]['flow_id']}"
+    step = await hass.post(path, {"password": "wrong"})
+    check("a wrong password gives an error", ok=step["errors"] == {"base": "wrong_password"})
+    step = await hass.post(path, {"password": battery.password})
+    check("the right password is saved", ok=step.get("reason") == "reauth_successful")
+    await asyncio.sleep(12)
+    check("the sensors work with a password", ok=await is_reading())
+    before = battery.refusals
+    await asyncio.sleep(12)
+    check("only the first request is refused", ok=battery.refusals == before)
+    text = str(await hass.get(f"/api/diagnostics/config_entry/{entry_id}"))
+    check("the diagnostics have no password", ok=battery.passwords[-1] not in text)
+
+    # A battery that does not tell what to put in the hash, with another password, while Dynamis starts.
+    battery.lock()
+    battery.nonce = None
+    await hass.post(f"{flows}/entry/{entry_id}/reload", {})
+    await asyncio.sleep(3)
+    waiting = await forms()
+    check("Dynamis asks for the password at the start", ok=len(waiting) == 1)
+    step = await hass.post(f"{flows}/flow/{waiting[0]['flow_id']}", {"password": battery.password})
+    check("the other password is saved", ok=step.get("reason") == "reauth_successful")
+    await asyncio.sleep(12)
+    check("the sensors work when the client makes up the hash", ok=await is_reading())
+
+    # The steps of a new address.
+    step = await hass.post(f"{flows}/flow", {"handler": "dynamis", "entry_id": entry_id})
+    step = await hass.post(f"{flows}/flow/{step['flow_id']}", {"address": f"127.0.0.1:{battery.port}"})
+    check("a new address keeps the password", ok=step.get("reason") == "reconfigure_successful")
+    await asyncio.sleep(12)
+    battery.lock()
+    step = await hass.post(f"{flows}/flow", {"handler": "dynamis", "entry_id": entry_id})
+    path = f"{flows}/flow/{step['flow_id']}"
+    step = await hass.post(path, {"address": f"localhost:{battery.port}"})
+    check("a new address asks for the password", ok=step["step_id"] == "password")
+    step = await hass.post(path, {"password": battery.password})
+    check("the address and the password are changed", ok=step.get("reason") == "reconfigure_successful")
+    await asyncio.sleep(12)
+    check("the sensors work with both", ok=await is_reading())
+    battery.password, battery.nonce = None, NONCE
 
 
 async def check_sensors(hass: HomeAssistant, entry_id: str) -> None:
@@ -662,7 +726,7 @@ async def run(folder: Path) -> None:
     log = (folder / "output.txt").read_text()
     # Home Assistant warns about every integration that is not tested, and about all platforms when its language
     # changes.
-    usual = ("has not been tested by", "Failed to load integration for translation")
+    usual = ("has not been tested by", "Failed to load integration for translation", "The battery refuses the password")
     warnings = [line for line in log.splitlines() if "dynamis" in line and (" ERROR " in line or " WARNING " in line)]
     odd = [line for line in warnings if not any(text in line for text in usual)]
     check("no warnings of Dynamis in the log", odd)
@@ -676,8 +740,9 @@ async def run(folder: Path) -> None:
     )
     told = [any(" INFO " in line and f"event={event} " in line for line in lines) for event in ("start", "stop")]
     check("the log tells that Dynamis starts and stops", ok=all(told))
-    check("the debug log has no address or serial number",
-          [line for line in lines if any(word in line for word in ("TEST-", "127.0.0.1", INFO["mac"]))])  # fmt: skip
+    private = ("TEST-", "127.0.0.1", INFO["mac"], *battery.passwords)
+    check("the debug log has no address, serial number, or password",
+          [line for line in lines if any(word in line for word in private)])  # fmt: skip
 
 
 def main() -> None:

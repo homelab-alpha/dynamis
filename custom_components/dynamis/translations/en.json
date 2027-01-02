@@ -12,6 +12,16 @@
           "address": "The IP address of the battery, for example 192.168.1.100. The port is 8080 by default."
         }
       },
+      "password": {
+        "title": "Sign in to the battery",
+        "description": "The local API of the battery asks for a password, because its protocol is HTTP Digest. Dynamis signs in with the username opend.",
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "The password that you set for the local API. A new battery first needs a password of your own, see the documentation of Indevolt."
+        }
+      },
       "reconfigure": {
         "title": "Change the address",
         "data": {
@@ -28,13 +38,15 @@
     },
     "error": {
       "cannot_connect": "The battery does not answer. Check the address, and check that the local API is on in the app of the battery.",
-      "invalid_address": "This is not a valid address."
+      "invalid_address": "This is not a valid address.",
+      "wrong_password": "The battery refuses this password."
     },
     "abort": {
       "already_configured": "Dynamis is already set up.",
       "cannot_connect": "The battery does not answer.",
       "reconfigure_successful": "The address is changed.",
-      "single_instance_allowed": "Dynamis is already set up. It supports one battery."
+      "single_instance_allowed": "Dynamis is already set up. It supports one battery.",
+      "reauth_successful": "The password is saved."
     }
   },
   "options": {
@@ -333,6 +345,9 @@
   "exceptions": {
     "no_answer": {
       "message": "The battery does not answer: {reason}"
+    },
+    "refused": {
+      "message": "The battery refuses the password"
     }
   }
 }

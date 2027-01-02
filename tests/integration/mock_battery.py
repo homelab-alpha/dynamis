@@ -5,12 +5,14 @@ from __future__ import annotations
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import secrets
 import ssl
 import subprocess
 import threading
 import time
 from typing import Any
 from urllib.parse import parse_qs, urlparse
+from urllib.request import AbstractDigestAuthHandler, parse_http_list, parse_keqv_list
 
 # Values of the main unit and two extra battery packs. The serial numbers are not real.
 VALUES: dict[int, Any] = {
@@ -33,6 +35,7 @@ VALUES: dict[int, Any] = {
     1502: 0.55, 1505: 120.25, 6004: 2.1, 6005: 1.4, 6006: 900, 6007: 810,
 }  # fmt: skip
 # The answer of Sys.GetConfig. The MAC address and the serial number are not real.
+NONCE = secrets.token_hex(16)
 INFO: dict[str, Any] = {"type": "CMS-SF2000", "fw": "V1.0.00_TEST", "sn": "TEST-0", "mac": "02:00:00:00:00:01"}
 
 
@@ -48,6 +51,11 @@ class MockBattery:
         self.status = 200
         self.is_empty = False
         self.body: bytes | None = None
+        # The protocol HTTP Digest. The battery can tell what to put in the hash, or leave that to the client.
+        self.password: str | None = None
+        self.passwords: list[str] = []
+        self.nonce: str | None = NONCE
+        self.refusals = 0
         self.location: str | None = None
         self.was_followed = False
         self.max_keys = 60
@@ -60,6 +68,10 @@ class MockBattery:
                     return
                 if "Sys.GetConfig" in self.path and battery.info is not None:
                     self._send(200, json.dumps({"device": battery.info}).encode())
+                    return
+                if battery.password and not battery.is_signed_in(self.path, self.headers.get("Authorization", "")):
+                    battery.refusals += 1
+                    self._send(401, b"")
                     return
                 if self.path == "/elsewhere":
                     battery.was_followed = True
@@ -82,6 +94,9 @@ class MockBattery:
                 try:
                     self.send_response(status)
                     self.send_header("Content-Type", "application/json")
+                    if status == 401 and battery.nonce:
+                        text = f'Digest realm="battery", nonce="{battery.nonce}", qop="auth", algorithm=MD5'
+                        self.send_header("WWW-Authenticate", text)
                     if battery.location and "GetData" in self.path:
                         self.send_header("Location", battery.location)
                     self.send_header("Content-Length", str(len(body)))
@@ -100,6 +115,24 @@ class MockBattery:
     def address(self) -> str:
         """Return the URL of the API."""
         return f"http://127.0.0.1:{self.port}/rpc/Indevolt.GetData"
+
+    def lock(self) -> str:
+        """Ask for a new password from now on, and return it."""
+        self.password = secrets.token_hex(8)
+        self.passwords.append(self.password)
+        return self.password
+
+    def is_signed_in(self, path: str, header: str) -> bool:
+        """Return if the hash fits the password, see RFC 7616."""
+        fields = parse_keqv_list(parse_http_list(header.removeprefix("Digest ")))
+        if fields.get("username") != "opend" or fields.get("uri") != path:
+            return False
+        if self.nonce and fields["nonce"] != self.nonce:
+            return False
+        digest, _ = AbstractDigestAuthHandler().get_algorithm_impls("MD5")
+        user = digest(f"opend:{fields['realm']}:{self.password}")
+        middle = ":".join(fields[name] for name in ("nonce", "nc", "cnonce", "qop"))
+        return bool(fields["response"] == digest(f"{user}:{middle}:{digest(f'GET:{path}')}"))
 
     def encrypt(self, folder: Path) -> None:
         """Answer with https, and a certificate that nobody trusts."""

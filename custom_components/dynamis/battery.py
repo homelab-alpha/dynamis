@@ -37,6 +37,9 @@ INFO_ROOM = 1.0
 INFO_RETRY = 600.0
 
 
+# Ask for the password after this many refused requests in a row.
+REFUSALS = 3
+
 # The sensors that show a text for a code, by key.
 WITH_CODES = [definition for definition in SENSORS if definition.codes]
 CODES = {
@@ -64,6 +67,7 @@ class Battery:
         self._listeners: dict[int, set[Listener]] = {}
         self._pack_listeners: set[Listener] = set()
         self._info_listeners: set[Listener] = set()
+        self._refused_listeners: set[Listener] = set()
         self._info_at = 0.0
         self._read_at: dict[int, float] = {}
         self._groups: dict[int, Group] = {}
@@ -179,6 +183,11 @@ class Battery:
         """Call the listener when the model or the firmware changes. Returns a function that stops it."""
         self._info_listeners.add(listener)
         return lambda: self._info_listeners.discard(listener)
+
+    def listen_refused(self, listener: Listener) -> Listener:
+        """Call the listener when the battery keeps refusing the password. Returns a function that stops it."""
+        self._refused_listeners.add(listener)
+        return lambda: self._refused_listeners.discard(listener)
 
     def is_recent(self, definition: SensorDefinition) -> bool:
         """Return if the values of a sensor are not too old."""
@@ -324,6 +333,10 @@ class Battery:
         if len(schedule.requests) > count:
             log_event(logging.DEBUG, "Divided a request that keeps failing", "divide", keys=len(request.keys))
         self._log_calm(schedule, now)
+        if failure is Failure.REFUSED and self._failures == REFUSALS:
+            log_event(logging.WARNING, "The battery refuses the password", "refused", Outcome.FAILURE)
+            for listener in tuple(self._refused_listeners):
+                listener()
         if not self.is_away and now - self._last_success >= KEEP_VALUE:
             self.is_away = True
             log_event(

@@ -1,7 +1,7 @@
 # Tests
 
 - **Policy ID:** ENG-TEST-001
-- **Version:** 1.9.0
+- **Version:** 1.9.1
 - **Status:** Active
 - **Effective Date:** 2027-01-02
 - **Owner:** Homelab-Alpha
@@ -153,10 +153,10 @@ simulated battery. It adds the integration, and checks the entity ID, the
 properties, and the state of every sensor, also after a restart. It also checks
 the devices, the names in both languages, the icons, and the decimals, a battery
 pack that comes and goes, and that Home Assistant loads the card. It also
-changes the settings and the address, and gives wrong answers, such as a timeout
-or no JSON. It takes about five minutes; the start of the file lists what it
-needs. CI runs it too. Run it by hand after a change of the setup or the
-sensors.
+changes the settings, the address, and the password, and gives wrong answers,
+such as a timeout or no JSON. It takes about seven minutes; the start of the
+file lists what it needs. CI runs it too. Run it by hand after a change of the
+setup or the sensors.
 
 `tests/integration/find_battery.py` checks if Home Assistant finds a simulated
 battery that reports itself with mDNS, and if Dynamis follows a new address. It
@@ -363,3 +363,4 @@ For more details on the linting setup, see
 | 1.8.0   | 2027-01-02 | Homelab-Alpha | Remove the tests of the takeover, and test the setup and a battery pack that goes.    |
 | 1.8.1   | 2027-01-02 | Homelab-Alpha | Add the power between the parts, the routine, and the space between the parts.        |
 | 1.9.0   | 2027-01-02 | Homelab-Alpha | Check that the tests run every line of the integration.                               |
+| 1.9.1   | 2027-01-02 | Homelab-Alpha | Add the password of the battery.                                                      |

@@ -94,7 +94,7 @@ there only once.
 | A calculated sensor                       | `calculated.py` and `texts.py`                           |
 | An icon                                   | `icons.py`                                               |
 | How often a value is read                 | `schedule.py`                                            |
-| The requests to the battery               | `api.py` and `battery.py`                                |
+| The requests to the battery               | `api.py`, `digest.py` (password), and `battery.py`       |
 | How an answer becomes a state             | `values.py`                                              |
 | The setup and the settings                | `config_flow.py`                                         |
 | The devices and their models              | `device.py` and `models.py`                              |

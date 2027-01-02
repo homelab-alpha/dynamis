@@ -377,6 +377,27 @@ class BatteryTest(unittest.TestCase):
 
         self.simulate(test)
 
+    def test_a_password_that_is_refused(self) -> None:
+        """The user is asked once, and the requests stay whole."""
+
+        async def test(battery: Any, client: FakeClient) -> None:
+            asked = []
+            stop = battery.listen_refused(lambda: asked.append(1))
+            size = len(battery.schedule.requests)
+            client.fault = lambda keys, now: Failure.REFUSED
+            await asyncio.sleep(600)
+            self.assertEqual(len(asked), 1)
+            self.assertEqual(len(battery.schedule.requests), size)
+            client.fault = lambda keys, now: None
+            await asyncio.sleep(120)
+            self.assertFalse(battery.is_away)
+            stop()
+            client.fault = lambda keys, now: Failure.REFUSED
+            await asyncio.sleep(600)
+            self.assertEqual(len(asked), 1)
+
+        self.simulate(test)
+
     def test_an_unexpected_error(self) -> None:
         """The schedule goes on after an error in the program."""
 

@@ -79,6 +79,8 @@ async def run(folder: Path) -> None:
     battery = MockBattery(8080, "0.0.0.0")
     battery.start()
     serial = battery.values[0]
+    # The first part is with the protocol HTTP Digest.
+    battery.lock()
     shutil.copytree(ROOT / "custom_components/dynamis", folder / "custom_components/dynamis")
     (folder / "configuration.yaml").write_text(CONFIG)
     hass = HomeAssistant(folder)
@@ -109,6 +111,8 @@ async def run(folder: Path) -> None:
         check("the battery is found", ok=len(flows) == 1 and flows[0]["step_id"] == "discovered"
               and flows[0]["context"]["title_placeholders"] == {"address": "127.0.0.2"})  # fmt: skip
         step = await hass.post(f"{FLOWS}/flow/{flows[0]['flow_id']}", {})
+        check("a battery that is found asks for its password", ok=step["step_id"] == "password")
+        step = await hass.post(f"{FLOWS}/flow/{flows[0]['flow_id']}", {"password": battery.password})
         check("the battery is added without an address to fill in", ok=step["type"] == "create_entry")
         await asyncio.sleep(10)
         check("the sensors have values", ok=(await hass.states())[STATE]["state"] == str(battery.values[6002]))
@@ -136,6 +140,7 @@ async def run(folder: Path) -> None:
         battery.silent = {"127.0.0.2"}
         await network.report("127.0.0.5", serial)
         check("the new address of the battery is used", ok=await reads("127.0.0.5"))
+        battery.password = None
         check("there is still one battery", ok=len(await entries()) == 1 and not await found())
 
         entry_id = (await entries())[0]["entry_id"]
@@ -184,7 +189,9 @@ async def run(folder: Path) -> None:
         await hass.stop()
         battery.stop()
     lines = [line for line in (folder / "output.txt").read_text().splitlines() if "[custom_components.dynamis" in line]
-    check("the log has no address or serial number", [line for line in lines if "127.0.0" in line or serial in line])
+    private = ("127.0.0", serial, *battery.passwords)
+    check("the log has no address, serial number, or password",
+          [line for line in lines if any(text in line for text in private)])  # fmt: skip
 
 
 def main() -> None:

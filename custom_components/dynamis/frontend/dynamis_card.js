@@ -114,7 +114,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.28";
+const DYNAMIS_VERSION = "0.13.0.29";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -255,6 +255,18 @@ const DYNAMIS_HOUR_MS = 3600000;
 const DYNAMIS_DAY_MS = 86400000;
 /** The steps of the traces that show power. Longer steps show energy. */
 const DYNAMIS_STEPS_MS = { "1min": 60000, "5min": 300000, "15min": 900000, hour: DYNAMIS_HOUR_MS };
+/**
+ * After zooming in, the traces have shorter steps: in a part of at most this long, steps of that length, both in
+ * milliseconds. Below the last number the zoom stops. The battery is read every five seconds.
+ */
+const DYNAMIS_DETAIL = [
+  [300000, 1000],
+  [1800000, 5000],
+];
+const DYNAMIS_DETAIL_LEAST_MS = 30000;
+/** The newest states come this often, and a question waits this long until the zoom is at rest. */
+const DYNAMIS_DETAIL_MS = 5000;
+const DYNAMIS_DETAIL_WAIT_MS = 150;
 /** The least room in pixels for one bar. With less, the charts show lines. */
 const DYNAMIS_BAR_PX = 2.8;
 /** A drag over the charts that is shorter than this many pixels is a click, as in Home Assistant. */
@@ -1534,11 +1546,11 @@ function dynamisMs(t) {
 }
 
 /**
- * The average of every minute from `from` to `end`, weighted by time, from states of the history (`s` the state and `lu`
- * its time in seconds): `{ start, mean }`. A minute without a known state is left out.
+ * The average of every step of `size` milliseconds from `from` to `end`, weighted by time, from states of the history (`s`
+ * the state and `lu` its time in seconds): `{ start, mean }`. A step without a known state is left out.
  */
-function dynamisMinutes(states, from, end) {
-  const count = Math.ceil((end - from) / DYNAMIS_MINUTE_MS);
+function dynamisAverages(states, from, end, size) {
+  const count = Math.ceil((end - from) / size);
   const sum = new Array(count).fill(0);
   const time = new Array(count).fill(0);
   states.forEach((x, i) => {
@@ -1547,15 +1559,15 @@ function dynamisMinutes(states, from, end) {
     let a = Math.max(from, x.lu * 1000);
     const b = i + 1 < states.length ? Math.min(end, states[i + 1].lu * 1000) : end;
     while (a < b) {
-      const n = Math.floor((a - from) / DYNAMIS_MINUTE_MS);
-      const to = Math.min(b, from + (n + 1) * DYNAMIS_MINUTE_MS);
+      const n = Math.floor((a - from) / size);
+      const to = Math.min(b, from + (n + 1) * size);
       sum[n] += value * (to - a);
       time[n] += to - a;
       a = to;
     }
   });
   return sum
-    .map((v, n) => ({ start: from + n * DYNAMIS_MINUTE_MS, mean: time[n] ? v / time[n] : null }))
+    .map((v, n) => ({ start: from + n * size, mean: time[n] ? v / time[n] : null }))
     .filter((r) => r.mean !== null);
 }
 
@@ -3753,6 +3765,9 @@ class DynamisCard extends HTMLElement {
     this._cal = null;
     this._zoom = null;
     this._zoomRaf = 0;
+    // The short steps after zooming in, the period with them in it, and the last question for them.
+    this._detail = this._detailMade = this._detailTimer = null;
+    this._detailAsked = "";
     // The chosen step of the traces, and whether it stays; the fingers on the charts.
     this._at = this._pin = null;
     this._touch = new Map();
@@ -3873,6 +3888,7 @@ class DynamisCard extends HTMLElement {
     )
       this._ui = {};
     this._trace = null;
+    this._dropDetail();
     this._now24 = null;
     this._askedToday = "";
     this._good = {};
@@ -3956,6 +3972,7 @@ class DynamisCard extends HTMLElement {
     if (this._raf) cancelAnimationFrame(this._raf);
     if (this._zoomRaf) cancelAnimationFrame(this._zoomRaf);
     this._raf = this._zoomRaf = 0;
+    this._dropDetail();
     this._closeCalendar();
   }
 
@@ -4178,6 +4195,11 @@ class DynamisCardFormat {
 
   _time(date) {
     return this._date("time", date, { hour: "2-digit", minute: "2-digit" });
+  }
+
+  /** The time with its seconds. */
+  _seconds(date) {
+    return this._date("seconds", date, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   }
 
   /** The time of a moment; with the weekday when it is not today. */
@@ -9675,47 +9697,59 @@ class DynamisCardHistory {
       before.length === names.length
         ? Math.max(starts[0], (Math.floor(Math.min(...before) / DYNAMIS_MINUTE_MS) - 1) * DYNAMIS_MINUTE_MS)
         : starts[0];
+    return this._states(names, from, end, DYNAMIS_MINUTE_MS).then((result) => {
+      const rows = { until: end };
+      for (const name of names) {
+        const id = this._id(name);
+        const old = from > starts[0] ? known.rows[name].filter((r) => r.start < from) : [];
+        rows[id] = old.concat(result[id]);
+      }
+      return rows;
+    });
+  }
+
+  /** The average of every step of `size` milliseconds from the states of some sensors, by entity ID. */
+  _states(names, from, end, size) {
     if (!this._hass || typeof this._hass.callWS !== "function") return Promise.reject(new Error("No history"));
+    const ids = names.map((n) => this._id(n));
     return this._hass
       .callWS({
         type: "history/history_during_period",
         start_time: new Date(from).toISOString(),
         end_time: new Date(end).toISOString(),
-        entity_ids: names.map((n) => this._id(n)),
+        entity_ids: ids,
         minimal_response: true,
         no_attributes: true,
         significant_changes_only: false,
       })
-      .then((result) => {
-        const rows = { until: end };
-        for (const name of names) {
-          const id = this._id(name);
-          const old = from > starts[0] ? known.rows[name].filter((r) => r.start < from) : [];
-          rows[id] = old.concat(dynamisMinutes((result && result[id]) || [], from, end));
-        }
-        return rows;
-      });
+      .then((result) =>
+        Object.fromEntries(ids.map((id) => [id, dynamisAverages((result && result[id]) || [], from, end, size)])),
+      );
   }
 
-  /** Puts the statistics in one list per series, with one place for every step: the average, or the sum of energy. */
-  _traceData(span, res, packs, rows) {
-    const starts = this._starts(span, res);
+  /**
+   * Puts the statistics in one list per series, with one place for every step: the average, or the sum of energy.
+   * `detail` has the short steps for the part that shows, see `_askDetail`.
+   */
+  _traceData(span, res, packs, rows, detail) {
+    const own = this._starts(span, res);
+    const starts = detail ? this._detailStarts(own, detail) : own;
     const count = starts.length - 1;
     const energy = !DYNAMIS_STEPS_MS[res];
     const s = {};
     /** One list from a sensor. `pick` takes the value of a row, and `join` puts the rows of a step together. */
-    const list = (sensor, pick, join) => {
-      const out = new Array(count).fill(null);
-      const n = new Array(count).fill(0);
+    const list = (sensor, pick, join, shared) => {
+      const out = new Array(own.length - 1).fill(null);
+      const n = new Array(own.length - 1).fill(0);
       for (const row of rows[sensor] || []) {
         const t = dynamisMs(row.start);
         const v = pick(row);
-        if (t < starts[0] || t >= starts[count] || !Number.isFinite(v)) continue;
-        const i = this._stepOf(starts, t);
+        if (t < own[0] || t >= own[own.length - 1] || !Number.isFinite(v)) continue;
+        const i = this._stepOf(own, t);
         n[i] += 1;
         out[i] = out[i] === null ? v : join(out[i], v, n[i]);
       }
-      return out;
+      return detail ? this._spread(out, own, starts, detail, sensor, shared) : out;
     };
     const mean = (sensor) =>
       list(
@@ -9750,6 +9784,7 @@ class DynamisCardHistory {
         sensor,
         (r) => Math.max(0, r.change) * factor,
         (a, v) => a + v,
+        true,
       );
       // `solar` is the power, so the energy has a name of its own.
       s[name === "solar" ? "solar_kwh" : name] = change;
@@ -9831,6 +9866,151 @@ class DynamisCardHistory {
       part.forEach((v, i) => (below[i] += v || 0));
       s[`mppt_top_${n}`] = part.map((v, i) => (v === null ? null : below[i]));
     }
+  }
+}
+
+// --- src/card/detail.js ---
+
+// The traces down to the seconds: after zooming in far, the part that shows gets short steps from the states of the
+// history. The rest of the period keeps its own steps. Mixed into DynamisCard (see card/assemble.js).
+
+class DynamisCardDetail {
+  /** Whether the history of Home Assistant still has every state of a period: up to two weeks, and not too long ago. */
+  _hasDetail(d) {
+    return !d.energy && d.span.days <= 14 && !this._onlyHours(d.span);
+  }
+
+  /** The part that shows, in milliseconds, as `[start, end]`. */
+  _window({ span: { t0, t1 } }) {
+    const z = this._zoom || { a: 0, b: 1 };
+    return [t0 + z.a * (t1 - t0), t0 + z.b * (t1 - t0)];
+  }
+
+  /** The size of the short steps for the part that shows, in milliseconds, or 0 when the steps of the period fit. */
+  _detailSize(d) {
+    if (!this._zoom || !this._hasDetail(d)) return 0;
+    const [v0, v1] = this._window(d);
+    const level = DYNAMIS_DETAIL.find(([most]) => v1 - v0 <= most + 1);
+    if (level) return level[1];
+    // Less than six steps of the period would show too little.
+    return v1 - v0 < 6 * DYNAMIS_STEPS_MS[d.res] ? DYNAMIS_MINUTE_MS : 0;
+  }
+
+  /** The period with the short steps in it, or the period itself while there are none. */
+  _detailed(d) {
+    const detail = this._detail;
+    const past = this._past.get(d.key);
+    if (!detail || !past || detail.key !== d.key) return d;
+    const made = this._detailMade;
+    if (made && made.of === d && made.detail === detail) return made.data;
+    const data = {
+      ...this._traceData(d.span, d.res, d.packs, past.rows, detail),
+      key: d.key,
+      loaded: d.loaded,
+      detail: detail.size,
+    };
+    this._detailMade = { of: d, detail, data };
+    return data;
+  }
+
+  /** The steps of the period with the short steps of `detail` in place of its own. */
+  _detailStarts(starts, { from, to, size }) {
+    const own = [];
+    for (let t = from; t < to; t += size) own.push(t);
+    return [...starts.filter((t) => t < from), ...own, to, ...starts.filter((t) => t > to)];
+  }
+
+  /**
+   * Spreads a list of the period over the steps with `detail`. A short step has the value of its own states. Without
+   * them it has the value of the step around it, or with `shared` its part of that step, for energy.
+   */
+  _spread(list, old, starts, { from, to, size, rows }, name, shared) {
+    const own = !shared && rows[name];
+    const now = Date.now();
+    return starts.slice(0, -1).map((t, n) => {
+      if (own && t >= from && t < to) return own[Math.round((t - from) / size)] ?? null;
+      const i = this._stepOf(old, (t + starts[n + 1]) / 2);
+      if (list[i] === null || t >= now) return null;
+      return shared ? (list[i] * (starts[n + 1] - t)) / (old[i + 1] - old[i]) : list[i];
+    });
+  }
+
+  /**
+   * Asks for the states of the part that shows, with the same room on both sides, for the charts near the screen. It waits
+   * until the zoom is at rest. While the present moment shows, the newest states follow every few seconds.
+   */
+  _askDetail(d) {
+    clearTimeout(this._detailTimer);
+    const size = d.key ? this._detailSize(d) : 0;
+    if (!size) {
+      this._detail = this._detailMade = null;
+      this._detailAsked = "";
+      return;
+    }
+    const { t0, t1 } = d.span;
+    const [v0, v1] = this._window(d);
+    const names = [
+      ...new Set(
+        this._shown()
+          .filter((id) => this._near.has(id) && d.loaded.has(id))
+          .flatMap((id) => this._chartSensors(id, d.packs)),
+      ),
+    ];
+    const old = this._detail;
+    const same = old && old.key === d.key && old.size === size && old.from <= v0 && old.to >= v1 ? old : null;
+    const fresh = names.filter((name) => !same || same.rows[name] === undefined);
+    const now = Date.now();
+    const late = !!same && same.until < same.to && now - same.until >= Math.max(DYNAMIS_DETAIL_MS, size);
+    if ((!fresh.length && !late) || now < this._pause) return;
+    const room = v1 - v0;
+    const from = same ? same.from : Math.max(t0, t0 + Math.floor((v0 - room - t0) / size) * size);
+    const to = same ? same.to : Math.min(t1, t0 + Math.ceil((v1 + room - t0) / size) * size);
+    const asked = [d.key, size, from, to, late ? "late" : "", ...fresh].join("|");
+    if (this._detailAsked === asked) return;
+    const read = () => this._readDetail({ key: d.key, size, from, to }, same, fresh, late, asked);
+    this._detailTimer = setTimeout(read, same ? 0 : DYNAMIS_DETAIL_WAIT_MS);
+  }
+
+  _readDetail(part, same, fresh, late, asked) {
+    this._detailAsked = asked;
+    const { from, to, size } = part;
+    const end = Math.min(Date.now(), to);
+    const old = late ? Object.keys(same.rows) : [];
+    // The last step was not over, so it is read again.
+    const since = late ? from + Math.floor((same.until - from) / size) * size : from;
+    const read = (names, start) =>
+      names.length && end > start ? this._states(names, start, end, size) : Promise.resolve({});
+    Promise.all([read(old, since), read(fresh, from)])
+      .then(([tail, all]) => {
+        if (this._detailAsked !== asked) return;
+        this._detailAsked = "";
+        const rows = same ? { ...same.rows } : {};
+        const put = (name, answer, list) => {
+          const states = answer[this._id(name)];
+          // Without an answer the steps of the period stay. Null says that it was asked.
+          if (!states || !states.length) return rows[name] === undefined ? (rows[name] = null) : undefined;
+          for (const row of states) list[Math.round((row.start - from) / size)] = row.mean;
+          rows[name] = list;
+          return undefined;
+        };
+        old.forEach((name) => put(name, tail, rows[name] ? [...rows[name]] : []));
+        fresh.forEach((name) => put(name, all, []));
+        this._detail = { ...part, rows, until: late || !same ? end : same.until };
+        this._update();
+      })
+      .catch(() => {
+        if (this._detailAsked !== asked) return;
+        this._detailAsked = "";
+        this._pause = Date.now() + DYNAMIS_MINUTE_MS / 2;
+      });
+  }
+
+  /** Lets go of the short steps, for another period or when the card goes away. */
+  _dropDetail() {
+    clearTimeout(this._detailTimer);
+    this._detailTimer = null;
+    this._detail = this._detailMade = null;
+    this._detailAsked = "";
   }
 }
 
@@ -10656,10 +10836,14 @@ class DynamisCardTraces {
     return this._ticks(lo, hi, most, chart.dec);
   }
 
-  /** The time under the axis: the hour, with the minutes and AM or PM as the options say. */
-  _axisTime(t, minutes) {
+  /** The time under the axis: the hour, with the minutes and AM or PM as the options say, or also with the seconds. */
+  _axisTime(t, minutes, seconds) {
     const { axis_am_pm: half, axis_minutes: always } = this._config;
     const long = minutes || always;
+    if (seconds) {
+      const all = this._seconds(new Date(t));
+      return half && this._hour12() !== false ? all : /\d+(\D\d+)+/.exec(all)?.[0] || all;
+    }
     const text = long ? this._time(new Date(t)) : this._date("hour", new Date(t), { hour: "2-digit" });
     // "2 PM" without AM or PM; a language can write a word such as "uur" or "Uhr" next to the hour.
     if (half && this._hour12() !== false) return text;
@@ -10727,13 +10911,15 @@ class DynamisCardTraces {
     const long = d.span.days > 1;
     const day = (t) => this._weekday(this._ymd(new Date(t)));
     const room = long ? wide(day(v0)) : 0;
-    const fits = (list, minutes) =>
+    const fits = (list, minutes, seconds) =>
       list.find((h) => {
-        const need = wide(this._axisTime(t0 + 22 * DYNAMIS_HOUR_MS, minutes));
+        const need = wide(this._axisTime(t0 + 22 * DYNAMIS_HOUR_MS, minutes, seconds));
         return h * DYNAMIS_HOUR_MS * px >= Math.max(need, room);
       });
     const zoomed = v1 - v0 <= 12 * DYNAMIS_HOUR_MS;
-    const part = zoomed && fits([1 / 60, 1 / 30, 1 / 12, 1 / 6, 1 / 4, 1 / 2], true);
+    const second = 1 / 3600;
+    const short = this._hasDetail(d) && zoomed && fits([5 * second, 10 * second, 15 * second, 30 * second], true, true);
+    const part = short || (zoomed && fits([1 / 60, 1 / 30, 1 / 12, 1 / 6, 1 / 4, 1 / 2], true));
     const hours = part || fits(zoomed ? [1, 2, 3, 4, 6, 12] : [2, 3, 4, 6, 12], false) || 24;
     // Every hour has a line, also without a name.
     const step = Math.min(1, hours) * DYNAMIS_HOUR_MS;
@@ -10743,7 +10929,8 @@ class DynamisCardTraces {
       const p = this._ymd(new Date(t));
       // The end of a day is 24:00, and not the 0:00 of the next day.
       const end = !long && t === d.starts[d.count] && this._hour12() !== true;
-      const name = long && t === this._midnight(p) ? day(t) : end ? this._axisTime24() : this._axisTime(t, !!part);
+      const name =
+        long && t === this._midnight(p) ? day(t) : end ? this._axisTime24() : this._axisTime(t, !!part, !!short);
       marks.push({ t, text: n % every ? "" : name });
     }
     return marks;
@@ -10796,14 +10983,20 @@ class DynamisCardTraces {
     const plot = this._el.main.querySelector("#plot");
     if (!plot) return;
     if (this._look()) this._loadTraces();
-    const d = this._trace || this._emptyTrace();
+    const d = this._trace ? this._detailed(this._trace) : this._emptyTrace();
     const prev = this._drawn;
     if (prev && prev.key !== d.key) {
       // Another period starts without zoom and without a chosen moment; other steps keep the zoom.
       if (prev.span.t0 !== d.span.t0 || prev.span.t1 !== d.span.t1) this._zoom = null;
       this._pin = this._at = null;
+    } else if (prev && this._at !== null && (prev.detail || d.detail)) {
+      // The chosen moment stays when the steps around it get longer or shorter.
+      const i = Math.min(d.last, this._stepOf(d.starts, (prev.starts[this._at] + prev.starts[this._at + 1]) / 2));
+      this._at = i < 0 ? null : i;
+      if (this._pin !== null) this._pin = this._at;
     }
     this._drawn = d;
+    this._askDetail(d);
     const cfg = this._config;
     const k = this._k;
     const first = plot.querySelector(".cv");
@@ -10815,7 +11008,9 @@ class DynamisCardTraces {
     const scale = this._timeScale(d, ml, pw);
     const { v0, v1 } = scale;
     // Bars that would be too thin become a line. After zooming in there can be room for them.
-    const pitch = (pw * (d.starts[d.count] - d.starts[0])) / d.count / (v1 - v0);
+    const mid = this._stepOf(d.starts, (v0 + v1) / 2);
+    const length = d.detail ? d.starts[mid + 1] - d.starts[mid] : (d.starts[d.count] - d.starts[0]) / d.count;
+    const pitch = (pw * length) / (v1 - v0);
     const style = this._style(d.energy) === "bars" && pitch >= DYNAMIS_BAR_PX ? "bars" : "line";
     plot.dataset.style = style;
     const time = Date.now();
@@ -10926,7 +11121,9 @@ class DynamisCardTraces {
     if (d.res === "day") return day(p);
     if (d.res === "month") return this._dayText("my", { month: "long", year: "numeric" }, p);
     if (d.res === "week") return this._dayText("range", { month: "short", day: "numeric" }, p, this._addDays(p, 6));
-    const time = `${this._time(from)} – ${this._time(to)}`;
+    const size = d.starts[i + 1] - d.starts[i];
+    const clock = size < DYNAMIS_MINUTE_MS ? (t) => this._seconds(t) : (t) => this._time(t);
+    const time = size <= 1000 ? clock(from) : `${clock(from)} – ${clock(to)}`;
     return d.span.days === 1 ? time : `${day(p)}, ${time}`;
   }
 
@@ -10941,7 +11138,7 @@ class DynamisCardTraces {
       d.span.days <= 14
         ? this._dayText("wd", { weekday: "short" }, p)
         : `${this._dayText("md", { month: "short", day: "numeric" }, p)},`;
-    return `${day} ${this._time(from)}`;
+    return `${day} ${d.starts[i + 1] - d.starts[i] < DYNAMIS_MINUTE_MS ? this._seconds(from) : this._time(from)}`;
   }
 
   /** The series that get a dot at the chosen moment. */
@@ -10996,6 +11193,8 @@ class DynamisCardTraces {
     main.querySelectorAll(".tc").forEach((tile) => {
       const c = this._series[tile.dataset.tile];
       const svg = tile.querySelector("svg.c");
+      // A chart far from the screen only loses its old mark.
+      if (svg && !c) svg.classList.remove("on");
       if (!c || !svg) return;
       // On a narrow card the buttons scroll away, so there the time takes the place of the words about the chart.
       tile.querySelector(".wh").textContent = chosen && i >= 0 ? this._stepShort(i) : "";
@@ -11054,9 +11253,12 @@ class DynamisCardTraces {
 // of Home Assistant: `ha-chart-zoom-slider`. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardZoom {
-  /** The smallest part of the period that can show: six steps. */
+  /** The smallest part of the period that can show: six steps, or some seconds when the history still has every state. */
   _minZoom() {
-    return Math.min(1, 6 / Math.max(1, this._drawn ? this._drawn.count : 1));
+    const d = this._drawn;
+    if (!d) return 1;
+    if (this._hasDetail(d)) return DYNAMIS_DETAIL_LEAST_MS / (d.span.t1 - d.span.t0);
+    return Math.min(1, 6 / Math.max(1, d.count));
   }
 
   /** Sets the window from its start and its width, both as a part of the period. The full width ends the zoom. */
@@ -11571,6 +11773,7 @@ dynamisMix(
   DynamisCardPeriod,
   DynamisCardCalendar,
   DynamisCardHistory,
+  DynamisCardDetail,
   DynamisCardCharts,
   DynamisCardMarks,
   DynamisCardTraces,

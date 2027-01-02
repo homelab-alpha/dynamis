@@ -47,6 +47,7 @@ card/help.js
 card/period.js
 card/calendar.js
 card/history.js
+card/detail.js
 card/charts.js
 card/marks.js
 card/traces.js

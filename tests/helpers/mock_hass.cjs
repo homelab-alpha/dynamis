@@ -225,7 +225,7 @@ async function installMock(
         if (name.includes("cell")) return 3.2 + soc / 700 + (name.includes("cell_2") ? 0.004 : 0) + i * 0.003;
         return 17 - i * 2 + sun * 6 + (night ? 3 : 0);
       };
-      // The history has a state every 30 seconds, with the value of the statistics of that time.
+      // The history has a state every 30 seconds, or every `statesEvery` ms, with the value of the statistics of that time.
       window.historyAsks = [];
       const states30 = (msg) => {
         window.historyAsks.push(msg);
@@ -233,7 +233,7 @@ async function installMock(
         for (const id of msg.entity_ids) {
           const list = [];
           const end = Math.min(Date.parse(msg.end_time), Date.now());
-          for (let t = Date.parse(msg.start_time); t < end; t += 30000) {
+          for (let t = Date.parse(msg.start_time); t < end; t += window.statesEvery || 30000) {
             list.push({ s: String(value(id.slice(prefix.length), t, 0)), lu: t / 1000 });
           }
           if (all[id]) out[id] = list;

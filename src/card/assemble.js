@@ -28,6 +28,7 @@ dynamisMix(
   DynamisCardPeriod,
   DynamisCardCalendar,
   DynamisCardHistory,
+  DynamisCardDetail,
   DynamisCardCharts,
   DynamisCardMarks,
   DynamisCardTraces,

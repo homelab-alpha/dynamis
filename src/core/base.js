@@ -109,7 +109,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.28";
+const DYNAMIS_VERSION = "0.13.0.29";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -250,6 +250,18 @@ const DYNAMIS_HOUR_MS = 3600000;
 const DYNAMIS_DAY_MS = 86400000;
 /** The steps of the traces that show power. Longer steps show energy. */
 const DYNAMIS_STEPS_MS = { "1min": 60000, "5min": 300000, "15min": 900000, hour: DYNAMIS_HOUR_MS };
+/**
+ * After zooming in, the traces have shorter steps: in a part of at most this long, steps of that length, both in
+ * milliseconds. Below the last number the zoom stops. The battery is read every five seconds.
+ */
+const DYNAMIS_DETAIL = [
+  [300000, 1000],
+  [1800000, 5000],
+];
+const DYNAMIS_DETAIL_LEAST_MS = 30000;
+/** The newest states come this often, and a question waits this long until the zoom is at rest. */
+const DYNAMIS_DETAIL_MS = 5000;
+const DYNAMIS_DETAIL_WAIT_MS = 150;
 /** The least room in pixels for one bar. With less, the charts show lines. */
 const DYNAMIS_BAR_PX = 2.8;
 /** A drag over the charts that is shorter than this many pixels is a click, as in Home Assistant. */

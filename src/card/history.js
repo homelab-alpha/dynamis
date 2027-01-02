@@ -233,47 +233,59 @@ class DynamisCardHistory {
       before.length === names.length
         ? Math.max(starts[0], (Math.floor(Math.min(...before) / DYNAMIS_MINUTE_MS) - 1) * DYNAMIS_MINUTE_MS)
         : starts[0];
+    return this._states(names, from, end, DYNAMIS_MINUTE_MS).then((result) => {
+      const rows = { until: end };
+      for (const name of names) {
+        const id = this._id(name);
+        const old = from > starts[0] ? known.rows[name].filter((r) => r.start < from) : [];
+        rows[id] = old.concat(result[id]);
+      }
+      return rows;
+    });
+  }
+
+  /** The average of every step of `size` milliseconds from the states of some sensors, by entity ID. */
+  _states(names, from, end, size) {
     if (!this._hass || typeof this._hass.callWS !== "function") return Promise.reject(new Error("No history"));
+    const ids = names.map((n) => this._id(n));
     return this._hass
       .callWS({
         type: "history/history_during_period",
         start_time: new Date(from).toISOString(),
         end_time: new Date(end).toISOString(),
-        entity_ids: names.map((n) => this._id(n)),
+        entity_ids: ids,
         minimal_response: true,
         no_attributes: true,
         significant_changes_only: false,
       })
-      .then((result) => {
-        const rows = { until: end };
-        for (const name of names) {
-          const id = this._id(name);
-          const old = from > starts[0] ? known.rows[name].filter((r) => r.start < from) : [];
-          rows[id] = old.concat(dynamisMinutes((result && result[id]) || [], from, end));
-        }
-        return rows;
-      });
+      .then((result) =>
+        Object.fromEntries(ids.map((id) => [id, dynamisAverages((result && result[id]) || [], from, end, size)])),
+      );
   }
 
-  /** Puts the statistics in one list per series, with one place for every step: the average, or the sum of energy. */
-  _traceData(span, res, packs, rows) {
-    const starts = this._starts(span, res);
+  /**
+   * Puts the statistics in one list per series, with one place for every step: the average, or the sum of energy.
+   * `detail` has the short steps for the part that shows, see `_askDetail`.
+   */
+  _traceData(span, res, packs, rows, detail) {
+    const own = this._starts(span, res);
+    const starts = detail ? this._detailStarts(own, detail) : own;
     const count = starts.length - 1;
     const energy = !DYNAMIS_STEPS_MS[res];
     const s = {};
     /** One list from a sensor. `pick` takes the value of a row, and `join` puts the rows of a step together. */
-    const list = (sensor, pick, join) => {
-      const out = new Array(count).fill(null);
-      const n = new Array(count).fill(0);
+    const list = (sensor, pick, join, shared) => {
+      const out = new Array(own.length - 1).fill(null);
+      const n = new Array(own.length - 1).fill(0);
       for (const row of rows[sensor] || []) {
         const t = dynamisMs(row.start);
         const v = pick(row);
-        if (t < starts[0] || t >= starts[count] || !Number.isFinite(v)) continue;
-        const i = this._stepOf(starts, t);
+        if (t < own[0] || t >= own[own.length - 1] || !Number.isFinite(v)) continue;
+        const i = this._stepOf(own, t);
         n[i] += 1;
         out[i] = out[i] === null ? v : join(out[i], v, n[i]);
       }
-      return out;
+      return detail ? this._spread(out, own, starts, detail, sensor, shared) : out;
     };
     const mean = (sensor) =>
       list(
@@ -308,6 +320,7 @@ class DynamisCardHistory {
         sensor,
         (r) => Math.max(0, r.change) * factor,
         (a, v) => a + v,
+        true,
       );
       // `solar` is the power, so the energy has a name of its own.
       s[name === "solar" ? "solar_kwh" : name] = change;

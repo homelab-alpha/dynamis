@@ -96,6 +96,11 @@ class DynamisCardFormat {
     return this._date("time", date, { hour: "2-digit", minute: "2-digit" });
   }
 
+  /** The time with its seconds. */
+  _seconds(date) {
+    return this._date("seconds", date, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
   /** The time of a moment; with the weekday when it is not today. */
   _moment(date) {
     const day = (d) => this._date("key", d, { year: "numeric", month: "2-digit", day: "2-digit" });

@@ -2483,6 +2483,130 @@ async function testSameValues() {
   });
 }
 
+/** After zooming in far, the part that shows has the states of the history, down to steps of a second. */
+async function testSeconds() {
+  const time = { now: "2026-12-27T14:20:02+01:00", statistics: STATISTICS };
+  const at = (h, m = 0, s = 0) => (h * 3600 + m * 60 + s) / 86400;
+  const zoom = async (page, from, seconds) => {
+    await page.evaluate(([a, w]) => window.card._applyZoom(a, w), [from, seconds / 86400]);
+    await page.waitForTimeout(300);
+  };
+  const state = (page) =>
+    page.evaluate(() => {
+      const card = window.card;
+      const d = card._drawn;
+      const g = card._geo;
+      const [a, b] = card._inView(g);
+      const svg = card.shadowRoot.querySelector("svg.c");
+      return {
+        step: d.detail || 0,
+        shows: Math.round((g.v1 - g.v0) / 1000),
+        steps: b - a + 1,
+        empty: d.s.power.slice(a, b + 1).filter((v) => v === null).length,
+        power: d.s.power[a],
+        names: [...svg.querySelectorAll('.ax:not([text-anchor="end"])')].map((e) => e.textContent).join(),
+        moment: card.shadowRoot.querySelector("#moment").textContent,
+        asks: window.historyAsks.filter((q) => q.entity_ids.length > 1).length,
+      };
+    });
+  for (const res of ["1min", "15min"]) {
+    await withCard(`seconds from ${res}`, { ...TRACES, resolution_today: res }, time, 1100, async (page) => {
+      await page.evaluate(() => (window.statesEvery = 5000));
+      await zoom(page, at(10), 5400);
+      const far = await state(page);
+      check(`${res}: an hour and a half keeps its steps`, far.step === 0, JSON.stringify(far));
+      await zoom(page, at(10), 1500);
+      const near = await state(page);
+      check(
+        `${res}: 25 minutes have steps of 5 seconds`,
+        near.step === 5000 && near.steps === 300,
+        JSON.stringify(near),
+      );
+      await zoom(page, at(10), 1);
+      const all = await state(page);
+      const ok = all.step === 1000 && all.shows === 30 && all.steps === 30 && !all.empty;
+      check(`${res}: it zooms in to 30 seconds, second by second`, ok, JSON.stringify(all));
+      check(
+        "the time axis and the moment have seconds",
+        all.names.startsWith("10:00:00,10:00:05,10:00:10") && all.moment === "10:00:29",
+        JSON.stringify(all),
+      );
+      check("the value is the state of that second", Math.abs(all.power - 546) < 3, String(all.power));
+      const asks = all.asks;
+      await zoom(page, at(10, 0, 10), 30);
+      check("a small move asks for nothing", (await state(page)).asks === asks, String((await state(page)).asks));
+      await zoom(page, at(10, 5), 30);
+      const moved = await state(page);
+      check("a large move reads the next part", moved.asks === asks + 1 && !moved.empty, JSON.stringify(moved));
+      // A chart further down has its states when it comes into view.
+      await openPart(page, "pack-1");
+      await page.waitForTimeout(300);
+      const pack = await page.evaluate(() => {
+        const detail = window.card._detail;
+        return (detail.rows.battery_pack_1_current || []).filter((v) => v !== null).length;
+      });
+      check("another chart gets its states too", pack === 90, String(pack));
+      await page.evaluate(() => window.card._choose(window.card._drawn.last - 5, true));
+      const chosen = () => page.evaluate(() => window.card._drawn.starts[window.card._at]);
+      const before = await chosen();
+      await page.evaluate(() => window.card._applyZoom(0, 1));
+      await page.waitForTimeout(200);
+      await page.evaluate(() => window.card._update());
+      await page.waitForTimeout(100);
+      const end = await state(page);
+      const off = Math.abs((await chosen()) - before);
+      check("without the zoom the steps are as before", end.step === 0, JSON.stringify(end));
+      check("the chosen moment stays", off <= (res === "1min" ? 60000 : 900000), String(off));
+    });
+  }
+  await withCard("the newest seconds", { ...TRACES, resolution_today: "1min" }, time, 1100, async (page) => {
+    await page.evaluate(() => (window.statesEvery = 5000));
+    await zoom(page, at(14, 19), 120);
+    const last = () =>
+      page.evaluate(() => {
+        const d = window.card._drawn;
+        return new Date(d.starts[d.last]).toISOString().slice(14, 19);
+      });
+    check("the line goes on to this moment", (await last()) === "20:01", await last());
+    await page.clock.setFixedTime(new Date("2026-12-27T14:20:09+01:00"));
+    await setStates(page, { battery_power: -505 });
+    await page.waitForTimeout(300);
+    const ask = await page.evaluate(() => {
+      const q = window.historyAsks[window.historyAsks.length - 1];
+      return Math.round((Date.parse(q.end_time) - Date.parse(q.start_time)) / 1000);
+    });
+    check("new states follow within seconds", (await last()) === "20:08", await last());
+    check("only the last seconds are read again", ask < 10, String(ask));
+  });
+  await withCard("no history", { ...TRACES, resolution_today: "15min" }, time, 1100, async (page) => {
+    await page.evaluate(() => {
+      const call = window.hassNow.callWS;
+      window.hassNow.callWS = (msg) => (msg.type.startsWith("history") ? Promise.reject(new Error("no")) : call(msg));
+    });
+    await zoom(page, at(10), 30);
+    const got = await page.evaluate(() => {
+      const note = window.card.shadowRoot.querySelector("#tnote").lastElementChild.textContent;
+      return `${window.card._failed} ${note} ${window.card.shadowRoot.querySelectorAll("svg.c .li").length > 0}`;
+    });
+    check("without the history the charts keep their own steps", got === "false  true", got);
+  });
+  await withCard("an old day", TRACES, time, 1100, async (page) => {
+    await page.evaluate(() => {
+      window.card._ui.date = "2026-12-01";
+      window.card._update();
+    });
+    await page.waitForTimeout(300);
+    const got = await page.evaluate(() => `${window.card._drawn.res} ${window.card._hasDetail(window.card._drawn)}`);
+    check("an old day has no seconds", got === "hour false", got);
+  });
+  const am = { ...TRACES, time_format: "12", axis_am_pm: false };
+  await withCard("seconds without AM and PM", am, time, 1100, async (page) => {
+    await zoom(page, at(13), 30);
+    const got = (await state(page)).names;
+    check("the seconds follow the clock of the user", /^0?1:00:00,0?1:00:05/.test(got) && !got.includes("M"), got);
+  });
+}
+
 async function testCharts() {
   const time = { now: "2026-12-27T14:20:00+01:00", statistics: STATISTICS };
   const count = (page, sel) => page.evaluate((x) => window.card.shadowRoot.querySelectorAll(x).length, sel);
@@ -4601,6 +4725,7 @@ async function testEditor() {
     testAverage,
     testTraces,
     testSameValues,
+    testSeconds,
     testCharts,
     testTouch,
     testPatch,

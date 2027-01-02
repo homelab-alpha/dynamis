@@ -610,6 +610,13 @@ Assistant:
   visible. Drag the bar or its ends, or select the button next to it to reset
   the zoom.
 
+In a day or a week you can zoom in to 30 seconds. The part that shows then gets
+shorter steps, from the states that Home Assistant keeps: 5 seconds in half an
+hour, and 1 second in five minutes. Only that part is read, so it stays fast.
+The integration reads the power, the current, and the total charge every 5
+seconds, and the other values every minute. A line can therefore stay flat for
+some seconds.
+
 **Data.** The card reads what Home Assistant keeps, so it needs no other sensors
 and no other settings. The buttons at the top choose the step:
 

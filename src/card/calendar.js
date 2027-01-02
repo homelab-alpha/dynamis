@@ -16,7 +16,7 @@ class DynamisCardCalendar {
     this._statistics(ids, "day", Date.UTC(2020, 0, 1), Date.now(), ["change", "mean"])
       .then((result) => {
         if (mine !== this._days) return;
-        const day = (r) => this._key(this._ymd(new Date(dynamisMs(r.start))));
+        const day = (r) => this._key(this._ymd(new Date(r.start)));
         mine.set = new Map();
         for (const r of result[ids[1]] || []) mine.set.set(day(r), null);
         for (const r of result[ids[0]] || []) {
@@ -28,7 +28,9 @@ class DynamisCardCalendar {
       .catch(() => {});
   }
 
-  /** Whether a day, month, or year has data; `start` is the first part of the date. Without an answer yet: until today. */
+  /**
+   * Whether a day, month, or year has data; `start` is the first part of the date. Without an answer yet: until today.
+   */
   _hasData(start) {
     const today = this._key(this._ymd(new Date()));
     if (today.startsWith(start)) return true;
@@ -126,13 +128,12 @@ class DynamisCardCalendar {
       const year = this._quarterYear(q);
       if (!year) return "";
       return (
-        `<button type="button" class="qb" data-period="q${q}" data-c="rq${q}" aria-pressed="${this._period() === `q${q}`}" ` +
-        `aria-label="${this._th(`quarter_${q}`)} ${year}">Q${q} <small>${year}</small></button>`
+        `<button type="button" class="qb" data-period="q${q}" data-c="rq${q}" ` +
+        `aria-pressed="${this._period() === `q${q}`}" aria-label="${this._th(`quarter_${q}`)} ${year}">Q${q} <small>` +
+        `${year}</small></button>`
       );
     };
-    return (
-      `<div class="qs" role="group" aria-label="${this._th("quarter")}">` + `${[1, 2, 3, 4].map(chip).join("")}</div>`
-    );
+    return `<div class="qs" role="group" aria-label="${this._th("quarter")}">${[1, 2, 3, 4].map(chip).join("")}</div>`;
   }
 
   _calendarHtml() {
@@ -148,7 +149,9 @@ class DynamisCardCalendar {
       title = this._dayText("my", { month: "long", year: "numeric" }, { y, m, d: 1 });
       const monday = { y: 2024, m: 0, d: 1 };
       for (let i = 0; i < 7; i += 1) {
-        lead += `<span class="wd">${dynamisEsc(this._dayText("wd", { weekday: "short" }, this._addDays(monday, i)))}</span>`;
+        lead +=
+          `<span class="wd">` +
+          `${dynamisEsc(this._dayText("wd", { weekday: "short" }, this._addDays(monday, i)))}</span>`;
       }
       lead += `<span></span>`.repeat((new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7);
       const count = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
@@ -206,7 +209,10 @@ class DynamisCardCalendar {
     };
     const turn = (dir, icon) => {
       const name = this._th(`${dir < 0 ? "prev" : "next"}_${{ days: "month", months: "year", years: "years" }[level]}`);
-      return `<button type="button" data-turn="${dir}" data-c="t${dir}" aria-label="${name}"${ends[dir] ? " disabled" : ""}>${dynamisIcon(icon)}</button>`;
+      return (
+        `<button type="button" data-turn="${dir}" data-c="t${dir}" ` +
+        `aria-label="${name}"${ends[dir] ? " disabled" : ""}>${dynamisIcon(icon)}</button>`
+      );
     };
     const up = { days: "cal_months", months: "cal_years" }[level];
     const head = up
@@ -218,7 +224,8 @@ class DynamisCardCalendar {
       `<div class="pop" style="--c:var(--${tone})" role="dialog" aria-label="${this._th("choose_date")}">` +
       `${this._quartersHtml()}<div class="ph">${turn(-1, "left")}${head}${turn(1, "right")}</div>` +
       `<div class="pg ${level}">${lead}${grid}</div>` +
-      `<div class="pf" role="status">${this._th(start ? "cal_end" : level === "days" ? "cal_start" : "cal_unit", { w: what })}</div></div>`
+      `<div class="pf" role="status">` +
+      `${this._th(start ? "cal_end" : level === "days" ? "cal_start" : "cal_unit", { w: what })}</div></div>`
     );
   }
 }

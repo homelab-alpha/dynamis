@@ -1,5 +1,5 @@
-// The Dutch holidays on the wall display, see the options `holidays` and `holiday_days`: which one it is now. The pictures
-// are in card/decorations.js. Mixed into DynamisCard (see card/assemble.js).
+// The Dutch holidays on the wall display, see the options `holidays` and `holiday_days`: which one it is now. The
+// pictures are in card/decorations.js. Mixed into DynamisCard (see card/assemble.js).
 
 /** Easter Sunday of a year, in days since 1970, for each year of the present calendar. */
 function dynamisEaster(year) {
@@ -12,8 +12,8 @@ function dynamisEaster(year) {
 
 /**
  * The holidays of a moment that has started: pairs of a name and a picture. `light` is whether the sun is up. The flag
- * follows the rules of the Dutch government: from sunrise to sunset, and on May 4 at half-mast from 18:00 to sunset. When
- * two days fall together, the first one shows.
+ * follows the rules of the Dutch government: from sunrise to sunset, and on May 4 at half-mast from 18:00 to sunset.
+ * When two days fall together, the first one shows.
  */
 function dynamisHolidays({ year, month, day, hour }, light) {
   const today = Date.UTC(year, month - 1, day) / DYNAMIS_DAY_MS;
@@ -66,7 +66,10 @@ function dynamisNextHolidays(now) {
   return next;
 }
 
-/** The holidays that show with `holiday_days: auto`: all of them in the Netherlands, and elsewhere those of most countries. */
+/**
+ * The holidays that show with `holiday_days: auto`: all of them in the Netherlands, and elsewhere those of most
+ * countries.
+ */
 function dynamisOwnHolidays(hass) {
   const { country } = (hass && hass.config) || {};
   // Home Assistant does not know the country of an old installation.

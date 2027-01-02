@@ -18,15 +18,15 @@ class DynamisCardModel {
   }
 
   /**
-   * The way of the power between the grid, the home, and the battery. Everything goes through the home, because the battery is
-   * connected to the power of the home: the sun and the grid feed the home first, and then the battery. Only what the home
-   * and the battery do not take goes to the grid.
+   * The way of the power between the grid, the home, and the battery. Everything goes through the home, because the
+   * battery is connected to the power of the home: the sun and the grid feed the home first, and then the battery. Only
+   * what the home and the battery do not take goes to the grid.
    * - `meter` is the power of the smart meter, or null without one. It is positive while power comes from the grid, and
    *   negative while it goes back.
-   * - `home` is the power from the grid to the home, or back to it (negative). Without a meter, only the power that goes on to
-   *   the battery is known.
-   * - `line` is the power from the battery to the home, or from the home to the battery (negative). `sun` is whether most of
-   *   that comes from the sun.
+   * - `home` is the power from the grid to the home, or back to it (negative). Without a meter, only the power that
+   *   goes on to the battery is known.
+   * - `line` is the power from the battery to the home, or from the home to the battery (negative). `sun` is whether
+   *   most of that comes from the sun.
    * - `use` is what the home uses, or null when it is not known.
    */
   _net(m) {
@@ -77,8 +77,8 @@ class DynamisCardModel {
     m.acIn = v("ac_input");
     m.acOut = v("ac_output");
     m.bypass = v("bypass_power");
-    // The AC output also has the power of a device on the bypass (measured with a battery), so the home gets the rest. With
-    // a microinverter the bypass is no output.
+    // The AC output also has the power of a device on the bypass (measured with a battery), so the home gets the rest.
+    // With a microinverter the bypass is no output.
     const { micro, w } = this._bypass(m);
     m.device = m.acOut === null ? null : micro ? 0 : Math.min(w || 0, Math.max(0, m.acOut));
     m.home = m.acOut === null ? null : m.acOut - m.device;

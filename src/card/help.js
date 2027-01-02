@@ -5,7 +5,7 @@ class DynamisCardHelp {
   _helpHtml() {
     const body = DYNAMIS_HELP.map((column) => column.map(([title, rows]) => this._helpTable(title, rows)).join(""));
     body[1] += this._helpConfirmed() + this._helpCodes();
-    return `<div class="help" id="help"><p class="an">${this._th("x_note")}</p>` + `${this._columns(body)}</div>`;
+    return `<div class="help" id="help"><p class="an">${this._th("x_note")}</p>${this._columns(body)}</div>`;
   }
 
   /** The keys that are correct, although the documentation has a second key or does not have them. */

@@ -26,7 +26,10 @@ class DynamisCardTables {
 
   _table(name, head, rows) {
     const th = head.map((h) => (h ? `<th scope="col">${h}</th>` : `<td></td>`)).join("");
-    return `<div class="tw"><table aria-label="${this._th(name)}"><thead><tr>${th}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    return (
+      `<div class="tw"><table aria-label="${this._th(name)}"><thead><tr>${th}</tr></thead><tbody>` +
+      `${rows}</tbody></table></div>`
+    );
   }
 
   _packTable(m) {

@@ -4,7 +4,7 @@
  * Mocked Home Assistant for browser tests.
  *
  * `installMock(page, options)` mounts the card with the sensors of a charging battery with two packs and exposes it
- * as `window.card`. The names and the texts of the states are the same as in `config/`.
+ * as `window.card`. The names and the texts of the states are the same as in the integration.
  */
 
 const CARD_FILE = require("node:path").join(__dirname, "../../custom_components/dynamis/frontend/dynamis_card.js");
@@ -150,8 +150,9 @@ async function loadCard(page, dark = true) {
 
 /**
  * Mounts the card with a mocked `hass`. `states` holds the values by name without the prefix (`battery()` by
- * default); `null` leaves a sensor out. `home` changes the place and the time zone of Home Assistant. `history` holds the power of the battery before
- * that, `weather` holds weather entities by their id, and `statistics` is the first day of the long-term statistics. `setStates(page, changes)` changes them later, as Home Assistant does.
+ * default); `null` leaves a sensor out. `home` changes the place and the time zone of Home Assistant. `history` holds
+ * the power of the battery before that, `weather` holds weather entities by their id, and `statistics` is the first day
+ * of the long-term statistics. `setStates(page, changes)` changes them later, as Home Assistant does.
  */
 async function installMock(
   page,
@@ -230,7 +231,8 @@ async function installMock(
         if (name.includes("cell")) return 3.2 + soc / 700 + (name.includes("cell_2") ? 0.004 : 0) + i * 0.003;
         return 17 - i * 2 + sun * 6 + (night ? 3 : 0);
       };
-      // The history has a state every 30 seconds, or every `statesEvery` ms, with the value of the statistics of that time.
+      // The history has a state every 30 seconds, or every `statesEvery` ms, with the value of the statistics of that
+      // time.
       window.historyAsks = [];
       const states30 = (msg) => {
         window.historyAsks.push(msg);

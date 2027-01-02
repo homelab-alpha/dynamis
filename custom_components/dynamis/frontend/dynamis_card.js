@@ -7,8 +7,8 @@
  * Dynamis
  *
  * Home Assistant custom card (Lovelace) for an Indevolt home battery. It reads the sensors of the integration
- * in this repository and shows them in views: the Dashboard with the present values, and the traces with the past. Tables
- * with every sensor, the API keys, and help are extra views, which are off by default.
+ * in this repository and shows them in views: the Dashboard with the present values, and the traces with the past.
+ * Tables with every sensor, the API keys, and help are extra views, which are off by default.
  *
  * Rendering: HTML and hand-written SVG inside a Shadow DOM. No runtime dependencies, no web fonts.
  * `.github/scripts/build.py` joins the files of `src/` into `custom_components/dynamis/frontend/dynamis_card.js`.
@@ -19,12 +19,13 @@
  *     entity_prefix            First part of the entity ids, `sensor.indevolt_api_` by default.
  *     packs                    auto (default: the packs that report values) | 0 to 5: battery packs next to the main
  *                              battery.
- *     panel_direction          south (default; north below the equator) | southeast_southwest | east_west | custom: the side
- *                              to which the solar panels look, for the clouds and the best angle.
- *     panel_azimuth            The direction in degrees with `custom`: 0 is north, 90 east, 180 south (default), 270 west.
- *     solar_first              Where the power of the solar inputs of the battery goes first: home (default: what the home
- *                              does not use goes to the battery) | battery (to the home only through a full battery). It is
- *                              what the battery does; the card only shows it.
+ *     panel_direction          south (default; north below the equator) | southeast_southwest | east_west | custom: the
+ *                              side to which the solar panels look, for the clouds and the best angle.
+ *     panel_azimuth            The direction in degrees with `custom`: 0 is north, 90 east, 180 south (default), 270
+ *                              west.
+ *     solar_first              Where the power of the solar inputs of the battery goes first: home (default: what the
+ *                              home does not use goes to the battery) | battery (to the home only through a full
+ *                              battery). It is what the battery does; the card only shows it.
  *   Header
  *     show_header, title       The logo and the title (default `Dynamis`).
  *   View
@@ -34,12 +35,12 @@
  *     show_api                 The view with the API keys, to look something up (false by default).
  *     show_help                The view that explains the words of the card (false by default).
  *   Elements
- *     show_summary             The charge and the street of today, at the top of the Dashboard. When it is off, the header
- *                              has the charge and the state.
+ *     show_summary             The charge and the street of today, at the top of the Dashboard. When it is off, the
+ *                              header has the charge and the state.
  *     show_sun, show_moon      The sun by day and the moon at night, next to the charge (true by default).
  *     show_yesterday           The street of yesterday behind that of today (true by default).
- *     show_stats               The three tiles at the bottom of the Dashboard: the solar inputs, the energy of today, and
- *                              the efficiency and life.
+ *     show_stats               The three tiles at the bottom of the Dashboard: the solar inputs, the energy of today,
+ *                              and the efficiency and life.
  *     show_energy_chart        The bars above the energy of today (true by default).
  *     show_panel_angle         The best angle of the solar panels in each season (false by default).
  *   Weather
@@ -53,8 +54,8 @@
  *     period                   day (default) | week | month | year: the period in which the traces start.
  *     resolution_today         1min (default) | 5min | 15min: the steps in which today starts.
  *     resolution_other_days    1min | 5min (default) | 15min: the steps in which another day starts.
- *     chart_style              auto (default: bars for steps of a day or longer, lines for shorter steps) | bars | line.
- *                              Bars that are too thin become a line.
+ *     chart_style              auto (default: bars for steps of a day or longer, lines for shorter steps) | bars |
+ *                              line. Bars that are too thin become a line.
  *     calendar_value           discharged (default) | charged | solar: the energy of each day in the calendar.
  *     show_mppt                Every solar input (MPPT) that gave power, on top of each other (true by default).
  *   Chart elements
@@ -92,23 +93,24 @@
  *                              720 px card width and regular above.
  *     display_mode_touch       Display mode on tablet and smartphone (touch screens), same values as above.
  *   Wall display
- *     kiosk                    The wall display in place of the views (false by default). It needs a screen of which the
- *                              shortest side is 600 px or more; a smaller screen shows the views. It is dark, unless
- *                              color_scheme is light.
+ *     kiosk                    The wall display in place of the views (false by default). It needs a screen of which
+ *                              the shortest side is 600 px or more; a smaller screen shows the views. It is dark,
+ *                              unless color_scheme is light.
  *     show_clock, show_date    The time and the date on it (true by default).
- *     real_size                Everything in proportion: the home is the largest part, and the battery has its real size next
- *                              to it (false by default: a large battery with its values).
+ *     real_size                Everything in proportion: the home is the largest part, and the battery has its real
+ *                              size next to it (false by default: a large battery with its values).
  *     weather_effects          The weather in the picture with a large battery: animated | still | off (default).
  *     weather_effects_real_size  The same with real_size: animated (default) | still | off.
- *     home_type                The home: modern (default) | detached | semi_detached | terraced | canal_house | bungalow |
- *                              villa | farmhouse | tiny_house | houseboat | apartment | apartment_luxury | penthouse.
+ *     home_type                The home: modern (default) | detached | semi_detached | terraced | canal_house |
+ *                              bungalow | villa | farmhouse | tiny_house | houseboat | apartment | apartment_luxury |
+ *                              penthouse.
  *     grid_type                The grid: lattice (default) | wintrack | pole | station.
- *     grid_type_real_size      The grid with real_size: station (default) | station_lattice | station_wintrack | lattice |
- *                              wintrack | pole.
- *     roof_entities            A list of sensors with the power of solar panels that are not connected to the battery, in
- *                              W, kW, or MW: one for each inverter (none by default). They show on the roof. A sensor can
- *                              have a name, and a sensor of its voltage: `{ entity, name, voltage }`. The names in
- *                              DYNAMIS_INVERTERS, such as `south`, show in the language of the card.
+ *     grid_type_real_size      The grid with real_size: station (default) | station_lattice | station_wintrack |
+ *                              lattice | wintrack | pole.
+ *     roof_entities            A list of sensors with the power of solar panels that are not connected to the battery,
+ *                              in W, kW, or MW: one for each inverter (none by default). They show on the roof. A
+ *                              sensor can have a name, and a sensor of its voltage: `{ entity, name, voltage }`. The
+ *                              names in DYNAMIS_INVERTERS, such as `south`, show in the language of the card.
  *     show_garden, show_car    A garden, and an electric vehicle that fits the home (false by default). They are only a
  *                              picture, and the vehicle has simulated times.
  *     home_routine             Each room of the home has its own light in the evening, like the neighbors (false by
@@ -116,14 +118,14 @@
  *     light_at_night           Light in the home when it is dark, in place of when power goes to it (false by default).
  *     show_neighbors           A simulation of the lights of the neighbors (false by default).
  *     holidays                 Decorations on holidays: animated (default) | still | off.
- *     holiday_days             auto (default: all Dutch holidays in the Netherlands, and elsewhere Easter, Christmas, and
- *                              New Year), or a list of the names in DYNAMIS_HOLIDAYS.
+ *     holiday_days             auto (default: all Dutch holidays in the Netherlands, and elsewhere Easter, Christmas,
+ *                              and New Year), or a list of the names in DYNAMIS_HOLIDAYS.
  *     pixel_shift              Moves its content slightly every five minutes, against burn-in.
  *
  * An option of a version before v0.13.0, such as `mode`, gives an error that names it (DYNAMIS_GONE).
  */
 
-const DYNAMIS_VERSION = "0.13.0.56";
+const DYNAMIS_VERSION = "0.13.0.57";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -148,8 +150,9 @@ const DYNAMIS_RESOLUTIONS = ["1min", "5min", "15min"];
 /** `auto` has bars for steps of a day or longer, and lines for shorter steps. */
 const DYNAMIS_CHART_STYLES = ["auto", "bars", "line"];
 /**
- * The charts of the traces by their part, in the order of the page. The charts of `pack` are there for the main battery and
- * for each pack, and `compare` has all packs in one chart. A chart of one pack has its number behind its name: `pack_soc-1`.
+ * The charts of the traces by their part, in the order of the page. The charts of `pack` are there for the main battery
+ * and for each pack, and `compare` has all packs in one chart. A chart of one pack has its number behind its name:
+ * `pack_soc-1`.
  */
 const DYNAMIS_TRACE_PARTS = {
   battery: [
@@ -182,7 +185,9 @@ const DYNAMIS_TRACE_PARTS = {
   heat: ["temperature_inverter", "temperature_packs", "temperature_mppt"],
 };
 const DYNAMIS_TRACES = Object.values(DYNAMIS_TRACE_PARTS).flat();
-/** The charts that show with `traces: auto`. The battery has a sensor for the reactive power, but gives it no values. */
+/**
+ * The charts that show with `traces: auto`. The battery has a sensor for the reactive power, but gives it no values.
+ */
 const DYNAMIS_TRACES_AUTO = DYNAMIS_TRACES.filter((kind) => kind !== "reactive_power");
 /** The names of the charts that are not `c_` with the name of the chart. */
 const DYNAMIS_TRACE_TITLES = {
@@ -258,8 +263,8 @@ const DYNAMIS_HOLIDAYS = [
 ];
 const DYNAMIS_HOLIDAYS_ABROAD = ["new_year", "easter", "christmas"];
 /**
- * The names that an inverter of `roof_entities` can have in the language of the card, in the order of the visual editor. Any
- * other name is the one of the user, and shows as it is.
+ * The names that an inverter of `roof_entities` can have in the language of the card, in the order of the visual
+ * editor. Any other name is the one of the user, and shows as it is.
  */
 const DYNAMIS_INVERTERS = {
   direction: ["north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west"],
@@ -773,7 +778,9 @@ const DYNAMIS_TOK_WALL = {
   },
 };
 
-/** The colors around the home on the wall display: roofs, water, the garden, the car, the neighbors, and the holidays. */
+/**
+ * The colors around the home on the wall display: roofs, water, the garden, the car, the neighbors, and the holidays.
+ */
 const DYNAMIS_TOK_OUTSIDE = {
   light: {
     "o-roof": "#cdd1da",
@@ -906,12 +913,13 @@ function dynamisTokens(scheme, auto) {
 // --- src/core/api_reference.js ---
 
 // The numbers in the documentation of Indevolt, for the tab API. The card itself uses only the keys
-// in core/shared.js. All numbers were compared with the documentation by script on December 31, 2026: https://docs.indevolt.com, "Open data".
+// in core/shared.js. All numbers were compared with the documentation by script on December 31, 2026:
+// https://docs.indevolt.com, "Open data".
 
 /**
  * A row of `packs` (main unit and pack 1 to 5) and `inputs` (MPPT 1 to 4): the translation, the numbers, the name at
- * Indevolt with the type for Modbus, and the unit. A row of `lists`: the translation, the numbers as text, the name, the
- * unit, and for Modbus the access: `R` to read, `RW` to read and write. `write` only changes the battery.
+ * Indevolt with the type for Modbus, and the unit. A row of `lists`: the translation, the numbers as text, the name,
+ * the unit, and for Modbus the access: `R` to read, `RW` to read and write. `write` only changes the battery.
  */
 const DYNAMIS_API = {
   // The HTTP API. MQTT has the same numbers.
@@ -1276,8 +1284,8 @@ const DYNAMIS_API_CONFIRMED = [
 ];
 
 /**
- * Keys with other codes than the documentation has, for a note in the view Help: the translation, the keys, the codes in
- * the documentation, and the codes of the battery with their state. The sensors use the codes of the battery.
+ * Keys with other codes than the documentation has, for a note in the view Help: the translation, the keys, the codes
+ * in the documentation, and the codes of the battery with their state. The sensors use the codes of the battery.
  */
 const DYNAMIS_API_CODES = [
   ["x_n_pack_5_state", 9278, "0, 1, 2", { 1000: "Standby", 1001: "Charging", 1002: "Discharging", 1003: "Protection" }],
@@ -1536,13 +1544,12 @@ function dynamisRadioKey(e) {
     ArrowRight: rtl ? -1 : 1,
     ArrowLeft: rtl ? 1 : -1,
   }[e.key];
-  const all = [...group.querySelectorAll('[role="radio"]')];
-  const on = all.filter((b) => !b.disabled && b.getAttribute("aria-disabled") !== "true");
-  if (!on.length || (!step && e.key !== "Home" && e.key !== "End")) return false;
+  const on = [...group.querySelectorAll('[role="radio"]')].filter((b) => !b.disabled);
+  if (!step && e.key !== "Home" && e.key !== "End") return false;
   let next;
   if (e.key === "Home") next = on[0];
   else if (e.key === "End") next = on[on.length - 1];
-  else next = on[(on.indexOf(btn) + step + on.length) % on.length] || on[0];
+  else next = on[(on.indexOf(btn) + step + on.length) % on.length];
   e.preventDefault();
   if (next !== btn) {
     const v = next.dataset.v;
@@ -1550,8 +1557,7 @@ function dynamisRadioKey(e) {
     const root = btn.getRootNode();
     next.click();
     // A click can build the group again; focus the radio with the same value.
-    const now = group.isConnected ? next : null;
-    const target = now && now.isConnected ? now : root.querySelector(`[role="radio"][data-v="${CSS.escape(v)}"]`);
+    const target = next.isConnected ? next : root.querySelector(`[role="radio"][data-v="${CSS.escape(v)}"]`);
     if (target) target.focus();
   }
   return true;
@@ -1604,14 +1610,9 @@ function dynamisClamp(v, lo, hi) {
   return Math.min(hi, Math.max(lo, v));
 }
 
-/** A time of the statistics of Home Assistant in milliseconds; older versions send text. */
-function dynamisMs(t) {
-  return typeof t === "number" ? t : Date.parse(t);
-}
-
 /**
- * The average of every step of `size` milliseconds from `from` to `end`, weighted by time, from states of the history (`s`
- * the state and `lu` its time in seconds): `{ start, mean }`. A step without a known state is left out.
+ * The average of every step of `size` milliseconds from `from` to `end`, weighted by time, from states of the history
+ * (`s` the state and `lu` its time in seconds): `{ start, mean }`. A step without a known state is left out.
  */
 function dynamisAverages(states, from, end, size) {
   const count = Math.ceil((end - from) / size);
@@ -1709,12 +1710,14 @@ function dynamisCurve(pts) {
 
 // --- src/core/astronomy.js ---
 
-// The positions of the sun and the moon, the phase of the moon, and the best angle of solar panels, with the usual short
-// formulas. They need no internet and no other integration. A spot is { lat, lon } in degrees. The height of the sun is
-// right to a quarter of a degree, and that of the moon to one degree.
+// The positions of the sun and the moon, the phase of the moon, and the best angle of solar panels, with the usual
+// short formulas. They need no internet and no other integration. A spot is { lat, lon } in degrees. The height of the
+// sun is right to a quarter of a degree, and that of the moon to one degree.
 
 const DYNAMIS_RAD = Math.PI / 180;
-/** The height at which the sun and the moon rise and set: the upper edge is on the horizon, with the bend of the air. */
+/**
+ * The height at which the sun and the moon rise and set: the upper edge is on the horizon, with the bend of the air.
+ */
 const DYNAMIS_SUN_LEVEL = -0.833;
 const DYNAMIS_MOON_LEVEL = -0.83;
 
@@ -1805,8 +1808,8 @@ function dynamisSunLight(alt) {
 }
 
 /**
- * The power that solar panels can give with a clear sky and the sun at this place, as a part of the installed power. The
- * panels have a common angle. With more `sides`, in degrees, the worst one counts: in doubt, the sky is clear.
+ * The power that solar panels can give with a clear sky and the sun at this place, as a part of the installed power.
+ * The panels have a common angle. With more `sides`, in degrees, the worst one counts: in doubt, the sky is clear.
  */
 function dynamisClearPower({ alt, az }, sides) {
   if (alt <= 0) return 0;
@@ -3238,13 +3241,11 @@ const DYNAMIS_CSS_CTL = `
   color:var(--label2);font:inherit;font-size:var(--t-foot,13px);font-weight:500;white-space:nowrap;cursor:pointer;
   transition:color .2s,opacity .1s;-webkit-tap-highlight-color:transparent}
 .seg button[aria-checked="true"]{color:var(--label);font-weight:600}
-.seg button[aria-disabled="true"]{opacity:.4;cursor:default}
-.seg button:active:not([aria-disabled="true"]){opacity:.6}
+.seg button:active{opacity:.6}
 .seg .ic{width:18px;height:18px}
 .sw{position:relative;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0;border:0;
   background:transparent;color:var(--label);font:inherit;font-size:var(--t-sub,15px);cursor:pointer;
   -webkit-tap-highlight-color:transparent}
-.sw .swl{color:var(--label2)}
 .sw .track{position:relative;flex:none;width:51px;height:31px;border-radius:16px;background:var(--fill2);
   transition:background-color .25s}
 .sw .k{position:absolute;top:2px;inset-inline-start:2px;width:27px;height:27px;border-radius:50%;background:#fff;
@@ -3257,27 +3258,17 @@ const DYNAMIS_CSS_CTL = `
 .sw .mark{position:absolute;top:50%;width:2px;height:10px;margin-top:-5px;border-radius:1px;background:#fff;
   inset-inline-start:13px;opacity:0;transition:opacity .25s}
 .sw[aria-checked="true"] .mark{opacity:1}
-.step{display:inline-flex;align-items:center;padding:2px;border-radius:999px;background:var(--fill)}
-.step .stv{min-width:32px;text-align:center;color:var(--label);font-size:var(--t-sub,15px);font-weight:600;
-  font-variant-numeric:tabular-nums}
-.step button{position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;
-  min-height:32px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--label);cursor:pointer;
-  transition:background-color .15s,opacity .15s}
-.step button:active:not(:disabled){background:var(--fill2)}
-.step button:disabled{opacity:.3;cursor:default}
-.step .ic{width:18px;height:18px}
 .ic{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;
   stroke-linejoin:round}
 button:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);
   outline-offset:2px}
-@media (pointer:coarse){.seg button,.step button{min-height:44px}}
-@media (hover:hover) and (pointer:fine){.seg button:hover:not([aria-checked="true"]):not([aria-disabled="true"])
-  {color:var(--label)}.step button:hover:not(:disabled){background:var(--fill2)}}
+@media (pointer:coarse){.seg button{min-height:44px}}
+@media (hover:hover) and (pointer:fine){.seg button:hover:not([aria-checked="true"]){color:var(--label)}}
 @media (forced-colors:active){.seg .th{background:Canvas;border:2px solid Highlight;box-shadow:none}
   .seg button[aria-checked="true"]{color:ButtonText}.sw .track{border:1px solid ButtonText}
   .sw[aria-checked="true"] .track{background:Highlight}.sw .k{background:ButtonText}
   button:focus-visible,[tabindex]:focus-visible{outline-color:Highlight}}
-@media (prefers-contrast:more){.seg,.step{box-shadow:inset 0 0 0 1px var(--label2)}
+@media (prefers-contrast:more){.seg{box-shadow:inset 0 0 0 1px var(--label2)}
   .seg .th{box-shadow:0 0 0 1.5px var(--label)}}
 `;
 
@@ -3295,15 +3286,19 @@ const DYNAMIS_CSS_HOME = `
 .scene .rail{stroke:var(--o-rail);stroke-width:1.2}.scene .wave{stroke:var(--o-wave);stroke-width:1.6;opacity:.8}
 .scene .pool{fill:var(--o-pool)}.scene .water{fill:var(--o-water)}
 .scene :is(.track,.level,.lattice,.leg,.mast,.wire,.slats){fill:none}
-.scene :is(.track,.level){stroke-width:4;stroke:var(--w-track)}.scene .level{stroke:var(--lamp)}.tiny :is(.track,.level){stroke-width:2}
+.scene :is(.track,.level){stroke-width:4;stroke:var(--w-track)}.scene .level{stroke:var(--lamp)}
+.tiny :is(.track,.level){stroke-width:2}
 .scene .glass{fill:var(--w-glass);stroke:var(--w-frame);stroke-width:2}.scene .glass.on{fill:var(--w-sun)}
 .scene .lattice{stroke:#fff;stroke-opacity:.28;stroke-width:1.2}.scene .leg{stroke:var(--w-leg);stroke-width:3}
 .scene .thin .glass{stroke-width:1.2}.scene .thin .leg{stroke-width:1.5}
-.scene .mast{stroke:var(--w-mast);stroke-width:2;stroke-linecap:round}.scene .mast.fine{stroke-width:1;stroke-opacity:.8}
-.scene .wire{stroke:var(--w-mast);stroke-width:.8}.scene .behind{opacity:.5}.behind .mast{stroke-width:1.5}.behind .mast.fine{stroke-width:.7}
+.scene .mast{stroke:var(--w-mast);stroke-width:2;stroke-linecap:round}
+.scene .mast.fine{stroke-width:1;stroke-opacity:.8}
+.scene .wire{stroke:var(--w-mast);stroke-width:.8}.scene .behind{opacity:.5}.behind .mast{stroke-width:1.5}
+.behind .mast.fine{stroke-width:.7}
 .scene .tube{fill:var(--w-tube)}.scene .tube.dark{fill:var(--w-tube-dark)}
 .scene .base{fill:var(--w-groove);opacity:.6}.scene .base.on{fill:var(--c);opacity:.45}
-.scene .door{fill:var(--w-door);stroke:var(--w-door-edge);stroke-width:.8}.scene .slats{stroke:var(--w-slats);stroke-width:1.3}
+.scene .door{fill:var(--w-door);stroke:var(--w-door-edge);stroke-width:.8}
+.scene .slats{stroke:var(--w-slats);stroke-width:1.3}
 .scene .sign{fill:#ffd60a;stroke:#1c1c1e;stroke-width:.7}.scene .bolt{fill:#1c1c1e}
 .scene .shadow{fill:#000;opacity:.3}.scene .dim{fill:#000;fill-opacity:.2}
 `;
@@ -3316,10 +3311,10 @@ const DYNAMIS_CSS = `
 :host{display:block;container-type:inline-size}
 *,*::before,*::after{box-sizing:border-box}
 ha-card{display:block;background:var(--surface);color:var(--label);border:0;border-radius:22px;
-  --ha-card-border-radius:22px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.07);overflow:hidden;overflow:clip}
+  --ha-card-border-radius:22px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.07);overflow:hidden;
+  overflow:clip}
 .dynamis{--font:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;--pad:16px;
   --gap:16px;--ease:cubic-bezier(.22,1,.36,1);--hair:1px;--r-card:14px;
-  --t-t1:1.75rem;--t-t2:1.375rem;
   --t-t3:1.25rem;--t-head:1.0625rem;--t-sub:.9375rem;
   --t-foot:.8125rem;--t-c1:.75rem;
   --t-total:1.5rem;--t-title:1.1875rem;--t-value:1.0625rem;
@@ -3336,7 +3331,8 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 
 .r:empty{display:none}
 /* The header stays on top while the page scrolls, below the bar of Home Assistant. */
-.head{position:sticky;top:calc(var(--header-height,0px) + var(--safe-area-inset-top,0px));z-index:6;display:flex;align-items:center;
+.head{position:sticky;top:calc(var(--header-height,0px) + var(--safe-area-inset-top,0px));z-index:6;display:flex;
+  align-items:center;
   gap:8px 20px;margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;padding:12px var(--pad);background:var(--surface);
   border-bottom:var(--hair) solid var(--sep)}
 [data-preview="true"] .head{position:static}
@@ -3364,10 +3360,7 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
   .head{flex-wrap:wrap}.brand{flex:0 1 auto}
   .tabs{order:3;flex:none;width:calc(100% + 24px);margin-inline:-12px}}
 @container (max-width:600px){.head{padding-block:10px 6px}.tabs button{padding:0 11px}.ht{display:none}}
-.cap{font-size:var(--t-sub);color:var(--label2)}
 .ctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px}
-.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-inline-start:auto}
-.tools:empty{display:none}
 .flt{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border-radius:10px;background:var(--fill);
   color:var(--label2)}
 .flt .ic{width:18px;height:18px}
@@ -3375,7 +3368,7 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
   font-size:var(--t-sub);outline:none;appearance:none;-webkit-appearance:none}
 .flt input::placeholder{color:var(--label2);opacity:1}
 .flt:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
-[data-mode="compact"] .ctl,[data-mode="compact"] .tools{flex-direction:column;align-items:stretch;width:100%}
+[data-mode="compact"] .ctl{flex-direction:column;align-items:stretch;width:100%}
 
 /* The top of the Dashboard: the charge and the street. */
 .soft{color:var(--label2)}
@@ -3389,7 +3382,8 @@ ha-card{display:block;background:var(--surface);color:var(--label);border:0;bord
 .say{flex:1 1 230px}.say .soft span{white-space:nowrap}
 .sky{flex:none;width:44px;height:44px}.sky svg{display:block}
 .sky .moon{fill:var(--moon)}
-.sky :is(.drop,.haze){fill:none;stroke:var(--c-drop);stroke-width:1.8;stroke-linecap:round}.sky .haze{stroke:var(--c-haze)}
+.sky :is(.drop,.haze){fill:none;stroke:var(--c-drop);stroke-width:1.8;stroke-linecap:round}
+.sky .haze{stroke:var(--c-haze)}
 .sky .flake{fill:var(--c-flake)}.sky .bolt{fill:var(--c-bolt)}
 .skybox{display:flex;flex:none;align-items:center;gap:10px}
 .wx{display:grid;position:relative;line-height:1.25;white-space:nowrap}.wx b{font-size:var(--t-when);font-weight:600}
@@ -3423,10 +3417,12 @@ button.street{cursor:pointer;-webkit-tap-highlight-color:transparent}button.stre
 
 /* The Dashboard: tiles on a grid of twelve columns. */
 .dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
-#sum:not(:empty)~#main>.dash,#att:not(:empty)~#sum:not(:empty),#att:not(:empty)~#sum:empty~#main>.dash{margin-top:calc(14px - var(--gap))}
+#sum:not(:empty)~#main>.dash,#att:not(:empty)~#sum:not(:empty),#att:not(:empty)~#sum:empty~#main>.dash{
+  margin-top:calc(14px - var(--gap))}
 /* What stands out: a value in orange with a sign, and the list on the Dashboard */
 .odd{color:var(--orange)}.odd .ic{width:1.05em;height:1.05em;margin-inline-end:.25em;vertical-align:-.16em}
-.tile.stand{padding-block:14px 6px}.stand h3{display:flex;align-items:center;gap:8px}.stand h3 .ic{width:22px;height:22px;color:var(--orange)}
+.tile.stand{padding-block:14px 6px}.stand h3{display:flex;align-items:center;gap:8px}
+.stand h3 .ic{width:22px;height:22px;color:var(--orange)}
 .stand .row{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;width:100%;min-height:44px;margin:0;padding:6px 0;
   border:0;background:none;color:inherit;font:inherit;font-size:var(--t-label);text-align:start}
 .stand button.row{cursor:pointer}.stand .row+.row{border-top:1px solid var(--sep)}
@@ -3452,12 +3448,14 @@ button.street{cursor:pointer;-webkit-tap-highlight-color:transparent}button.stre
 .row+.row,.list>.metric+.metric,.list>.metric+.row{border-top:1px solid var(--sep)}
 .dash .list>.metric{padding:7px 0 11px;font-size:var(--t-sub)}
 .list>:is(.rows,.metric):nth-child(2){margin-top:8px}
-.tile h4{margin:12px 0 0;font-size:var(--t-body);font-weight:600}.tile h4 small{font-size:var(--t-label);font-weight:400;
+.tile h4{margin:12px 0 0;font-size:var(--t-body);font-weight:600}
+.tile h4 small{font-size:var(--t-label);font-weight:400;
   color:var(--label2)}
 .angles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0 0;padding:0;list-style:none;
   font-size:var(--t-foot);text-align:center;color:var(--label2)}
 .angles li{padding:7px 0 6px;border-radius:10px}.angles li[aria-current]{background:var(--fill);color:var(--label)}
-.angles svg{display:block;width:38px;margin:0 auto 3px}.angles b{display:block;font-size:var(--t-body);color:var(--label)}
+.angles svg{display:block;width:38px;margin:0 auto 3px}
+.angles b{display:block;font-size:var(--t-body);color:var(--label)}
 .flat{display:flex;align-items:center;gap:10px;margin:10px 0 0;font-size:var(--t-row)}.flat svg{flex:none;width:42px}
 .flat b{font-size:var(--t-value)}
 .gr{fill:none;stroke:currentColor;stroke-opacity:.45;stroke-width:1.6}
@@ -3487,7 +3485,8 @@ button.street{cursor:pointer;-webkit-tap-highlight-color:transparent}button.stre
 .hours .up{bottom:calc(100% - var(--zero) + 1px);background:var(--green)}
 .hours .dn{top:calc(var(--zero) + 2px);background:var(--home)}
 @container (max-width:980px){.dash .tile{grid-column:span 6}.dash .tile:is(.bal,.lone){grid-column:1/-1}}
-@container (max-width:640px){.stand .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px}.stand .row b{grid-area:1/2/3/3}
+@container (max-width:640px){.stand .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px}
+  .stand .row b{grid-area:1/2/3/3}
   .dash{gap:10px}.dash .tile{grid-column:1/-1;padding:16px}
   .bal{grid-template-columns:minmax(0,1fr)}}
 
@@ -3521,40 +3520,49 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 
 /* Traces: the buttons, the list of charts, and the charts */
 .dynamis{--bar:calc(var(--header-height,0px) + var(--safe-area-inset-top,0px) + var(--hh,0px))}
-[data-view="traces"] .ctl.ctl{position:sticky;width:auto;top:calc(var(--bar) - 1px);z-index:5;margin:calc(-1 * var(--gap)) calc(-1 * var(--pad)) 0;
+[data-view="traces"] .ctl.ctl{position:sticky;width:auto;top:calc(var(--bar) - 1px);z-index:5;
+  margin:calc(-1 * var(--gap)) calc(-1 * var(--pad)) 0;
   padding:12px var(--pad);background:var(--surface);border-bottom:var(--hair) solid var(--sep)}
 .when{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;width:100%}
 .when .seg button{min-height:36px;padding:0 13px;font-size:var(--t-label)}.when .seg .ic{width:20px;height:20px}
-.cap{margin:0;font-size:var(--t-title);font-weight:600}
+.cap{margin:0;color:var(--label2);font-size:var(--t-title);font-weight:600}
 .dwrap{position:relative;display:inline-flex;align-items:center;gap:2px}
 .dwrap button{border:0;font:inherit;color:var(--label);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.nav{display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border-radius:12px;background:none}
+.nav{display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border-radius:12px;
+  background:none}
 .nav .ic,.cbtn .ic{flex:none;width:20px;height:20px}
 .nav:disabled{opacity:.3;cursor:default}.nav:active:not(:disabled),.cbtn:active{background:var(--fill2)}
-.dwrap .cbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-width:10.5em;min-height:40px;padding:0 12px;border-radius:12px;
+.dwrap .cbtn{display:flex;align-items:center;justify-content:center;gap:8px;min-width:10.5em;min-height:40px;
+  padding:0 12px;border-radius:12px;
   background:var(--fill);font-size:var(--t-row);font-weight:600;line-height:1.2;white-space:nowrap}
 .pks{display:flex;gap:6px;width:100%;min-width:0;overflow-x:auto;scrollbar-width:none}
 .pk{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border:1px solid var(--sep);
-  border-radius:12px;background:none;color:var(--label);font:inherit;font-size:var(--t-label);font-weight:600;cursor:pointer}
+  border-radius:12px;background:none;color:var(--label);font:inherit;font-size:var(--t-label);font-weight:600;
+  cursor:pointer}
 .pk[aria-pressed="false"]{opacity:.55}
 .moment{margin-inline-start:auto;font-size:var(--t-label);color:var(--label2)}
 .cal{display:contents}
-.pop{position:absolute;z-index:5;top:calc(100% + 8px);inset-inline-start:0;width:min(386px,calc(100cqw - 2 * var(--pad)));
+.pop{position:absolute;z-index:5;top:calc(100% + 8px);inset-inline-start:0;
+  width:min(386px,calc(100cqw - 2 * var(--pad)));
   max-height:min(72vh,560px);overflow:auto;padding:14px;border-radius:18px;background:var(--surface);
   box-shadow:0 0 0 var(--hair) var(--sep),0 12px 32px rgba(0,0,0,.35)}
-.qs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}.qs:empty{display:none}
-.dwrap .qb{min-height:44px;padding:0;border:1px solid var(--sep);border-radius:12px;background:none;font-size:var(--t-label);font-weight:600}
+.qs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.dwrap .qb{min-height:44px;padding:0;border:1px solid var(--sep);border-radius:12px;background:none;
+  font-size:var(--t-label);font-weight:600}
 .qb small{font-weight:400;font-size:var(--t-foot);color:var(--label2)}
 .qb[aria-pressed="true"]{border-color:var(--accent);background:var(--fill)}
 .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
-.ph button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:none}
+.ph button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;
+  background:none}
 .dwrap .pt{display:inline-flex;gap:4px;width:auto;padding:0 10px;font-size:var(--t-value);font-weight:600}
 .ph .ic{width:18px;height:18px}
 .pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .pg.days{grid-template-columns:repeat(7,minmax(0,1fr))}
 .pg .wd{padding:4px 0;text-align:center;font-size:var(--t-foot);color:var(--label2)}
-.dwrap .pg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:46px;padding:0;
-  border-radius:10px;background:color-mix(in srgb,var(--c) var(--v,0%),var(--group));font-size:var(--t-row);font-weight:600;
+.dwrap .pg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:46px;
+  padding:0;
+  border-radius:10px;background:color-mix(in srgb,var(--c) var(--v,0%),var(--group));font-size:var(--t-row);
+  font-weight:600;
   line-height:1.15}
 .pg:not(.days) button{min-height:56px}
 .pg button.inr{box-shadow:inset 0 0 0 1.5px var(--accent)}
@@ -3565,24 +3573,28 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 .pg button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
 .tr{display:grid;grid-template-columns:216px minmax(0,1fr);gap:20px}.tr.alone{grid-template-columns:minmax(0,1fr)}
 .tp{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.tp+.tp{margin-top:20px}
-.tph{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;min-height:44px}.tph .pks{width:auto}
+.tph{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;min-height:44px}
+.tph .pks{width:auto}
 .rail{position:sticky;top:calc(var(--bar) + var(--bh,0px) + 12px);align-self:start;font-size:var(--t-row);
   max-height:calc(100vh - var(--bar) - var(--bh,0px) - 24px);overflow:auto;scrollbar-width:none}
 .ri{display:flex;align-items:center}
-.rail button{border:0;background:none;color:var(--label2);font:inherit;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rail button{border:0;background:none;color:var(--label2);font:inherit;text-align:start;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
 .rp{display:block;width:100%;min-height:40px;padding:0 10px;border-radius:10px}.rail .rp{font-weight:600}
 .rail .rp[aria-expanded="true"]{background:var(--fill);color:var(--label)}
 .rj{flex:1;min-width:0;min-height:36px;padding:0 10px 0 24px;border-radius:10px}
 .rail .rj[aria-current]{color:var(--label);font-weight:600}.rj:disabled{opacity:.5;cursor:default}
 .rc{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:38px;padding:0}
-.rc .ic{width:18px;height:18px;padding:2px;border-radius:5px;stroke-width:3.5;color:transparent;box-shadow:inset 0 0 0 1.5px var(--label2)}
+.rc .ic{width:18px;height:18px;padding:2px;border-radius:5px;stroke-width:3.5;color:transparent;
+  box-shadow:inset 0 0 0 1.5px var(--label2)}
 .rc[aria-checked="true"] .ic{background:var(--accent);color:var(--onaccent);box-shadow:none}
 .note{display:none;margin:0 0 12px;font-size:var(--t-label);color:var(--label2)}
 .note:is([data-note="tr_none"],[data-note="tr_failed"],[data-note="st_loading"]){display:flex}.note .ic{display:none}
 .note:is([data-note="tr_none"],[data-note="tr_failed"]){flex-direction:column;gap:8px;padding:28px;border-radius:18px;
   background:var(--group);color:var(--label);font-size:var(--t-title);font-weight:600}
 .note[data-note="tr_failed"] .ic{display:block;width:34px;height:34px;color:var(--orange)}
-.plot.gone{height:0;overflow:hidden;visibility:hidden}.plot.gone~.hint{display:none}.lg b:not(.odd) .ic{display:none}.lg b.odd{color:var(--orange)}
+.plot.gone{height:0;overflow:hidden;visibility:hidden}.plot.gone~.hint{display:none}.lg b:not(.odd) .ic{display:none}
+.lg b.odd{color:var(--orange)}
 .hint{margin:12px 0 0;font-size:var(--t-label);color:var(--label2)}
 .plot{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;transition:opacity .2s}
 .plot.busy,.cv.wait{opacity:.45}
@@ -3597,7 +3609,8 @@ button.vb{cursor:pointer}span.vb{display:inline-flex;align-items:center;justify-
 .lg b{font-size:var(--t-row);font-weight:600;color:var(--label)}
 .lk-i{flex:none;width:20px;height:10px;fill:none;stroke:var(--c);stroke-width:3}
 .kd{flex:none;width:10px;height:10px;border-radius:3px;background:var(--c)}
-.cv{direction:ltr;position:relative;min-width:0;border-radius:6px;touch-action:pan-y;-webkit-user-select:none;user-select:none;
+.cv{direction:ltr;position:relative;min-width:0;border-radius:6px;touch-action:pan-y;-webkit-user-select:none;
+  user-select:none;
   -webkit-tap-highlight-color:transparent}
 svg.c{display:block;max-width:100%;overflow:visible}
 .ax{fill:var(--label2);font-size:var(--t-foot);font-family:var(--font)}
@@ -3640,11 +3653,13 @@ svg.c.on :is(.ba,.bo){opacity:.45}svg.c.on .hi :is(.ba,.bo){opacity:1}
     padding:8px var(--pad);max-height:none;background:var(--surface)}
   .tc,.tp{scroll-margin-top:calc(var(--bar) + var(--bh,0px) + var(--rh,0px) + 4px)}
   .ri{display:none}
-  .rail .rp{flex:none;width:auto;min-height:44px;padding:0 14px;border-radius:12px;background:var(--group);white-space:nowrap}
+  .rail .rp{flex:none;width:auto;min-height:44px;padding:0 14px;border-radius:12px;background:var(--group);
+  white-space:nowrap}
   .rail .rp[aria-expanded="true"]{background:var(--fill)}}
 @container (max-width:640px){[data-view="traces"] .ctl.ctl{position:static}.tc{padding:12px 12px 8px}
   .rail{top:calc(var(--bar) - 1px)}.tc,.tp{scroll-margin-top:calc(var(--bar) + var(--rh,0px) + 4px)}
-  .lgs{margin:0;width:100%}.when .seg,.dwrap,.dwrap .cbtn{width:100%}.when .seg[data-g="res"]{flex:1}.when .seg[data-g="chart_style"]{width:106px}
+  .lgs{margin:0;width:100%}.when .seg,.dwrap,.dwrap .cbtn{width:100%}.when .seg[data-g="res"]{flex:1}
+  .when .seg[data-g="chart_style"]{width:106px}
   .dwrap .cbtn{min-width:0}.pop{width:100%}.moment{margin:0;width:100%}
   .at .ab{display:none}.at .wh{display:inline}}
 .foot{font-size:var(--t-c1);color:var(--label2)}
@@ -3658,31 +3673,41 @@ ha-card:has([data-mode="wall"]){border-radius:0;--ha-card-border-radius:0}
 ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .scene :is(.groove,.glow,.beam,.pulse,.led,.vent,.cross,.lead,.key,.gone){fill:none}
 .scene .groove{stroke:var(--w-groove);stroke-width:3}
-.scene :is(.glow,.beam){stroke:var(--c)}.scene .glow{stroke-opacity:.16;stroke-linecap:round}.scene .glow.wide{stroke-opacity:.1}.scene .beam{stroke-opacity:.75}
+.scene :is(.glow,.beam){stroke:var(--c)}.scene .glow{stroke-opacity:.16;stroke-linecap:round}
+.scene .glow.wide{stroke-opacity:.1}.scene .beam{stroke-opacity:.75}
 .scene :is(.groove,.glow,.beam){stroke-linejoin:round;transition:stroke-width .8s ease}
-.scene .pulse{stroke:#fff;stroke-opacity:.95;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:10 70;stroke-dashoffset:var(--o);
+.scene .pulse{stroke:#fff;stroke-opacity:.95;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:10 70;
+  stroke-dashoffset:var(--o);
   animation:beam 2.4s steps(var(--n)) infinite}.scene .pulse.tail{stroke-opacity:.34;stroke-dasharray:30 50}
-.scene .pulse.long{stroke-opacity:.2;stroke-dasharray:54 26}.scene .port{fill:var(--w-track)}.scene .lights.thin .groove{stroke-width:1.6}
+.scene .pulse.long{stroke-opacity:.2;stroke-dasharray:54 26}.scene .port{fill:var(--w-track)}
+.scene .lights.thin .groove{stroke-width:1.6}
 @keyframes beam{from{stroke-dashoffset:var(--o)}to{stroke-dashoffset:calc(var(--o) - 160px)}}
 .scene .led{stroke:var(--c);stroke-width:3}.scene .vent{stroke:var(--w-vent);stroke-width:1.5}
 .scene .cross{stroke:#fff;stroke-opacity:.75;stroke-width:3;stroke-linecap:round}
 .scene .gone{stroke:var(--orange);stroke-width:3.4;stroke-linecap:round}.scene .dead{opacity:.45}
-.scene .plate{fill:var(--w-plate)}.scene .hole{fill:var(--w-hole)}.scene .pin{fill:var(--w-pin)}.scene .socket.off{opacity:.38}
+.scene .plate{fill:var(--w-plate)}.scene .hole{fill:var(--w-hole)}.scene .pin{fill:var(--w-pin)}
+.scene .socket.off{opacity:.38}
 .scene .plug{fill:var(--w-plug)}.scene .plug.front{fill:var(--w-plug-front)}
 .scene :is(.shade,.gleam){fill:var(--w-lit)}.scene .gleam{opacity:.16}
 .scene .branch{stroke:var(--o-branch);stroke-width:2.4}.scene .cable{stroke:var(--o-cable);stroke-width:2}
 .scene .pole{stroke:var(--o-pole);stroke-width:3}.scene .iron{stroke:var(--o-iron)}
 .scene .lamp{fill:var(--o-beam)}.scene .lamp.rest{fill:var(--o-lamp-off)}.scene .headlight{fill:#ffe9a8;opacity:.16}
-.vehicle .b1{fill:color-mix(in oklab,var(--paint) 78%,var(--o-car-top))}.vehicle .b2{fill:color-mix(in oklab,var(--paint) 78%,var(--o-car-front))}
-.vehicle .b3{fill:color-mix(in oklab,var(--paint) 66%,var(--o-car-side))}.vehicle .b4{fill:color-mix(in oklab,var(--paint) 90%,var(--o-car-slope))}
+.vehicle .b1{fill:color-mix(in oklab,var(--paint) 78%,var(--o-car-top))}
+.vehicle .b2{fill:color-mix(in oklab,var(--paint) 78%,var(--o-car-front))}
+.vehicle .b3{fill:color-mix(in oklab,var(--paint) 66%,var(--o-car-side))}
+.vehicle .b4{fill:color-mix(in oklab,var(--paint) 90%,var(--o-car-slope))}
 .vehicle .edge{stroke:color-mix(in oklab,var(--paint) var(--o-car-edge),var(--w-edge));stroke-width:.8}
 .scene .screen{fill:var(--o-screen)}.scene .screen.clear{fill-opacity:.55}.scene .hub{fill:var(--o-hub-light)}
 .vehicle .wheel{stroke-width:1}.vehicle .seat{fill:var(--o-seat)}.vehicle .leather .b2{fill:var(--o-leather)}
-.vehicle :is(.b1,.b4).box{fill:var(--o-box)}.vehicle .b2.box{fill:var(--o-box-front)}.vehicle .b3.box{fill:var(--o-box-side)}
-.vehicle :is(.bar,.seam){fill:none;stroke:var(--o-iron);stroke-width:1.8;stroke-linecap:round}.vehicle .saddle{stroke-width:3.6}
-.vehicle .seam{stroke-width:.8;stroke-opacity:.6}.vehicle .stripe{fill:var(--o-stripe)}.vehicle .wake{fill:var(--o-wake)}
+.vehicle :is(.b1,.b4).box{fill:var(--o-box)}.vehicle .b2.box{fill:var(--o-box-front)}
+.vehicle .b3.box{fill:var(--o-box-side)}
+.vehicle :is(.bar,.seam){fill:none;stroke:var(--o-iron);stroke-width:1.8;stroke-linecap:round}
+.vehicle .saddle{stroke-width:3.6}
+.vehicle .seam{stroke-width:.8;stroke-opacity:.6}.vehicle .stripe{fill:var(--o-stripe)}
+.vehicle .wake{fill:var(--o-wake)}
 .scene .wheel{fill:var(--o-wheel);stroke:var(--o-hub);stroke-width:1.5}.scene .ready{fill:var(--lamp)}
-.scene .ready.rest{fill:var(--o-charger-off)}.scene .ready.busy{animation:charge 1.8s ease-in-out infinite}@keyframes charge{50%{opacity:.25}}
+.scene .ready.rest{fill:var(--o-charger-off)}.scene .ready.busy{animation:charge 1.8s ease-in-out infinite}
+@keyframes charge{50%{opacity:.25}}
 .bush{fill:var(--o-bush)}.bush .shine{fill:var(--o-bush-light)}.snowy .bush .shine{fill:var(--o-snow)}
 .leaf-spring{fill:var(--o-spring)}.leaf-summer{fill:var(--o-summer)}.leaf-autumn{fill:var(--o-autumn)}
 .scene [class^="lawn"]{opacity:.55}.lawn-winter{fill:var(--o-grass-winter)}.lawn-spring{fill:var(--o-grass-spring)}
@@ -3721,14 +3746,16 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 @keyframes mist{from{transform:translateX(-18px)}to{transform:translateX(22px)}}
 .bird{fill:var(--o-bird);stroke:var(--o-bird-line)}.bat{fill:var(--o-bat)}
 .glide{animation:glide ease-in-out infinite alternate}
-@keyframes glide{0%{transform:translate(-46px,10px)}35%{transform:translate(-8px,-16px)}70%{transform:translate(30px,8px)}
+@keyframes glide{0%{transform:translate(-46px,10px)}35%{transform:translate(-8px,-16px)}
+  70%{transform:translate(30px,8px)}
   100%{transform:translate(58px,-12px)}}
 .flap{animation:flap ease-in-out infinite alternate}@keyframes flap{to{transform:scaleY(.45)}}
 .wag{transform-origin:-12px -18px;animation:wag ease-in-out infinite alternate}
 @keyframes wag{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
 /* The real weather. */
 .clouds{fill:var(--o-cloud);opacity:.3}.clouds.storm{opacity:.42}.drift{animation:drift linear infinite}
-@keyframes drift{from{transform:translateX(var(--from));opacity:0}14%,86%{opacity:1}to{transform:translateX(var(--to));opacity:0}}
+@keyframes drift{from{transform:translateX(var(--from));opacity:0}14%,86%{opacity:1}
+  to{transform:translateX(var(--to));opacity:0}}
 .scene :is(.drops,.stones,.ring,.gust){fill:none;stroke:var(--o-rain);stroke-linecap:round}
 .drops{stroke-width:1.4;stroke-opacity:.5;animation:fall linear infinite}
 .scene .stones{stroke:var(--o-hail);stroke-width:4.4;stroke-opacity:.8;animation:fall linear infinite}
@@ -3736,9 +3763,12 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .ring{stroke-width:1.2;opacity:.35;animation:ring ease-out infinite}
 @keyframes ring{from{transform:scale(.1);opacity:.7}70%,to{transform:scale(1);opacity:0}}
 .fog{opacity:.27;animation:mist ease-in-out infinite alternate}
-.flash{fill:var(--o-flash);opacity:0;animation:flash linear infinite}@keyframes flash{0%,90%,100%{opacity:0}92%{opacity:.13}}
-.strike{fill:var(--o-strike);animation:strike linear infinite}@keyframes strike{0%,90%,100%{opacity:0}91%,95%{opacity:1}}
-.scene .gust{stroke:var(--o-gust);stroke-width:1.8;stroke-dasharray:34 166;stroke-dashoffset:-30;opacity:.5;animation:gust ease-in-out infinite}
+.flash{fill:var(--o-flash);opacity:0;animation:flash linear infinite}@keyframes flash{0%,90%,100%{opacity:0}
+  92%{opacity:.13}}
+.strike{fill:var(--o-strike);animation:strike linear infinite}@keyframes strike{0%,90%,100%{opacity:0}91%,95%{opacity:1}
+  }
+.scene .gust{stroke:var(--o-gust);stroke-width:1.8;stroke-dasharray:34 166;stroke-dashoffset:-30;opacity:.5;
+  animation:gust ease-in-out infinite}
 @keyframes gust{from{stroke-dashoffset:34;opacity:0}20%,70%{opacity:.6}to{stroke-dashoffset:-100;opacity:0}}
 .still *,.half .cloth{animation:none!important}
 .scene .lead{stroke:var(--label2);stroke-width:1.2}.scene .spot{fill:var(--label2)}
@@ -3759,42 +3789,55 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .w-more{display:flex;flex-direction:column;color:var(--label2)}.w-more .hw{white-space:nowrap}
 /* A long name takes room from the others when it does not fit, as in a wide font. */
 .lives{display:grid;grid-template-columns:repeat(6,minmax(min-content,1fr))}
-.live{display:grid;grid-template-columns:minmax(min-content,1fr);align-content:center;gap:1px;padding:0 calc(.65 * var(--u));
+.live{display:grid;grid-template-columns:minmax(min-content,1fr);align-content:center;gap:1px;
+  padding:0 calc(.65 * var(--u));
   font-size:max(11px,calc(1.05 * var(--u)));white-space:nowrap;border-inline-start:1px solid var(--sep)}
 .live b{font-size:calc(1.5 * var(--u));font-weight:600;letter-spacing:-.02em}
 .live svg{display:block;width:100%;height:calc(2.7 * var(--u));margin-top:calc(.35 * var(--u))}
 .live path{vector-effect:non-scaling-stroke;fill:none;stroke:var(--c);stroke-width:max(2px,calc(.1 * var(--u)))}
-.live .l-area{fill:var(--c);fill-opacity:.16;stroke:none}.live .l-old{stroke:var(--label2);stroke-opacity:.6;stroke-width:max(1.5px,calc(.075 * var(--u)))}
-.w-clock{display:flex;flex-direction:column;justify-content:center;gap:calc(.5 * var(--u));padding:0 calc(1.8 * var(--u));
+.live .l-area{fill:var(--c);fill-opacity:.16;stroke:none}
+.live .l-old{stroke:var(--label2);stroke-opacity:.6;stroke-width:max(1.5px,calc(.075 * var(--u)))}
+.w-clock{display:flex;flex-direction:column;justify-content:center;gap:calc(.5 * var(--u));
+  padding:0 calc(1.8 * var(--u));
   text-align:end;white-space:nowrap;border-inline-start:1px solid var(--sep)}
 .w-time{font-size:calc(4.2 * var(--u));font-weight:300;line-height:1;letter-spacing:-.03em}
-.w-time small{margin-inline-start:.25em;font-size:.38em;font-weight:500;letter-spacing:0}.w-clock:has(.w-out){gap:calc(.2 * var(--u))}.w-clock:has(.w-out) .w-time{font-size:calc(3.9 * var(--u))}
+.w-time small{margin-inline-start:.25em;font-size:.38em;font-weight:500;letter-spacing:0}
+.w-clock:has(.w-out){gap:calc(.2 * var(--u))}.w-clock:has(.w-out) .w-time{font-size:calc(3.9 * var(--u))}
 .w-date,.w-out{color:var(--label2)}.w-out b{color:var(--label);font-weight:600}
 .wall .tile.msg{margin:auto;max-width:60%;background:none;gap:calc(1 * var(--u))}
 .wall .tile.msg h3{font-size:calc(3.2 * var(--u))}.wall .msg p{font-size:calc(1.6 * var(--u))}
 .wall .msg .ic{width:calc(6 * var(--u));height:calc(6 * var(--u))}
-.wall.small{--u:1.75cqw;--v:clamp(.875rem,1.75cqw,3rem);height:auto;min-height:max(100cqw,var(--h) - var(--safe-area-inset-bottom,0px))}
+.wall.small{--u:1.75cqw;--v:clamp(.875rem,1.75cqw,3rem);height:auto;
+  min-height:max(100cqw,var(--h) - var(--safe-area-inset-bottom,0px))}
 .small .scene{flex:1 0 auto;aspect-ratio:1130/600;overflow:visible}
-.small .w-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;padding-top:calc(1.6 * var(--u))}
+.small .w-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;
+  padding-top:calc(1.6 * var(--u))}
 .small .w-main{min-width:0}.small .w-clock{border:0}
 .w-vals{display:contents}
 /* The whole screen: the picture takes the room that the values leave, above them or on their left. */
 .small.fit{--l:var(--v);height:calc(var(--h) - var(--safe-area-inset-bottom,0px));min-height:0}
 .fit .scene{flex:1 1 0;aspect-ratio:auto;min-height:0}.small.fit .live{font-size:var(--l)}
-.side{display:grid;grid-template:"top top" auto "picture values" minmax(0,1fr) "lives values" auto/minmax(0,1fr) calc(21 * var(--v))}
+.side{display:grid;grid-template:"top top" auto "picture values" minmax(0,1fr) "lives values" auto/
+  minmax(0,1fr) calc(21 * var(--v))}
 .side .w-top{grid-area:top}.side .scene{grid-area:picture;height:100%}.side .lives{grid-area:lives}
-.side .w-vals{grid-area:values;z-index:1;display:flex;flex-direction:column;min-height:0;border-inline-start:1px solid var(--sep)}
+.side .w-vals{grid-area:values;z-index:1;display:flex;flex-direction:column;min-height:0;
+  border-inline-start:1px solid var(--sep)}
 .side .vals{flex:4 1 auto;grid-template-columns:repeat(2,minmax(0,1fr))}
-.side .vals.packs{flex:1 1 auto;grid-template-columns:repeat(min(3,var(--n)),minmax(0,1fr))}.side .val{justify-content:center;padding-block:.62em}.side .val small{font-size:max(11px,.93em)}.tight .val.row small{display:none}
-.side .val.row{flex-wrap:wrap;gap:2px 14px}.side .val.row small{order:2;flex:1 0 100%;text-align:start;text-wrap:wrap}.side .val.row b{order:1}
-.vals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.vals.packs{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.side .vals.packs{flex:1 1 auto;grid-template-columns:repeat(min(3,var(--n)),minmax(0,1fr))}
+.side .val{justify-content:center;padding-block:.62em}.side .val small{font-size:max(11px,.93em)}
+.tight .val.row small{display:none}
+.side .val.row{flex-wrap:wrap;gap:2px 14px}.side .val.row small{order:2;flex:1 0 100%;text-align:start;text-wrap:wrap}
+.side .val.row b{order:1}
+.vals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.vals.packs{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
 .small :is(.vals,.lives){gap:1px;padding-top:1px;background:var(--sep)}
 .small :is(.val,.live){background:var(--w-rim)}
 .val{display:flex;flex-direction:column;gap:1px;min-width:0;padding:.78em 1em;font-size:var(--v);line-height:1.25}
 .val .soft{display:flex;align-items:center;gap:max(6px,.4em);white-space:nowrap}
 .val i{flex:none;width:.57em;height:.57em;border-radius:.2em;background:var(--c,var(--w-groove))}
 .val b{font-size:1.43em;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
-.val.row{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;padding-block:.55em}.val.row small{flex:1;text-align:end;text-wrap:balance}.val.row b{order:1}.val.row{gap:14px}
+.val.row{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;padding-block:.55em}
+.val.row small{flex:1;text-align:end;text-wrap:balance}.val.row b{order:1}.val.row{gap:14px}
 .val.idle b{color:var(--label2)}.val.odd :is(b,small){color:var(--orange)}
 .val small{font-size:.93em;font-weight:400;letter-spacing:0;color:var(--label2)}
 .small .lives{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -3815,7 +3858,8 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .an{max-width:80em;margin:12px 4px 16px;font-size:var(--t-c1);line-height:1.45;color:var(--label2)}
 .cps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .cps button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border:1px solid var(--sep);
-  border-radius:12px;background:none;color:var(--label);font:inherit;font-size:var(--t-label);font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  border-radius:12px;background:none;color:var(--label);font:inherit;font-size:var(--t-label);font-weight:600;
+  cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cps button[aria-checked="true"]{background:var(--fill);border-color:var(--label)}
 .cps button:disabled{opacity:.4;cursor:default}
 .mk{position:relative;font-weight:600;font-variant-numeric:tabular-nums}
@@ -3824,23 +3868,28 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .k-several,.k-other{--c:var(--several)}.k-absent{--c:var(--absent)}.k-extra{--c:var(--extra)}.k-tested{--c:var(--green)}
 [data-mode="compact"] .mx .mk{margin:-2px -4px;padding:1px 4px}
 .o-a_t_main{order:1}.o-a_t_cells{order:3}.o-a_t_solar{order:4}.o-a_t_write{order:10}
-.nums small{display:block;margin-top:1px;font-size:var(--t-c2,11px);font-weight:400;color:var(--label2);white-space:normal}
+.nums small{display:block;margin-top:1px;font-size:var(--t-c2,11px);font-weight:400;color:var(--label2);
+  white-space:normal}
 .nums .ky{padding-block:7px;color:var(--label);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .nums td{vertical-align:top}.nums td.dim{padding-block:7px}
-[data-mode="compact"] .mx table{font-size:11px}[data-mode="compact"] .mx th,[data-mode="compact"] .mx td{padding-inline:3px}
+[data-mode="compact"] .mx table{font-size:11px}
+[data-mode="compact"] .mx th,[data-mode="compact"] .mx td{padding-inline:3px}
 [data-mode="compact"] .mx tbody th{min-width:0}[data-mode="compact"] .mx tr>:first-child{padding-inline-start:10px}
 [data-mode="compact"] .mx tr>:last-child{padding-inline-end:10px}
 .words .an{margin:0 4px 8px}
 .words tbody tr:first-child>*{border-top:0}
-.words.tbl th{width:33%;min-width:0;padding-block:8px;color:var(--label);font-weight:600;vertical-align:top;white-space:normal}
+.words.tbl th{width:33%;min-width:0;padding-block:8px;color:var(--label);font-weight:600;vertical-align:top;
+  white-space:normal}
 [data-mode="compact"] .words.tbl th{width:39%}
-.words.tbl td{padding-block:8px;color:var(--label2);font-weight:400;text-align:start;vertical-align:top;overflow-wrap:anywhere}
+.words.tbl td{padding-block:8px;color:var(--label2);font-weight:400;text-align:start;vertical-align:top;
+  overflow-wrap:anywhere}
 .words td .mk{display:table;margin:0 0 5px;color:var(--label)}.words td .mk.col{margin:-1px 0 5px;color:var(--c)}
 .help .tbl.tbl{order:0}
 .tile.msg{display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:640px;padding:28px}
 .msg .ic{width:44px;height:44px;margin:-6px 0 -2px -3px;color:var(--orange)}.tile.msg h3{font-size:24px}
 .msg p{margin:0;font-size:var(--t-body);line-height:1.45;overflow-wrap:anywhere}
-.btn{min-height:44px;margin:10px 0 0;padding:0 16px;border:0;border-radius:12px;background:var(--fill);color:var(--label);
+.btn{min-height:44px;margin:10px 0 0;padding:0 16px;border:0;border-radius:12px;background:var(--fill);
+  color:var(--label);
   font:inherit;font-size:var(--t-label);font-weight:600;cursor:pointer}
 .load{display:grid;grid-template-columns:7fr 5fr;gap:14px}
 .load i{height:150px;border-radius:18px;background:var(--group);animation:wait 1.6s ease-in-out infinite}
@@ -3848,15 +3897,20 @@ ${DYNAMIS_CSS_HOME}.scene .floor{fill:none;stroke:var(--w-floor)}
 .status{display:flex;flex-direction:column;align-items:center;gap:6px;padding:32px 16px;text-align:center}
 .status .sd{max-width:46em;font-size:var(--t-foot);color:var(--label2);overflow-wrap:anywhere}
 ${DYNAMIS_CSS_CTL}
-@media (pointer:coarse){.vb{min-width:44px;min-height:44px}.cps button{min-height:44px}.flt{min-height:44px}.flt input{font-size:16px}
-  .when .seg button,.pk,.cbtn{min-height:44px}.nav{width:44px;height:44px}.zx{width:44px;height:44px}.zt{height:32px;border-radius:16px}.zr{border-radius:16px}.zh{top:4px}}
-@media (hover:hover) and (pointer:fine){.dash button:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+@media (pointer:coarse){.vb{min-width:44px;min-height:44px}.cps button{min-height:44px}.flt{min-height:44px}
+  .flt input{font-size:16px}
+  .when .seg button,.pk,.cbtn{min-height:44px}.nav{width:44px;height:44px}.zx{width:44px;height:44px}
+  .zt{height:32px;border-radius:16px}.zr{border-radius:16px}.zh{top:4px}}
+@media (hover:hover) and (pointer:fine){.dash button:hover b{text-decoration:underline;text-decoration-thickness:1px;
+  text-underline-offset:3px}
   .can b,.hours b{text-decoration:none}button.vb:hover{text-decoration:underline}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media (prefers-contrast:more){.dynamis{--sep:var(--label2);--label2:var(--label)}.tile,.tw
   {box-shadow:inset 0 0 0 1px var(--label2)}}
-@media (forced-colors:active){.tabs button[aria-current]{border:2px solid Highlight}.tile,.tw,.meter,.can{border:1px solid CanvasText}.mk.col{outline:1px solid CanvasText}
-  .cps button{border:1px solid ButtonText}.cps button[aria-checked="true"]{border:2px solid Highlight}.meter span,.can span,.hours b,.dot,.street,.sky,.angles,svg.c,.lk-i
+@media (forced-colors:active){.tabs button[aria-current]{border:2px solid Highlight}
+  .tile,.tw,.meter,.can{border:1px solid CanvasText}.mk.col{outline:1px solid CanvasText}
+  .cps button{border:1px solid ButtonText}.cps button[aria-checked="true"]{border:2px solid Highlight}
+  .meter span,.can span,.hours b,.dot,.street,.sky,.angles,svg.c,.lk-i
   {forced-color-adjust:none}}
 `;
 
@@ -4145,8 +4199,8 @@ class DynamisCard extends HTMLElement {
   }
 
   /**
-   * Burn-in protection for a wall display with `pixel_shift`: every five minutes the content moves by up to 4 px in each
-   * direction.
+   * Burn-in protection for a wall display with `pixel_shift`: every five minutes the content moves by up to 4 px in
+   * each direction.
    */
   _scheduleShift() {
     clearTimeout(this._shift);
@@ -4521,8 +4575,9 @@ class DynamisCardValues {
   }
 
   /**
-   * The solar panels on the roof, one `{ name, w, volt, wide }` for each sensor of `roof_entities`, with the power in W.
-   * Null is a value that is not known, and `wide` is whether there is a sensor of the voltage. Some inverters use a little power at night, which counts as 0.
+   * The solar panels on the roof, one `{ name, w, volt, wide }` for each sensor of `roof_entities`, with the power in
+   * W. Null is a value that is not known, and `wide` is whether there is a sensor of the voltage. Some inverters use a
+   * little power at night, which counts as 0.
    */
   _roofPowers() {
     return this._config.roof_entities.map(dynamisEntry).map(({ id, name, voltage }) => {
@@ -4537,7 +4592,10 @@ class DynamisCardValues {
     });
   }
 
-  /** The value of a sensor of another integration, or null. `units` has the factor of each unit, and `unit` is the usual one. */
+  /**
+   * The value of a sensor of another integration, or null. `units` has the factor of each unit, and `unit` is the usual
+   * one.
+   */
   _other(id, units, unit) {
     this._used.add(id);
     const st = this._hass && this._hass.states && this._hass.states[id];
@@ -4547,8 +4605,8 @@ class DynamisCardValues {
   }
 
   /**
-   * Whether the battery has solar inputs (MPPT). The SolidFlex 2000 ECO has none, and then its own sensor says 0. Without that
-   * sensor, a battery that reports nothing for all its inputs has none.
+   * Whether the battery has solar inputs (MPPT). The SolidFlex 2000 ECO has none, and then its own sensor says 0.
+   * Without that sensor, a battery that reports nothing for all its inputs has none.
    */
   _hasInputs() {
     const count = this._val("number_of_solar_inputs");
@@ -4633,15 +4691,15 @@ class DynamisCardModel {
   }
 
   /**
-   * The way of the power between the grid, the home, and the battery. Everything goes through the home, because the battery is
-   * connected to the power of the home: the sun and the grid feed the home first, and then the battery. Only what the home
-   * and the battery do not take goes to the grid.
+   * The way of the power between the grid, the home, and the battery. Everything goes through the home, because the
+   * battery is connected to the power of the home: the sun and the grid feed the home first, and then the battery. Only
+   * what the home and the battery do not take goes to the grid.
    * - `meter` is the power of the smart meter, or null without one. It is positive while power comes from the grid, and
    *   negative while it goes back.
-   * - `home` is the power from the grid to the home, or back to it (negative). Without a meter, only the power that goes on to
-   *   the battery is known.
-   * - `line` is the power from the battery to the home, or from the home to the battery (negative). `sun` is whether most of
-   *   that comes from the sun.
+   * - `home` is the power from the grid to the home, or back to it (negative). Without a meter, only the power that
+   *   goes on to the battery is known.
+   * - `line` is the power from the battery to the home, or from the home to the battery (negative). `sun` is whether
+   *   most of that comes from the sun.
    * - `use` is what the home uses, or null when it is not known.
    */
   _net(m) {
@@ -4692,8 +4750,8 @@ class DynamisCardModel {
     m.acIn = v("ac_input");
     m.acOut = v("ac_output");
     m.bypass = v("bypass_power");
-    // The AC output also has the power of a device on the bypass (measured with a battery), so the home gets the rest. With
-    // a microinverter the bypass is no output.
+    // The AC output also has the power of a device on the bypass (measured with a battery), so the home gets the rest.
+    // With a microinverter the bypass is no output.
     const { micro, w } = this._bypass(m);
     m.device = m.acOut === null ? null : micro ? 0 : Math.min(w || 0, Math.max(0, m.acOut));
     m.home = m.acOut === null ? null : m.acOut - m.device;
@@ -4754,7 +4812,9 @@ class DynamisCardAverage {
     return { list: [], seen: 0, load: null, calc: null };
   }
 
-  /** Remembers the power of the last minutes as [time, watt]. The first time, the history of Home Assistant fills it. */
+  /**
+   * Remembers the power of the last minutes as [time, watt]. The first time, the history of Home Assistant fills it.
+   */
   _trackPower(watt) {
     const now = Date.now();
     if (now - this._power.seen > DYNAMIS_GAP_MS) {
@@ -4894,7 +4954,8 @@ class DynamisCardCalculate {
 
 // --- src/card/controls.js ---
 
-// The controls below the header: the filter, and the buttons of the traces. Mixed into DynamisCard (see card/assemble.js).
+// The controls below the header: the filter, and the buttons of the traces. Mixed into DynamisCard (see
+// card/assemble.js).
 
 class DynamisCardControls {
   /** A segmented control. An option is a value, or a value with its text and, for an icon, its name. */
@@ -4983,7 +5044,10 @@ class DynamisCardControls {
           ])
         : "",
     ]; // prettier-ignore
-    return `<div class="when">${parts.join("")}${buttons ? "" : heading}<span class="moment" id="moment" data-keep></span></div>`;
+    return (
+      `<div class="when">${parts.join("")}${buttons ? "" : heading}<span class="moment" id="moment" ` +
+      `data-keep></span></div>`
+    );
   }
 }
 
@@ -5110,8 +5174,8 @@ class DynamisCardRender {
   }
 
   /**
-   * Scrolls the button of the present view into sight, for a narrow card with every view. Only after a change of the view
-   * or the width, so the row stays where the user scrolls it. Before the card is on the page it has no width.
+   * Scrolls the button of the present view into sight, for a narrow card with every view. Only after a change of the
+   * view or the width, so the row stays where the user scrolls it. Before the card is on the page it has no width.
    */
   _showTab() {
     const button = this._el.head.querySelector("[aria-current]");
@@ -5133,8 +5197,8 @@ class DynamisCardRender {
     const watt = m.state === "standby" || m.power === null ? "" : ` ${this._num(m.power)} W`;
     const level = Math.max(0, Math.min(100, m.soc || 0));
     return (
-      `<div class="hs"><span class="hw" role="status">${warning}</span><span class="ht">${this._th(m.state)}${watt}</span>` +
-      `<span class="lvl" aria-hidden="true"><span style="width:${level}%"></span></span>` +
+      `<div class="hs"><span class="hw" role="status">${warning}</span><span class="ht">${this._th(m.state)}` +
+      `${watt}</span><span class="lvl" aria-hidden="true"><span style="width:${level}%"></span></span>` +
       `<b>${this._charge(m.soc, m.socDec)} %</b></div>`
     );
   }
@@ -5143,8 +5207,8 @@ class DynamisCardRender {
 // --- src/card/today.js ---
 
 // Today and yesterday from the statistics of Home Assistant: the charge of each hour for the street, the energy of each
-// hour, the highest power of a solar input, the performance of the panels, and the lines of the wall display. Mixed into
-// DynamisCard (see card/assemble.js).
+// hour, the highest power of a solar input, the performance of the panels, and the lines of the wall display. Mixed
+// into DynamisCard (see card/assemble.js).
 
 class DynamisCardToday {
   /**
@@ -5176,9 +5240,8 @@ class DynamisCardToday {
         acOut: "ac_output",
         heat: "transformer_temperature",
       }),
-      ...Object.fromEntries(
-        packs.flatMap((i) => [[`volt_${i}`, this._packName(i, "voltage")], [`amps_${i}`, this._packName(i, "current")]]),
-      ), // prettier-ignore
+      ...Object.fromEntries(packs.map((i) => [`volt_${i}`, this._packName(i, "voltage")])),
+      ...Object.fromEntries(packs.map((i) => [`amps_${i}`, this._packName(i, "current")])),
     };
     const inputs = [1, 2, 3, 4].map((n) => this._id(`mppt_${n}_power`));
     const ids = [...Object.values(names).map((n) => this._id(n)), ...inputs];
@@ -5195,7 +5258,7 @@ class DynamisCardToday {
   _todayData(rows, names, inputs, { before, start, end }) {
     const of = (name) =>
       ((names[name] && rows[this._id(names[name])]) || [])
-        .map((row) => ({ ...row, t: dynamisMs(row.start) }))
+        .map((row) => ({ ...row, t: row.start }))
         .sort((a, b) => a.t - b.t);
     // A day can have 23 or 25 hours.
     const count = Math.round((end - start) / DYNAMIS_HOUR_MS);
@@ -5226,7 +5289,7 @@ class DynamisCardToday {
     };
     const sun = known(of("sun"));
     const best = inputs.flatMap((id) =>
-      (rows[id] || []).filter((row) => dynamisMs(row.start) >= start).map((row) => row.max || 0),
+      (rows[id] || []).filter((row) => row.start >= start).map((row) => row.max || 0),
     );
     /** The averages of a day as points: the part of the day that is over, from 0 to 1, and the value. */
     const line = (list, from = start, to = end) =>
@@ -5288,8 +5351,9 @@ class DynamisCardToday {
 
 // --- src/card/sky.js ---
 
-// The sun or the moon next to the charge, with the real height of the sun, the phase of the moon, and the clouds that the
-// weather or the solar power tells; and the best angle of the panels. Mixed into DynamisCard (see card/assemble.js).
+// The sun or the moon next to the charge, with the real height of the sun, the phase of the moon, and the clouds that
+// the weather or the solar power tells; and the best angle of the panels. Mixed into DynamisCard (see
+// card/assemble.js).
 
 /** The least light for each kind of sky, as a part of the light with a clear sky: from sunny to heavy clouds. */
 const DYNAMIS_SKIES = [0.7, 0.45, 0.28, 0.12, 0];
@@ -5345,8 +5409,8 @@ class DynamisCardSky {
 
   /**
    * The light of the sun, from 0 to 1: the performance of the panels as a part of what they can give with a clear sky.
-   * It is the average of ten minutes, so the clouds do not jump. In doubt the sky is clear: with a full battery, which can
-   * lower the solar power, with a sun that is too low to tell, and without the installed power of the panels.
+   * It is the average of ten minutes, so the clouds do not jump. In doubt the sky is clear: with a full battery, which
+   * can lower the solar power, with a sun that is too low to tell, and without the installed power of the panels.
    */
   _sunLight(m, sun, spot) {
     const now = this._val("solar_panels_performance");
@@ -5423,7 +5487,9 @@ class DynamisCardSky {
       .join("");
   }
 
-  /** The sun without a glow. It is orange near the horizon, bright with much solar power, and pale with little of it. */
+  /**
+   * The sun without a glow. It is orange near the horizon, bright with much solar power, and pale with little of it.
+   */
   _sunLook(sky, light, alt) {
     const [place] = DYNAMIS_SKY_LOOKS[sky];
     const mix = dynamisMixColor;
@@ -5451,9 +5517,9 @@ class DynamisCardSky {
       `<filter id="k-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.5"/></filter>` +
       `<clipPath id="k-round"><circle r="${r}"/></clipPath>` +
       `<mask id="k-lit" maskUnits="userSpaceOnUse" x="-32" y="-32" width="64" height="64">` +
-      `<path d="${dynamisMoonShape(r * 1.06, phase)}" fill="#fff" filter="url(#k-soft)" transform="rotate(${tilt.toFixed(1)})"/>` +
-      `</mask></defs><g clip-path="url(#k-round)"><circle r="${r}" class="moon"/>` +
-      `<g mask="url(#k-lit)"><circle r="${r}" fill="url(#k-ball)"/>${spots}</g></g>`
+      `<path d="${dynamisMoonShape(r * 1.06, phase)}" fill="#fff" filter="url(#k-soft)" ` +
+      `transform="rotate(${tilt.toFixed(1)})"/></mask></defs><g clip-path="url(#k-round)"><circle r="${r}" ` +
+      `class="moon"/><g mask="url(#k-lit)"><circle r="${r}" fill="url(#k-ball)"/>${spots}</g></g>`
     );
   }
 
@@ -5497,9 +5563,9 @@ class DynamisCardSky {
 
 // --- src/card/street.js ---
 
-// The top of the Dashboard: the charge, what the battery does, and the street of today. Every hour is a house. The higher
-// the house, the fuller the battery, and each row of lit windows is 10%. Yesterday is the dark street behind it. Mixed
-// into DynamisCard (see card/assemble.js).
+// The top of the Dashboard: the charge, what the battery does, and the street of today. Every hour is a house. The
+// higher the house, the fuller the battery, and each row of lit windows is 10%. Yesterday is the dark street behind it.
+// Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardStreet {
   /** The charge in %. A full battery is 100, and below that it never shows as 100. */
@@ -5508,7 +5574,9 @@ class DynamisCardStreet {
     return v >= 100 ? this._num(100) : this._num(Math.min(v, 100 - 10 ** -dec), dec);
   }
 
-  /** What the battery does, in words: a title, and the parts of the line below it. A wall display has a `short` title. */
+  /**
+   * What the battery does, in words: a title, and the parts of the line below it. A wall display has a `short` title.
+   */
   _headline(m, short) {
     const w = this._num(m.power);
     const full = m.soc !== null && m.soc >= 100;
@@ -5534,7 +5602,8 @@ class DynamisCardStreet {
     const line = parts.filter(Boolean).map((x) => `<span>${dynamisEsc(x)}</span>`);
     const kwh = (v) => (v === null ? "–" : `${this._num(v, 2)} kWh`);
     const fact = (name, value, more) =>
-      `<div><div class="soft">${this._th(name)}</div><div class="wn">${value}</div><div class="soft">${more}</div></div>`;
+      `<div><div class="soft">${this._th(name)}</div><div class="wn">${value}</div><div class="soft">` +
+      `${more}</div></div>`;
     const before = this._config.show_yesterday && this._now24 ? this._now24.sameTime(Date.now()) : null;
     const facts = [
       before === null ? "" : fact("yesterday", `${this._charge(before, 2)} %`, this._th("same_time")),
@@ -5543,9 +5612,9 @@ class DynamisCardStreet {
     ];
     const [W, H] = [Math.max(280, this._room), this._room <= 640 ? 270 : 340];
     return (
-      `<section class="tile hero"><div class="ht0"><div class="soc">${this._charge(m.soc, m.socDec)}<small>%</small></div>` +
-      `<div class="say"><div class="wn">${dynamisEsc(title)}</div><div class="soft">${line.join(", ")}</div></div>` +
-      `${this._skyHtml(m)}<div class="facts">${facts.join("")}</div></div>` +
+      `<section class="tile hero"><div class="ht0"><div class="soc">${this._charge(m.soc, m.socDec)}` +
+      `<small>%</small></div><div class="say"><div class="wn">${dynamisEsc(title)}</div><div class="soft">` +
+      `${line.join(", ")}</div></div>${this._skyHtml(m)}<div class="facts">${facts.join("")}</div></div>` +
       this._press(
         "street",
         "street",
@@ -5558,8 +5627,8 @@ class DynamisCardStreet {
   }
 
   /**
-   * The houses of today, for one hour or two hours each: over (`past`), `now`, still to come (`next`), or not known. The
-   * charge is the average of the hour, and now it is the present charge. `old` is the same hour of yesterday.
+   * The houses of today, for one hour or two hours each: over (`past`), `now`, still to come (`next`), or not known.
+   * The charge is the average of the hour, and now it is the present charge. `old` is the same hour of yesterday.
    */
   _houses(m, count) {
     const each = 24 / count;
@@ -5644,7 +5713,8 @@ class DynamisCardStreet {
   /** The names in the street: yesterday above a house of it that is free, the time of now, and the hours. */
   _streetNames(list, yesterday, { W, count, narrow, scale, at }) {
     const label = (x, y, text, anchor = "middle", name = "") =>
-      `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" class="${name}">${dynamisEsc(text)}</text>`;
+      `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" class="${name}">` +
+      `${dynamisEsc(text)}</text>`;
     const out = [];
     const last = list.reduce((k, h, i) => (h.v === null ? k : i), 0);
     // In the evening the houses of today come near, so the name moves along until there is no room.
@@ -5684,9 +5754,9 @@ class DynamisCardStreet {
 
 // --- src/card/scene.js ---
 
-// The picture of the wall display, in three dimensions: the battery as a tower in the middle, and light that runs over the
-// floor between the solar panels, the home, the grid, and the bypass. It is an SVG, drawn without a library. Mixed into
-// DynamisCard (see card/assemble.js).
+// The picture of the wall display, in three dimensions: the battery as a tower in the middle, and light that runs over
+// the floor between the solar panels, the home, the grid, and the bypass. It is an SVG, drawn without a library. Mixed
+// into DynamisCard (see card/assemble.js).
 
 const [DYNAMIS_COS, DYNAMIS_SIN] = [Math.cos(Math.PI / 6), 0.5];
 /** From a place on the floor (x to the front right, y to the front left) and a height, to a place in the picture. */
@@ -5711,8 +5781,8 @@ function dynamisShadow(x1, y1, x2, y2) {
   return `<ellipse transform="${flat}" rx="${(x2 - x1) * 0.72}" ry="${(y2 - y1) * 0.72}" fill="url(#w-shade)"/>`;
 }
 /**
- * A line of light through two or more places, with round turns. `far` is its length. A line that joins another one does so
- * at its first turn: `branch` is the part up to the end of that turn.
+ * A line of light through two or more places, with round turns. `far` is its length. A line that joins another one does
+ * so at its first turn: `branch` is the part up to the end of that turn.
  */
 function dynamisLane(points, round) {
   const all = points.map((p) => dynamisIso(...p));
@@ -5734,8 +5804,8 @@ function dynamisLane(points, round) {
   return { d: `${d}L${text(end)}`, branch, far: long + far(at, end) };
 }
 /**
- * A solar panel that leans to the sun, with its high side at the back. x and y are its place, then come its width, its depth,
- * and its two heights. A cross says that there is no panel.
+ * A solar panel that leans to the sun, with its high side at the back. x and y are its place, then come its width, its
+ * depth, and its two heights. A cross says that there is no panel.
  */
 function dynamisPanel(x, y, wide, deep, high, low, on, none = false) {
   const at = (a, b) => [x + wide * a, y + deep * b, high + (low - high) * b];
@@ -5754,8 +5824,9 @@ function dynamisPanel(x, y, wide, deep, high, low, on, none = false) {
 /** The dashes of a light: its name, and how far its front is from its back. The white front comes last, on top. */
 const DYNAMIS_COMET = [["pulse tail long", 44], ["pulse tail", 20], ["pulse", 0]]; // prettier-ignore
 /**
- * The pace of the light. One round of its animation takes 2.4 seconds at a rate of 1, which is 67 px in a second. All lights
- * take a step at the same moment, 30 times in a second: then the tablet of a wall display draws the picture half as often.
+ * The pace of the light. One round of its animation takes 2.4 seconds at a rate of 1, which is 67 px in a second. All
+ * lights take a step at the same moment, 30 times in a second: then the tablet of a wall display draws the picture half
+ * as often.
  */
 const DYNAMIS_PACE = { slow: 0.55, fast: 1.8, watt: 2400, round: 2400, step: 100 / 3 };
 /** The number of steps in a round: with more power there are fewer, so the light runs faster. */
@@ -5768,7 +5839,9 @@ function dynamisSteps(watt) {
 const DYNAMIS_FRONT = -288;
 /** The place of a solar panel on the floor, for the inputs 0 to 3. */
 const dynamisPanelX = (i) => -370 + i * 96;
-/** The line y of the high side of the solar panels. They stand in the open part of the floor, in front of the battery. */
+/**
+ * The line y of the high side of the solar panels. They stand in the open part of the floor, in front of the battery.
+ */
 const DYNAMIS_PANEL_Y = 272;
 /** The part of the floor that a picture shows without the values next to it: x, y, width, and height. */
 const DYNAMIS_SCENE_SMALL = [38, 24, 1130, 600];
@@ -5825,13 +5898,14 @@ class DynamisCardScene {
       return DYNAMIS_DECORATIONS.snow(...open, more(34 * weather.snow), shift);
     };
     const field = '<ellipse cx="628" cy="440" rx="640" ry="300" fill="url(#w-fade)" class="field"/>';
+    const clouds = weather ? DYNAMIS_OUTDOORS.behind(weather, real, part, open) : "";
     const around = walk ? `<g transform="translate(-48 -27)">${front(feast, home)}</g>` : front(feast, home);
     return (
       `<defs><radialGradient id="w-fade"><stop offset=".2" stop-color="#fff"/><stop offset="1" stop-color="#fff" ` +
       `stop-opacity="0"/></radialGradient><radialGradient id="w-shade"><stop offset=".45" stop-opacity=".34"/>` +
       `<stop offset="1" stop-opacity="0"/></radialGradient><mask id="w-floor"><ellipse cx="628" cy="440" rx="640" ` +
       `ry="300" fill="url(#w-fade)"/></mask></defs><path d="${grid}" class="floor" mask="url(#w-floor)"/>` +
-      `${sky(weather ? DYNAMIS_OUTDOORS.behind(weather, real, part, open) + (weather.snow ? field : "") + flakes(5) : "")}` +
+      `${sky(weather ? `${clouds}${weather.snow ? field : ""}${flakes(5)}` : "")}` +
       `${feasts(behind(feast, open, more(34)))}${place}<g>${real && line ? dynamisHighVoltage(line, !names) : ""}</g>` +
       `<g>${c.show_garden && !home.water && !white ? lawn(outside.season) : ""}</g>` +
       `<g class="lights${real ? " slim" : ""}">${real ? this._realLights(m) : this._lightsHtml(m)}</g>` +
@@ -5853,17 +5927,22 @@ class DynamisCardScene {
     const b = this._bypass(m);
     const panels = m.mppt.map((x, i) => this._panelHtml(i, this._flows(x.power), this._noPanel(x, i)));
     const near = { edge: dynamisIso(66, 150)[0], side: -1, space: DYNAMIS_BYPASS_SPACE, floor: 560 };
+    const panel = { place: [53, 207, 62, 64, 57, 10], from: [84, 244], up: [84, 180] };
+    const plug = [84, 150 + DYNAMIS_PLUG, 24];
+    const color = this._gridFlows(m) && this._gridColor(m);
     // The bypass stands free from the battery and the solar panels, also with something next to it.
     return (
       `<g>${this._towerHtml(m)}</g><g class="lights">${this._towerLights(m)}</g><g>${panels.join("")}</g>` +
-      `<g>${dynamisGrid(this._gridLook(), ...DYNAMIS_GRID_AT, 1.35, 190, this._gridFlows(m) && this._gridColor(m), b.cut)}</g>` +
+      `<g>${dynamisGrid(this._gridLook(), ...DYNAMIS_GRID_AT, 1.35, 190, color, b.cut)}</g>` +
       `<g>${dynamisShadow(66, 124, 106, 156)}${dynamisBlock(66, 120, 0, 102, 150, 46)}` +
       `${this._socketHtml(b, [84, 150, 24], 1, false)}` +
-      `${b.micro ? this._microPanel(b, { place: [53, 207, 62, 64, 57, 10], from: [84, 244], up: [84, 180], plug: [84, 150 + DYNAMIS_PLUG, 24] }) : this._lampHtml(b, near, [84, 150 + DYNAMIS_PLUG, 24], 1)}</g>`
+      `${b.micro ? this._microPanel(b, { ...panel, plug }) : this._lampHtml(b, near, plug, 1)}</g>`
     );
   }
 
-  /** No panel on this solar input: it says so, and it gave no power since yesterday. Some panels only sleep at night. */
+  /**
+   * No panel on this solar input: it says so, and it gave no power since yesterday. Some panels only sleep at night.
+   */
   _noPanel(x, i) {
     const gave = this._now24 && this._now24.gave[i];
     return x.event === "Disconnected" && !this._flows(x.power) && !gave;
@@ -5888,8 +5967,8 @@ class DynamisCardScene {
   }
 
   /**
-   * The light on the side of the battery, between the inverter and the packs. It runs down while they charge, and up while they
-   * discharge.
+   * The light on the side of the battery, between the inverter and the packs. It runs down while they charge, and up
+   * while they discharge.
    */
   _towerLights(m) {
     const count = m.packs.length;
@@ -5909,10 +5988,10 @@ class DynamisCardScene {
   }
 
   /**
-   * The color of a line says where its power comes from. Between the battery and the home it is that of the sun while the solar
-   * inputs give more than the battery itself, and otherwise that of the battery. With `solar_first: battery`, the battery
-   * stores the power of its solar inputs below 100 %, so then only a full battery lets it through. While the battery charges
-   * over the home, the line has the color of the sun or the grid.
+   * The color of a line says where its power comes from. Between the battery and the home it is that of the sun while
+   * the solar inputs give more than the battery itself, and otherwise that of the battery. With `solar_first: battery`,
+   * the battery stores the power of its solar inputs below 100 %, so then only a full battery lets it through. While
+   * the battery charges over the home, the line has the color of the sun or the grid.
    */
   _lineColor(m) {
     const { line, sun } = m.net;
@@ -5922,8 +6001,8 @@ class DynamisCardScene {
   }
 
   /**
-   * The color of the grid. Power of the sun that goes back to it is green. Without sun, what goes back is the power of the
-   * battery, and has its color.
+   * The color of the grid. Power of the sun that goes back to it is green. Without sun, what goes back is the power of
+   * the battery, and has its color.
    */
   _gridColor(m) {
     if (m.net.home >= 0) return "grid";
@@ -5956,11 +6035,10 @@ class DynamisCardScene {
   }
 
   /**
-   * A line of light with a lane for each source, which all go to the same end. It has one thickness everywhere, which grows
-   * with the power, and the lights of all lanes move as one where they come together (see `_moveLight`). With a negative
-   * power the light runs back. Without power the line is gray. `pace` is the name of the flow: lights with the same name keep
-   * the same pace. `size` makes the line
-   * thinner, and `turn` is the radius of a corner.
+   * A line of light with a lane for each source, which all go to the same end. It has one thickness everywhere, which
+   * grows with the power, and the lights of all lanes move as one where they come together (see `_moveLight`). With a
+   * negative power the light runs back. Without power the line is gray. `pace` is the name of the flow: lights with the
+   * same name keep the same pace. `size` makes the line thinner, and `turn` is the radius of a corner.
    */
   _lightHtml(lanes, watt, color, { pace, size = 1, turn = this._config.real_size ? 10 : 24 }) {
     const list = lanes.map(({ on = true, points }) => ({
@@ -5980,8 +6058,8 @@ class DynamisCardScene {
   }
 
   /**
-   * The lights that run over lanes. The first lane is the longest. The others stop where they meet it, so no light is there
-   * twice.
+   * The lights that run over lanes. The first lane is the longest. The others stop where they meet it, so no light is
+   * there twice.
    */
   _runHtml(lanes, px, { pace, watt }) {
     const run = ([cls, ahead]) =>
@@ -5997,8 +6075,8 @@ class DynamisCardScene {
   }
 
   /**
-   * More power makes the light run faster. All lights of a flow start at the same moment, because a light that is new would
-   * otherwise run out of step. With another pace, the light goes on from where it is.
+   * More power makes the light run faster. All lights of a flow start at the same moment, because a light that is new
+   * would otherwise run out of step. With another pace, the light goes on from where it is.
    */
   _moveLight() {
     const now = document.timeline ? Number(document.timeline.currentTime) : 0;
@@ -6024,7 +6102,8 @@ class DynamisCardScene {
     const count = m.packs.length;
     const each = Math.min(54, 250 / count);
     const text = (x, z, html, cls) =>
-      `<text transform="matrix(${DYNAMIS_COS} ${DYNAMIS_SIN} 0 1 ${dynamisSpot(x, 56, z)})" class="${cls}">${html}</text>`;
+      `<text transform="matrix(${DYNAMIS_COS} ${DYNAMIS_SIN} 0 1 ${dynamisSpot(x, 56, z)})" class="${cls}">` +
+      `${html}</text>`;
     // The lowest pack comes first, because the blocks above it cover its top.
     const layers = m.packs.map((p, i) => {
       const low = (count - 1 - i) * each;
@@ -6071,8 +6150,8 @@ class DynamisCardScene {
   /** A value next to a part: its name, the value, and a second line. */
   _say(x, y, name, value, more, look = "", last = "") {
     return (
-      `<g class="say${look}"><text x="${x}" y="${y}">${name}</text><text x="${x}" y="${y + 35}" class="big">${value}</text>` +
-      `${more ? `<text x="${x}" y="${y + 58}">${more}</text>` : ""}` +
+      `<g class="say${look}"><text x="${x}" y="${y}">${name}</text><text x="${x}" y="${y + 35}" class="big">` +
+      `${value}</text>${more ? `<text x="${x}" y="${y + 58}">${more}</text>` : ""}` +
       `${last ? `<text x="${x}" y="${y + (more ? 81 : 58)}">${last}</text>` : ""}</g>`
     );
   }
@@ -6127,9 +6206,10 @@ class DynamisCardScene {
   }
 
   /**
-   * Where the values of the solar power end, for the inputs and for the roof. They stand below each other. A name that is a
-   * bit longer moves all of them, and with a long one the values of the roof stand below the voltages. When the roof has
-   * voltages too, a long name moves both columns of the whole list. A value that is gone for a while moves nothing.
+   * Where the values of the solar power end, for the inputs and for the roof. They stand below each other. A name that
+   * is a bit longer moves all of them, and with a long one the values of the roof stand below the voltages. When the
+   * roof has voltages too, a long name moves both columns of the whole list. A value that is gone for a while moves
+   * nothing.
    */
   _solarColumns() {
     const rows = this._roofRows();
@@ -6145,8 +6225,9 @@ class DynamisCardScene {
   }
 
   /**
-   * How much smaller the picture is, so that the first panel on the ground stays inside the picture. With `names` it stays
-   * free from the rows of the roof too. The left edge of this panel goes down to the left from its highest corner.
+   * How much smaller the picture is, so that the first panel on the ground stays inside the picture. With `names` it
+   * stays free from the rows of the roof too. The left edge of this panel goes down to the left from its highest
+   * corner.
    */
   _pictureScale(m, left, names) {
     if (!m.mppt.length) return 1;
@@ -6185,7 +6266,9 @@ class DynamisCardScene {
     return this._say(x.toFixed(1), y, this._th(name), this._watt(watt), more, " end");
   }
 
-  /** The name and the power of the grid: the smart meter with its direction, or without one the power to the battery. */
+  /**
+   * The name and the power of the grid: the smart meter with its direction, or without one the power to the battery.
+   */
   _gridPower(m) {
     const { meter } = m.net;
     if (meter === null) return ["grid", m.acIn];
@@ -6214,7 +6297,8 @@ class DynamisCardScene {
     const size = this._pictureScale(m, left, true);
     const at = (place) => place.map((v, i) => DYNAMIS_SHRINK[i] + (v - DYNAMIS_SHRINK[i]) * size);
     const [tx, ty] = at(dynamisIso(-100, 56, m.packs.length * Math.min(54, 250 / m.packs.length) + 58));
-    // A smaller picture goes down a bit, but its lowest text stays above the strip, and free from the line to the bypass.
+    // A smaller picture goes down a bit, but its lowest text stays above the strip, and free from the line to the
+    // bypass.
     const [near, low] = at([dynamisIso(102, 170)[0] + 16, 585]);
     const by = Math.min(low, 593);
     const bx = near + (low - by) * 1.8;
@@ -6250,11 +6334,13 @@ class DynamisCardScene {
 
 // --- src/card/grid.js ---
 
-// The grid on the wall display, see the options `grid_type` and `grid_type_real_size`. In the Netherlands all cables in a
-// street are below the ground, so there is a small transformer station. The large masts belong to the high voltage. Other
-// countries have wooden poles.
+// The grid on the wall display, see the options `grid_type` and `grid_type_real_size`. In the Netherlands all cables in
+// a street are below the ground, so there is a small transformer station. The large masts belong to the high voltage.
+// Other countries have wooden poles.
 
-/** The kinds of the grid. `line` is the high voltage that runs behind the home, only when everything is in proportion. */
+/**
+ * The kinds of the grid. `line` is the high voltage that runs behind the home, only when everything is in proportion.
+ */
 const DYNAMIS_GRIDS = {
   lattice: { near: "lattice" },
   wintrack: { near: "wintrack" },
@@ -6323,7 +6409,8 @@ function dynamisStation(x, y, size) {
   const front = y + b;
   /** A place on the front, from 0 to 1 along it and up. */
   const at = (u, z) => [x - a + 2 * a * u, front, z * h];
-  const door = (u) => dynamisShape([at(u, 0.04), at(u + 0.4, 0.04), at(u + 0.4, 0.82), at(u, 0.82)], "door"); // prettier-ignore
+  // prettier-ignore
+  const door = (u) => dynamisShape([at(u, 0.04), at(u + 0.4, 0.04), at(u + 0.4, 0.82), at(u, 0.82)], "door");
   const slats = [[0.12, 0.34], [0.5, 0.76]].flatMap(([low, high]) =>
     [0.5, 1.5, 2.5, 3.5].map((i) => {
       const z = low + ((high - low) * i) / 4;
@@ -6342,8 +6429,8 @@ function dynamisStation(x, y, size) {
 
 /**
  * The high voltage: masts with wires that hang a bit. It comes along the side of the home, and then turns away to run
- * behind it. So a mast never stands in a home, with only its feet in sight. On a `small` screen it comes from the left at one
- * height, because the charge and the clock stand above the picture.
+ * behind it. So a mast never stands in a home, with only its feet in sight. On a `small` screen it comes from the left
+ * at one height, because the charge and the clock stand above the picture.
  */
 function dynamisHighVoltage(kind, small) {
   const h = 118;
@@ -6387,8 +6474,9 @@ function dynamisGridHalf(name, size, tall) {
 }
 
 /**
- * The grid at x, y. `size` is that of a station, where 1 is in proportion to the home, and `tall` is the height of a mast.
- * `on` is the color of its light while it gives or takes power. During a power cut (`cut`) it is pale with a cross.
+ * The grid at x, y. `size` is that of a station, where 1 is in proportion to the home, and `tall` is the height of a
+ * mast. `on` is the color of its light while it gives or takes power. During a power cut (`cut`) it is pale with a
+ * cross.
  */
 function dynamisGrid(name, x, y, size, tall, on, cut) {
   const { near } = DYNAMIS_GRIDS[name];
@@ -6412,7 +6500,10 @@ function dynamisGrid(name, x, y, size, tall, on, cut) {
 // microinverter. When the grid is gone, it is the only part with power. Mixed into DynamisCard (see card/assemble.js).
 // Source: docs.indevolt.com/nl/docs/hardware/technical-note/bypass.
 
-/** The most power in W that the socket can have for a long time, for a device and a microinverter: [with, without the grid]. */
+/**
+ * The most power in W that the socket can have for a long time, for a device and a microinverter: [with, without the
+ * grid].
+ */
 const DYNAMIS_BYPASS_W = { device: [3600, 2400], micro: [2400, 1200] };
 /** How far the plug comes out of the socket, for a drawing with size 1. */
 const DYNAMIS_PLUG = 9;
@@ -6421,9 +6512,9 @@ const DYNAMIS_BYPASS_SPACE = 28;
 
 class DynamisCardBypass {
   /**
-   * The bypass of this moment. `text` says what it does. On and off have no text: the socket and its value are dim while
-   * it is off. `odd` is a text while its power is too high. `cut` is a power cut: the system event says that the battery is
-   * off the grid. The state of the battery does not know this: it is then charging, discharging, or standby.
+   * The bypass of this moment. `text` says what it does. On and off have no text: the socket and its value are dim
+   * while it is off. `odd` is a text while its power is too high. `cut` is a power cut: the system event says that the
+   * battery is off the grid. The state of the battery does not know this: it is then charging, discharging, or standby.
    */
   _bypass(m) {
     const off = this._txt("bypass_status") === "Disabled";
@@ -6449,13 +6540,14 @@ class DynamisCardBypass {
   }
 
   /**
-   * The socket on a side of the post, with a plug while something is connected. x, y, z is its middle. `right` is the side
-   * of the post that looks to the right, otherwise it is the one that looks to the left.
+   * The socket on a side of the post, with a plug while something is connected. x, y, z is its middle. `right` is the
+   * side of the post that looks to the right, otherwise it is the one that looks to the left.
    */
   _socketHtml(b, [x, y, z], size, right) {
     const sin = right ? -DYNAMIS_SIN : DYNAMIS_SIN;
     const on = (out, html) =>
-      `<g transform="matrix(${DYNAMIS_COS} ${sin} 0 1 ${dynamisSpot(x + (right ? out : 0), y + (right ? 0 : out), z)}) ` +
+      `<g transform="matrix(${DYNAMIS_COS} ${sin} 0 1 ` +
+      `${dynamisSpot(x + (right ? out : 0), y + (right ? 0 : out), z)}) ` +
       `scale(${size})">${html}</g>`;
     const pins = [-3.8, 3.8].map((cx) => `<circle cx="${cx}" r="1.7" class="pin"/>`).join("");
     const socket = on(
@@ -6471,8 +6563,8 @@ class DynamisCardBypass {
   }
 
   /**
-   * The solar panel of a microinverter. It looks like the other panels. Its line goes over the floor from `from`, up at `up`,
-   * and into the plug at `plug`. It is there at night too, and not while the bypass is off.
+   * The solar panel of a microinverter. It looks like the other panels. Its line goes over the floor from `from`, up at
+   * `up`, and into the plug at `plug`. It is there at night too, and not while the bypass is off.
    */
   _microPanel(b, { place, from, up, plug }) {
     if (!b.used) return "";
@@ -6485,9 +6577,9 @@ class DynamisCardBypass {
   }
 
   /**
-   * A lamp for a device, next to the socket at `from`. `size` is 1 in the picture with the large battery. `edge` is the side
-   * of the post in the picture, `side` is -1 for the left and 1 for the right, `space` the distance to the post, and `floor`
-   * the height of its foot on the floor.
+   * A lamp for a device, next to the socket at `from`. `size` is 1 in the picture with the large battery. `edge` is the
+   * side of the post in the picture, `side` is -1 for the left and 1 for the right, `space` the distance to the post,
+   * and `floor` the height of its foot on the floor.
    */
   _lampHtml(b, { edge, side, space, floor }, from, size) {
     if (!b.used) return "";
@@ -6496,9 +6588,10 @@ class DynamisCardBypass {
     const [ax, ay] = dynamisIso(...from);
     const text = (...v) => v.map((n) => n.toFixed(1)).join(" ");
     return (
-      `<g class="thing"><path d="M${text(ax, ay)}Q${text((ax + to[0]) / 2, Math.max(ay, to[1]) + s(14))} ${text(...to)}" ` +
-      `class="cable" style="stroke-width:${(1.2 + 1.2 * size).toFixed(1)}"/><g transform="translate(${text(...to)})">` +
-      `<ellipse rx="${s(24)}" ry="${s(12)}" class="gleam"/><ellipse rx="${s(9)}" ry="${s(4.5)}" class="wheel"/>` +
+      `<g class="thing"><path d="M${text(ax, ay)}Q${text((ax + to[0]) / 2, Math.max(ay, to[1]) + s(14))} ` +
+      `${text(...to)}" class="cable" style="stroke-width:${(1.2 + 1.2 * size).toFixed(1)}"/>` +
+      `<g transform="translate(${text(...to)})"><ellipse rx="${s(24)}" ry="${s(12)}" class="gleam"/>` +
+      `<ellipse rx="${s(9)}" ry="${s(4.5)}" class="wheel"/>` +
       `<path d="M0 0V${-s(54)}" class="mast" style="stroke-width:${(1 + 1.6 * size).toFixed(1)}"/>` +
       `<path d="M${-s(8)} ${-s(74)}H${s(8)}L${s(15)} ${-s(52)}H${-s(15)}Z" class="shade"/></g></g>`
     );
@@ -6551,17 +6644,16 @@ class DynamisCardProportion {
       );
     });
     const top = count * DYNAMIS_MODULE;
-    const at = { edge: dynamisIso(93, -217)[0], side: 1, space: DYNAMIS_BYPASS_SPACE / DYNAMIS_REAL.z };
+    const at = { edge: dynamisIso(93, -217)[0], side: 1, space: DYNAMIS_BYPASS_SPACE / DYNAMIS_REAL.z, floor: 408 };
+    const plug = [93 + DYNAMIS_PLUG * 0.19, -214.5, 9.4];
+    const micro = () =>
+      this._microPanel(b, { place: [124, -228, 27, 32, 25, 3], from: [142, -214.5], up: [106, -214.5], plug });
     return (
       `<g>${m.mppt.map((x, i) => this._realPanel(x, i)).join("")}</g>` +
       `<g class="tiny">${dynamisShadow(33, -220, 49, -208)}${modules.reverse().join("")}` +
       `<g>${dynamisBlock(36, -216.4, top, 46, -211.6, top + DYNAMIS_MODULE)}</g></g>` +
       `<g>${dynamisBlock(88, -217, 0, 93, -212, 14)}${this._socketHtml(b, [93, -214.5, 9.4], 0.19, true)}` +
-      `${
-        b.micro
-          ? `<g class="thin">${this._microPanel(b, { place: [124, -228, 27, 32, 25, 3], from: [142, -214.5], up: [106, -214.5], plug: [93 + DYNAMIS_PLUG * 0.19, -214.5, 9.4] })}</g>`
-          : this._lampHtml(b, { ...at, floor: 408 }, [93 + DYNAMIS_PLUG * 0.19, -214.5, 9.4], 0.36)
-      }</g>` +
+      `${b.micro ? `<g class="thin">${micro()}</g>` : this._lampHtml(b, at, plug, 0.36)}</g>` +
       `<g>${dynamisGrid(this._gridLook(), ...DYNAMIS_REAL_GRID, this._gridFlows(m) && this._gridColor(m), b.cut)}</g>`
     );
   }
@@ -6609,9 +6701,10 @@ class DynamisCardProportion {
     const [px, py] = at(90.5, -212);
     return (
       `${this._solarNames(m, left)}<path d="M${bx} ${Number(by) + 8}V622H${x}V${top - 64}" class="lead"/>` +
-      `<circle cx="${bx}" cy="${Number(by) + 8}" r="3" class="spot"/><g class="say"><text x="${x + 14}" y="${top - 48}">` +
-      `${this._th("inverter")}</text><text x="${x + 14}" y="${top - 16}" class="big">${this._watt(inverter.w)}</text>` +
-      `<text x="${x + 258}" y="${top - 16}" class="end">${inverter.text}</text></g>${rows.join("")}` +
+      `<circle cx="${bx}" cy="${Number(by) + 8}" r="3" class="spot"/><g class="say"><text x="${x + 14}" ` +
+      `y="${top - 48}">${this._th("inverter")}</text><text x="${x + 14}" y="${top - 16}" class="big">` +
+      `${this._watt(inverter.w)}</text><text x="${x + 258}" y="${top - 16}" class="end">${inverter.text}</text></g>` +
+      `${rows.join("")}` +
       this._outName(m, right) +
       this._gridName(m, gx - half - 12, gy - 62) +
       this._bypassName(m, px + 2, py + 75)
@@ -6622,29 +6715,35 @@ class DynamisCardProportion {
 // --- src/card/homes.js ---
 
 // The homes of the wall display, see the option `home_type`, and what stands around them: the panels on the roof, the
-// garden, and the vehicle (see card/vehicles.js). Every home stands on the same place: its front is the line y = -288, and its door is where the light
-// of the power arrives (x = 30).
+// garden, and the vehicle (see card/vehicles.js). Every home stands on the same place: its front is the line y = -288,
+// and its door is where the light of the power arrives (x = 30).
 
 /** The part of the picture with a home, for the visual editor. */
 const DYNAMIS_HOME_BOX = "750 14 412 372";
 
-/** A number from 0 to 1 that is always the same for the same `n`, so a picture does not change when it is drawn again. */
+/**
+ * A number from 0 to 1 that is always the same for the same `n`, so a picture does not change when it is drawn again.
+ */
 function dynamisRandom(n) {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return v - Math.floor(v);
 }
 
-/** The kinds of a room: the hall, the living room, and a bedroom. A number between them is another room of that kind. */
+/**
+ * The kinds of a room: the hall, the living room, and a bedroom. A number between them is another room of that kind.
+ */
 const [DYNAMIS_HALL, DYNAMIS_LIVING, DYNAMIS_BED] = [0, 10, 20];
-/** Only the home of the user has a kitchen, and the hall that it shares with its neighbors. That hall always has light. */
+/**
+ * Only the home of the user has a kitchen, and the hall that it shares with its neighbors. That hall always has light.
+ */
 const [DYNAMIS_KITCHEN, DYNAMIS_SHARED] = [30, 40];
 /** The home of the user in the simulation of the lights. The neighbors have a number from 0. */
 const DYNAMIS_MINE = -18;
 
 /**
  * The homes by their name:
- * - `draw(lit, other)` draws the home. A window of the user gets its class from `lit(room)`. In a building with more homes,
- *   the other windows get theirs from `other(home, room)`.
+ * - `draw(lit, other)` draws the home. A window of the user gets its class from `lit(room)`. In a building with more
+ *   homes, the other windows get theirs from `other(home, room)`.
  * - `floor` is the part of the floor with its shadow; a home on the water has none.
  * - `gift` is a place on the roof.
  * - `roof` has the solar panels: the corners of the `glass`, and on a flat roof the `side` below it.
@@ -6660,8 +6759,10 @@ const DYNAMIS_HOMES = (() => {
   const list = (n, get) => Array.from({ length: n }, (_, i) => get(i)).join("");
 
   /** A window in the front, from a to b and from height c to d, and one in the right side. */
-  const pane = (a, b, c, d, name, y = F) => shape([[a, y, c], [b, y, c], [b, y, d], [a, y, d]], name); // prettier-ignore
-  const sidePane = (x, a, b, c, d, name) => shape([[x, a, c], [x, b, c], [x, b, d], [x, a, d]], name); // prettier-ignore
+  // prettier-ignore
+  const pane = (a, b, c, d, name, y = F) => shape([[a, y, c], [b, y, c], [b, y, d], [a, y, d]], name);
+  // prettier-ignore
+  const sidePane = (x, a, b, c, d, name) => shape([[x, a, c], [x, b, c], [x, b, d], [x, a, d]], name);
   /** A row of `n` windows in the front and in the side. `name` is a class, or gives the class of each window. */
   const row = (a, b, c, d, name, n, y) =>
     list(n, (i) => {
@@ -6715,9 +6816,10 @@ const DYNAMIS_HOMES = (() => {
   };
 
   /**
-   * The solar panels on a slope. `low` is the middle of its lower edge, `along` one step to the right on that edge, and `up`
-   * the way from the edge to the ridge. `wide` is the length of the edge, and `top` that of the ridge, which is shorter on a
-   * roof that slopes on all sides. All panels have the same size, and as many as fit lie in the middle of the slope.
+   * The solar panels on a slope. `low` is the middle of its lower edge, `along` one step to the right on that edge, and
+   * `up` the way from the edge to the ridge. `wide` is the length of the edge, and `top` that of the ridge, which is
+   * shorter on a roof that slopes on all sides. All panels have the same size, and as many as fit lie in the middle of
+   * the slope.
    */
   const onSlope = (low, along, up, wide, top = wide) => {
     const deep = Math.hypot(...up);
@@ -6762,7 +6864,9 @@ const DYNAMIS_HOMES = (() => {
     }); // prettier-ignore
   };
 
-  /** A narrow house at a canal. `top` is half of its gable: pairs of a part of the width and a height above the wall. */
+  /**
+   * A narrow house at a canal. `top` is half of its gable: pairs of a part of the width and a height above the wall.
+   */
   const canalHouse = (x1, x2, z, h, top, name) => {
     const at = (part) => x1 + (x2 - x1) * part;
     const gable = [
@@ -6882,7 +6986,8 @@ const DYNAMIS_HOMES = (() => {
       wire: [[60, F, 112], [60, F, 0], [42, F, 0]], // prettier-ignore
       draw: (lit, other) => {
         const neck = [[0, 0], [0.22, 6], [0.28, 30], [0.4, 32], [0.5, 42]]; // prettier-ignore
-        const steps = [[0, 0], [0, 9], [0.13, 9], [0.13, 20], [0.27, 20], [0.27, 31], [0.41, 31], [0.41, 43]]; // prettier-ignore
+        // prettier-ignore
+        const steps = [[0, 0], [0, 9], [0.13, 9], [0.13, 20], [0.27, 20], [0.27, 31], [0.41, 31], [0.41, 43]];
         const bell = [[0, 0], [0.08, 12], [0.24, 22], [0.32, 36], [0.5, 42]]; // prettier-ignore
         return (
           canalHouse(-58, 1, 104, 32, neck, (room) => other(0, room)) +
@@ -7044,7 +7149,8 @@ const DYNAMIS_HOMES = (() => {
       gift: [-60, -306, 80],
       floor: [-110, -424, 160, -276],
       roof: onFlat(-82, -414, 74, -326, 167),
-      wire: [[63, -326, 162], [63, -334, 160], [63, -334, 120], [63, -312, 120], [109, -312, 120], [109, -312, 82]], // prettier-ignore
+      // prettier-ignore
+      wire: [[63, -326, 162], [63, -334, 160], [63, -334, 120], [63, -312, 120], [109, -312, 120], [109, -312, 82]],
       draw: (lit, other) =>
         block(-100, -416, 0, 150, F, 40) +
         row(-90, 6, 6, 32, (i) => other(0, i < 2 ? LIVING : BED), 4) +
@@ -7127,7 +7233,8 @@ function dynamisTree(x, y, size, season) {
 function dynamisBush(x, y, size) {
   const [px, py] = dynamisIso(x, y);
   // Each top: its place, and its radius.
-  const tops = [[-0.95, -0.42, 0.62], [0.95, -0.4, 0.6], [-0.35, -0.82, 0.72], [0.42, -0.74, 0.68], [0, -0.45, 0.74]]; // prettier-ignore
+  // prettier-ignore
+  const tops = [[-0.95, -0.42, 0.62], [0.95, -0.4, 0.6], [-0.35, -0.82, 0.72], [0.42, -0.74, 0.68], [0, -0.45, 0.74]];
   const at = (dx, dy) => `${(px + dx * size).toFixed(1)} ${(py + dy * size).toFixed(1)}`;
   const ball = (dx, dy, r) =>
     `<circle cx="${(px + dx * size).toFixed(1)}" cy="${(py + dy * size).toFixed(1)}" r="${(r * size).toFixed(1)}"/>`;
@@ -7203,8 +7310,8 @@ class DynamisCardHomes {
   }
 
   /**
-   * The solar panels on the roof, and the line of their power to the home. They are not connected to the battery, and shine
-   * while their own sensor has power.
+   * The solar panels on the roof, and the line of their power to the home. They are not connected to the battery, and
+   * shine while their own sensor has power.
    */
   _roofPanels({ roof, wire }) {
     const watt = this._roofPower();
@@ -7220,16 +7327,17 @@ class DynamisCardHomes {
       `<g class="thin">${roof
         .map(({ glass, side }) => (side ? dynamisShape(side, "b3") : "") + dynamisShape(glass, look))
         .join("")}</g>` +
-      `<g class="lights thin">${this._lightHtml([{ points: [start, ...wire] }], watt, "solar", { pace: "roof", size: 0.45, turn: 4 })}</g>`
+      `<g class="lights thin">` +
+      `${this._lightHtml([{ points: [start, ...wire] }], watt, "solar", { pace: "roof", size: 0.45, turn: 4 })}</g>`
     );
   }
 
   /**
    * The lights of the neighbors, and with `home_routine` those of the user: a simulation that knows nothing about real
-   * people. It returns a function that gives "on", "tv", or an empty text for a home and a room. Each home has its own times to get up, to come home, and to go to
-   * bed, with small changes each day, and some evenings nobody is at home. In some homes, somebody is at home all day, and
-   * on a free day in most of them: they have light as soon as it is dark. The lights depend only on the time and the
-   * height of the sun, so they do not jump when the card draws again.
+   * people. It returns a function that gives "on", "tv", or an empty text for a home and a room. Each home has its own
+   * times to get up, to come home, and to go to bed, with small changes each day, and some evenings nobody is at home.
+   * In some homes, somebody is at home all day, and on a free day in most of them: they have light as soon as it is
+   * dark. The lights depend only on the time and the height of the sun, so they do not jump when the card draws again.
    */
   _routine(alt) {
     const { hour, minute } = this._parts(new Date());
@@ -7536,8 +7644,8 @@ const DYNAMIS_VEHICLE_OF = {
  * The habits of each vehicle, in hours:
  * - `work` is when it leaves and comes back on a working day. The real times differ up to twelve minutes each day. The
  *   boat has none: it only makes trips on free days outside the winter.
- * - `charge` is when it starts to charge, or `null` for as soon as it is back, and how long that takes. Some use the sun of
- *   the afternoon, some the evening, and some the quiet hours of the night.
+ * - `charge` is when it starts to charge, or `null` for as soon as it is back, and how long that takes. Some use the
+ *   sun of the afternoon, some the evening, and some the quiet hours of the night.
  */
 const DYNAMIS_HABITS = {
   tractor: { work: [6.2, 11.8], charge: [null, 4] },
@@ -7557,8 +7665,8 @@ const DYNAMIS_HABITS = {
 
 /**
  * What a vehicle does on a day, in days since 1970, at `t` minutes after midnight. On most working days it leaves and
- * comes back at its own times, and on other days it makes a shorter trip. Every day it charges once, also past midnight,
- * and it stands without a cable for the rest of the day. The same moment always gives the same picture.
+ * comes back at its own times, and on other days it makes a shorter trip. Every day it charges once, also past
+ * midnight, and it stands without a cable for the rest of the day. The same moment always gives the same picture.
  */
 function dynamisVehicleDay(name, day, t, winter) {
   const { work, charge } = DYNAMIS_HABITS[name];
@@ -7574,7 +7682,9 @@ function dynamisVehicleDay(name, day, t, winter) {
   };
   const [from, to] = trip(day) || [Infinity, Infinity];
   const [hour, long] = charge;
-  /** The charge that belongs to a day, in minutes of today: the cable goes in, the start, the end, and the cable out. */
+  /**
+   * The charge that belongs to a day, in minutes of today: the cable goes in, the start, the end, and the cable out.
+   */
   const turn = (x) => {
     const found = trip(x);
     const ready = (found ? found[1] : 780) + 8;
@@ -7630,8 +7740,8 @@ function dynamisVehicle(home, { away, lights, plugged, charging }, dark) {
 
 // --- src/card/holidays.js ---
 
-// The Dutch holidays on the wall display, see the options `holidays` and `holiday_days`: which one it is now. The pictures
-// are in card/decorations.js. Mixed into DynamisCard (see card/assemble.js).
+// The Dutch holidays on the wall display, see the options `holidays` and `holiday_days`: which one it is now. The
+// pictures are in card/decorations.js. Mixed into DynamisCard (see card/assemble.js).
 
 /** Easter Sunday of a year, in days since 1970, for each year of the present calendar. */
 function dynamisEaster(year) {
@@ -7644,8 +7754,8 @@ function dynamisEaster(year) {
 
 /**
  * The holidays of a moment that has started: pairs of a name and a picture. `light` is whether the sun is up. The flag
- * follows the rules of the Dutch government: from sunrise to sunset, and on May 4 at half-mast from 18:00 to sunset. When
- * two days fall together, the first one shows.
+ * follows the rules of the Dutch government: from sunrise to sunset, and on May 4 at half-mast from 18:00 to sunset.
+ * When two days fall together, the first one shows.
  */
 function dynamisHolidays({ year, month, day, hour }, light) {
   const today = Date.UTC(year, month - 1, day) / DYNAMIS_DAY_MS;
@@ -7698,7 +7808,10 @@ function dynamisNextHolidays(now) {
   return next;
 }
 
-/** The holidays that show with `holiday_days: auto`: all of them in the Netherlands, and elsewhere those of most countries. */
+/**
+ * The holidays that show with `holiday_days: auto`: all of them in the Netherlands, and elsewhere those of most
+ * countries.
+ */
 function dynamisOwnHolidays(hass) {
   const { country } = (hass && hass.config) || {};
   // Home Assistant does not know the country of an old installation.
@@ -7724,8 +7837,8 @@ class DynamisCardHolidays {
 
 // --- src/card/decorations.js ---
 
-// The pictures of the holidays on the wall display. The CSS moves them, and with `holidays: still` or less motion on the
-// device they stand still. Everything comes from fixed numbers, so nothing jumps when the card draws again.
+// The pictures of the holidays on the wall display. The CSS moves them, and with `holidays: still` or less motion on
+// the device they stand still. Everything comes from fixed numbers, so nothing jumps when the card draws again.
 
 const DYNAMIS_DECORATIONS = (() => {
   const [iso, shape, random] = [dynamisIso, dynamisShape, dynamisRandom];
@@ -7783,9 +7896,11 @@ const DYNAMIS_DECORATIONS = (() => {
   /** Fireworks up to `right`, behind the home. */
   const fireworks = (right, many) => {
     const [a, b] = [790, Math.max(1000, Math.min(1110, right - 190))];
+    // prettier-ignore
     const places = many
-      ? [[0.06, 92, 58], [0.3, 52, 46], [0.52, 104, 64], [0.76, 58, 52], [0.96, 134, 60], [0.18, 170, 44], [0.66, 176, 48]]
-      : [[0.24, 70, 44], [0.8, 100, 50]]; // prettier-ignore
+      ? [[0.06, 92, 58], [0.3, 52, 46], [0.52, 104, 64], [0.76, 58, 52], [0.96, 134, 60], [0.18, 170, 44],
+         [0.66, 176, 48]]
+      : [[0.24, 70, 44], [0.8, 100, 50]];
     return places
       .map(([part, y, size], i) => firework(i, a + (b - a) * part, y, size, many ? 4 + (i % 3) * 0.7 : 11 + 4 * i))
       .join("");
@@ -7800,7 +7915,8 @@ const DYNAMIS_DECORATIONS = (() => {
       -44,
       -246,
       `${shade(9, 4.4)}<path d="M0 0V-132" class="pole"/><circle cy="-134" r="3" fill="#ff9f0a"/>` +
-        `<g transform="translate(1.5 ${half ? -88 : -128})"${half ? ' class="half"' : ""}><g class="cloth" style="${move(3.4, 0.3)}">${cloth}</g>` +
+        `<g transform="translate(1.5 ${half ? -88 : -128})"${half ? ' class="half"' : ""}><g class="cloth" ` +
+        `style="${move(3.4, 0.3)}">${cloth}</g>` +
         (pennant
           ? `<path d="M0 -3C24 -10 44 2 74 -5C46 9 24 -1 0 5Z" fill="#ff7f1a" class="cloth" style="${move(2.6, 0.7)}"/>`
           : "") +
@@ -7824,7 +7940,8 @@ const DYNAMIS_DECORATIONS = (() => {
 
   /** Colored eggs in the grass, and a hare that hops along. */
   const eggs = () => {
-    const places = [[112, -238], [130, -222], [150, -240], [164, -222], [-36, -244], [-16, -232], [4, -248]]; // prettier-ignore
+    // prettier-ignore
+    const places = [[112, -238], [130, -222], [150, -240], [164, -222], [-36, -244], [-16, -232], [4, -248]];
     const colors = [
       ["#ff7ab8", "#ffffff"],
       ["#64d2ff", "#ffffff"],
@@ -7840,16 +7957,16 @@ const DYNAMIS_DECORATIONS = (() => {
         x,
         y,
         `<g transform="translate(0 -9) rotate(${i % 2 ? 12 : -10})"><ellipse cy="9" rx="7" ry="2.6" class="shadow"/>` +
-          `<path d="M0 -11C6 -11 8 -1 8 3A8 7.6 0 0 1 -8 3C-8 -1 -6 -11 0 -11Z" fill="${a}"/><path d="M-7.6 0L-4 -3L0 0L4 ` +
-          `-3L7.6 0" fill="none" stroke="${b}" stroke-width="2.2"/></g>`,
+          `<path d="M0 -11C6 -11 8 -1 8 3A8 7.6 0 0 1 -8 3C-8 -1 -6 -11 0 -11Z" fill="${a}"/>` +
+          `<path d="M-7.6 0L-4 -3L0 0L4 -3L7.6 0" fill="none" stroke="${b}" stroke-width="2.2"/></g>`,
       );
     };
     const hare =
-      `<ellipse cx="1" cy="1" rx="13" ry="4" class="shadow"/><g class="hop" style="${move(0.6)}"><path d="M-13 -24C-17 -38 ` +
-      `-13 -42 -10 -27M-8 -25C-9 -40 -4 -41 -5 -25" fill="#d9c3a5" stroke="#8a6f4f"/><ellipse cx="3" cy="-9" rx="13" ` +
-      `ry="9.5" fill="#d9c3a5"/><circle cx="-9" cy="-19" r="7.4" fill="#d9c3a5"/><circle cx="15" cy="-10" r="4.2" ` +
-      `fill="#ffffff"/><circle cx="-12" cy="-20" r="1.3" fill="#2b2118"/><path d="M-6 -1H-1M8 -1H14" stroke="#b89d7a" ` +
-      `stroke-width="4" stroke-linecap="round"/></g>`;
+      `<ellipse cx="1" cy="1" rx="13" ry="4" class="shadow"/><g class="hop" style="${move(0.6)}">` +
+      `<path d="M-13 -24C-17 -38 -13 -42 -10 -27M-8 -25C-9 -40 -4 -41 -5 -25" fill="#d9c3a5" stroke="#8a6f4f"/>` +
+      `<ellipse cx="3" cy="-9" rx="13" ry="9.5" fill="#d9c3a5"/><circle cx="-9" cy="-19" r="7.4" fill="#d9c3a5"/>` +
+      `<circle cx="15" cy="-10" r="4.2" fill="#ffffff"/><circle cx="-12" cy="-20" r="1.3" fill="#2b2118"/>` +
+      `<path d="M-6 -1H-1M8 -1H14" stroke="#b89d7a" stroke-width="4" stroke-linecap="round"/></g>`;
     return places.map(egg).join("") + stand(176, -206, `<g class="hare" style="${move(15, 0.35)}">${hare}</g>`);
   };
 
@@ -7863,8 +7980,9 @@ const DYNAMIS_DECORATIONS = (() => {
       face([[xs, ys, z], [xs, y, z], [xs, y, zh], [xs, ys, zh]], dynamisMixColor(color, "#000000", 0.32)) +
       face([[x, y, zh], [xs, y, zh], [xs, ys, zh], [x, ys, zh]], dynamisMixColor(color, "#ffffff", 0.22)) +
       `<path d="${dynamisWay([x + m, ys, z], [x + m, ys, zh], [x + m, y, zh])}` +
-      `${dynamisWay([xs, y + m, z], [xs, y + m, zh], [x, y + m, zh])}" fill="none" stroke="${ribbon}" stroke-width="2.4"/>` +
-      `<path d="M${at(x + m, y + m, zh)}q-9 -10 -10 -3q2 4 10 3q9 -10 10 -3q-2 4 -10 3" fill="${ribbon}" stroke="${ribbon}"/>`
+      `${dynamisWay([xs, y + m, z], [xs, y + m, zh], [x, y + m, zh])}" fill="none" stroke="${ribbon}" ` +
+      `stroke-width="2.4"/><path d="M${at(x + m, y + m, zh)}q-9 -10 -10 -3q2 4 10 3q9 -10 10 -3q-2 4 -10 3" ` +
+      `fill="${ribbon}" stroke="${ribbon}"/>`
     ); // prettier-ignore
   };
   /** Presents at the door, and two on the roof. At a home on the water they stand on the quay. */
@@ -7882,7 +8000,9 @@ const DYNAMIS_DECORATIONS = (() => {
     );
   };
 
-  /** A Christmas tree with lights and some snow. At the houseboat it stands on the other side, because its boat is here. */
+  /**
+   * A Christmas tree with lights and some snow. At the houseboat it stands on the other side, because its boat is here.
+   */
   const tree = (home) => {
     const layer = ([w, low, high]) => {
       const half = low - (low - high) * 0.45;
@@ -7918,7 +8038,9 @@ const DYNAMIS_DECORATIONS = (() => {
     const y = Math.max(y0, 165);
     const colors = ["#ff5c7a", "#ff8fa6", "#e8385c"];
     return list(9, (i) => {
-      const place = `${(x - 46 + 118 * random(i * 9.7 + 2)).toFixed(1)} ${(y - 12 + 34 * random(i * 5.3 + 8)).toFixed(1)}`;
+      const px = x - 46 + 118 * random(i * 9.7 + 2);
+      const py = y - 12 + 34 * random(i * 5.3 + 8);
+      const place = `${px.toFixed(1)} ${py.toFixed(1)}`;
       const size = (1 + 0.9 * random(i * 3.3)).toFixed(2);
       return (
         `<g transform="translate(${place}) scale(${size})"><path d="${HEART}" fill="${colors[i % 3]}" class="float" ` +
@@ -7935,8 +8057,9 @@ const DYNAMIS_DECORATIONS = (() => {
       const side = 50 * (random(i + 3) - 0.5);
       return (
         `<rect x="${(780 + a * 330).toFixed(1)}" y="${(20 + b * 390).toFixed(1)}" width="${(3 + 3 * c).toFixed(1)}" ` +
-        `height="${(5 + 2 * d).toFixed(1)}" rx="1" fill="${colors[i % 5]}" style="--up:${(-b * 390 - 10).toFixed(0)}px;` +
-        `--down:${((1 - b) * 390 + 10).toFixed(0)}px;--side:${side.toFixed(0)}px;${move(9 - 3 * c, d)}"/>`
+        `height="${(5 + 2 * d).toFixed(1)}" rx="1" fill="${colors[i % 5]}" ` +
+        `style="--up:${(-b * 390 - 10).toFixed(0)}px;--down:${((1 - b) * 390 + 10).toFixed(0)}px;` +
+        `--side:${side.toFixed(0)}px;${move(9 - 3 * c, d)}"/>`
       );
     })}</g>`;
   };
@@ -7946,9 +8069,9 @@ const DYNAMIS_DECORATIONS = (() => {
     stand(
       130,
       -228,
-      `${shade(15)}<path d="M-3.5 0V-70H3.5V0ZM-21 -53V-46H21V-53Z" fill="#7a5a3d"/><path d="M3.5 0V-70L5.5 -71.5V-1ZM21 ` +
-        `-53V-46L23 -47.5V-54.5L-19 -54.5L-21 -53Z" fill="#573f2a"/><path d="M-19 -54C-12 -44 12 -44 19 -54L15 -30C12 -36 ` +
-        `10 -40 0 -40C-10 -40 -12 -36 -15 -24Z" fill="#6f4aa8"/>`,
+      `${shade(15)}<path d="M-3.5 0V-70H3.5V0ZM-21 -53V-46H21V-53Z" fill="#7a5a3d"/><path d="M3.5 0V-70L5.5 ` +
+        `-71.5V-1ZM21 -53V-46L23 -47.5V-54.5L-19 -54.5L-21 -53Z" fill="#573f2a"/><path d="M-19 -54C-12 -44 12 -44 19 ` +
+        `-54L15 -30C12 -36 10 -40 0 -40C-10 -40 -12 -36 -15 -24Z" fill="#6f4aa8"/>`,
       1.1,
     );
 
@@ -7956,9 +8079,9 @@ const DYNAMIS_DECORATIONS = (() => {
   const bikes = () => {
     const bike = (color) =>
       `<ellipse cy="1" rx="26" ry="4" class="shadow"/><g fill="none" stroke-linecap="round"><g class="iron" ` +
-      `stroke-width="2"><circle cx="-16" cy="-10" r="10"/><circle cx="16" cy="-10" r="10"/></g><path d="M-16 -10L-7 -25H10L` +
-      `-1 -10H-16M-1 -10L-8 -28M16 -10L9 -31" stroke="${color}" stroke-width="2.6"/><path d="M-12 -29H-4M9 -31L3 -33M9 ` +
-      `-31L12 -34" stroke="#c9b08a" stroke-width="2.6"/></g>`;
+      `stroke-width="2"><circle cx="-16" cy="-10" r="10"/><circle cx="16" cy="-10" r="10"/></g>` +
+      `<path d="M-16 -10L-7 -25H10L-1 -10H-16M-1 -10L-8 -28M16 -10L9 -31" stroke="${color}" stroke-width="2.6"/>` +
+      `<path d="M-12 -29H-4M9 -31L3 -33M9 -31L12 -34" stroke="#c9b08a" stroke-width="2.6"/></g>`;
     const mist = [[800, 330, 90, 9], [930, 392, 120, 10], [1040, 430, 80, 8]].map(
       ([x, y, w, h]) => `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}"/>`,
     ); // prettier-ignore
@@ -7975,8 +8098,8 @@ const DYNAMIS_DECORATIONS = (() => {
     const colors = ["#ff7ab8", "#ffd60a", "#e8385c", "#ff9f0a", "#b79cff"];
     const tulip = (x, h, color) =>
       stem(`M${x} 0V${-h}M${x} ${(-h * 0.35).toFixed(1)}q5 -3 6 -8`) +
-      `<path d="M${x - 5} ${-h - 7}L${x - 2.4} ${-h - 3}L${x} ${-h - 8}L${x + 2.4} ${-h - 3}L${x + 5} ${-h - 7}V${-h}A5 5 0 0 ` +
-      `1 ${x - 5} ${-h}Z" fill="${color}"/>`;
+      `<path d="M${x - 5} ${-h - 7}L${x - 2.4} ${-h - 3}L${x} ${-h - 8}L${x + 2.4} ${-h - 3}L${x + 5} ` +
+      `${-h - 7}V${-h}A5 5 0 0 1 ${x - 5} ${-h}Z" fill="${color}"/>`;
     const bed = [88, 106, 124, 142].map((x, i) =>
       stand(x, -236, [-7, 0, 7].map((dx, k) => tulip(dx, 13 + ((i + k) % 3) * 4, colors[(i + k) % 5])).join(""), 1.05),
     );
@@ -7984,7 +8107,8 @@ const DYNAMIS_DECORATIONS = (() => {
       ([x, y, c]) =>
         `<circle cx="${x}" cy="${y}" r="6" fill="${colors[c]}"/><circle cx="${x}" cy="${y}" r="2.2" fill="#fff5c9"/>`,
     ); // prettier-ignore
-    const heart = `<g transform="translate(0 -44)"><path d="${HEART}" fill="#ff5c7a" class="beat" style="${move(1.6)}"/></g>`;
+    const heart =
+      `<g transform="translate(0 -44)">` + `<path d="${HEART}" fill="#ff5c7a" class="beat" style="${move(1.6)}"/></g>`;
     return (
       bed.join("") +
       stand(-14, -252, `${shade(11)}<path d="M-8 -12L-5 0H5L8 -12Z" fill="#f1e6d6"/>${bunch.join("")}${heart}`, 1.15)
@@ -7993,29 +8117,30 @@ const DYNAMIS_DECORATIONS = (() => {
 
   /** A white dove that flies around above the home. */
   const dove = () =>
-    `<g transform="translate(930 74)"><g class="glide" style="${move(16, 0.3)}"><path d="M-14 2C-6 -7 8 -7 15 -3L22 -5L18 1` +
-    `C10 9 -4 10 -14 2Z" class="bird"/><path d="M-14 2L-27 -3L-25 3L-28 8Z" class="bird"/><g class="flap" ` +
-    `style="${move(0.9)}"><path d="M-3 0C-8 -16 -20 -24 -28 -24C-18 -14 -14 -6 -6 3Z" class="bird"/><path d="M4 -2C6 -18 0 ` +
-    `-30 -8 -34C-6 -20 -6 -10 -4 1Z" class="bird"/></g><circle cx="16" cy="-2.6" r="1.1" fill="#33363d"/>` +
-    `${stem("M21 -4.4L26 -2.4M24 -3L27 -6M26 -2.4L30 -4", 1.8)}</g></g>`;
+    `<g transform="translate(930 74)"><g class="glide" style="${move(16, 0.3)}"><path d="M-14 2C-6 -7 8 -7 15 -3L22 ` +
+    `-5L18 1C10 9 -4 10 -14 2Z" class="bird"/><path d="M-14 2L-27 -3L-25 3L-28 8Z" class="bird"/><g class="flap" ` +
+    `style="${move(0.9)}"><path d="M-3 0C-8 -16 -20 -24 -28 -24C-18 -14 -14 -6 -6 3Z" class="bird"/>` +
+    `<path d="M4 -2C6 -18 0 -30 -8 -34C-6 -20 -6 -10 -4 1Z" class="bird"/></g><circle cx="16" cy="-2.6" r="1.1" ` +
+    `fill="#33363d"/>${stem("M21 -4.4L26 -2.4M24 -3L27 -6M26 -2.4L30 -4", 1.8)}</g></g>`;
 
   /** A barbecue with smoke, and a present. */
   const barbecue = () => {
     const smoke = list(
       3,
       (i) =>
-        `<circle cx="${i * 5 - 5}" cy="-42" r="${5 + i}" class="float" style="--off:${-10 - 14 * i}px;${move(4.5, i / 3)}"/>`,
+        `<circle cx="${i * 5 - 5}" cy="-42" r="${5 + i}" class="float" ` +
+        `style="--off:${-10 - 14 * i}px;${move(4.5, i / 3)}"/>`,
     );
     return (
       gift(150, -240, 0, 14, "#3f6fc4", "#ffffff") +
       stand(
         112,
         -226,
-        `${shade(18)}<path d="M-9 -20L-14 0M9 -20L14 0M0 -18V-2" class="iron" stroke-width="2.6" stroke-linecap="round"/>` +
-          `<path d="M-18 -31H18C18 -20 9 -15 0 -15C-9 -15 -18 -20 -18 -31Z" fill="#b8372f"/><ellipse cy="-31" rx="18" ` +
-          `ry="5.4" fill="#2c2623"/><g fill="#ff9f0a"><circle cx="-8" cy="-30" r="1.6"/><circle cx="3" cy="-29" r="1.8"/>` +
-          `<circle cx="9" cy="-31" r="1.4"/></g><g fill="#a8623c"><ellipse cx="-6" cy="-33" rx="5" ry="2.2"/><ellipse ` +
-          `cx="6" cy="-32.6" rx="5" ry="2.2"/></g><g class="smoke">${smoke}</g>`,
+        `${shade(18)}<path d="M-9 -20L-14 0M9 -20L14 0M0 -18V-2" class="iron" stroke-width="2.6" ` +
+          `stroke-linecap="round"/><path d="M-18 -31H18C18 -20 9 -15 0 -15C-9 -15 -18 -20 -18 -31Z" fill="#b8372f"/>` +
+          `<ellipse cy="-31" rx="18" ry="5.4" fill="#2c2623"/><g fill="#ff9f0a"><circle cx="-8" cy="-30" r="1.6"/>` +
+          `<circle cx="3" cy="-29" r="1.8"/><circle cx="9" cy="-31" r="1.4"/></g><g fill="#a8623c"><ellipse cx="-6" ` +
+          `cy="-33" rx="5" ry="2.2"/><ellipse cx="6" cy="-32.6" rx="5" ry="2.2"/></g><g class="smoke">${smoke}</g>`,
         1.1,
       )
     );
@@ -8047,24 +8172,24 @@ const DYNAMIS_DECORATIONS = (() => {
       `<g transform="translate(${dx} 0)">${bob(
         i,
         `<path d="M-9 -15L-11 -7L-9 0M-5 -14L-5 0M7 -14L6 0M10 -15L13 -8L11 0" fill="none" stroke="${color}" ` +
-          `stroke-width="3.4" stroke-linecap="round"/><path d="M-13 -22C-10 -27 4 -26 8 -25C11 -31 13 -36 16 -40C20 -43 25 ` +
-          `-40 27 -36L33 -30C33 -26 29 -26 26 -28L22 -30C20 -24 17 -17 13 -14C6 -11 -8 -11 -12 -14C-15 -16 -15 -20 -13 ` +
-          `-22Z" fill="${color}"/><path d="M-13 -21C-19 -20 -19 -12 -17 -7M7 -26C10 -33 12 -38 16 -41" fill="none" ` +
-          `stroke="${mane}" stroke-width="3.4" stroke-linecap="round"/><path d="M17 -40L18 -45L21 -41Z" fill="${color}"/>` +
-          `<circle cx="24" cy="-35" r="1.1" fill="#1d1712"/><path d="M-3 -26V-12M27 -36L24 -28L6 -20" fill="none" ` +
-          `stroke="#8f2430" stroke-width="1.6"/>`,
+          `stroke-width="3.4" stroke-linecap="round"/><path d="M-13 -22C-10 -27 4 -26 8 -25C11 -31 13 -36 16 -40C20 ` +
+          `-43 25 -40 27 -36L33 -30C33 -26 29 -26 26 -28L22 -30C20 -24 17 -17 13 -14C6 -11 -8 -11 -12 -14C-15 -16 ` +
+          `-15 -20 -13 -22Z" fill="${color}"/><path d="M-13 -21C-19 -20 -19 -12 -17 -7M7 -26C10 -33 12 -38 16 -41" ` +
+          `fill="none" stroke="${mane}" stroke-width="3.4" stroke-linecap="round"/><path d="M17 -40L18 -45L21 -41Z" ` +
+          `fill="${color}"/><circle cx="24" cy="-35" r="1.1" fill="#1d1712"/><path d="M-3 -26V-12M27 -36L24 -28L6 ` +
+          `-20" fill="none" stroke="#8f2430" stroke-width="1.6"/>`,
       )}</g>`;
     const wheel = (x, r) =>
-      `<circle cx="${x}" cy="${-r}" r="${r}" fill="none" stroke="#d9a520" stroke-width="2.4"/><path d="M${x - r} ${-r}H${x + r}` +
-      `M${x} ${-2 * r}V0" stroke="#d9a520" stroke-width="1.4"/>`;
+      `<circle cx="${x}" cy="${-r}" r="${r}" fill="none" stroke="#d9a520" stroke-width="2.4"/>` +
+      `<path d="M${x - r} ${-r}H${x + r}M${x} ${-2 * r}V0" stroke="#d9a520" stroke-width="1.4"/>`;
     return parade(
       26,
       `<g transform="scale(1.05)"><ellipse cx="22" cy="2" rx="70" ry="6" class="shadow"/><path d="M14 -16H84" ` +
         `stroke="#7a5a3d" stroke-width="2"/><path d="M-32 -40H14L9 -14C0 -9 -18 -9 -27 -14Z" fill="#c8921a"/><path ` +
-        `d="M-28 -37H-11V-20H-25ZM-7 -37H10L7 -20H-7Z" fill="#aedcf0" fill-opacity=".9"/><path d="M-35 -40C-28 -49 10 -49 ` +
-        `17 -40Z" fill="#e3b341"/><path d="M-13 -47L-12 -54L-9 -50L-7 -55L-5 -50L-2 -54L-1 -47Z" fill="#ffd60a"/><path ` +
-        `d="M17 -27H27V-18H14Z" fill="#8f2430"/>${wheel(-20, 10)}${wheel(12, 8)}${horse(50, "#7d5c40", "#3c2a1d", 0)}` +
-        `${horse(64, "#a07b57", "#5b4128", 1)}</g>`,
+        `d="M-28 -37H-11V-20H-25ZM-7 -37H10L7 -20H-7Z" fill="#aedcf0" fill-opacity=".9"/><path d="M-35 -40C-28 -49 ` +
+        `10 -49 17 -40Z" fill="#e3b341"/><path d="M-13 -47L-12 -54L-9 -50L-7 -55L-5 -50L-2 -54L-1 -47Z" ` +
+        `fill="#ffd60a"/><path d="M17 -27H27V-18H14Z" fill="#8f2430"/>${wheel(-20, 10)}${wheel(12, 8)}` +
+        `${horse(50, "#7d5c40", "#3c2a1d", 0)}${horse(64, "#a07b57", "#5b4128", 1)}</g>`,
     );
   };
 
@@ -8074,11 +8199,12 @@ const DYNAMIS_DECORATIONS = (() => {
       118,
       -226,
       `${shade(17)}<g class="wag" style="${move(0.5)}"><path d="M-14 -17C-20 -22 -21 -28 -18 -31" fill="none" ` +
-        `stroke="#b9824c" stroke-width="4" stroke-linecap="round"/></g><path d="M-14 -19C-12 -24 6 -24 10 -21L11 -8C4 -5 -10 ` +
-        `-5 -14 -8Z" fill="#c08a52"/><path d="M-11 -9V0M-5 -8V0M5 -8V0M9 -9V0" stroke="#a8743f" stroke-width="4" ` +
-        `stroke-linecap="round"/><path d="M7 -33C14 -36 20 -32 20 -27L27 -25C28 -21 24 -19 19 -19C12 -17 6 -21 7 -33Z" ` +
-        `fill="#c08a52"/><path d="M8 -33C3 -33 2 -24 5 -21C9 -22 11 -29 8 -33Z" fill="#7d5227"/><circle cx="17" cy="-28" ` +
-        `r="1.5" fill="#1d1712"/><circle cx="27" cy="-24" r="2" fill="#1d1712"/><path d="M8 -20L14 -18" stroke="#e8385c" ` +
+        `stroke="#b9824c" stroke-width="4" stroke-linecap="round"/></g><path d="M-14 -19C-12 -24 6 -24 10 -21L11 ` +
+        `-8C4 -5 -10 -5 -14 -8Z" fill="#c08a52"/><path d="M-11 -9V0M-5 -8V0M5 -8V0M9 -9V0" stroke="#a8743f" ` +
+        `stroke-width="4" stroke-linecap="round"/><path d="M7 -33C14 -36 20 -32 20 -27L27 -25C28 -21 24 -19 19 ` +
+        `-19C12 -17 6 -21 7 -33Z" fill="#c08a52"/><path d="M8 -33C3 -33 2 -24 5 -21C9 -22 11 -29 8 -33Z" ` +
+        `fill="#7d5227"/><circle cx="17" cy="-28" r="1.5" fill="#1d1712"/><circle cx="27" cy="-24" r="2" ` +
+        `fill="#1d1712"/><path d="M8 -20L14 -18" stroke="#e8385c" ` +
         `stroke-width="3"/>`,
       1.1,
     ) +
@@ -8086,11 +8212,11 @@ const DYNAMIS_DECORATIONS = (() => {
       -22,
       -240,
       `${shade(11)}<g class="wag" style="${move(2.2, 0.4)}"><path d="M9 -4C19 -4 20 -14 15 -19" fill="none" ` +
-        `stroke="#7f858f" stroke-width="3.6" stroke-linecap="round"/></g><path d="M-8 0C-10 -14 -5 -20 0 -20C6 -20 11 -12 9 ` +
-        `0Z" fill="#9aa0aa"/><circle cy="-24" r="7.6" fill="#9aa0aa"/><path d="M-7 -28L-6 -36L-1 -31ZM7 -28L6 -36L1 -31Z" ` +
-        `fill="#9aa0aa"/><path d="M-3.4 0C-4 -9 4 -9 3.4 0Z" fill="#e6e9ee"/><circle cx="-2.8" cy="-25" r="1.2" ` +
-        `fill="#24401f"/><circle cx="2.8" cy="-25" r="1.2" fill="#24401f"/><path d="M0 -22.4V-21M-5 -22H-11M5 -22H11" ` +
-        `stroke="#4a4d55" stroke-width=".9"/>`,
+        `stroke="#7f858f" stroke-width="3.6" stroke-linecap="round"/></g><path d="M-8 0C-10 -14 -5 -20 0 -20C6 -20 ` +
+        `11 -12 9 0Z" fill="#9aa0aa"/><circle cy="-24" r="7.6" fill="#9aa0aa"/><path d="M-7 -28L-6 -36L-1 -31ZM7 ` +
+        `-28L6 -36L1 -31Z" fill="#9aa0aa"/><path d="M-3.4 0C-4 -9 4 -9 3.4 0Z" fill="#e6e9ee"/><circle cx="-2.8" ` +
+        `cy="-25" r="1.2" fill="#24401f"/><circle cx="2.8" cy="-25" r="1.2" fill="#24401f"/><path d="M0 -22.4V-21M-5 ` +
+        `-22H-11M5 -22H11" stroke="#4a4d55" stroke-width=".9"/>`,
       1.1,
     );
 
@@ -8100,16 +8226,18 @@ const DYNAMIS_DECORATIONS = (() => {
       stand(
         x,
         y,
-        `${shade(16)}<ellipse cx="-8" cy="-11" rx="8" ry="11" fill="#d96a16"/><ellipse cx="8" cy="-11" rx="8" ry="11" ` +
-          `fill="#c25a0e"/><ellipse cy="-11" rx="9" ry="12" fill="#f07c1e"/>${stem("M-1 -22C-1 -27 2 -28 5 -28", 3)}` +
-          `<path d="M-8 -13L-4 -18L-2 -13ZM2 -13L5 -18L9 -13ZM-9 -9L-5.5 -7L-3 -9L0 -6.5L3 -9L5.5 -7L9 -9C7 -1 -7 -1 -9 ` +
-          `-9Z" fill="#ffe27a" class="glowing" style="${move(1.9, random(x))}"/>`,
+        `${shade(16)}<ellipse cx="-8" cy="-11" rx="8" ry="11" fill="#d96a16"/><ellipse cx="8" cy="-11" rx="8" ` +
+          `ry="11" fill="#c25a0e"/><ellipse cy="-11" rx="9" ry="12" fill="#f07c1e"/>` +
+          `${stem("M-1 -22C-1 -27 2 -28 5 -28", 3)}<path d="M-8 -13L-4 -18L-2 -13ZM2 -13L5 -18L9 -13ZM-9 -9L-5.5 ` +
+          `-7L-3 -9L0 -6.5L3 -9L5.5 -7L9 -9C7 -1 -7 -1 -9 -9Z" fill="#ffe27a" class="glowing" ` +
+          `style="${move(1.9, random(x))}"/>`,
         size,
       );
     const bat = (x, y, size, i) =>
-      `<g transform="translate(${x} ${y}) scale(${size})"><g class="glide" style="${move(9 + 2 * i, random(i * 3.1))}">` +
-      `<path d="M0 -3L2.5 -7L3.5 -3C8 -9 16 -10 24 -6C19 -4 18 0 17 4C13 1 10 1 7 5L0 8L-7 5C-10 1 -13 1 -17 4C-18 0 -19 ` +
-      `-4 -24 -6C-16 -10 -8 -9 -3.5 -3L-2.5 -7Z" class="bat flap" style="${move(0.55, i * 0.3)}"/></g></g>`;
+      `<g transform="translate(${x} ${y}) scale(${size})"><g class="glide" ` +
+      `style="${move(9 + 2 * i, random(i * 3.1))}"><path d="M0 -3L2.5 -7L3.5 -3C8 -9 16 -10 24 -6C19 -4 18 0 17 4C13 ` +
+      `1 10 1 7 5L0 8L-7 5C-10 1 -13 1 -17 4C-18 0 -19 -4 -24 -6C-16 -10 -8 -9 -3.5 -3L-2.5 -7Z" class="bat flap" ` +
+      `style="${move(0.55, i * 0.3)}"/></g></g>`;
     return (
       pumpkin(-18, -246, 1.15) +
       pumpkin(4, -238, 0.8) +
@@ -8129,9 +8257,10 @@ const DYNAMIS_DECORATIONS = (() => {
       `<g transform="translate(${dx} ${(dx * 0.577).toFixed(1)})">${shade(8, 3)}` +
       bob(
         i,
-        `<path d="M-3 -4V0M3 -4V0" stroke="#3a3c42" stroke-width="3" stroke-linecap="round"/><path d="M-7 -3L-4.5 -19H4.5L7 ` +
-          `-3Z" fill="${coat}"/><circle cy="-23" r="5" fill="#e5b894"/>${hat || cap}<path d="M3 -14L12 -20L13 -32" ` +
-          `fill="none" stroke="#a98b63" stroke-width="1.6" stroke-linecap="round"/>${top}`,
+        `<path d="M-3 -4V0M3 -4V0" stroke="#3a3c42" stroke-width="3" stroke-linecap="round"/><path d="M-7 -3L-4.5 ` +
+          `-19H4.5L7 -3Z" fill="${coat}"/><circle cy="-23" r="5" fill="#e5b894"/>${hat || cap}` +
+          `<path d="M3 -14L12 -20L13 -32" fill="none" stroke="#a98b63" stroke-width="1.6" stroke-linecap="round"/>` +
+          `${top}`,
       ) +
       `</g>`
     );
@@ -8152,8 +8281,8 @@ const DYNAMIS_DECORATIONS = (() => {
     const people = [["#6f4aa8", "#ffd60a"], ["#b8372f", "#ffd98a"], ["#2f6b8a", "#ffd60a"]]; // prettier-ignore
     return (
       `<g transform="translate(1010 62)"><g class="glowing" style="${move(3.6)}"><circle r="26" fill="#ffe27a" ` +
-      `fill-opacity=".14"/><path d="${STAR}" transform="scale(1.7)" fill="#ffe27a"/></g><path d="M-14 12L-62 44M-9 16L-40 ` +
-      `50" stroke="#ffe27a" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/></g>` +
+      `fill-opacity=".14"/><path d="${STAR}" transform="scale(1.7)" fill="#ffe27a"/></g><path d="M-14 12L-62 44M-9 ` +
+      `16L-40 50" stroke="#ffe27a" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/></g>` +
       parade(34, people.map(([coat, gold], i) => child(-26 * i, coat, i, i ? "" : star, crown(gold))).join(""))
     );
   };
@@ -8183,10 +8312,14 @@ const DYNAMIS_DECORATIONS = (() => {
   };
 
   return {
-    /** Behind the home, for the part of the picture [x, y, width, height]: snow on the floor and in the air, or fireworks. */
+    /**
+     * Behind the home, for the part of the picture [x, y, width, height]: snow on the floor and in the air, or
+     * fireworks.
+     */
     behind: (look, [x, y, w, h], flakes) =>
       look === "snow"
-        ? `<ellipse cx="628" cy="440" rx="640" ry="300" fill="url(#w-fade)" class="field"/>${snow(x, y, w, h, flakes, 5)}`
+        ? `<ellipse cx="628" cy="440" rx="640" ry="300" fill="url(#w-fade)" class="field"/>` +
+          `${snow(x, y, w, h, flakes, 5)}`
         : look === "fireworks" || look === "rockets"
           ? fireworks(x + w, look === "fireworks")
           : "",
@@ -8197,19 +8330,20 @@ const DYNAMIS_DECORATIONS = (() => {
     /** The snow in front of the home. The battery stands in front of this, so its values stay readable. */
     air: (look, [x, y, w, h], flakes) => (look === "snow" ? snow(x, y, w, h, flakes, 71) : ""),
     /** The grass, for a home on land. */
-    lawn: (season) => shape([[-160, -446], [250, -446], [250, -224], [-160, -224]], `lawn-${season}`), // prettier-ignore
+    // prettier-ignore
+    lawn: (season) => shape([[-160, -446], [250, -446], [250, -224], [-160, -224]], `lawn-${season}`),
   };
 })();
 
 // --- src/card/weather.js ---
 
 // The real weather outside, from a weather entity of Home Assistant, such as `weather.buienradar`. Every weather
-// integration uses the same states, so each of them works. Without the entity, or while it is unavailable, the card shows
-// no weather. Mixed into DynamisCard (see card/assemble.js).
+// integration uses the same states, so each of them works. Without the entity, or while it is unavailable, the card
+// shows no weather. Mixed into DynamisCard (see card/assemble.js).
 
 /**
- * The states of a weather entity. `sky` is the number of the sky in DYNAMIS_SKY_LOOKS. `rain`, `snow`, and `hail` are from
- * 0 to 1, and `least` is the least wind in km/h that the picture shows.
+ * The states of a weather entity. `sky` is the number of the sky in DYNAMIS_SKY_LOOKS. `rain`, `snow`, and `hail` are
+ * from 0 to 1, and `least` is the least wind in km/h that the picture shows.
  */
 const DYNAMIS_WEATHER = {
   sunny: { sky: 0 },
@@ -8245,7 +8379,9 @@ const DYNAMIS_OUTDOORS = (() => {
   const move = (time, part = 0) =>
     `animation-duration:${time.toFixed(1)}s;animation-delay:-${(time * part).toFixed(2)}s`;
 
-  /** Clouds that drift behind the home, between the values on the left and on the right. More wind makes them faster. */
+  /**
+   * Clouds that drift behind the home, between the values on the left and on the right. More wind makes them faster.
+   */
   const clouds = (w, real, [x, y, wide]) => {
     const count = [0, 2, 3, 4, 5][w.sky];
     const from = x + (real ? 350 : 510);
@@ -8268,8 +8404,8 @@ const DYNAMIS_OUTDOORS = (() => {
   };
 
   /**
-   * Rain or hail. It is one shape with all drops, drawn twice above each other. When the first has moved one height, the
-   * second stands on its place, so the movement has no end. `shift` gives each layer other places.
+   * Rain or hail. It is one shape with all drops, drawn twice above each other. When the first has moved one height,
+   * the second stands on its place, so the movement has no end. `shift` gives each layer other places.
    */
   const falling = (w, [x, y, wide, high], most, shift) => {
     const part = w.rain || w.hail;
@@ -8306,7 +8442,8 @@ const DYNAMIS_OUTDOORS = (() => {
 
   /** Mist that hangs low around the home. */
   const fog = () => {
-    const bands = [[900, 300, 400, 62, 19], [700, 390, 460, 58, 23], [1010, 380, 330, 60, 27], [420, 420, 380, 52, 31]]; // prettier-ignore
+    // prettier-ignore
+    const bands = [[900, 300, 400, 62, 19], [700, 390, 460, 58, 23], [1010, 380, 330, 60, 27], [420, 420, 380, 52, 31]];
     const stop = (at, clear) => `<stop offset="${at}" stop-color="var(--o-fog)" stop-opacity="${clear}"/>`;
     return (
       `<defs><radialGradient id="w-fog">${stop(0, 1)}${stop(1, 0)}</radialGradient></defs>` +
@@ -8323,19 +8460,23 @@ const DYNAMIS_OUTDOORS = (() => {
   /** Lightning behind the home: one soft flash in nine seconds, and never more, because flashes can be harmful. */
   const lightning = ([, top], [x, y, wide, high]) =>
     `<rect x="${x}" y="${y}" width="${wide}" height="${high}" class="flash" style="${move(9)}"/>` +
-    `<path transform="translate(722 ${top + 84})" d="M0 0L-26 46H-6L-22 92L18 34H-2L14 0Z" class="strike" style="${move(9)}"/>`;
+    `<path transform="translate(722 ${top + 84})" d="M0 0L-26 46H-6L-22 92L18 34H-2L14 0Z" class="strike" ` +
+    `style="${move(9)}"/>`;
 
   /** Lines of strong wind over the floor. */
   const gusts = (w) =>
     [[330, 200], [560, 96], [860, 420], [240, 470]]
       .map(
         ([x, y], i) =>
-          `<g transform="translate(${x} ${y}) scale(${w.side} 1)"><path pathLength="100" d="M0 0C60 -14 110 12 170 0S260 ` +
-          `-16 300 2" class="gust" style="${move(3.2 + i * 0.7, i * 0.27)}"/></g>`,
+          `<g transform="translate(${x} ${y}) scale(${w.side} 1)"><path pathLength="100" d="M0 0C60 -14 110 12 170 ` +
+          `0S260 -16 300 2" class="gust" style="${move(3.2 + i * 0.7, i * 0.27)}"/></g>`,
       )
       .join(""); // prettier-ignore
 
-  /** `part` is the picture, and `open` the same with the sky that goes on above it. Both have as many drops for their size. */
+  /**
+   * `part` is the picture, and `open` the same with the sky that goes on above it. Both have as many drops for their
+   * size.
+   */
   const drops = (w, part, open, most, shift) => falling(w, open, (most * open[3]) / part[3], shift);
 
   return {
@@ -8421,8 +8562,8 @@ class DynamisCardWeather {
 
 // --- src/card/wall.js ---
 
-// The wall display: the picture of the battery (see card/scene.js) with the charge, six values with their line of today,
-// and the clock. It has no buttons. On a small or a high screen, the values stand below the picture. Mixed into
+// The wall display: the picture of the battery (see card/scene.js) with the charge, six values with their line of
+// today, and the clock. It has no buttons. On a small or a high screen, the values stand below the picture. Mixed into
 // DynamisCard (see card/assemble.js).
 
 /** The width of the values on the right of the picture, as a number of their text size. */
@@ -8442,11 +8583,13 @@ class DynamisCardWall {
    * The size of the wall display in px, and where the values stand (`mode`):
    * - `wide`: next to the parts in the picture, with a strip below it;
    * - `stack`: below the picture, on a screen that is higher than wide;
-   * - `side`: on the right of the picture, on a small or a low screen, where the text in the picture would be too small;
+   * - `side`: on the right of the picture, on a small or a low screen, where the text in the picture would be too
+   *   small;
    * - `flow`: below the picture in a card that is as high as it needs, such as in a column of a dashboard.
    *
-   * A card that has almost the whole width of the window fills it to the bottom, and everything fits in it. `v` is the size
-   * of the text of the values, `picture` the room for the picture, and `rows` has the height of the parts as a number of `v`.
+   * A card that has almost the whole width of the window fills it to the bottom, and everything fits in it. `v` is the
+   * size of the text of the values, `picture` the room for the picture, and `rows` has the height of the parts as a
+   * number of `v`.
    */
   _wallSize(m) {
     const { width, top } = this.getBoundingClientRect();
@@ -8492,8 +8635,8 @@ class DynamisCardWall {
       `<svg class="scene" viewBox="${part.map((n) => Number(n.toFixed(1))).join(" ")}" aria-hidden="true">` +
       `${this._scene(m, names, part)}</svg>`;
     const words = `<p class="sr">${this._wallWords(m)}</p>`;
-    // Without solar inputs nothing stands on the left, so the picture moves to the middle. With real sizes there is the list
-    // of the battery.
+    // Without solar inputs nothing stands on the left, so the picture moves to the middle. With real sizes there is the
+    // list of the battery.
     const [aside, far] = m.mppt.length || this._config.real_size ? [0, 0] : DYNAMIS_ASIDE;
     const [x, y, across, tall] = DYNAMIS_SCENE_SMALL;
     if (mode !== "wide") {
@@ -8552,7 +8695,8 @@ class DynamisCardWall {
     const [, time, half] = this._time(now).match(/^(.*?)(?:\s([AP]M))?$/i);
     const date = this._date("wall", now, { weekday: "long", month: "long", day: "numeric" });
     return (
-      `<div class="w-clock">${c.show_clock ? `<div class="w-time">${time}${half ? `<small>${half}</small>` : ""}</div>` : ""}` +
+      `<div class="w-clock">` +
+      `${c.show_clock ? `<div class="w-time">${time}${half ? `<small>${half}</small>` : ""}</div>` : ""}` +
       `${c.show_date ? `<div class="w-date">${dynamisEsc(date)}</div>` : ""}${weather}</div>`
     );
   }
@@ -8583,8 +8727,8 @@ class DynamisCardWall {
   /** The values of the parts, below the picture on a narrow card. */
   _wallValues(m) {
     const cell = (name, value, more, on, color, look = "") =>
-      `<div class="val${look}"><span class="soft"><i class="on"${on ? ` style="--c:var(--${color})"` : ""}></i>${name}</span>` +
-      `<b>${value}</b><small>${more || "&nbsp;"}</small></div>`;
+      `<div class="val${look}"><span class="soft"><i class="on"${on ? ` style="--c:var(--${color})"` : ""}></i>` +
+      `${name}</span><b>${value}</b><small>${more || "&nbsp;"}</small></div>`;
     const power = (name, w, more, color) => cell(this._th(name), this._watt(w), more, this._flows(w), color);
     const inputs = m.mppt.map((x, i) => {
       const [value, more] = this._inputTexts(x, i);
@@ -8618,8 +8762,9 @@ class DynamisCardWall {
     if (roof.length) parts.push(cell(this._th("solar"), this._watt(all), list, this._flows(all), "solar", " row"));
     const packs = m.packs.map(
       (p) =>
-        `<div class="val"><span class="soft">${p.i || this._th("main_short")}</span><b>${this._num(p.soc)}<small>%</small></b>` +
-        `<span class="meter"><span style="width:${dynamisClamp(p.soc || 0, 0, 100)}%;--c:var(--green)"></span></span></div>`,
+        `<div class="val"><span class="soft">${p.i || this._th("main_short")}</span><b>${this._num(p.soc)}` +
+        `<small>%</small></b><span class="meter"><span ` +
+        `style="width:${dynamisClamp(p.soc || 0, 0, 100)}%;--c:var(--green)"></span></span></div>`,
     );
     return (
       `<div class="vals">${inputs.join("")}${parts.join("")}</div>` +
@@ -8673,8 +8818,8 @@ class DynamisCardWall {
   }
 
   /**
-   * A small line of today with a soft area below it, up to the present value `v`. A point is [part of the day, value], and
-   * without data for a quarter of an hour the line stops. The width is that of a whole day.
+   * A small line of today with a soft area below it, up to the present value `v`. A point is [part of the day, value],
+   * and without data for a quarter of an hour the line stops. The width is that of a whole day.
    */
   _spark(points, v, now, color, lo, hi, old) {
     const list = v === null ? points : [...points.filter(([t]) => t < now), [now, v]];
@@ -8705,8 +8850,8 @@ class DynamisCardWall {
 
 // --- src/card/dashboard.js ---
 
-// The Dashboard: the power in and out, a tile for each battery, and the tiles with the solar inputs, the energy of today,
-// and the efficiency. Mixed into DynamisCard (see card/assemble.js).
+// The Dashboard: the power in and out, a tile for each battery, and the tiles with the solar inputs, the energy of
+// today, and the efficiency. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardDashboard {
   _dashboardHtml(m) {
@@ -8722,9 +8867,9 @@ class DynamisCardDashboard {
   }
 
   /**
-   * What a value does when it is chosen, as attributes: `chart` opens a chart of the traces, and otherwise `sensor` opens
-   * its history in Home Assistant, which is also what happens without the buttons of the views. Null when there is nothing
-   * to open.
+   * What a value does when it is chosen, as attributes: `chart` opens a chart of the traces, and otherwise `sensor`
+   * opens its history in Home Assistant, which is also what happens without the buttons of the views. Null when there
+   * is nothing to open.
    */
   _opens(sensor, chart = "") {
     const id = this._id(sensor);
@@ -8822,7 +8967,8 @@ class DynamisCardDashboard {
         this._opens(sensor(`cell_${n + 1}_voltage`), `pack_cells-${p.i}`),
         // Orange is hard to read on the green of a cell, so a value that stands out is below it.
         why
-          ? `<span class="can"><span style="height:${level}%"></span></span><b>${this._flag(why, value(v, "V", 2))}</b>${name}`
+          ? `<span class="can"><span style="height:${level}%"></span></span><b>` +
+              `${this._flag(why, value(v, "V", 2))}</b>${name}`
           : `<span class="can"><span style="height:${level}%"></span><b${above}>${value(v, "V", 2)}</b></span>${name}`,
       );
     });
@@ -8977,9 +9123,9 @@ class DynamisCardAttention {
   }
 
   /**
-   * The middle with which a value of a pack is compared: of all charges, and per pack of the cells that do the same. The
-   * voltage of a cell is lower while it gives power and higher while it charges, so a pack that rests is only compared
-   * with other packs that rest.
+   * The middle with which a value of a pack is compared: of all charges, and per pack of the cells that do the same.
+   * The voltage of a cell is lower while it gives power and higher while it charges, so a pack that rests is only
+   * compared with other packs that rest.
    */
   _middle(packs) {
     const known = packs.every((p) => p.current !== null && p.current !== undefined);
@@ -8990,7 +9136,9 @@ class DynamisCardAttention {
     };
   }
 
-  /** Why a value of pack `k` in the list stands out, or an empty text. `id` is a chart, and `middle` is of `_middle`. */
+  /**
+   * Why a value of pack `k` in the list stands out, or an empty text. `id` is a chart, and `middle` is of `_middle`.
+   */
   _oddReason(id, v, middle, k) {
     if (v === null || v === undefined) return "";
     const c = this._config;
@@ -9019,7 +9167,9 @@ class DynamisCardAttention {
     return `<span class="odd" title="${text}">${dynamisIcon("warn")}${html}<span class="sr">, ${text}</span></span>`;
   }
 
-  /** An event of a solar input that is a problem, or null. "Disconnected" is an input without a panel, which is normal. */
+  /**
+   * An event of a solar input that is a problem, or null. "Disconnected" is an input without a panel, which is normal.
+   */
   _inputProblem(event) {
     return event && !["No Events", "Disconnected"].includes(event) ? event : null;
   }
@@ -9143,16 +9293,17 @@ class DynamisCardAttention {
     const state = this._hass.states[id];
     const since = status === "off" && state ? new Date(state.last_changed) : null;
     const when = () => (Date.now() - since > 6 * DYNAMIS_DAY_MS ? this._day(since) : this._moment(since));
+    const known = since && !Number.isNaN(since.getTime());
     const wall = this._view() === "wall";
     const traces =
       status === "off" && !wall && this._tabsHtml()
-        ? `<button type="button" class="btn" data-k="view" data-v="traces" data-f="off">${this._th("st_off_traces")}</button>`
+        ? `<button type="button" class="btn" data-k="view" data-v="traces" data-f="off">` +
+          `${this._th("st_off_traces")}</button>`
         : "";
     return (
       `<section class="tile msg" role="status">${dynamisIcon("no_battery")}<h3>${this._th(`st_${status}`)}</h3>` +
       `<p>${this._th(`st_${status}_d`, { id })}</p>` +
-      `${since && !Number.isNaN(since.getTime()) ? `<p class="soft">${this._th("st_off_since", { t: when() })}</p>` : ""}` +
-      `${traces}</section>`
+      `${known ? `<p class="soft">${this._th("st_off_since", { t: when() })}</p>` : ""}${traces}</section>`
     );
   }
 }
@@ -9187,7 +9338,10 @@ class DynamisCardTables {
 
   _table(name, head, rows) {
     const th = head.map((h) => (h ? `<th scope="col">${h}</th>` : `<td></td>`)).join("");
-    return `<div class="tw"><table aria-label="${this._th(name)}"><thead><tr>${th}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    return (
+      `<div class="tw"><table aria-label="${this._th(name)}"><thead><tr>${th}</tr></thead><tbody>` +
+      `${rows}</tbody></table></div>`
+    );
   }
 
   _packTable(m) {
@@ -9334,7 +9488,8 @@ class DynamisCardReference {
   /** The buttons above the lists, and the filter. */
   _apiControls(filter) {
     const cur = this._apiChoice();
-    const seg = (key, label, list) => this._seg(key, label, list.map((v) => [v, this._th(`a_${v}`)])); // prettier-ignore
+    // prettier-ignore
+    const seg = (key, label, list) => this._seg(key, label, list.map((v) => [v, this._th(`a_${v}`)]));
     const empty = !this._apiName(cur);
     return (
       seg("api_model", "g_model", ["sf", "bk"]) +
@@ -9506,7 +9661,10 @@ class DynamisCardReference {
         `${count[state] ? "" : " disabled"}>${this._th(this._apiWord(name, state))}` +
         `<b class="${this._apiColor(state)}">${count[state]}</b></button>`,
     );
-    return `<div class="cps" role="radiogroup" aria-label="${this._th("g_compare")}" data-g="api_show">${buttons.join("")}</div>`;
+    return (
+      `<div class="cps" role="radiogroup" aria-label="${this._th("g_compare")}" data-g="api_show">` +
+      `${buttons.join("")}</div>`
+    );
   }
 
   /** A number, in the color of its state. The words are for a screen reader, and for the mouse. */
@@ -9518,7 +9676,10 @@ class DynamisCardReference {
     if (!DYNAMIS_API_COLORS.includes(state)) return dynamisEsc(shown);
     const word = this._th(this._apiWord(name, state));
     const text = state === "several" ? this._th("a_also", { n: DYNAMIS_API_SECOND[number] }) : word;
-    return `<span class="${this._apiColor(state)}" title="${text}">${dynamisEsc(shown)}<span class="sr">, ${text}</span></span>`;
+    return (
+      `<span class="${this._apiColor(state)}" title="${text}">${dynamisEsc(shown)}<span class="sr">, ` +
+      `${text}</span></span>`
+    );
   }
 
   /** True when a row has a key with the chosen state. */
@@ -9647,7 +9808,7 @@ class DynamisCardHelp {
   _helpHtml() {
     const body = DYNAMIS_HELP.map((column) => column.map(([title, rows]) => this._helpTable(title, rows)).join(""));
     body[1] += this._helpConfirmed() + this._helpCodes();
-    return `<div class="help" id="help"><p class="an">${this._th("x_note")}</p>` + `${this._columns(body)}</div>`;
+    return `<div class="help" id="help"><p class="an">${this._th("x_note")}</p>${this._columns(body)}</div>`;
   }
 
   /** The keys that are correct, although the documentation has a second key or does not have them. */
@@ -9805,8 +9966,9 @@ class DynamisCardPeriod {
     const nav = (dir, icon) => `<button type="button" class="nav" data-act="${dir}">${dynamisIcon(icon)}</button>`;
     return (
       `<div class="dwrap" role="group" aria-label="${this._th("g_date")}">${nav("back", "left")}` +
-      `<button type="button" class="cbtn" data-act="calendar" aria-haspopup="dialog" title="${this._th("choose_date")}">` +
-      `${dynamisIcon("calendar")}<span></span></button>${nav("forward", "right")}<div class="cal"></div></div>`
+      `<button type="button" class="cbtn" data-act="calendar" aria-haspopup="dialog" ` +
+      `title="${this._th("choose_date")}">${dynamisIcon("calendar")}<span></span></button>${nav("forward", "right")}` +
+      `<div class="cal"></div></div>`
     );
   }
 
@@ -9856,7 +10018,7 @@ class DynamisCardCalendar {
     this._statistics(ids, "day", Date.UTC(2020, 0, 1), Date.now(), ["change", "mean"])
       .then((result) => {
         if (mine !== this._days) return;
-        const day = (r) => this._key(this._ymd(new Date(dynamisMs(r.start))));
+        const day = (r) => this._key(this._ymd(new Date(r.start)));
         mine.set = new Map();
         for (const r of result[ids[1]] || []) mine.set.set(day(r), null);
         for (const r of result[ids[0]] || []) {
@@ -9868,7 +10030,9 @@ class DynamisCardCalendar {
       .catch(() => {});
   }
 
-  /** Whether a day, month, or year has data; `start` is the first part of the date. Without an answer yet: until today. */
+  /**
+   * Whether a day, month, or year has data; `start` is the first part of the date. Without an answer yet: until today.
+   */
   _hasData(start) {
     const today = this._key(this._ymd(new Date()));
     if (today.startsWith(start)) return true;
@@ -9966,13 +10130,12 @@ class DynamisCardCalendar {
       const year = this._quarterYear(q);
       if (!year) return "";
       return (
-        `<button type="button" class="qb" data-period="q${q}" data-c="rq${q}" aria-pressed="${this._period() === `q${q}`}" ` +
-        `aria-label="${this._th(`quarter_${q}`)} ${year}">Q${q} <small>${year}</small></button>`
+        `<button type="button" class="qb" data-period="q${q}" data-c="rq${q}" ` +
+        `aria-pressed="${this._period() === `q${q}`}" aria-label="${this._th(`quarter_${q}`)} ${year}">Q${q} <small>` +
+        `${year}</small></button>`
       );
     };
-    return (
-      `<div class="qs" role="group" aria-label="${this._th("quarter")}">` + `${[1, 2, 3, 4].map(chip).join("")}</div>`
-    );
+    return `<div class="qs" role="group" aria-label="${this._th("quarter")}">${[1, 2, 3, 4].map(chip).join("")}</div>`;
   }
 
   _calendarHtml() {
@@ -9988,7 +10151,9 @@ class DynamisCardCalendar {
       title = this._dayText("my", { month: "long", year: "numeric" }, { y, m, d: 1 });
       const monday = { y: 2024, m: 0, d: 1 };
       for (let i = 0; i < 7; i += 1) {
-        lead += `<span class="wd">${dynamisEsc(this._dayText("wd", { weekday: "short" }, this._addDays(monday, i)))}</span>`;
+        lead +=
+          `<span class="wd">` +
+          `${dynamisEsc(this._dayText("wd", { weekday: "short" }, this._addDays(monday, i)))}</span>`;
       }
       lead += `<span></span>`.repeat((new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7);
       const count = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
@@ -10046,7 +10211,10 @@ class DynamisCardCalendar {
     };
     const turn = (dir, icon) => {
       const name = this._th(`${dir < 0 ? "prev" : "next"}_${{ days: "month", months: "year", years: "years" }[level]}`);
-      return `<button type="button" data-turn="${dir}" data-c="t${dir}" aria-label="${name}"${ends[dir] ? " disabled" : ""}>${dynamisIcon(icon)}</button>`;
+      return (
+        `<button type="button" data-turn="${dir}" data-c="t${dir}" ` +
+        `aria-label="${name}"${ends[dir] ? " disabled" : ""}>${dynamisIcon(icon)}</button>`
+      );
     };
     const up = { days: "cal_months", months: "cal_years" }[level];
     const head = up
@@ -10058,14 +10226,16 @@ class DynamisCardCalendar {
       `<div class="pop" style="--c:var(--${tone})" role="dialog" aria-label="${this._th("choose_date")}">` +
       `${this._quartersHtml()}<div class="ph">${turn(-1, "left")}${head}${turn(1, "right")}</div>` +
       `<div class="pg ${level}">${lead}${grid}</div>` +
-      `<div class="pf" role="status">${this._th(start ? "cal_end" : level === "days" ? "cal_start" : "cal_unit", { w: what })}</div></div>`
+      `<div class="pf" role="status">` +
+      `${this._th(start ? "cal_end" : level === "days" ? "cal_start" : "cal_unit", { w: what })}</div></div>`
     );
   }
 }
 
 // --- src/card/history.js ---
 
-// Reads the past from the statistics and the history of Home Assistant, for the traces. Mixed into DynamisCard (see card/assemble.js).
+// Reads the past from the statistics and the history of Home Assistant, for the traces. Mixed into DynamisCard (see
+// card/assemble.js).
 
 class DynamisCardHistory {
   _statistics(ids, period, start, end, types = ["mean"]) {
@@ -10197,8 +10367,8 @@ class DynamisCardHistory {
 
   /**
    * Loads the period that shows, but only the sensors of the charts that are on the screen, or just outside it. A chart
-   * further down loads when it comes near. The previous period stays visible until the answer is there. Steps of 5 and 15
-   * minutes come from the statistics of five minutes, steps of a minute from the history, and longer steps from the
+   * further down loads when it comes near. The previous period stays visible until the answer is there. Steps of 5 and
+   * 15 minutes come from the statistics of five minutes, steps of a minute from the history, and longer steps from the
    * statistics of that step.
    */
   _loadTraces() {
@@ -10280,7 +10450,7 @@ class DynamisCardHistory {
       .then(([hours, minutes]) => {
         const first = (result) => {
           const rows = Object.values(result || {})[0];
-          return rows && rows.length ? dynamisMs(rows[0].start) : Infinity;
+          return rows && rows.length ? rows[0].start : Infinity;
         };
         // They count only when they go as far back in this period as the hours do.
         const [h, m] = [first(hours), first(minutes)];
@@ -10294,8 +10464,9 @@ class DynamisCardHistory {
   }
 
   /**
-   * The average of every minute, as rows of statistics. Home Assistant has no statistics of a minute, so this reads every
-   * state. A state counts until the next one. For sensors in `known`, only the minutes since that answer are read.
+   * The average of every minute, as rows of statistics. Home Assistant has no statistics of a minute, so this reads
+   * every state. A state counts until the next one. For sensors in `known`, only the minutes since that answer are
+   * read.
    */
   _minutes(names, starts, known) {
     const end = Math.min(Date.now(), starts[starts.length - 1]);
@@ -10349,7 +10520,7 @@ class DynamisCardHistory {
       const out = new Array(own.length - 1).fill(null);
       const n = new Array(own.length - 1).fill(0);
       for (const row of rows[sensor] || []) {
-        const t = dynamisMs(row.start);
+        const t = row.start;
         const v = pick(row);
         if (t < own[0] || t >= own[own.length - 1] || !Number.isFinite(v)) continue;
         const i = this._stepOf(own, t);
@@ -10550,8 +10721,8 @@ class DynamisCardDetail {
   }
 
   /**
-   * Asks for the states of the part that shows, with the same room on both sides, for the charts near the screen. It waits
-   * until the zoom is at rest. While the present moment shows, the newest states follow every few seconds.
+   * Asks for the states of the part that shows, with the same room on both sides, for the charts near the screen. It
+   * waits until the zoom is at rest. While the present moment shows, the newest states follow every few seconds.
    */
   _askDetail(d) {
     clearTimeout(this._detailTimer);
@@ -10630,8 +10801,8 @@ class DynamisCardDetail {
 
 // --- src/card/charts.js ---
 
-// The charts of the traces: which ones show, and what each of them draws, as bars or as lines. Mixed into DynamisCard (see
-// card/assemble.js).
+// The charts of the traces: which ones show, and what each of them draws, as bars or as lines. Mixed into DynamisCard
+// (see card/assemble.js).
 
 class DynamisCardCharts {
   /** Whether a chart shows: the choice in the list of charts goes before the option `traces`. */
@@ -10706,7 +10877,8 @@ class DynamisCardCharts {
    * - `rules`: dotted lines for a limit, without a dot.
    * - `main`: the lists for the average line and the labels of the highest and the lowest value. Only the cells and the
    *   temperatures have them.
-   * `fixed` is the range of the vertical axis, `min` the least range, and `span` the least height; `dec` are the decimals.
+   * `fixed` is the range of the vertical axis, `min` the least range, and `span` the least height; `dec` are the
+   * decimals.
    */
   _chart(id, d, style) {
     const [kind, n] = id.split("-");
@@ -10850,7 +11022,9 @@ class DynamisCardCharts {
     return this._linesChart(lines, { ...options, about: "each_input" });
   }
 
-  /** The sun: every input that gave power on top of each other. With `whole` or with `show_mppt` off, only the total. */
+  /**
+   * The sun: every input that gave power on top of each other. With `whole` or with `show_mppt` off, only the total.
+   */
   _solarChart(d, style, whole = false) {
     const { s, energy } = d;
     const total = energy ? s.solar_kwh : s.solar;
@@ -10914,8 +11088,8 @@ class DynamisCardCharts {
   }
 
   /**
-   * The SoC or the DoD of all packs, or of pack `i`, with a dotted line at the reserve, and one at the charge at which the
-   * battery always stops. With `all` for `i` it is the precise SoC of the whole battery.
+   * The SoC or the DoD of all packs, or of pack `i`, with a dotted line at the reserve, and one at the charge at which
+   * the battery always stops. With `all` for `i` it is the precise SoC of the whole battery.
    */
   _levelChart(d, field, i) {
     const turn = (v) => (field === "dod" && v !== null ? 100 - v : v);
@@ -11014,7 +11188,8 @@ class DynamisCardMarks {
       if (v === null || v === undefined || (side && v * side <= 0) || (!side && v === 0 && !b.base)) continue;
       const low = b.base ? y(b.base[i]) : zero;
       if (b.base && Math.abs(low - y(v)) < 0.1) continue;
-      // A bar fills its whole step, from line to line, with 1 pixel between two bars. The bar of this moment ends at now.
+      // A bar fills its whole step, from line to line, with 1 pixel between two bars. The bar of this moment ends at
+      // now.
       const right = !energy && now !== null && x0(i) <= now ? Math.min(x1(i), now) : x1(i);
       const pitch = right - x0(i);
       const w = Math.max(1, pitch - (pitch > 3 ? 1 : 0.7));
@@ -11040,8 +11215,8 @@ class DynamisCardMarks {
 
   /**
    * One line that changes color where it crosses zero, as `[path, first x, last x, side]` for each part. The parts have
-   * their ends at the same point, so there is no space between them and they never lie on top of each other. The side is
-   * 1 above zero, -1 below, and 0 for a part that stays on zero.
+   * their ends at the same point, so there is no space between them and they never lie on top of each other. The side
+   * is 1 above zero, -1 below, and 0 for a part that stays on zero.
    */
   _crossing(values, run, c) {
     const list = this._points(values, run, c);
@@ -11074,7 +11249,9 @@ class DynamisCardMarks {
       const right = !energy && now !== null && x0(i) <= now ? Math.min(x1(i), now) : x1(i);
       const gap = right - x0(i) > 3 ? 0.5 : 0;
       if (right > x0(i))
-        flat += `M${(x0(i) + gap).toFixed(1)} ${(zero - 1).toFixed(1)}H${(right - gap).toFixed(1)}v2H${(x0(i) + gap).toFixed(1)}Z`;
+        flat +=
+          `M${(x0(i) + gap).toFixed(1)} ` +
+          `${(zero - 1).toFixed(1)}H${(right - gap).toFixed(1)}v2H${(x0(i) + gap).toFixed(1)}Z`;
     }
     const bars = chart.bars.map((b) => this._bars(b, c)).join("");
     return flat ? `${bars}<path class="ba nil" d="${flat}"/>` : bars;
@@ -11171,8 +11348,8 @@ class DynamisCardMarks {
         const ly = py - 9 * k < top - 4 ? py + 22 * k : py - 9 * k;
         return (
           `<circle class="ex" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${4 * k}"/>` +
-          `<rect class="lblbg" x="${(lx - w / 2).toFixed(1)}" y="${(ly - 12 * k).toFixed(1)}" width="${w.toFixed(1)}" ` +
-          `height="${16 * k}" rx="${5 * k}"/>` +
+          `<rect class="lblbg" x="${(lx - w / 2).toFixed(1)}" y="${(ly - 12 * k).toFixed(1)}" ` +
+          `width="${w.toFixed(1)}" height="${16 * k}" rx="${5 * k}"/>` +
           `<text class="lbl" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle">${text}</text>`
         );
       })
@@ -11200,18 +11377,20 @@ class DynamisCardTraces {
   _tileHead(c) {
     const legend = c.legend.map(
       (x) =>
-        `<span class="lg">${this._legendKey(x)}${dynamisEsc(x.name)} <b>${dynamisIcon("warn")}<span data-keep></span></b></span>`,
+        `<span class="lg">${this._legendKey(x)}${dynamisEsc(x.name)} <b>${dynamisIcon("warn")}` +
+        `<span data-keep></span></b></span>`,
     );
     return (
       `<header><h3>${dynamisEsc(this._chartTitle(c.id))} <small class="ab">${dynamisEsc(c.about)}</small>` +
-      `<small class="wh" data-keep></small></h3>${this._config.show_legend ? `<div class="lgs">${legend.join("")}</div>` : ""}</header>`
+      `<small class="wh" data-keep></small></h3>` +
+      `${this._config.show_legend ? `<div class="lgs">${legend.join("")}</div>` : ""}</header>`
     );
   }
 
   /**
-   * The list of the parts of the battery. The part on the screen has its charts below it: a button to go to a chart, and
-   * with the option `show_checkboxes` a box to turn it on or off. `_markChart` puts the list on the page, apart from the
-   * charts, or the whole page would change after each scroll.
+   * The list of the parts of the battery. The part on the screen has its charts below it: a button to go to a chart,
+   * and with the option `show_checkboxes` a box to turn it on or off. `_markChart` puts the list on the page, apart
+   * from the charts, or the whole page would change after each scroll.
    */
   _railHtml() {
     const open = this._part();
@@ -11260,7 +11439,8 @@ class DynamisCardTraces {
       const title = dynamisEsc(this._chartTitle(id));
       return (
         `<section class="tc" data-tile="${id}">${this._tileHead(this._chart(id, d, "line"))}<div class="cv" ` +
-        `data-chart="${id}" tabindex="0" role="group" aria-label="${title}" aria-describedby="thelp" data-keep></div></section>`
+        `data-chart="${id}" tabindex="0" role="group" aria-label="${title}" aria-describedby="thelp" ` +
+        `data-keep></div></section>`
       );
     };
     const buttons = this._config.show_controls;
@@ -11268,7 +11448,8 @@ class DynamisCardTraces {
       const tiles = p.charts.filter((id) => this._chartOn(id)).map(tile);
       const packs = buttons && p.id === "compare" ? this._packButtons() : "";
       return tiles.length
-        ? `<section class="tp" data-tp="${p.id}"><div class="tph"><h2 class="cap">${dynamisEsc(p.name)}</h2>${packs}</div>${tiles.join("")}</section>`
+        ? `<section class="tp" data-tp="${p.id}"><div class="tph"><h2 class="cap">${dynamisEsc(p.name)}</h2>` +
+            `${packs}</div>${tiles.join("")}</section>`
         : "";
     });
     const list = `<nav class="rail" aria-label="${this._th("charts")}" data-keep></nav>`;
@@ -11277,9 +11458,10 @@ class DynamisCardTraces {
     return (
       `<div class="tr${buttons ? "" : " alone"}">${buttons ? list : ""}` +
       `<div class="traces"><p class="note" id="tnote" role="status">${dynamisIcon("warn")}<span data-keep></span></p>` +
-      `<div class="plot" id="plot" role="group" aria-label="${this._th("traces_name")}">${parts.join("")}</div>${none}${this._zoomHtml()}` +
-      `${some ? `<p class="hint">${this._th("traces_hint")}</p>` : ""}` +
-      `<p class="sr" id="thelp">${this._th("traces_help")}</p><p class="sr" id="say" aria-live="polite"></p></div></div>`
+      `<div class="plot" id="plot" role="group" aria-label="${this._th("traces_name")}">${parts.join("")}</div>` +
+      `${none}${this._zoomHtml()}${some ? `<p class="hint">${this._th("traces_hint")}</p>` : ""}` +
+      `<p class="sr" id="thelp">${this._th("traces_help")}</p><p class="sr" id="say" ` +
+      `aria-live="polite"></p></div></div>`
     );
   }
 
@@ -11367,7 +11549,9 @@ class DynamisCardTraces {
     return !!nav && getComputedStyle(nav).display === "flex";
   }
 
-  /** The place on the screen below everything that stays on top: the header, the buttons, and the row with the parts. */
+  /**
+   * The place on the screen below everything that stays on top: the header, the buttons, and the row with the parts.
+   */
   _stuck() {
     const nav = this._railRow() ? this._el.main.querySelector(".rail") : null;
     const all = [this._el.head, this._el.ctl, nav].filter((el) => el && el.offsetHeight);
@@ -11375,8 +11559,8 @@ class DynamisCardTraces {
   }
 
   /**
-   * Turns a chart on or off for as long as the page is open. A chart of a pack counts for the main battery and all packs.
-   * The option `traces` does it for good.
+   * Turns a chart on or off for as long as the page is open. A chart of a pack counts for the main battery and all
+   * packs. The option `traces` does it for good.
    */
   _toggleChart(id) {
     this._ui.charts = { ...this._ui.charts, [id.split("-")[0]]: !this._chartOn(id) };
@@ -11433,8 +11617,8 @@ class DynamisCardTraces {
   }
 
   /**
-   * Round steps for the vertical axis: the values of the lines and their decimals. The axis never has more decimals than
-   * the values of its chart (`dec`).
+   * Round steps for the vertical axis: the values of the lines and their decimals. The axis never has more decimals
+   * than the values of its chart (`dec`).
    */
   _ticks(lo, hi, most, dec) {
     const rough = (hi - lo) / Math.max(1, most - 1);
@@ -11701,11 +11885,12 @@ class DynamisCardTraces {
       dynamisPatch(
         el,
         `<svg class="c${c.bars.length ? " bars" : ""}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ` +
-          `aria-hidden="true"><defs>${defs}</defs>${grid}${rules}<rect class="lit" y="${top}" height="${bottom - top}" ` +
-          `rx="2"/>${zero}${html}<g class="hi"></g>${this._averageLine(c, all)}${line}` +
+          `aria-hidden="true"><defs>${defs}</defs>${grid}${rules}<rect class="lit" y="${top}" ` +
+          `height="${bottom - top}" rx="2"/>${zero}${html}<g class="hi"></g>${this._averageLine(c, all)}${line}` +
           `<path class="cur" d="M0 ${top}V${bottom}"/>${values}${names}` +
           `${this._extremeLabels(c, this._extremes(c.main, ...this._inView(scale)), all)}` +
-          `<rect class="sel" x="0" y="${top}" width="0" height="${bottom - top}"/><g class="ds">${dots.join("")}</g></svg>`,
+          `<rect class="sel" x="0" y="${top}" width="0" height="${bottom - top}"/><g class="ds">` +
+          `${dots.join("")}</g></svg>`,
       );
     });
     const other = !!this._trace && d.key !== this._traceKey(this._span());
@@ -11740,7 +11925,9 @@ class DynamisCardTraces {
       .map((m) => {
         const half = (m.text.length * 7 * k) / 2;
         const x = dynamisClamp(at(m.at === undefined ? m.t : m.at), half, W - half);
-        return `<text class="ax" x="${x.toFixed(1)}" y="${H - 5 * k}" text-anchor="middle">${dynamisEsc(m.text)}</text>`;
+        return (
+          `<text class="ax" x="${x.toFixed(1)}" y="${H - 5 * k}" text-anchor="middle">` + `${dynamisEsc(m.text)}</text>`
+        );
       })
       .join("");
   }
@@ -11781,7 +11968,10 @@ class DynamisCardTraces {
   /** The number of a value above a chart, as text with its unit. A full battery is 100, as above the street. */
   _legendValue(c, x, i) {
     const v = i < 0 ? null : x.get(i);
-    return `${["soc", "pack_soc", "battery_soc"].includes(c.kind) ? this._charge(v, c.dec) : this._num(v, c.dec)} ${c.unit}`;
+    return (
+      `${["soc", "pack_soc", "battery_soc"].includes(c.kind) ? this._charge(v, c.dec) : this._num(v, c.dec)} ` +
+      `${c.unit}`
+    );
   }
 
   /** Why a value of a pack stands out at a step, compared with the other packs at the same step. */
@@ -11885,7 +12075,9 @@ class DynamisCardTraces {
 // of Home Assistant: `ha-chart-zoom-slider`. Mixed into DynamisCard (see card/assemble.js).
 
 class DynamisCardZoom {
-  /** The smallest part of the period that can show: six steps, or some seconds when the history still has every state. */
+  /**
+   * The smallest part of the period that can show: six steps, or some seconds when the history still has every state.
+   */
   _minZoom() {
     const d = this._drawn;
     if (!d) return 1;
@@ -12156,7 +12348,8 @@ class DynamisCardGestures {
         return;
       }
       if (g) this._endDrag();
-      // A moment that the keys chose stays until the mouse really moves: the browser also sends this when the page changes.
+      // A moment that the keys chose stays until the mouse really moves: the browser also sends this when the page
+      // changes.
       const same = this._mouse && this._mouse.x === e.clientX && this._mouse.y === e.clientY;
       this._mouse = { x: e.clientX, y: e.clientY };
       if (this._pin !== null && same) return;
@@ -13128,9 +13321,9 @@ const DYNAMIS_ED = {
  * - `entities` is the same, for a list of some of them;
  * - `text` and `num` are fields, `pictures` is a list with pictures, and `set` is a switch for every name of a list.
  *
- * A row with `dep` only shows while that option is on, or while it has one of the values `is`. It stands a little to the
- * right, below the option that it belongs to; with `apart` it is a row of its own. A row with `also` only shows while that
- * option is on too.
+ * A row with `dep` only shows while that option is on, or while it has one of the values `is`. It stands a little to
+ * the right, below the option that it belongs to; with `apart` it is a row of its own. A row with `also` only shows
+ * while that option is on too.
  */
 const DYNAMIS_PAGES = [
   {
@@ -13376,7 +13569,8 @@ function dynamisSizePicture(real, home) {
   const four = (get) => [0, 1, 2, 3].map(get).join("");
   const level = (x1, x2, y, z) => `<path d="${dynamisWay([x1, y, z], [x1 + (x2 - x1) * 0.75, y, z])}" class="level"/>`;
   const panel = (x, y, w, d, z) =>
-    dynamisShape([[x, y, z], [x + w, y, z], [x + w, y + d, z * 0.16], [x, y + d, z * 0.16]], "glass on"); // prettier-ignore
+    // prettier-ignore
+    dynamisShape([[x, y, z], [x + w, y, z], [x + w, y + d, z * 0.16], [x, y + d, z * 0.16]], "glass on");
   const html = real
     ? four((i) => panel(dynamisRealPanelX(i), -160, 27, 32, 25)) +
       `<g class="tiny">${four((i) => {
@@ -13411,7 +13605,8 @@ const DYNAMIS_PAGE_ICONS = {
   limits: '<path d="M12 4 21 19.5H3ZM12 10v4.5M12 16.8v.2"/>',
   wall: '<path d="M4 11.5 12 5l8 6.5M6 10v9.5h12V10M10 19.5V14h4v5.5"/>',
   holidays:
-    '<rect x="3.5" y="9" width="17" height="4"/><path d="M5 13v7.5h14V13M12 9v11.5M12 9C8 9 6.5 4 9 4s3 5 3 5 .5-5 3-5 1 5-3 5"/>',
+    `<rect x="3.5" y="9" width="17" height="4"/><path d="M5 13v7.5h14V13M12 9v11.5M12 9C8 9 6.5 4 9 4s3 5 3 5 .5-5 ` +
+    `3-5 1 5-3 5"/>`,
 };
 
 // --- src/styles/editor_css.js ---
@@ -13427,61 +13622,78 @@ const DYNAMIS_EDITOR_CSS = `${DYNAMIS_CSS_HOME}${DYNAMIS_CSS_CTL}
 .ed button{-webkit-tap-highlight-color:transparent}
 header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 h2{flex:1;margin:0;font-size:1.25rem;font-weight:600}h2[tabindex]:focus-visible{outline:none}
-.back{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;
+.back{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;
+  border-radius:12px;
   background:var(--fill);color:var(--label);cursor:pointer}
 .back:dir(rtl) .ic,.link:dir(rtl)>.ic:last-child{transform:scaleX(-1)}
 .find{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:14px;padding:0 12px;border-radius:12px;
   background:var(--fill);color:var(--label2)}
-.find input{flex:1;min-width:0;height:44px;padding:0;border:0;background:none;color:var(--label);font:inherit;font-size:1rem;outline:none}
+.find input{flex:1;min-width:0;height:44px;padding:0;border:0;background:none;color:var(--label);font:inherit;
+  font-size:1rem;outline:none}
 .find input::placeholder{color:var(--label2);opacity:1}.find:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
 .group{margin-bottom:18px}.group h3{margin:0 4px 7px;font-size:var(--t-sub);font-weight:600}
 .list h4{margin:0;padding:14px 0 2px;font-size:var(--t-sub);font-weight:600;color:var(--label2)}
 .list{padding:0 14px;border-radius:16px;background:var(--group)}.list.list>*+*{border-top:1px solid var(--sep)}
 .none{margin:8px 4px 20px;color:var(--label2)}
-.link{display:flex;align-items:center;gap:13px;width:100%;min-height:62px;padding:9px 0;border:0;background:none;color:inherit;
+.link{display:flex;align-items:center;gap:13px;width:100%;min-height:62px;padding:9px 0;border:0;background:none;
+  color:inherit;
   font:inherit;font-size:1rem;font-weight:600;text-align:start;cursor:pointer}
-.link>.ic{width:24px;height:24px;color:var(--label2)}.link>.ic:last-child{width:18px;height:18px}.link>span{flex:1;min-width:0}
+.link>.ic{width:24px;height:24px;color:var(--label2)}.link>.ic:last-child{width:18px;height:18px}
+.link>span{flex:1;min-width:0}
 .link small{display:block;font-size:.8125rem;font-weight:400;color:var(--label2)}
-.link em{flex:none;padding:3px 9px;border-radius:9px;background:var(--fill);font-size:.8125rem;font-weight:500;font-style:normal}
+.link em{flex:none;padding:3px 9px;border-radius:9px;background:var(--fill);font-size:.8125rem;font-weight:500;
+  font-style:normal}
 .er{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:9px 0}
 .er.wide{flex-direction:column;align-items:stretch;gap:8px;padding:10px 0 12px}.er.child{margin-inline-start:14px}
 .lb{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
 .lb .t{display:flex;justify-content:space-between;gap:12px;line-height:1.3}.lb b{font-weight:600;white-space:nowrap}
 .lb .d{font-size:.8125rem;line-height:1.35;color:var(--label2)}.lb .d:empty{display:none}.er.bad .d{color:var(--orange)}
-.er :is(input[type="text"],select){width:100%;min-height:44px;padding:0 12px;border:1px solid color-mix(in srgb,var(--label2) 45%,transparent);border-radius:12px;
+.er :is(input[type="text"],select){width:100%;min-height:44px;padding:0 12px;
+  border:1px solid color-mix(in srgb,var(--label2) 45%,transparent);border-radius:12px;
   background:none;color:var(--label);font:inherit;font-size:1rem}
 .er input[aria-invalid="true"]{border:2px solid var(--orange)}
 .er :is(input,select):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.nf{flex:none;display:flex;align-items:center;gap:6px}.er .nf input{width:88px;text-align:end;font-variant-numeric:tabular-nums}
+.nf{flex:none;display:flex;align-items:center;gap:6px}
+.er .nf input{width:88px;text-align:end;font-variant-numeric:tabular-nums}
 .nf .u{width:1.5em;color:var(--label2)}
-.sl{position:relative}.er .sl select{appearance:none;-webkit-appearance:none;padding-inline-end:34px;text-align:start;text-overflow:ellipsis;cursor:pointer}
-.sl .ic{position:absolute;inset-inline-end:11px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--label2);pointer-events:none}
+.sl{position:relative}.er .sl select{appearance:none;-webkit-appearance:none;padding-inline-end:34px;text-align:start;
+  text-overflow:ellipsis;cursor:pointer}
+.sl .ic{position:absolute;inset-inline-end:11px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--label2);
+  pointer-events:none}
 .ents{display:grid;gap:14px}.ent{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px}
 .ent>:nth-child(n+3){grid-column:1}
-.off{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-inline-end:-8px;padding:0;border:0;
+.off{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-inline-end:-8px;
+  padding:0;border:0;
   border-radius:10px;background:none;color:var(--label2);cursor:pointer}.off .ic{width:18px;height:18px}
 .gone{margin:8px 0 0;color:var(--orange);font-size:var(--t-foot);line-height:1.35}
 .er input[type="range"]{width:100%;height:36px;margin:0;accent-color:var(--accent);cursor:pointer}
-.ed .seg{width:100%;padding:3px;border-radius:12px}.ed .seg .th{inset-block:3px;inset-inline-start:3px;width:calc((100% - 6px) / var(--n));border-radius:9px}
+.ed .seg{width:100%;padding:3px;border-radius:12px}
+.ed .seg .th{inset-block:3px;inset-inline-start:3px;width:calc((100% - 6px) / var(--n));border-radius:9px}
 .ed .seg button{min-width:0;min-height:38px;padding:0 4px;font-size:var(--t-foot);line-height:1.2;white-space:normal}
 .seg.free{grid-auto-columns:auto}.seg.free .th{display:none}
-.ed .seg.free button{padding:0 8px}.seg.free button[aria-checked="true"]{background:var(--thumb);box-shadow:0 1px 3px rgba(0,0,0,.22)}
-.pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pics.two.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.pics button{display:flex;flex-direction:column;gap:6px;padding:0;border:0;border-radius:12px;background:none;color:var(--label);
+.ed .seg.free button{padding:0 8px}.seg.free button[aria-checked="true"]{background:var(--thumb);
+  box-shadow:0 1px 3px rgba(0,0,0,.22)}
+.pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pics.two.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pics button{display:flex;flex-direction:column;gap:6px;padding:0;border:0;border-radius:12px;background:none;
+  color:var(--label);
   font:inherit;font-size:.8125rem;line-height:1.25;text-align:center;cursor:pointer}
 .pics .scene{display:block;width:100%;height:auto;border:2px solid transparent;border-radius:12px;
   background:radial-gradient(120% 100% at 50% 40%,var(--w-pool),var(--w-rim))}
 .pics button>span{padding:0 2px 4px;hyphens:auto;overflow-wrap:anywhere}
 .pics button[aria-checked="true"]{font-weight:600}.pics button[aria-checked="true"] .scene{border-color:var(--accent)}
-.all{display:flex;gap:18px}.all button{min-height:44px;padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
+.all{display:flex;gap:18px}.all button{min-height:44px;padding:0;border:0;background:none;color:var(--accent);
+  font:inherit;font-weight:600;cursor:pointer}
 .big{width:100%;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--fill);color:var(--label);
   font:inherit;font-size:var(--t-foot);font-weight:600;cursor:pointer}
 .foot{padding:4px 16px 0;text-align:center;font-size:.75rem;color:var(--label2)}
 @container (max-width:340px){.ed .seg button{padding:0 1px;font-size:.75rem}}
 @container (min-width:560px){.pics{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (pointer:coarse){.ed .seg button{min-height:44px}}
-@media (prefers-contrast:more){.list.list>*+*{border-top-color:var(--label2)}.list{box-shadow:inset 0 0 0 1px var(--label2)}}
-@media (forced-colors:active){.seg.free button[aria-checked="true"],.pics button[aria-checked="true"]{outline:2px solid Highlight}
+@media (prefers-contrast:more){.list.list>*+*{border-top-color:var(--label2)}
+  .list{box-shadow:inset 0 0 0 1px var(--label2)}}
+@media (forced-colors:active){.seg.free button[aria-checked="true"],.pics button[aria-checked="true"]{
+  outline:2px solid Highlight}
   .list,.back,.big,.find{border:1px solid CanvasText}}
 `;
 
@@ -13715,7 +13927,10 @@ class DynamisCardEditorPages {
 // Builds the rows of the visual editor from DYNAMIS_PAGES. Mixed into DynamisCardEditor (see editor/assemble.js).
 
 class DynamisCardEditorForm {
-  /** A row: the name and the hint of an option, and its control. `some` shows only the names of a list that fit the search. */
+  /**
+   * A row: the name and the hint of an option, and its control. `some` shows only the names of a list that fit the
+   * search.
+   */
   _rowHtml(r, some = false) {
     if (this._idle(r)) return "";
     if (r.t === "set") return this._setHtml(r, some);
@@ -13725,9 +13940,10 @@ class DynamisCardEditorForm {
     const wide = !["bool", "num"].includes(r.t);
     const value = r.t === "range" ? `<b>${this._val(r.k)} %</b>` : "";
     return (
-      `<div class="er${wide ? " wide" : ""}${r.dep && !r.apart ? " child" : ""}${bad ? " bad" : ""}" data-row="${r.k}">` +
-      `<div class="lb"><span class="t"><span>${label}</span>${value}</span>` +
-      `<span class="d" id="d-${r.k}"${bad ? ' role="alert"' : ""}>${hint}</span></div>${this._controlHtml(r, label, bad)}</div>`
+      `<div class="er${wide ? " wide" : ""}${r.dep && !r.apart ? " child" : ""}${bad ? " bad" : ""}" ` +
+      `data-row="${r.k}"><div class="lb"><span class="t"><span>${label}</span>${value}</span>` +
+      `<span class="d" id="d-${r.k}"${bad ? ' role="alert"' : ""}>${hint}</span></div>` +
+      `${this._controlHtml(r, label, bad)}</div>`
     );
   }
 
@@ -13747,8 +13963,8 @@ class DynamisCardEditorForm {
         const list =
           r.k === "view" ? r.o.filter((o) => o !== "data" || this._val("show_data") || this._val("view") === o) : r.o;
         return (
-          `<div class="seg${free ? " free" : ""}" role="radiogroup" ${about} data-g="${r.k}" style="--n:${list.length}">` +
-          `<span class="th"></span>${list.map((o) => radio(o, name(o))).join("")}</div>`
+          `<div class="seg${free ? " free" : ""}" role="radiogroup" ${about} data-g="${r.k}" ` +
+          `style="--n:${list.length}"><span class="th"></span>${list.map((o) => radio(o, name(o))).join("")}</div>`
         );
       }
       case "pictures":
@@ -13799,7 +14015,10 @@ class DynamisCardEditorForm {
         const more =
           rest.length || !now.length ? this._entityHtml(field(now.length), rest, this._e("ui", "no_sensor")) : "";
         const gone = now.some((id) => !all.includes(id)) ? this._goneHtml(r.pick) : "";
-        return `<div class="ents">${rows.join("")}${more}</div>${gone}${lost.includes(true) ? this._goneHtml("voltage") : ""}`;
+        return (
+          `<div class="ents">${rows.join("")}${more}</div>${gone}` +
+          `${lost.includes(true) ? this._goneHtml("voltage") : ""}`
+        );
       }
       case "range":
         return `<input type="range" min="0" max="100" step="${this._val(r.k) % 5 ? 1 : 5}" data-r="${r.k}" ${about}>`;
@@ -13826,7 +14045,8 @@ class DynamisCardEditorForm {
         `<optgroup label="${dynamisEsc(this._e("ui", group))}">` +
         `${names.map((name) => item(name, dynamisInverter(name, this._lang()))).join("")}</optgroup>`,
     );
-    const own = `<optgroup label="${dynamisEsc(this._e("ui", "other"))}">${item("*", this._e("ui", "custom"))}</optgroup>`;
+    const other = dynamisEsc(this._e("ui", "other"));
+    const own = `<optgroup label="${other}">${item("*", this._e("ui", "custom"))}</optgroup>`;
     return (
       `<div class="sl"><select data-w="${key}" data-i="${i}" ${about("name")}>${item("", this._e("ui", "name"))}` +
       `${groups.join("")}${own}</select>${dynamisIcon("down")}</div>` +
@@ -13848,7 +14068,10 @@ class DynamisCardEditorForm {
   _entityHtml(attributes, list, none = "") {
     const item = (id) => `<option value="${dynamisEsc(id)}">${dynamisEsc(this._entityName(id))}</option>`;
     const first = none ? `<option value="">${dynamisEsc(none)}</option>` : "";
-    return `<div class="sl"><select ${attributes}>${first}${list.map(item).join("")}</select>${dynamisIcon("down")}</div>`;
+    return (
+      `<div class="sl"><select ${attributes}>${first}${list.map(item).join("")}</select>` +
+      `${dynamisIcon("down")}</div>`
+    );
   }
 
   _goneHtml(pick) {
@@ -13917,7 +14140,8 @@ class DynamisCardEditorForm {
       );
     });
     const all = (on) =>
-      `<button type="button" data-all="${on ? "on" : "off"}" data-of="${r.k}">${dynamisEsc(this._e("ui", on ? "all_on" : "all_off"))}</button>`;
+      `<button type="button" data-all="${on ? "on" : "off"}" data-of="${r.k}">` +
+      `${dynamisEsc(this._e("ui", on ? "all_on" : "all_off"))}</button>`;
     return (days && !some ? `<div class="all">${all(true)}${all(false)}</div>` : "") + rows.join("");
   }
 }
@@ -13995,7 +14219,10 @@ class DynamisCardEditorSync {
     return { text: say.replace("{min}", min).replace("{max}", max) };
   }
 
-  /** Saves what the user typed. A value that is not allowed stays in its field with a message, and never reaches the card. */
+  /**
+   * Saves what the user typed. A value that is not allowed stays in its field with a message, and never reaches the
+   * card.
+   */
   _typed(key, typed, { value, text }) {
     if (text) {
       this._bad[key] = { typed, text };
@@ -14036,7 +14263,8 @@ class DynamisCardEditorSync {
   /** Turns one name of a list on or off. */
   _toggle(key, name) {
     const now = this._list(key);
-    this._setList(key, DYNAMIS_ROWS[key].o.filter((d) => (d === name ? !now.includes(d) : now.includes(d)))); // prettier-ignore
+    // prettier-ignore
+    this._setList(key, DYNAMIS_ROWS[key].o.filter((d) => (d === name ? !now.includes(d) : now.includes(d))));
   }
 
   /** Saves a list. It goes away when it is the same as the automatic one. */
@@ -14059,14 +14287,19 @@ class DynamisCardEditorSync {
     this._set(key, next.entity ? list : list.filter((_, n) => n !== i));
   }
 
-  /** The choice in the list with names of an inverter: a name that has a translation, `*` for one of the user, or nothing. */
+  /**
+   * The choice in the list with names of an inverter: a name that has a translation, `*` for one of the user, or
+   * nothing.
+   */
   _inverterPick(key, i) {
     const { id, name } = this._entry(key, i);
     const known = Object.values(DYNAMIS_INVERTERS).some((list) => list.includes(name));
     return this._ownNames.has(id) || (name && !known) ? "*" : name;
   }
 
-  /** Saves the choice of a name. A name of the user starts with the one that was there, and its field gets the focus. */
+  /**
+   * Saves the choice of a name. A name of the user starts with the one that was there, and its field gets the focus.
+   */
   _pickName(key, i, pick) {
     const { id, name } = this._entry(key, i);
     if (pick !== "*") {

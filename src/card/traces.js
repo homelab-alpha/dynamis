@@ -16,18 +16,20 @@ class DynamisCardTraces {
   _tileHead(c) {
     const legend = c.legend.map(
       (x) =>
-        `<span class="lg">${this._legendKey(x)}${dynamisEsc(x.name)} <b>${dynamisIcon("warn")}<span data-keep></span></b></span>`,
+        `<span class="lg">${this._legendKey(x)}${dynamisEsc(x.name)} <b>${dynamisIcon("warn")}` +
+        `<span data-keep></span></b></span>`,
     );
     return (
       `<header><h3>${dynamisEsc(this._chartTitle(c.id))} <small class="ab">${dynamisEsc(c.about)}</small>` +
-      `<small class="wh" data-keep></small></h3>${this._config.show_legend ? `<div class="lgs">${legend.join("")}</div>` : ""}</header>`
+      `<small class="wh" data-keep></small></h3>` +
+      `${this._config.show_legend ? `<div class="lgs">${legend.join("")}</div>` : ""}</header>`
     );
   }
 
   /**
-   * The list of the parts of the battery. The part on the screen has its charts below it: a button to go to a chart, and
-   * with the option `show_checkboxes` a box to turn it on or off. `_markChart` puts the list on the page, apart from the
-   * charts, or the whole page would change after each scroll.
+   * The list of the parts of the battery. The part on the screen has its charts below it: a button to go to a chart,
+   * and with the option `show_checkboxes` a box to turn it on or off. `_markChart` puts the list on the page, apart
+   * from the charts, or the whole page would change after each scroll.
    */
   _railHtml() {
     const open = this._part();
@@ -76,7 +78,8 @@ class DynamisCardTraces {
       const title = dynamisEsc(this._chartTitle(id));
       return (
         `<section class="tc" data-tile="${id}">${this._tileHead(this._chart(id, d, "line"))}<div class="cv" ` +
-        `data-chart="${id}" tabindex="0" role="group" aria-label="${title}" aria-describedby="thelp" data-keep></div></section>`
+        `data-chart="${id}" tabindex="0" role="group" aria-label="${title}" aria-describedby="thelp" ` +
+        `data-keep></div></section>`
       );
     };
     const buttons = this._config.show_controls;
@@ -84,7 +87,8 @@ class DynamisCardTraces {
       const tiles = p.charts.filter((id) => this._chartOn(id)).map(tile);
       const packs = buttons && p.id === "compare" ? this._packButtons() : "";
       return tiles.length
-        ? `<section class="tp" data-tp="${p.id}"><div class="tph"><h2 class="cap">${dynamisEsc(p.name)}</h2>${packs}</div>${tiles.join("")}</section>`
+        ? `<section class="tp" data-tp="${p.id}"><div class="tph"><h2 class="cap">${dynamisEsc(p.name)}</h2>` +
+            `${packs}</div>${tiles.join("")}</section>`
         : "";
     });
     const list = `<nav class="rail" aria-label="${this._th("charts")}" data-keep></nav>`;
@@ -93,9 +97,10 @@ class DynamisCardTraces {
     return (
       `<div class="tr${buttons ? "" : " alone"}">${buttons ? list : ""}` +
       `<div class="traces"><p class="note" id="tnote" role="status">${dynamisIcon("warn")}<span data-keep></span></p>` +
-      `<div class="plot" id="plot" role="group" aria-label="${this._th("traces_name")}">${parts.join("")}</div>${none}${this._zoomHtml()}` +
-      `${some ? `<p class="hint">${this._th("traces_hint")}</p>` : ""}` +
-      `<p class="sr" id="thelp">${this._th("traces_help")}</p><p class="sr" id="say" aria-live="polite"></p></div></div>`
+      `<div class="plot" id="plot" role="group" aria-label="${this._th("traces_name")}">${parts.join("")}</div>` +
+      `${none}${this._zoomHtml()}${some ? `<p class="hint">${this._th("traces_hint")}</p>` : ""}` +
+      `<p class="sr" id="thelp">${this._th("traces_help")}</p><p class="sr" id="say" ` +
+      `aria-live="polite"></p></div></div>`
     );
   }
 
@@ -183,7 +188,9 @@ class DynamisCardTraces {
     return !!nav && getComputedStyle(nav).display === "flex";
   }
 
-  /** The place on the screen below everything that stays on top: the header, the buttons, and the row with the parts. */
+  /**
+   * The place on the screen below everything that stays on top: the header, the buttons, and the row with the parts.
+   */
   _stuck() {
     const nav = this._railRow() ? this._el.main.querySelector(".rail") : null;
     const all = [this._el.head, this._el.ctl, nav].filter((el) => el && el.offsetHeight);
@@ -191,8 +198,8 @@ class DynamisCardTraces {
   }
 
   /**
-   * Turns a chart on or off for as long as the page is open. A chart of a pack counts for the main battery and all packs.
-   * The option `traces` does it for good.
+   * Turns a chart on or off for as long as the page is open. A chart of a pack counts for the main battery and all
+   * packs. The option `traces` does it for good.
    */
   _toggleChart(id) {
     this._ui.charts = { ...this._ui.charts, [id.split("-")[0]]: !this._chartOn(id) };
@@ -249,8 +256,8 @@ class DynamisCardTraces {
   }
 
   /**
-   * Round steps for the vertical axis: the values of the lines and their decimals. The axis never has more decimals than
-   * the values of its chart (`dec`).
+   * Round steps for the vertical axis: the values of the lines and their decimals. The axis never has more decimals
+   * than the values of its chart (`dec`).
    */
   _ticks(lo, hi, most, dec) {
     const rough = (hi - lo) / Math.max(1, most - 1);
@@ -517,11 +524,12 @@ class DynamisCardTraces {
       dynamisPatch(
         el,
         `<svg class="c${c.bars.length ? " bars" : ""}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ` +
-          `aria-hidden="true"><defs>${defs}</defs>${grid}${rules}<rect class="lit" y="${top}" height="${bottom - top}" ` +
-          `rx="2"/>${zero}${html}<g class="hi"></g>${this._averageLine(c, all)}${line}` +
+          `aria-hidden="true"><defs>${defs}</defs>${grid}${rules}<rect class="lit" y="${top}" ` +
+          `height="${bottom - top}" rx="2"/>${zero}${html}<g class="hi"></g>${this._averageLine(c, all)}${line}` +
           `<path class="cur" d="M0 ${top}V${bottom}"/>${values}${names}` +
           `${this._extremeLabels(c, this._extremes(c.main, ...this._inView(scale)), all)}` +
-          `<rect class="sel" x="0" y="${top}" width="0" height="${bottom - top}"/><g class="ds">${dots.join("")}</g></svg>`,
+          `<rect class="sel" x="0" y="${top}" width="0" height="${bottom - top}"/><g class="ds">` +
+          `${dots.join("")}</g></svg>`,
       );
     });
     const other = !!this._trace && d.key !== this._traceKey(this._span());
@@ -556,7 +564,9 @@ class DynamisCardTraces {
       .map((m) => {
         const half = (m.text.length * 7 * k) / 2;
         const x = dynamisClamp(at(m.at === undefined ? m.t : m.at), half, W - half);
-        return `<text class="ax" x="${x.toFixed(1)}" y="${H - 5 * k}" text-anchor="middle">${dynamisEsc(m.text)}</text>`;
+        return (
+          `<text class="ax" x="${x.toFixed(1)}" y="${H - 5 * k}" text-anchor="middle">` + `${dynamisEsc(m.text)}</text>`
+        );
       })
       .join("");
   }
@@ -597,7 +607,10 @@ class DynamisCardTraces {
   /** The number of a value above a chart, as text with its unit. A full battery is 100, as above the street. */
   _legendValue(c, x, i) {
     const v = i < 0 ? null : x.get(i);
-    return `${["soc", "pack_soc", "battery_soc"].includes(c.kind) ? this._charge(v, c.dec) : this._num(v, c.dec)} ${c.unit}`;
+    return (
+      `${["soc", "pack_soc", "battery_soc"].includes(c.kind) ? this._charge(v, c.dec) : this._num(v, c.dec)} ` +
+      `${c.unit}`
+    );
   }
 
   /** Why a value of a pack stands out at a step, compared with the other packs at the same step. */

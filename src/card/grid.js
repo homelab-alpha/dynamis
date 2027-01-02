@@ -1,8 +1,10 @@
-// The grid on the wall display, see the options `grid_type` and `grid_type_real_size`. In the Netherlands all cables in a
-// street are below the ground, so there is a small transformer station. The large masts belong to the high voltage. Other
-// countries have wooden poles.
+// The grid on the wall display, see the options `grid_type` and `grid_type_real_size`. In the Netherlands all cables in
+// a street are below the ground, so there is a small transformer station. The large masts belong to the high voltage.
+// Other countries have wooden poles.
 
-/** The kinds of the grid. `line` is the high voltage that runs behind the home, only when everything is in proportion. */
+/**
+ * The kinds of the grid. `line` is the high voltage that runs behind the home, only when everything is in proportion.
+ */
 const DYNAMIS_GRIDS = {
   lattice: { near: "lattice" },
   wintrack: { near: "wintrack" },
@@ -71,7 +73,8 @@ function dynamisStation(x, y, size) {
   const front = y + b;
   /** A place on the front, from 0 to 1 along it and up. */
   const at = (u, z) => [x - a + 2 * a * u, front, z * h];
-  const door = (u) => dynamisShape([at(u, 0.04), at(u + 0.4, 0.04), at(u + 0.4, 0.82), at(u, 0.82)], "door"); // prettier-ignore
+  // prettier-ignore
+  const door = (u) => dynamisShape([at(u, 0.04), at(u + 0.4, 0.04), at(u + 0.4, 0.82), at(u, 0.82)], "door");
   const slats = [[0.12, 0.34], [0.5, 0.76]].flatMap(([low, high]) =>
     [0.5, 1.5, 2.5, 3.5].map((i) => {
       const z = low + ((high - low) * i) / 4;
@@ -90,8 +93,8 @@ function dynamisStation(x, y, size) {
 
 /**
  * The high voltage: masts with wires that hang a bit. It comes along the side of the home, and then turns away to run
- * behind it. So a mast never stands in a home, with only its feet in sight. On a `small` screen it comes from the left at one
- * height, because the charge and the clock stand above the picture.
+ * behind it. So a mast never stands in a home, with only its feet in sight. On a `small` screen it comes from the left
+ * at one height, because the charge and the clock stand above the picture.
  */
 function dynamisHighVoltage(kind, small) {
   const h = 118;
@@ -135,8 +138,9 @@ function dynamisGridHalf(name, size, tall) {
 }
 
 /**
- * The grid at x, y. `size` is that of a station, where 1 is in proportion to the home, and `tall` is the height of a mast.
- * `on` is the color of its light while it gives or takes power. During a power cut (`cut`) it is pale with a cross.
+ * The grid at x, y. `size` is that of a station, where 1 is in proportion to the home, and `tall` is the height of a
+ * mast. `on` is the color of its light while it gives or takes power. During a power cut (`cut`) it is pale with a
+ * cross.
  */
 function dynamisGrid(name, x, y, size, tall, on, cut) {
   const { near } = DYNAMIS_GRIDS[name];

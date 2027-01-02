@@ -281,8 +281,8 @@ class DynamisCard extends HTMLElement {
   }
 
   /**
-   * Burn-in protection for a wall display with `pixel_shift`: every five minutes the content moves by up to 4 px in each
-   * direction.
+   * Burn-in protection for a wall display with `pixel_shift`: every five minutes the content moves by up to 4 px in
+   * each direction.
    */
   _scheduleShift() {
     clearTimeout(this._shift);

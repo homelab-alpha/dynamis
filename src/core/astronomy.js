@@ -1,9 +1,11 @@
-// The positions of the sun and the moon, the phase of the moon, and the best angle of solar panels, with the usual short
-// formulas. They need no internet and no other integration. A spot is { lat, lon } in degrees. The height of the sun is
-// right to a quarter of a degree, and that of the moon to one degree.
+// The positions of the sun and the moon, the phase of the moon, and the best angle of solar panels, with the usual
+// short formulas. They need no internet and no other integration. A spot is { lat, lon } in degrees. The height of the
+// sun is right to a quarter of a degree, and that of the moon to one degree.
 
 const DYNAMIS_RAD = Math.PI / 180;
-/** The height at which the sun and the moon rise and set: the upper edge is on the horizon, with the bend of the air. */
+/**
+ * The height at which the sun and the moon rise and set: the upper edge is on the horizon, with the bend of the air.
+ */
 const DYNAMIS_SUN_LEVEL = -0.833;
 const DYNAMIS_MOON_LEVEL = -0.83;
 
@@ -94,8 +96,8 @@ function dynamisSunLight(alt) {
 }
 
 /**
- * The power that solar panels can give with a clear sky and the sun at this place, as a part of the installed power. The
- * panels have a common angle. With more `sides`, in degrees, the worst one counts: in doubt, the sky is clear.
+ * The power that solar panels can give with a clear sky and the sun at this place, as a part of the installed power.
+ * The panels have a common angle. With more `sides`, in degrees, the worst one counts: in doubt, the sky is clear.
  */
 function dynamisClearPower({ alt, az }, sides) {
   if (alt <= 0) return 0;

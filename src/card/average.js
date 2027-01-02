@@ -5,7 +5,9 @@ class DynamisCardAverage {
     return { list: [], seen: 0, load: null, calc: null };
   }
 
-  /** Remembers the power of the last minutes as [time, watt]. The first time, the history of Home Assistant fills it. */
+  /**
+   * Remembers the power of the last minutes as [time, watt]. The first time, the history of Home Assistant fills it.
+   */
   _trackPower(watt) {
     const now = Date.now();
     if (now - this._power.seen > DYNAMIS_GAP_MS) {

@@ -87,7 +87,8 @@ class DynamisCardGestures {
         return;
       }
       if (g) this._endDrag();
-      // A moment that the keys chose stays until the mouse really moves: the browser also sends this when the page changes.
+      // A moment that the keys chose stays until the mouse really moves: the browser also sends this when the page
+      // changes.
       const same = this._mouse && this._mouse.x === e.clientX && this._mouse.y === e.clientY;
       this._mouse = { x: e.clientX, y: e.clientY };
       if (this._pin !== null && same) return;

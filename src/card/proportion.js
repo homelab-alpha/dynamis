@@ -42,17 +42,16 @@ class DynamisCardProportion {
       );
     });
     const top = count * DYNAMIS_MODULE;
-    const at = { edge: dynamisIso(93, -217)[0], side: 1, space: DYNAMIS_BYPASS_SPACE / DYNAMIS_REAL.z };
+    const at = { edge: dynamisIso(93, -217)[0], side: 1, space: DYNAMIS_BYPASS_SPACE / DYNAMIS_REAL.z, floor: 408 };
+    const plug = [93 + DYNAMIS_PLUG * 0.19, -214.5, 9.4];
+    const micro = () =>
+      this._microPanel(b, { place: [124, -228, 27, 32, 25, 3], from: [142, -214.5], up: [106, -214.5], plug });
     return (
       `<g>${m.mppt.map((x, i) => this._realPanel(x, i)).join("")}</g>` +
       `<g class="tiny">${dynamisShadow(33, -220, 49, -208)}${modules.reverse().join("")}` +
       `<g>${dynamisBlock(36, -216.4, top, 46, -211.6, top + DYNAMIS_MODULE)}</g></g>` +
       `<g>${dynamisBlock(88, -217, 0, 93, -212, 14)}${this._socketHtml(b, [93, -214.5, 9.4], 0.19, true)}` +
-      `${
-        b.micro
-          ? `<g class="thin">${this._microPanel(b, { place: [124, -228, 27, 32, 25, 3], from: [142, -214.5], up: [106, -214.5], plug: [93 + DYNAMIS_PLUG * 0.19, -214.5, 9.4] })}</g>`
-          : this._lampHtml(b, { ...at, floor: 408 }, [93 + DYNAMIS_PLUG * 0.19, -214.5, 9.4], 0.36)
-      }</g>` +
+      `${b.micro ? `<g class="thin">${micro()}</g>` : this._lampHtml(b, at, plug, 0.36)}</g>` +
       `<g>${dynamisGrid(this._gridLook(), ...DYNAMIS_REAL_GRID, this._gridFlows(m) && this._gridColor(m), b.cut)}</g>`
     );
   }
@@ -100,9 +99,10 @@ class DynamisCardProportion {
     const [px, py] = at(90.5, -212);
     return (
       `${this._solarNames(m, left)}<path d="M${bx} ${Number(by) + 8}V622H${x}V${top - 64}" class="lead"/>` +
-      `<circle cx="${bx}" cy="${Number(by) + 8}" r="3" class="spot"/><g class="say"><text x="${x + 14}" y="${top - 48}">` +
-      `${this._th("inverter")}</text><text x="${x + 14}" y="${top - 16}" class="big">${this._watt(inverter.w)}</text>` +
-      `<text x="${x + 258}" y="${top - 16}" class="end">${inverter.text}</text></g>${rows.join("")}` +
+      `<circle cx="${bx}" cy="${Number(by) + 8}" r="3" class="spot"/><g class="say"><text x="${x + 14}" ` +
+      `y="${top - 48}">${this._th("inverter")}</text><text x="${x + 14}" y="${top - 16}" class="big">` +
+      `${this._watt(inverter.w)}</text><text x="${x + 258}" y="${top - 16}" class="end">${inverter.text}</text></g>` +
+      `${rows.join("")}` +
       this._outName(m, right) +
       this._gridName(m, gx - half - 12, gy - 62) +
       this._bypassName(m, px + 2, py + 75)

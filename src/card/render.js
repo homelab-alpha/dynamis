@@ -119,8 +119,8 @@ class DynamisCardRender {
   }
 
   /**
-   * Scrolls the button of the present view into sight, for a narrow card with every view. Only after a change of the view
-   * or the width, so the row stays where the user scrolls it. Before the card is on the page it has no width.
+   * Scrolls the button of the present view into sight, for a narrow card with every view. Only after a change of the
+   * view or the width, so the row stays where the user scrolls it. Before the card is on the page it has no width.
    */
   _showTab() {
     const button = this._el.head.querySelector("[aria-current]");
@@ -142,8 +142,8 @@ class DynamisCardRender {
     const watt = m.state === "standby" || m.power === null ? "" : ` ${this._num(m.power)} W`;
     const level = Math.max(0, Math.min(100, m.soc || 0));
     return (
-      `<div class="hs"><span class="hw" role="status">${warning}</span><span class="ht">${this._th(m.state)}${watt}</span>` +
-      `<span class="lvl" aria-hidden="true"><span style="width:${level}%"></span></span>` +
+      `<div class="hs"><span class="hw" role="status">${warning}</span><span class="ht">${this._th(m.state)}` +
+      `${watt}</span><span class="lvl" aria-hidden="true"><span style="width:${level}%"></span></span>` +
       `<b>${this._charge(m.soc, m.socDec)} %</b></div>`
     );
   }

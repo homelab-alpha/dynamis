@@ -198,7 +198,9 @@ const DYNAMIS_TOK_WALL = {
   },
 };
 
-/** The colors around the home on the wall display: roofs, water, the garden, the car, the neighbors, and the holidays. */
+/**
+ * The colors around the home on the wall display: roofs, water, the garden, the car, the neighbors, and the holidays.
+ */
 const DYNAMIS_TOK_OUTSIDE = {
   light: {
     "o-roof": "#cdd1da",

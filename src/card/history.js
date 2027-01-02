@@ -1,4 +1,5 @@
-// Reads the past from the statistics and the history of Home Assistant, for the traces. Mixed into DynamisCard (see card/assemble.js).
+// Reads the past from the statistics and the history of Home Assistant, for the traces. Mixed into DynamisCard (see
+// card/assemble.js).
 
 class DynamisCardHistory {
   _statistics(ids, period, start, end, types = ["mean"]) {
@@ -130,8 +131,8 @@ class DynamisCardHistory {
 
   /**
    * Loads the period that shows, but only the sensors of the charts that are on the screen, or just outside it. A chart
-   * further down loads when it comes near. The previous period stays visible until the answer is there. Steps of 5 and 15
-   * minutes come from the statistics of five minutes, steps of a minute from the history, and longer steps from the
+   * further down loads when it comes near. The previous period stays visible until the answer is there. Steps of 5 and
+   * 15 minutes come from the statistics of five minutes, steps of a minute from the history, and longer steps from the
    * statistics of that step.
    */
   _loadTraces() {
@@ -213,7 +214,7 @@ class DynamisCardHistory {
       .then(([hours, minutes]) => {
         const first = (result) => {
           const rows = Object.values(result || {})[0];
-          return rows && rows.length ? dynamisMs(rows[0].start) : Infinity;
+          return rows && rows.length ? rows[0].start : Infinity;
         };
         // They count only when they go as far back in this period as the hours do.
         const [h, m] = [first(hours), first(minutes)];
@@ -227,8 +228,9 @@ class DynamisCardHistory {
   }
 
   /**
-   * The average of every minute, as rows of statistics. Home Assistant has no statistics of a minute, so this reads every
-   * state. A state counts until the next one. For sensors in `known`, only the minutes since that answer are read.
+   * The average of every minute, as rows of statistics. Home Assistant has no statistics of a minute, so this reads
+   * every state. A state counts until the next one. For sensors in `known`, only the minutes since that answer are
+   * read.
    */
   _minutes(names, starts, known) {
     const end = Math.min(Date.now(), starts[starts.length - 1]);
@@ -282,7 +284,7 @@ class DynamisCardHistory {
       const out = new Array(own.length - 1).fill(null);
       const n = new Array(own.length - 1).fill(0);
       for (const row of rows[sensor] || []) {
-        const t = dynamisMs(row.start);
+        const t = row.start;
         const v = pick(row);
         if (t < own[0] || t >= own[own.length - 1] || !Number.isFinite(v)) continue;
         const i = this._stepOf(own, t);

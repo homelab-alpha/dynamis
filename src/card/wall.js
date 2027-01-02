@@ -1,5 +1,5 @@
-// The wall display: the picture of the battery (see card/scene.js) with the charge, six values with their line of today,
-// and the clock. It has no buttons. On a small or a high screen, the values stand below the picture. Mixed into
+// The wall display: the picture of the battery (see card/scene.js) with the charge, six values with their line of
+// today, and the clock. It has no buttons. On a small or a high screen, the values stand below the picture. Mixed into
 // DynamisCard (see card/assemble.js).
 
 /** The width of the values on the right of the picture, as a number of their text size. */
@@ -19,11 +19,13 @@ class DynamisCardWall {
    * The size of the wall display in px, and where the values stand (`mode`):
    * - `wide`: next to the parts in the picture, with a strip below it;
    * - `stack`: below the picture, on a screen that is higher than wide;
-   * - `side`: on the right of the picture, on a small or a low screen, where the text in the picture would be too small;
+   * - `side`: on the right of the picture, on a small or a low screen, where the text in the picture would be too
+   *   small;
    * - `flow`: below the picture in a card that is as high as it needs, such as in a column of a dashboard.
    *
-   * A card that has almost the whole width of the window fills it to the bottom, and everything fits in it. `v` is the size
-   * of the text of the values, `picture` the room for the picture, and `rows` has the height of the parts as a number of `v`.
+   * A card that has almost the whole width of the window fills it to the bottom, and everything fits in it. `v` is the
+   * size of the text of the values, `picture` the room for the picture, and `rows` has the height of the parts as a
+   * number of `v`.
    */
   _wallSize(m) {
     const { width, top } = this.getBoundingClientRect();
@@ -69,8 +71,8 @@ class DynamisCardWall {
       `<svg class="scene" viewBox="${part.map((n) => Number(n.toFixed(1))).join(" ")}" aria-hidden="true">` +
       `${this._scene(m, names, part)}</svg>`;
     const words = `<p class="sr">${this._wallWords(m)}</p>`;
-    // Without solar inputs nothing stands on the left, so the picture moves to the middle. With real sizes there is the list
-    // of the battery.
+    // Without solar inputs nothing stands on the left, so the picture moves to the middle. With real sizes there is the
+    // list of the battery.
     const [aside, far] = m.mppt.length || this._config.real_size ? [0, 0] : DYNAMIS_ASIDE;
     const [x, y, across, tall] = DYNAMIS_SCENE_SMALL;
     if (mode !== "wide") {
@@ -129,7 +131,8 @@ class DynamisCardWall {
     const [, time, half] = this._time(now).match(/^(.*?)(?:\s([AP]M))?$/i);
     const date = this._date("wall", now, { weekday: "long", month: "long", day: "numeric" });
     return (
-      `<div class="w-clock">${c.show_clock ? `<div class="w-time">${time}${half ? `<small>${half}</small>` : ""}</div>` : ""}` +
+      `<div class="w-clock">` +
+      `${c.show_clock ? `<div class="w-time">${time}${half ? `<small>${half}</small>` : ""}</div>` : ""}` +
       `${c.show_date ? `<div class="w-date">${dynamisEsc(date)}</div>` : ""}${weather}</div>`
     );
   }
@@ -160,8 +163,8 @@ class DynamisCardWall {
   /** The values of the parts, below the picture on a narrow card. */
   _wallValues(m) {
     const cell = (name, value, more, on, color, look = "") =>
-      `<div class="val${look}"><span class="soft"><i class="on"${on ? ` style="--c:var(--${color})"` : ""}></i>${name}</span>` +
-      `<b>${value}</b><small>${more || "&nbsp;"}</small></div>`;
+      `<div class="val${look}"><span class="soft"><i class="on"${on ? ` style="--c:var(--${color})"` : ""}></i>` +
+      `${name}</span><b>${value}</b><small>${more || "&nbsp;"}</small></div>`;
     const power = (name, w, more, color) => cell(this._th(name), this._watt(w), more, this._flows(w), color);
     const inputs = m.mppt.map((x, i) => {
       const [value, more] = this._inputTexts(x, i);
@@ -195,8 +198,9 @@ class DynamisCardWall {
     if (roof.length) parts.push(cell(this._th("solar"), this._watt(all), list, this._flows(all), "solar", " row"));
     const packs = m.packs.map(
       (p) =>
-        `<div class="val"><span class="soft">${p.i || this._th("main_short")}</span><b>${this._num(p.soc)}<small>%</small></b>` +
-        `<span class="meter"><span style="width:${dynamisClamp(p.soc || 0, 0, 100)}%;--c:var(--green)"></span></span></div>`,
+        `<div class="val"><span class="soft">${p.i || this._th("main_short")}</span><b>${this._num(p.soc)}` +
+        `<small>%</small></b><span class="meter"><span ` +
+        `style="width:${dynamisClamp(p.soc || 0, 0, 100)}%;--c:var(--green)"></span></span></div>`,
     );
     return (
       `<div class="vals">${inputs.join("")}${parts.join("")}</div>` +
@@ -250,8 +254,8 @@ class DynamisCardWall {
   }
 
   /**
-   * A small line of today with a soft area below it, up to the present value `v`. A point is [part of the day, value], and
-   * without data for a quarter of an hour the line stops. The width is that of a whole day.
+   * A small line of today with a soft area below it, up to the present value `v`. A point is [part of the day, value],
+   * and without data for a quarter of an hour the line stops. The width is that of a whole day.
    */
   _spark(points, v, now, color, lo, hi, old) {
     const list = v === null ? points : [...points.filter(([t]) => t < now), [now, v]];

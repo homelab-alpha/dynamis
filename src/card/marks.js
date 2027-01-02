@@ -39,7 +39,8 @@ class DynamisCardMarks {
       if (v === null || v === undefined || (side && v * side <= 0) || (!side && v === 0 && !b.base)) continue;
       const low = b.base ? y(b.base[i]) : zero;
       if (b.base && Math.abs(low - y(v)) < 0.1) continue;
-      // A bar fills its whole step, from line to line, with 1 pixel between two bars. The bar of this moment ends at now.
+      // A bar fills its whole step, from line to line, with 1 pixel between two bars. The bar of this moment ends at
+      // now.
       const right = !energy && now !== null && x0(i) <= now ? Math.min(x1(i), now) : x1(i);
       const pitch = right - x0(i);
       const w = Math.max(1, pitch - (pitch > 3 ? 1 : 0.7));
@@ -65,8 +66,8 @@ class DynamisCardMarks {
 
   /**
    * One line that changes color where it crosses zero, as `[path, first x, last x, side]` for each part. The parts have
-   * their ends at the same point, so there is no space between them and they never lie on top of each other. The side is
-   * 1 above zero, -1 below, and 0 for a part that stays on zero.
+   * their ends at the same point, so there is no space between them and they never lie on top of each other. The side
+   * is 1 above zero, -1 below, and 0 for a part that stays on zero.
    */
   _crossing(values, run, c) {
     const list = this._points(values, run, c);
@@ -99,7 +100,9 @@ class DynamisCardMarks {
       const right = !energy && now !== null && x0(i) <= now ? Math.min(x1(i), now) : x1(i);
       const gap = right - x0(i) > 3 ? 0.5 : 0;
       if (right > x0(i))
-        flat += `M${(x0(i) + gap).toFixed(1)} ${(zero - 1).toFixed(1)}H${(right - gap).toFixed(1)}v2H${(x0(i) + gap).toFixed(1)}Z`;
+        flat +=
+          `M${(x0(i) + gap).toFixed(1)} ` +
+          `${(zero - 1).toFixed(1)}H${(right - gap).toFixed(1)}v2H${(x0(i) + gap).toFixed(1)}Z`;
     }
     const bars = chart.bars.map((b) => this._bars(b, c)).join("");
     return flat ? `${bars}<path class="ba nil" d="${flat}"/>` : bars;
@@ -196,8 +199,8 @@ class DynamisCardMarks {
         const ly = py - 9 * k < top - 4 ? py + 22 * k : py - 9 * k;
         return (
           `<circle class="ex" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${4 * k}"/>` +
-          `<rect class="lblbg" x="${(lx - w / 2).toFixed(1)}" y="${(ly - 12 * k).toFixed(1)}" width="${w.toFixed(1)}" ` +
-          `height="${16 * k}" rx="${5 * k}"/>` +
+          `<rect class="lblbg" x="${(lx - w / 2).toFixed(1)}" y="${(ly - 12 * k).toFixed(1)}" ` +
+          `width="${w.toFixed(1)}" height="${16 * k}" rx="${5 * k}"/>` +
           `<text class="lbl" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle">${text}</text>`
         );
       })

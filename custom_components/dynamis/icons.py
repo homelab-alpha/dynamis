@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 
 from .sensor_definitions import ID_PREFIX
+from .values import NO_EVENTS
 
 LIMIT = "mdi:speedometer"
 VOLTAGE = "mdi:flash-triangle-outline"
@@ -121,7 +122,6 @@ BATTERY_STATES = {
     "Discharging": "mdi:battery-arrow-down",
     "Standby": "mdi:battery-clock",
 }
-NO_EVENTS = "No Events"
 NO_EVENTS_ICON = "mdi:check-circle-outline"
 ALERT = "mdi:alert-circle"
 SWITCH = {"Enabled": "mdi:toggle-switch", "Disabled": "mdi:toggle-switch-off-outline"}

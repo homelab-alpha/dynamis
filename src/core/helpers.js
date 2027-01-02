@@ -26,13 +26,12 @@ function dynamisRadioKey(e) {
     ArrowRight: rtl ? -1 : 1,
     ArrowLeft: rtl ? 1 : -1,
   }[e.key];
-  const all = [...group.querySelectorAll('[role="radio"]')];
-  const on = all.filter((b) => !b.disabled && b.getAttribute("aria-disabled") !== "true");
-  if (!on.length || (!step && e.key !== "Home" && e.key !== "End")) return false;
+  const on = [...group.querySelectorAll('[role="radio"]')].filter((b) => !b.disabled);
+  if (!step && e.key !== "Home" && e.key !== "End") return false;
   let next;
   if (e.key === "Home") next = on[0];
   else if (e.key === "End") next = on[on.length - 1];
-  else next = on[(on.indexOf(btn) + step + on.length) % on.length] || on[0];
+  else next = on[(on.indexOf(btn) + step + on.length) % on.length];
   e.preventDefault();
   if (next !== btn) {
     const v = next.dataset.v;
@@ -40,8 +39,7 @@ function dynamisRadioKey(e) {
     const root = btn.getRootNode();
     next.click();
     // A click can build the group again; focus the radio with the same value.
-    const now = group.isConnected ? next : null;
-    const target = now && now.isConnected ? now : root.querySelector(`[role="radio"][data-v="${CSS.escape(v)}"]`);
+    const target = next.isConnected ? next : root.querySelector(`[role="radio"][data-v="${CSS.escape(v)}"]`);
     if (target) target.focus();
   }
   return true;
@@ -94,14 +92,9 @@ function dynamisClamp(v, lo, hi) {
   return Math.min(hi, Math.max(lo, v));
 }
 
-/** A time of the statistics of Home Assistant in milliseconds; older versions send text. */
-function dynamisMs(t) {
-  return typeof t === "number" ? t : Date.parse(t);
-}
-
 /**
- * The average of every step of `size` milliseconds from `from` to `end`, weighted by time, from states of the history (`s`
- * the state and `lu` its time in seconds): `{ start, mean }`. A step without a known state is left out.
+ * The average of every step of `size` milliseconds from `from` to `end`, weighted by time, from states of the history
+ * (`s` the state and `lu` its time in seconds): `{ start, mean }`. A step without a known state is left out.
  */
 function dynamisAverages(states, from, end, size) {
   const count = Math.ceil((end - from) / size);

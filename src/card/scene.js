@@ -1,6 +1,6 @@
-// The picture of the wall display, in three dimensions: the battery as a tower in the middle, and light that runs over the
-// floor between the solar panels, the home, the grid, and the bypass. It is an SVG, drawn without a library. Mixed into
-// DynamisCard (see card/assemble.js).
+// The picture of the wall display, in three dimensions: the battery as a tower in the middle, and light that runs over
+// the floor between the solar panels, the home, the grid, and the bypass. It is an SVG, drawn without a library. Mixed
+// into DynamisCard (see card/assemble.js).
 
 const [DYNAMIS_COS, DYNAMIS_SIN] = [Math.cos(Math.PI / 6), 0.5];
 /** From a place on the floor (x to the front right, y to the front left) and a height, to a place in the picture. */
@@ -25,8 +25,8 @@ function dynamisShadow(x1, y1, x2, y2) {
   return `<ellipse transform="${flat}" rx="${(x2 - x1) * 0.72}" ry="${(y2 - y1) * 0.72}" fill="url(#w-shade)"/>`;
 }
 /**
- * A line of light through two or more places, with round turns. `far` is its length. A line that joins another one does so
- * at its first turn: `branch` is the part up to the end of that turn.
+ * A line of light through two or more places, with round turns. `far` is its length. A line that joins another one does
+ * so at its first turn: `branch` is the part up to the end of that turn.
  */
 function dynamisLane(points, round) {
   const all = points.map((p) => dynamisIso(...p));
@@ -48,8 +48,8 @@ function dynamisLane(points, round) {
   return { d: `${d}L${text(end)}`, branch, far: long + far(at, end) };
 }
 /**
- * A solar panel that leans to the sun, with its high side at the back. x and y are its place, then come its width, its depth,
- * and its two heights. A cross says that there is no panel.
+ * A solar panel that leans to the sun, with its high side at the back. x and y are its place, then come its width, its
+ * depth, and its two heights. A cross says that there is no panel.
  */
 function dynamisPanel(x, y, wide, deep, high, low, on, none = false) {
   const at = (a, b) => [x + wide * a, y + deep * b, high + (low - high) * b];
@@ -68,8 +68,9 @@ function dynamisPanel(x, y, wide, deep, high, low, on, none = false) {
 /** The dashes of a light: its name, and how far its front is from its back. The white front comes last, on top. */
 const DYNAMIS_COMET = [["pulse tail long", 44], ["pulse tail", 20], ["pulse", 0]]; // prettier-ignore
 /**
- * The pace of the light. One round of its animation takes 2.4 seconds at a rate of 1, which is 67 px in a second. All lights
- * take a step at the same moment, 30 times in a second: then the tablet of a wall display draws the picture half as often.
+ * The pace of the light. One round of its animation takes 2.4 seconds at a rate of 1, which is 67 px in a second. All
+ * lights take a step at the same moment, 30 times in a second: then the tablet of a wall display draws the picture half
+ * as often.
  */
 const DYNAMIS_PACE = { slow: 0.55, fast: 1.8, watt: 2400, round: 2400, step: 100 / 3 };
 /** The number of steps in a round: with more power there are fewer, so the light runs faster. */
@@ -82,7 +83,9 @@ function dynamisSteps(watt) {
 const DYNAMIS_FRONT = -288;
 /** The place of a solar panel on the floor, for the inputs 0 to 3. */
 const dynamisPanelX = (i) => -370 + i * 96;
-/** The line y of the high side of the solar panels. They stand in the open part of the floor, in front of the battery. */
+/**
+ * The line y of the high side of the solar panels. They stand in the open part of the floor, in front of the battery.
+ */
 const DYNAMIS_PANEL_Y = 272;
 /** The part of the floor that a picture shows without the values next to it: x, y, width, and height. */
 const DYNAMIS_SCENE_SMALL = [38, 24, 1130, 600];
@@ -139,13 +142,14 @@ class DynamisCardScene {
       return DYNAMIS_DECORATIONS.snow(...open, more(34 * weather.snow), shift);
     };
     const field = '<ellipse cx="628" cy="440" rx="640" ry="300" fill="url(#w-fade)" class="field"/>';
+    const clouds = weather ? DYNAMIS_OUTDOORS.behind(weather, real, part, open) : "";
     const around = walk ? `<g transform="translate(-48 -27)">${front(feast, home)}</g>` : front(feast, home);
     return (
       `<defs><radialGradient id="w-fade"><stop offset=".2" stop-color="#fff"/><stop offset="1" stop-color="#fff" ` +
       `stop-opacity="0"/></radialGradient><radialGradient id="w-shade"><stop offset=".45" stop-opacity=".34"/>` +
       `<stop offset="1" stop-opacity="0"/></radialGradient><mask id="w-floor"><ellipse cx="628" cy="440" rx="640" ` +
       `ry="300" fill="url(#w-fade)"/></mask></defs><path d="${grid}" class="floor" mask="url(#w-floor)"/>` +
-      `${sky(weather ? DYNAMIS_OUTDOORS.behind(weather, real, part, open) + (weather.snow ? field : "") + flakes(5) : "")}` +
+      `${sky(weather ? `${clouds}${weather.snow ? field : ""}${flakes(5)}` : "")}` +
       `${feasts(behind(feast, open, more(34)))}${place}<g>${real && line ? dynamisHighVoltage(line, !names) : ""}</g>` +
       `<g>${c.show_garden && !home.water && !white ? lawn(outside.season) : ""}</g>` +
       `<g class="lights${real ? " slim" : ""}">${real ? this._realLights(m) : this._lightsHtml(m)}</g>` +
@@ -167,17 +171,22 @@ class DynamisCardScene {
     const b = this._bypass(m);
     const panels = m.mppt.map((x, i) => this._panelHtml(i, this._flows(x.power), this._noPanel(x, i)));
     const near = { edge: dynamisIso(66, 150)[0], side: -1, space: DYNAMIS_BYPASS_SPACE, floor: 560 };
+    const panel = { place: [53, 207, 62, 64, 57, 10], from: [84, 244], up: [84, 180] };
+    const plug = [84, 150 + DYNAMIS_PLUG, 24];
+    const color = this._gridFlows(m) && this._gridColor(m);
     // The bypass stands free from the battery and the solar panels, also with something next to it.
     return (
       `<g>${this._towerHtml(m)}</g><g class="lights">${this._towerLights(m)}</g><g>${panels.join("")}</g>` +
-      `<g>${dynamisGrid(this._gridLook(), ...DYNAMIS_GRID_AT, 1.35, 190, this._gridFlows(m) && this._gridColor(m), b.cut)}</g>` +
+      `<g>${dynamisGrid(this._gridLook(), ...DYNAMIS_GRID_AT, 1.35, 190, color, b.cut)}</g>` +
       `<g>${dynamisShadow(66, 124, 106, 156)}${dynamisBlock(66, 120, 0, 102, 150, 46)}` +
       `${this._socketHtml(b, [84, 150, 24], 1, false)}` +
-      `${b.micro ? this._microPanel(b, { place: [53, 207, 62, 64, 57, 10], from: [84, 244], up: [84, 180], plug: [84, 150 + DYNAMIS_PLUG, 24] }) : this._lampHtml(b, near, [84, 150 + DYNAMIS_PLUG, 24], 1)}</g>`
+      `${b.micro ? this._microPanel(b, { ...panel, plug }) : this._lampHtml(b, near, plug, 1)}</g>`
     );
   }
 
-  /** No panel on this solar input: it says so, and it gave no power since yesterday. Some panels only sleep at night. */
+  /**
+   * No panel on this solar input: it says so, and it gave no power since yesterday. Some panels only sleep at night.
+   */
   _noPanel(x, i) {
     const gave = this._now24 && this._now24.gave[i];
     return x.event === "Disconnected" && !this._flows(x.power) && !gave;
@@ -202,8 +211,8 @@ class DynamisCardScene {
   }
 
   /**
-   * The light on the side of the battery, between the inverter and the packs. It runs down while they charge, and up while they
-   * discharge.
+   * The light on the side of the battery, between the inverter and the packs. It runs down while they charge, and up
+   * while they discharge.
    */
   _towerLights(m) {
     const count = m.packs.length;
@@ -223,10 +232,10 @@ class DynamisCardScene {
   }
 
   /**
-   * The color of a line says where its power comes from. Between the battery and the home it is that of the sun while the solar
-   * inputs give more than the battery itself, and otherwise that of the battery. With `solar_first: battery`, the battery
-   * stores the power of its solar inputs below 100 %, so then only a full battery lets it through. While the battery charges
-   * over the home, the line has the color of the sun or the grid.
+   * The color of a line says where its power comes from. Between the battery and the home it is that of the sun while
+   * the solar inputs give more than the battery itself, and otherwise that of the battery. With `solar_first: battery`,
+   * the battery stores the power of its solar inputs below 100 %, so then only a full battery lets it through. While
+   * the battery charges over the home, the line has the color of the sun or the grid.
    */
   _lineColor(m) {
     const { line, sun } = m.net;
@@ -236,8 +245,8 @@ class DynamisCardScene {
   }
 
   /**
-   * The color of the grid. Power of the sun that goes back to it is green. Without sun, what goes back is the power of the
-   * battery, and has its color.
+   * The color of the grid. Power of the sun that goes back to it is green. Without sun, what goes back is the power of
+   * the battery, and has its color.
    */
   _gridColor(m) {
     if (m.net.home >= 0) return "grid";
@@ -270,11 +279,10 @@ class DynamisCardScene {
   }
 
   /**
-   * A line of light with a lane for each source, which all go to the same end. It has one thickness everywhere, which grows
-   * with the power, and the lights of all lanes move as one where they come together (see `_moveLight`). With a negative
-   * power the light runs back. Without power the line is gray. `pace` is the name of the flow: lights with the same name keep
-   * the same pace. `size` makes the line
-   * thinner, and `turn` is the radius of a corner.
+   * A line of light with a lane for each source, which all go to the same end. It has one thickness everywhere, which
+   * grows with the power, and the lights of all lanes move as one where they come together (see `_moveLight`). With a
+   * negative power the light runs back. Without power the line is gray. `pace` is the name of the flow: lights with the
+   * same name keep the same pace. `size` makes the line thinner, and `turn` is the radius of a corner.
    */
   _lightHtml(lanes, watt, color, { pace, size = 1, turn = this._config.real_size ? 10 : 24 }) {
     const list = lanes.map(({ on = true, points }) => ({
@@ -294,8 +302,8 @@ class DynamisCardScene {
   }
 
   /**
-   * The lights that run over lanes. The first lane is the longest. The others stop where they meet it, so no light is there
-   * twice.
+   * The lights that run over lanes. The first lane is the longest. The others stop where they meet it, so no light is
+   * there twice.
    */
   _runHtml(lanes, px, { pace, watt }) {
     const run = ([cls, ahead]) =>
@@ -311,8 +319,8 @@ class DynamisCardScene {
   }
 
   /**
-   * More power makes the light run faster. All lights of a flow start at the same moment, because a light that is new would
-   * otherwise run out of step. With another pace, the light goes on from where it is.
+   * More power makes the light run faster. All lights of a flow start at the same moment, because a light that is new
+   * would otherwise run out of step. With another pace, the light goes on from where it is.
    */
   _moveLight() {
     const now = document.timeline ? Number(document.timeline.currentTime) : 0;
@@ -338,7 +346,8 @@ class DynamisCardScene {
     const count = m.packs.length;
     const each = Math.min(54, 250 / count);
     const text = (x, z, html, cls) =>
-      `<text transform="matrix(${DYNAMIS_COS} ${DYNAMIS_SIN} 0 1 ${dynamisSpot(x, 56, z)})" class="${cls}">${html}</text>`;
+      `<text transform="matrix(${DYNAMIS_COS} ${DYNAMIS_SIN} 0 1 ${dynamisSpot(x, 56, z)})" class="${cls}">` +
+      `${html}</text>`;
     // The lowest pack comes first, because the blocks above it cover its top.
     const layers = m.packs.map((p, i) => {
       const low = (count - 1 - i) * each;
@@ -385,8 +394,8 @@ class DynamisCardScene {
   /** A value next to a part: its name, the value, and a second line. */
   _say(x, y, name, value, more, look = "", last = "") {
     return (
-      `<g class="say${look}"><text x="${x}" y="${y}">${name}</text><text x="${x}" y="${y + 35}" class="big">${value}</text>` +
-      `${more ? `<text x="${x}" y="${y + 58}">${more}</text>` : ""}` +
+      `<g class="say${look}"><text x="${x}" y="${y}">${name}</text><text x="${x}" y="${y + 35}" class="big">` +
+      `${value}</text>${more ? `<text x="${x}" y="${y + 58}">${more}</text>` : ""}` +
       `${last ? `<text x="${x}" y="${y + (more ? 81 : 58)}">${last}</text>` : ""}</g>`
     );
   }
@@ -441,9 +450,10 @@ class DynamisCardScene {
   }
 
   /**
-   * Where the values of the solar power end, for the inputs and for the roof. They stand below each other. A name that is a
-   * bit longer moves all of them, and with a long one the values of the roof stand below the voltages. When the roof has
-   * voltages too, a long name moves both columns of the whole list. A value that is gone for a while moves nothing.
+   * Where the values of the solar power end, for the inputs and for the roof. They stand below each other. A name that
+   * is a bit longer moves all of them, and with a long one the values of the roof stand below the voltages. When the
+   * roof has voltages too, a long name moves both columns of the whole list. A value that is gone for a while moves
+   * nothing.
    */
   _solarColumns() {
     const rows = this._roofRows();
@@ -459,8 +469,9 @@ class DynamisCardScene {
   }
 
   /**
-   * How much smaller the picture is, so that the first panel on the ground stays inside the picture. With `names` it stays
-   * free from the rows of the roof too. The left edge of this panel goes down to the left from its highest corner.
+   * How much smaller the picture is, so that the first panel on the ground stays inside the picture. With `names` it
+   * stays free from the rows of the roof too. The left edge of this panel goes down to the left from its highest
+   * corner.
    */
   _pictureScale(m, left, names) {
     if (!m.mppt.length) return 1;
@@ -499,7 +510,9 @@ class DynamisCardScene {
     return this._say(x.toFixed(1), y, this._th(name), this._watt(watt), more, " end");
   }
 
-  /** The name and the power of the grid: the smart meter with its direction, or without one the power to the battery. */
+  /**
+   * The name and the power of the grid: the smart meter with its direction, or without one the power to the battery.
+   */
   _gridPower(m) {
     const { meter } = m.net;
     if (meter === null) return ["grid", m.acIn];
@@ -528,7 +541,8 @@ class DynamisCardScene {
     const size = this._pictureScale(m, left, true);
     const at = (place) => place.map((v, i) => DYNAMIS_SHRINK[i] + (v - DYNAMIS_SHRINK[i]) * size);
     const [tx, ty] = at(dynamisIso(-100, 56, m.packs.length * Math.min(54, 250 / m.packs.length) + 58));
-    // A smaller picture goes down a bit, but its lowest text stays above the strip, and free from the line to the bypass.
+    // A smaller picture goes down a bit, but its lowest text stays above the strip, and free from the line to the
+    // bypass.
     const [near, low] = at([dynamisIso(102, 170)[0] + 16, 585]);
     const by = Math.min(low, 593);
     const bx = near + (low - by) * 1.8;

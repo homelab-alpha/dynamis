@@ -1,5 +1,5 @@
-// The charts of the traces: which ones show, and what each of them draws, as bars or as lines. Mixed into DynamisCard (see
-// card/assemble.js).
+// The charts of the traces: which ones show, and what each of them draws, as bars or as lines. Mixed into DynamisCard
+// (see card/assemble.js).
 
 class DynamisCardCharts {
   /** Whether a chart shows: the choice in the list of charts goes before the option `traces`. */
@@ -74,7 +74,8 @@ class DynamisCardCharts {
    * - `rules`: dotted lines for a limit, without a dot.
    * - `main`: the lists for the average line and the labels of the highest and the lowest value. Only the cells and the
    *   temperatures have them.
-   * `fixed` is the range of the vertical axis, `min` the least range, and `span` the least height; `dec` are the decimals.
+   * `fixed` is the range of the vertical axis, `min` the least range, and `span` the least height; `dec` are the
+   * decimals.
    */
   _chart(id, d, style) {
     const [kind, n] = id.split("-");
@@ -218,7 +219,9 @@ class DynamisCardCharts {
     return this._linesChart(lines, { ...options, about: "each_input" });
   }
 
-  /** The sun: every input that gave power on top of each other. With `whole` or with `show_mppt` off, only the total. */
+  /**
+   * The sun: every input that gave power on top of each other. With `whole` or with `show_mppt` off, only the total.
+   */
   _solarChart(d, style, whole = false) {
     const { s, energy } = d;
     const total = energy ? s.solar_kwh : s.solar;
@@ -282,8 +285,8 @@ class DynamisCardCharts {
   }
 
   /**
-   * The SoC or the DoD of all packs, or of pack `i`, with a dotted line at the reserve, and one at the charge at which the
-   * battery always stops. With `all` for `i` it is the precise SoC of the whole battery.
+   * The SoC or the DoD of all packs, or of pack `i`, with a dotted line at the reserve, and one at the charge at which
+   * the battery always stops. With `all` for `i` it is the precise SoC of the whole battery.
    */
   _levelChart(d, field, i) {
     const turn = (v) => (field === "dod" && v !== null ? 100 - v : v);

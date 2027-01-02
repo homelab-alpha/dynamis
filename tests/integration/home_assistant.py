@@ -351,7 +351,8 @@ async def check_settings(hass: HomeAssistant, battery: MockBattery, entry_id: st
     schedule = {"fast_seconds": 7, "normal_seconds": 90, "slow_minutes": 30}
     await change_options(hass, entry_id, "schedule", schedule)
     result = (await hass.get(f"/api/diagnostics/config_entry/{entry_id}"))["data"]
-    check("the time schedule is changed", ok=result["options"] == schedule and {7, 90, 1800} == {item["interval"] for item in result["requests"]})  # fmt: skip
+    intervals = {item["interval"] for item in result["requests"]}
+    check("the time schedule is changed", ok=result["options"] == schedule and intervals == {7, 90, 1800})
     panels = {"solar_power_1": 400, "solar_power_2": 0, "solar_power_3": 0, "solar_power_4": 0}
     settings = {"language": "nl", **panels, "battery_cycles": 6000}
     await change_options(hass, entry_id, "calculated", settings)
@@ -533,8 +534,8 @@ async def check_packs(hass: HomeAssistant, battery: MockBattery, entry_id: str) 
         await hass.post(path, {})
         await asyncio.sleep(12)
         kept = {key[1] for key in await hass.registry() if key[0] == "dynamis" and key[1].startswith("indevolt_api_")}
-        check("only the sensors of missing packs are removed",
-              kept ^ {definition.unique_id for definition in (*SENSORS, *CALCULATED_SENSORS) if definition.pack <= 2})  # fmt: skip
+        wanted = {definition.unique_id for definition in (*SENSORS, *CALCULATED_SENSORS) if definition.pack <= 2}
+        check("only the sensors of missing packs are removed", kept ^ wanted)
 
 
 async def run(folder: Path) -> None:
@@ -612,10 +613,11 @@ async def run(folder: Path) -> None:
         await hass.stop()
         battery.stop()
     log = (folder / "output.txt").read_text()
-    # Home Assistant warns about every integration that is not tested, and about all platforms when its language changes.
+    # Home Assistant warns about every integration that is not tested, and about all platforms when its language
+    # changes.
     usual = ("has not been tested by", "Failed to load integration for translation")
-    odd = [line for line in log.splitlines()
-           if (" ERROR " in line or " WARNING " in line) and "dynamis" in line and not any(text in line for text in usual)]  # fmt: skip
+    warnings = [line for line in log.splitlines() if "dynamis" in line and (" ERROR " in line or " WARNING " in line)]
+    odd = [line for line in warnings if not any(text in line for text in usual)]
     check("no warnings of Dynamis in the log", odd)
     lines = [line for line in log.splitlines() if "[custom_components.dynamis" in line]
     traces = [line for line in lines if " TRACE " in line and "event=values" in line]
@@ -625,8 +627,8 @@ async def run(folder: Path) -> None:
     check(
         "the debug log has the schedule", ok=any("event=schedule outcome=success group=fast" in line for line in lines)
     )
-    check("the log tells that Dynamis starts and stops",
-          ok=all(any(" INFO " in line and f"event={event} " in line for line in lines) for event in ("start", "stop")))  # fmt: skip
+    told = [any(" INFO " in line and f"event={event} " in line for line in lines) for event in ("start", "stop")]
+    check("the log tells that Dynamis starts and stops", ok=all(told))
     check("the debug log has no address or serial number",
           [line for line in lines if any(word in line for word in ("TEST-", "127.0.0.1", INFO["mac"]))])  # fmt: skip
 

@@ -69,7 +69,10 @@ class DynamisCardEditorSync {
     return { text: say.replace("{min}", min).replace("{max}", max) };
   }
 
-  /** Saves what the user typed. A value that is not allowed stays in its field with a message, and never reaches the card. */
+  /**
+   * Saves what the user typed. A value that is not allowed stays in its field with a message, and never reaches the
+   * card.
+   */
   _typed(key, typed, { value, text }) {
     if (text) {
       this._bad[key] = { typed, text };
@@ -110,7 +113,8 @@ class DynamisCardEditorSync {
   /** Turns one name of a list on or off. */
   _toggle(key, name) {
     const now = this._list(key);
-    this._setList(key, DYNAMIS_ROWS[key].o.filter((d) => (d === name ? !now.includes(d) : now.includes(d)))); // prettier-ignore
+    // prettier-ignore
+    this._setList(key, DYNAMIS_ROWS[key].o.filter((d) => (d === name ? !now.includes(d) : now.includes(d))));
   }
 
   /** Saves a list. It goes away when it is the same as the automatic one. */
@@ -133,14 +137,19 @@ class DynamisCardEditorSync {
     this._set(key, next.entity ? list : list.filter((_, n) => n !== i));
   }
 
-  /** The choice in the list with names of an inverter: a name that has a translation, `*` for one of the user, or nothing. */
+  /**
+   * The choice in the list with names of an inverter: a name that has a translation, `*` for one of the user, or
+   * nothing.
+   */
   _inverterPick(key, i) {
     const { id, name } = this._entry(key, i);
     const known = Object.values(DYNAMIS_INVERTERS).some((list) => list.includes(name));
     return this._ownNames.has(id) || (name && !known) ? "*" : name;
   }
 
-  /** Saves the choice of a name. A name of the user starts with the one that was there, and its field gets the focus. */
+  /**
+   * Saves the choice of a name. A name of the user starts with the one that was there, and its field gets the focus.
+   */
   _pickName(key, i, pick) {
     const { id, name } = this._entry(key, i);
     if (pick !== "*") {

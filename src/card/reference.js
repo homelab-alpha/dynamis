@@ -21,7 +21,8 @@ class DynamisCardReference {
   /** The buttons above the lists, and the filter. */
   _apiControls(filter) {
     const cur = this._apiChoice();
-    const seg = (key, label, list) => this._seg(key, label, list.map((v) => [v, this._th(`a_${v}`)])); // prettier-ignore
+    // prettier-ignore
+    const seg = (key, label, list) => this._seg(key, label, list.map((v) => [v, this._th(`a_${v}`)]));
     const empty = !this._apiName(cur);
     return (
       seg("api_model", "g_model", ["sf", "bk"]) +
@@ -193,7 +194,10 @@ class DynamisCardReference {
         `${count[state] ? "" : " disabled"}>${this._th(this._apiWord(name, state))}` +
         `<b class="${this._apiColor(state)}">${count[state]}</b></button>`,
     );
-    return `<div class="cps" role="radiogroup" aria-label="${this._th("g_compare")}" data-g="api_show">${buttons.join("")}</div>`;
+    return (
+      `<div class="cps" role="radiogroup" aria-label="${this._th("g_compare")}" data-g="api_show">` +
+      `${buttons.join("")}</div>`
+    );
   }
 
   /** A number, in the color of its state. The words are for a screen reader, and for the mouse. */
@@ -205,7 +209,10 @@ class DynamisCardReference {
     if (!DYNAMIS_API_COLORS.includes(state)) return dynamisEsc(shown);
     const word = this._th(this._apiWord(name, state));
     const text = state === "several" ? this._th("a_also", { n: DYNAMIS_API_SECOND[number] }) : word;
-    return `<span class="${this._apiColor(state)}" title="${text}">${dynamisEsc(shown)}<span class="sr">, ${text}</span></span>`;
+    return (
+      `<span class="${this._apiColor(state)}" title="${text}">${dynamisEsc(shown)}<span class="sr">, ` +
+      `${text}</span></span>`
+    );
   }
 
   /** True when a row has a key with the chosen state. */

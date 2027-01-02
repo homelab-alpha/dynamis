@@ -4552,6 +4552,15 @@ async function testHomes() {
   const south = await named("South");
   check("one inverter with a name takes the place of the roof", south === "South 700 W", south);
   const mixed = await named("East", "", "A very long name <b>");
+  const known = await named("south_east", "flat_roof", "garage");
+  check("a name from the list shows in the language", known === "South-east 700 W,Flat roof –,Garage 540 W", known);
+  const dutch = await page.evaluate(() => {
+    const names = window.eval("Object.values(DYNAMIS_INVERTERS).flat()");
+    const show = (lang) => names.map((name) => window.eval("dynamisInverter")(name, lang));
+    const all = [...show("en"), ...show("nl")];
+    return `${show("nl").slice(0, 4)} ${all.every((text) => text && text.length <= 15)} ${show("de")[0]}`;
+  });
+  check("the names have a translation that fits", dutch === "Noord,Noordoost,Oost,Zuidoost true North", dutch);
   check("a name takes the place of a number", mixed === "East 700 W,Roof 2 –,A very long na… 540 W", mixed);
   const end = (q) =>
     page.evaluate((x) => window.card.shadowRoot.querySelectorAll(".scene .say .watt")[x].getAttribute("x"), q);
@@ -5230,6 +5239,34 @@ async function testEditor() {
       [i, name],
     );
   const json = async () => JSON.stringify((await last()).roof_entities);
+  // The name of an inverter: a list with names that have a translation, and a field for another one.
+  const pick = (i, value) =>
+    page.evaluate(
+      ([n, v]) => {
+        const root = window.ed.shadowRoot;
+        const list = () => root.querySelector(`[data-w="roof_entities"][data-i="${n}"]`);
+        if (v !== undefined) {
+          list().value = v;
+          list().dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        const field = root.querySelector(`[data-m="roof_entities"][data-i="${n}"]`);
+        const focus = !!field && root.activeElement === field;
+        return [list().selectedOptions[0].textContent, field ? field.value : "no field", focus].join();
+      },
+      [i, value],
+    );
+  check("a sensor has no name at first", (await pick(1)) === "Name (optional),no field,false", await pick(1));
+  const choice = await pick(1, "south_west");
+  check("a name from the list has no field", choice === "South-west,no field,false", choice);
+  check(
+    "it is saved in a form without a language",
+    (await json()) === '["sensor.solar_roof",{"entity":"sensor.garage","name":"south_west"}]',
+    await json(),
+  );
+  const mine = await pick(1, "*");
+  check("a name of the user starts with the one that was there", mine === "Custom,South-west,true", mine);
+  await call(1, "");
+  check("the field stays while it is empty", (await pick(1)).startsWith("Custom,,"), await pick(1));
   await call(1, " West ");
   const west = '["sensor.solar_roof",{"entity":"sensor.garage","name":"West"}]';
   check("a sensor can have a name", (await json()) === west, await json());
@@ -5251,7 +5288,8 @@ async function testEditor() {
   const picked = await volts(1, "sensor.roof_voltage");
   const both = '["sensor.solar_roof",{"entity":"sensor.garage","name":"West","voltage":"sensor.roof_voltage"}]';
   check("an inverter can have a voltage", picked === "Voltage,*Roof voltage" && (await json()) === both, await json());
-  await call(1, "");
+  const gone = await pick(1, "");
+  check("without a name the field is gone", gone === "Name (optional),no field,false", gone);
   const bare = '["sensor.solar_roof",{"entity":"sensor.garage","voltage":"sensor.roof_voltage"}]';
   check("the voltage stays without a name", (await json()) === bare, await json());
   await volts(1, "");

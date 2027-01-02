@@ -102,7 +102,8 @@
  *                              wintrack | pole.
  *     roof_entities            A list of sensors with the power of solar panels that are not connected to the battery, in
  *                              W, kW, or MW: one for each inverter (none by default). They show on the roof. A sensor can
- *                              have a name, and a sensor of its voltage: `{ entity, name, voltage }`.
+ *                              have a name, and a sensor of its voltage: `{ entity, name, voltage }`. The names in
+ *                              DYNAMIS_INVERTERS, such as `south`, show in the language of the card.
  *     show_garden, show_car    A garden, and an electric vehicle that fits the home (false by default). They are only a
  *                              picture, and the vehicle has simulated times.
  *     home_routine             Each room of the home has its own light in the evening, like the neighbors (false by
@@ -117,7 +118,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.53";
+const DYNAMIS_VERSION = "0.13.0.55";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -241,6 +242,14 @@ const DYNAMIS_HOLIDAYS = [
   "christmas",
 ];
 const DYNAMIS_HOLIDAYS_ABROAD = ["new_year", "easter", "christmas"];
+/**
+ * The names that an inverter of `roof_entities` can have in the language of the card, in the order of the visual editor. Any
+ * other name is the one of the user, and shows as it is.
+ */
+const DYNAMIS_INVERTERS = {
+  direction: ["north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west"],
+  place: ["house", "flat_roof", "dormer", "extension", "facade", "balcony", "garage", "carport", "shed", "garden"],
+};
 /** How the visual editor writes a day. */
 const DYNAMIS_DATE_LONG = { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" };
 const DYNAMIS_MOTION = ["animated", "still", "off"];

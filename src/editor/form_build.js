@@ -80,9 +80,7 @@ class DynamisCardEditorForm {
           (id, i) =>
             `<div class="ent">${this._entityHtml(field(i), [id, ...rest])}<button type="button" class="off" ` +
             `data-off="${r.k}" data-i="${i}" aria-label="${off}: ${dynamisEsc(this._entityName(id))}" title="${off}">` +
-            `${dynamisIcon("close")}</button><input type="text" data-m="${r.k}" data-i="${i}" maxlength="40" ` +
-            `placeholder="${dynamisEsc(this._e("ui", "own_name"))}" autocomplete="off" ` +
-            `aria-label="${dynamisEsc(`${this._e("ui", "own_name")}: ${this._entityName(id)}`)}">${voltage(i)}</div>`,
+            `${dynamisIcon("close")}</button>${this._inverterHtml(r.k, i)}${voltage(i)}</div>`,
         );
         const more =
           rest.length || !now.length ? this._entityHtml(field(now.length), rest, this._e("ui", "no_sensor")) : "";
@@ -102,6 +100,27 @@ class DynamisCardEditorForm {
       default:
         return `<input type="text" data-t="${r.k}" ${about}${wrong} autocapitalize="off" spellcheck="false">`;
     }
+  }
+
+  /** The name of an inverter: a list with names that have a translation, and a field for a name of the user. */
+  _inverterHtml(key, i) {
+    const { id } = this._entry(key, i);
+    const about = (text) => `aria-label="${dynamisEsc(`${this._e("ui", text)}: ${this._entityName(id)}`)}"`;
+    const item = (value, text) => `<option value="${value}">${dynamisEsc(text)}</option>`;
+    const groups = Object.entries(DYNAMIS_INVERTERS).map(
+      ([group, names]) =>
+        `<optgroup label="${dynamisEsc(this._e("ui", group))}">` +
+        `${names.map((name) => item(name, dynamisInverter(name, this._lang()))).join("")}</optgroup>`,
+    );
+    const own = `<optgroup label="${dynamisEsc(this._e("ui", "other"))}">${item("*", this._e("ui", "custom"))}</optgroup>`;
+    return (
+      `<div class="sl"><select data-w="${key}" data-i="${i}" ${about("name")}>${item("", this._e("ui", "name"))}` +
+      `${groups.join("")}${own}</select>${dynamisIcon("down")}</div>` +
+      (this._inverterPick(key, i) === "*"
+        ? `<input type="text" data-m="${key}" data-i="${i}" maxlength="40" autocomplete="off" ` +
+          `placeholder="${dynamisEsc(this._e("ui", "own_name"))}" ${about("own_name")}>`
+        : "")
+    );
   }
 
   /** An entity with the name that the user gave it. */

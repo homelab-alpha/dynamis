@@ -48,7 +48,12 @@ class DynamisCardValues {
     return this._config.roof_entities.map(dynamisEntry).map(({ id, name, voltage }) => {
       const w = this._other(id, DYNAMIS_WATT, "W");
       const volt = voltage ? this._other(voltage, DYNAMIS_VOLT, "V") : null;
-      return { name, w: w === null ? null : Math.max(0, w), volt, wide: !!voltage };
+      return {
+        name: dynamisInverter(name, this._lang()),
+        w: w === null ? null : Math.max(0, w),
+        volt,
+        wide: !!voltage,
+      };
     });
   }
 

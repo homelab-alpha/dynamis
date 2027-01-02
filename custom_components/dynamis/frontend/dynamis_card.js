@@ -107,7 +107,8 @@
  *                              wintrack | pole.
  *     roof_entities            A list of sensors with the power of solar panels that are not connected to the battery, in
  *                              W, kW, or MW: one for each inverter (none by default). They show on the roof. A sensor can
- *                              have a name, and a sensor of its voltage: `{ entity, name, voltage }`.
+ *                              have a name, and a sensor of its voltage: `{ entity, name, voltage }`. The names in
+ *                              DYNAMIS_INVERTERS, such as `south`, show in the language of the card.
  *     show_garden, show_car    A garden, and an electric vehicle that fits the home (false by default). They are only a
  *                              picture, and the vehicle has simulated times.
  *     home_routine             Each room of the home has its own light in the evening, like the neighbors (false by
@@ -122,7 +123,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.53";
+const DYNAMIS_VERSION = "0.13.0.55";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -246,6 +247,14 @@ const DYNAMIS_HOLIDAYS = [
   "christmas",
 ];
 const DYNAMIS_HOLIDAYS_ABROAD = ["new_year", "easter", "christmas"];
+/**
+ * The names that an inverter of `roof_entities` can have in the language of the card, in the order of the visual editor. Any
+ * other name is the one of the user, and shows as it is.
+ */
+const DYNAMIS_INVERTERS = {
+  direction: ["north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west"],
+  place: ["house", "flat_roof", "dormer", "extension", "facade", "balcony", "garage", "carport", "shed", "garden"],
+};
 /** How the visual editor writes a day. */
 const DYNAMIS_DATE_LONG = { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" };
 const DYNAMIS_MOTION = ["animated", "still", "off"];
@@ -1574,6 +1583,12 @@ function dynamisEntry(item) {
   return { id: entity, name: typeof name === "string" ? name.trim() : "", voltage: voltage || "" };
 }
 
+/** The name of an inverter in a language, for the names in DYNAMIS_INVERTERS. Another name is the one of the user. */
+function dynamisInverter(name, lang) {
+  const known = Object.values(DYNAMIS_INVERTERS).some((list) => list.includes(name));
+  return known ? (DYNAMIS_I18N[lang] || DYNAMIS_I18N.en)[`inv_${name}`] : name;
+}
+
 /** Limits a number to a range. */
 function dynamisClamp(v, lo, hi) {
   return Math.min(hi, Math.max(lo, v));
@@ -1979,6 +1994,24 @@ const DYNAMIS_I18N_EN = {
   tr_failed: "The history could not be read. The card tries again.",
   solar: "Solar",
   roof_short: "Roof",
+  inv_north: "North",
+  inv_north_east: "North-east",
+  inv_east: "East",
+  inv_south_east: "South-east",
+  inv_south: "South",
+  inv_south_west: "South-west",
+  inv_west: "West",
+  inv_north_west: "North-west",
+  inv_house: "House",
+  inv_flat_roof: "Flat roof",
+  inv_dormer: "Dormer",
+  inv_extension: "Extension",
+  inv_facade: "Wall",
+  inv_balcony: "Balcony",
+  inv_garage: "Garage",
+  inv_carport: "Carport",
+  inv_shed: "Shed",
+  inv_garden: "Garden",
   is_full: "Fully charged",
   charging_with: "Charging with {w} W",
   discharging_with: "Discharging with {w} W",
@@ -2586,6 +2619,24 @@ const DYNAMIS_I18N_NL = {
   tr_failed: "De geschiedenis kan niet worden gelezen. De kaart probeert het opnieuw.",
   solar: "Zon",
   roof_short: "Dak",
+  inv_north: "Noord",
+  inv_north_east: "Noordoost",
+  inv_east: "Oost",
+  inv_south_east: "Zuidoost",
+  inv_south: "Zuid",
+  inv_south_west: "Zuidwest",
+  inv_west: "West",
+  inv_north_west: "Noordwest",
+  inv_house: "Woning",
+  inv_flat_roof: "Plat dak",
+  inv_dormer: "Dakkapel",
+  inv_extension: "Aanbouw",
+  inv_facade: "Gevel",
+  inv_balcony: "Balkon",
+  inv_garage: "Garage",
+  inv_carport: "Carport",
+  inv_shed: "Schuur",
+  inv_garden: "Tuin",
   is_full: "Volledig geladen",
   charging_with: "Laadt met {w} W",
   discharging_with: "Ontlaadt met {w} W",
@@ -4464,7 +4515,12 @@ class DynamisCardValues {
     return this._config.roof_entities.map(dynamisEntry).map(({ id, name, voltage }) => {
       const w = this._other(id, DYNAMIS_WATT, "W");
       const volt = voltage ? this._other(voltage, DYNAMIS_VOLT, "V") : null;
-      return { name, w: w === null ? null : Math.max(0, w), volt, wide: !!voltage };
+      return {
+        name: dynamisInverter(name, this._lang()),
+        w: w === null ? null : Math.max(0, w),
+        volt,
+        wide: !!voltage,
+      };
     });
   }
 
@@ -12671,7 +12727,12 @@ const DYNAMIS_ED_EN = {
     find: "Search all settings",
     none: "No setting found.",
     no_sensor: "Add a sensor",
-    own_name: "Name, such as South",
+    name: "Name (optional)",
+    direction: "Direction",
+    place: "Place",
+    other: "Other",
+    custom: "Custom",
+    own_name: "Custom name",
     voltage: "Voltage (optional)",
     take_away: "Remove",
     no_power: "Home Assistant does not have this sensor, so the power is not known.",
@@ -13008,7 +13069,12 @@ const DYNAMIS_ED_NL = {
     find: "Zoek in alle instellingen",
     none: "Geen instelling gevonden.",
     no_sensor: "Voeg een sensor toe",
-    own_name: "Naam, zoals Zuid",
+    name: "Naam (optioneel)",
+    direction: "Richting",
+    place: "Plaats",
+    other: "Anders",
+    custom: "Aangepast",
+    own_name: "Aangepaste naam",
     voltage: "Spanning (optioneel)",
     take_away: "Verwijderen",
     no_power: "Home Assistant heeft deze sensor niet, dus het vermogen is niet bekend.",
@@ -13422,6 +13488,8 @@ class DynamisCardEditor extends HTMLElement {
     this._find = "";
     /** The fields with a value that is not allowed: what the user typed, and the message. */
     this._bad = {};
+    /** The sensors of inverters for which the user wants to type a name. */
+    this._ownNames = new Set();
     this.attachShadow({ mode: "open" });
   }
 
@@ -13713,9 +13781,7 @@ class DynamisCardEditorForm {
           (id, i) =>
             `<div class="ent">${this._entityHtml(field(i), [id, ...rest])}<button type="button" class="off" ` +
             `data-off="${r.k}" data-i="${i}" aria-label="${off}: ${dynamisEsc(this._entityName(id))}" title="${off}">` +
-            `${dynamisIcon("close")}</button><input type="text" data-m="${r.k}" data-i="${i}" maxlength="40" ` +
-            `placeholder="${dynamisEsc(this._e("ui", "own_name"))}" autocomplete="off" ` +
-            `aria-label="${dynamisEsc(`${this._e("ui", "own_name")}: ${this._entityName(id)}`)}">${voltage(i)}</div>`,
+            `${dynamisIcon("close")}</button>${this._inverterHtml(r.k, i)}${voltage(i)}</div>`,
         );
         const more =
           rest.length || !now.length ? this._entityHtml(field(now.length), rest, this._e("ui", "no_sensor")) : "";
@@ -13735,6 +13801,27 @@ class DynamisCardEditorForm {
       default:
         return `<input type="text" data-t="${r.k}" ${about}${wrong} autocapitalize="off" spellcheck="false">`;
     }
+  }
+
+  /** The name of an inverter: a list with names that have a translation, and a field for a name of the user. */
+  _inverterHtml(key, i) {
+    const { id } = this._entry(key, i);
+    const about = (text) => `aria-label="${dynamisEsc(`${this._e("ui", text)}: ${this._entityName(id)}`)}"`;
+    const item = (value, text) => `<option value="${value}">${dynamisEsc(text)}</option>`;
+    const groups = Object.entries(DYNAMIS_INVERTERS).map(
+      ([group, names]) =>
+        `<optgroup label="${dynamisEsc(this._e("ui", group))}">` +
+        `${names.map((name) => item(name, dynamisInverter(name, this._lang()))).join("")}</optgroup>`,
+    );
+    const own = `<optgroup label="${dynamisEsc(this._e("ui", "other"))}">${item("*", this._e("ui", "custom"))}</optgroup>`;
+    return (
+      `<div class="sl"><select data-w="${key}" data-i="${i}" ${about("name")}>${item("", this._e("ui", "name"))}` +
+      `${groups.join("")}${own}</select>${dynamisIcon("down")}</div>` +
+      (this._inverterPick(key, i) === "*"
+        ? `<input type="text" data-m="${key}" data-i="${i}" maxlength="40" autocomplete="off" ` +
+          `placeholder="${dynamisEsc(this._e("ui", "own_name"))}" ${about("own_name")}>`
+        : "")
+    );
   }
 
   /** An entity with the name that the user gave it. */
@@ -13862,10 +13949,11 @@ class DynamisCardEditorSync {
     });
     root.addEventListener("change", (e) => {
       const t = e.target;
-      const { s, l, m, u, i, r, t: text, n } = t.dataset;
+      const { s, l, m, u, w, i, r, t: text, n } = t.dataset;
       if (s) this._set(s, t.value);
       else if (l) this._setEntity(l, Number(i), { entity: t.value });
       else if (m) this._setEntity(m, Number(i), { name: t.value.trim() });
+      else if (w) this._pickName(w, Number(i), t.value);
       else if (u) this._setEntity(u, Number(i), { voltage: t.value });
       else if (r) this._set(r, Number(t.value));
       else if (text) this._typed(text, t.value.trim(), this._checkText(text, t.value.trim()));
@@ -13958,6 +14046,28 @@ class DynamisCardEditorSync {
     this._set(key, next.entity ? list : list.filter((_, n) => n !== i));
   }
 
+  /** The choice in the list with names of an inverter: a name that has a translation, `*` for one of the user, or nothing. */
+  _inverterPick(key, i) {
+    const { id, name } = this._entry(key, i);
+    const known = Object.values(DYNAMIS_INVERTERS).some((list) => list.includes(name));
+    return this._ownNames.has(id) || (name && !known) ? "*" : name;
+  }
+
+  /** Saves the choice of a name. A name of the user starts with the one that was there, and its field gets the focus. */
+  _pickName(key, i, pick) {
+    const { id, name } = this._entry(key, i);
+    if (pick !== "*") {
+      this._ownNames.delete(id);
+      this._setEntity(key, i, { name: pick });
+      return;
+    }
+    this._ownNames.add(id);
+    this._setEntity(key, i, { name: dynamisInverter(name, this._lang()) });
+    const field = this.shadowRoot.querySelector(`[data-m="${key}"][data-i="${i}"]`);
+    field.focus();
+    field.select();
+  }
+
   /** Whether a row has no effect, because the option above it is off or has another value, or has no effect itself. */
   _idle({ dep, is, also }) {
     if (also && !this._val(also)) return true;
@@ -13990,6 +14100,7 @@ class DynamisCardEditorSync {
     each("[data-s]", (el) => (el.value = String(this._val(el.dataset.s))));
     each("[data-l]", (el) => (el.value = this._entry(el.dataset.l, el.dataset.i).id || ""));
     each("[data-u]", (el) => (el.value = this._entry(el.dataset.u, el.dataset.i).voltage));
+    each("[data-w]", (el) => (el.value = this._inverterPick(el.dataset.w, Number(el.dataset.i))));
     each("[data-m]", (el) => {
       if (el !== root.activeElement) el.value = this._entry(el.dataset.m, el.dataset.i).name;
     });

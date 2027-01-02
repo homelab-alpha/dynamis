@@ -12,6 +12,8 @@ class DynamisCardEditor extends HTMLElement {
     this._find = "";
     /** The fields with a value that is not allowed: what the user typed, and the message. */
     this._bad = {};
+    /** The sensors of inverters for which the user wants to type a name. */
+    this._ownNames = new Set();
     this.attachShadow({ mode: "open" });
   }
 

@@ -417,6 +417,14 @@ async def check_settings(hass: HomeAssistant, battery: MockBattery, entry_id: st
         expected = "cannot_connect" if address.strip() else "invalid_address"
         check(f"a new address gives an error: {name}", ok=step["errors"] == {"address": expected})
     check("a redirect is not followed", ok=not battery.was_followed)
+    secure = MockBattery()
+    with tempfile.TemporaryDirectory() as folder:
+        secure.encrypt(Path(folder))
+    secure.start()
+    step = await hass.post(path, {"address": f"https://localhost:{secure.port}"})
+    secure.stop()
+    check("a certificate that is not trusted gives an error, before the battery is asked",
+          ok=step["errors"] == {"address": "cannot_connect"} and not secure.requests)  # fmt: skip
     step = await hass.post(path, {"address": f"localhost:{battery.port}"})
     check("the address is changed", ok=step.get("reason") == "reconfigure_successful")
     await asyncio.sleep(10)

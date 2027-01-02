@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+from pathlib import Path
+import ssl
+import subprocess
 import threading
 import time
 from typing import Any
@@ -97,6 +100,15 @@ class MockBattery:
     def address(self) -> str:
         """Return the URL of the API."""
         return f"http://127.0.0.1:{self.port}/rpc/Indevolt.GetData"
+
+    def encrypt(self, folder: Path) -> None:
+        """Answer with https, and a certificate that nobody trusts."""
+        files = (str(folder / "certificate.pem"), str(folder / "key.pem"))
+        command = ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=localhost"]
+        subprocess.run([*command, "-out", files[0], "-keyout", files[1]], check=True, capture_output=True)
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(*files)
+        self._server.socket = context.wrap_socket(self._server.socket, server_side=True)
 
     def start(self) -> None:
         """Start to answer."""

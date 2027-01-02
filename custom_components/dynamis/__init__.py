@@ -36,7 +36,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DynamisConfigEntry) -> b
     """Connect to the battery, and start the schedule."""
     options = DEFAULT_OPTIONS | dict(entry.options)
     intervals = {group: options[name] * seconds for name, (group, seconds) in OPTION_GROUPS.items()}
-    client = DynamisClient(async_get_clientsession(hass, verify_ssl=False), entry.data[CONF_ADDRESS])
+    client = DynamisClient(async_get_clientsession(hass), entry.data[CONF_ADDRESS])
     battery = Battery(client, intervals)
     try:
         await battery.async_connect()

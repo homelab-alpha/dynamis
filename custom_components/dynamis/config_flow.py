@@ -160,7 +160,7 @@ class DynamisConfigFlow(ConfigFlow, domain=DOMAIN):
             self._url = normalize_address(address)
         except ValueError:
             return {CONF_ADDRESS: "invalid_address"}
-        client = DynamisClient(async_get_clientsession(self.hass, verify_ssl=False), self._url)
+        client = DynamisClient(async_get_clientsession(self.hass), self._url)
         try:
             values = await client.read((KEY_SERIAL, *PACK_KEYS[1]))
         except ReadError as err:

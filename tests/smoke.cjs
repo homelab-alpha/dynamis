@@ -5264,9 +5264,9 @@ async function testEditor() {
     await json(),
   );
   const mine = await pick(1, "*");
-  check("a name of the user starts with the one that was there", mine === "Your own name,South-west,true", mine);
+  check("a name of the user starts with the one that was there", mine === "Custom,South-west,true", mine);
   await call(1, "");
-  check("the field stays while it is empty", (await pick(1)).startsWith("Your own name,,"), await pick(1));
+  check("the field stays while it is empty", (await pick(1)).startsWith("Custom,,"), await pick(1));
   await call(1, " West ");
   const west = '["sensor.solar_roof",{"entity":"sensor.garage","name":"West"}]';
   check("a sensor can have a name", (await json()) === west, await json());

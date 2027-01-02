@@ -123,7 +123,7 @@
  * The options of older versions, such as `mode`, have no effect any more. The card ignores them without an error.
  */
 
-const DYNAMIS_VERSION = "0.13.0.54";
+const DYNAMIS_VERSION = "0.13.0.55";
 /** The views that the card always has. */
 const DYNAMIS_VIEWS = ["dashboard", "traces"];
 /** The extra views; each one has an option, such as `show_data`. */
@@ -12731,7 +12731,8 @@ const DYNAMIS_ED_EN = {
     direction: "Direction",
     place: "Place",
     other: "Other",
-    own_name: "Your own name",
+    custom: "Custom",
+    own_name: "Custom name",
     voltage: "Voltage (optional)",
     take_away: "Remove",
     no_power: "Home Assistant does not have this sensor, so the power is not known.",
@@ -13072,7 +13073,8 @@ const DYNAMIS_ED_NL = {
     direction: "Richting",
     place: "Plaats",
     other: "Anders",
-    own_name: "Eigen naam",
+    custom: "Aangepast",
+    own_name: "Aangepaste naam",
     voltage: "Spanning (optioneel)",
     take_away: "Verwijderen",
     no_power: "Home Assistant heeft deze sensor niet, dus het vermogen is niet bekend.",
@@ -13811,7 +13813,7 @@ class DynamisCardEditorForm {
         `<optgroup label="${dynamisEsc(this._e("ui", group))}">` +
         `${names.map((name) => item(name, dynamisInverter(name, this._lang()))).join("")}</optgroup>`,
     );
-    const own = `<optgroup label="${dynamisEsc(this._e("ui", "other"))}">${item("*", this._e("ui", "own_name"))}</optgroup>`;
+    const own = `<optgroup label="${dynamisEsc(this._e("ui", "other"))}">${item("*", this._e("ui", "custom"))}</optgroup>`;
     return (
       `<div class="sl"><select data-w="${key}" data-i="${i}" ${about("name")}>${item("", this._e("ui", "name"))}` +
       `${groups.join("")}${own}</select>${dynamisIcon("down")}</div>` +

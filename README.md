@@ -810,8 +810,8 @@ roof_entities:
 
 Each inverter has a row below the solar inputs of the battery, and **Solar** is
 all of them together: MPPT 1 to 4, and every sensor. Give an inverter a name
-with `name`. In the visual editor you choose one from a list, or **Your own
-name**. These names show in the language of the card:
+with `name`. In the visual editor you choose one from a list, or **Custom** for
+a name of your own. These names show in the language of the card:
 
 - Directions: `north`, `north_east`, `east`, `south_east`, `south`,
   `south_west`, `west`, and `north_west`.

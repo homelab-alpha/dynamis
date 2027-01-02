@@ -112,7 +112,7 @@ class DynamisCardEditorForm {
         `<optgroup label="${dynamisEsc(this._e("ui", group))}">` +
         `${names.map((name) => item(name, dynamisInverter(name, this._lang()))).join("")}</optgroup>`,
     );
-    const own = `<optgroup label="${dynamisEsc(this._e("ui", "other"))}">${item("*", this._e("ui", "own_name"))}</optgroup>`;
+    const own = `<optgroup label="${dynamisEsc(this._e("ui", "other"))}">${item("*", this._e("ui", "custom"))}</optgroup>`;
     return (
       `<div class="sl"><select data-w="${key}" data-i="${i}" ${about("name")}>${item("", this._e("ui", "name"))}` +
       `${groups.join("")}${own}</select>${dynamisIcon("down")}</div>` +
